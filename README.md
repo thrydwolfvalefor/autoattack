@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **5.64** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **5.74** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -230,6 +230,59 @@ Trades everything of one kind from your **inventory, satchel, sack and case** to
 **Exchanging:** click a line and AA walks to Shemo, opens his menu and tells you what to pick (`trade -> S. Kindred Crest -> Beastmen's Seal -> enter 1000 -> yes`). Shemo's offer and balances are drawn by the game from his menu itself, so AA can't check them with the menu hidden -- you confirm, AA reads the result and updates the counts.
 
 AA knows what Shami holds from what he and Shemo say (after a trade, or Shemo's "Shami's holding a total of..."); kept per character in `data/trade_<name>.lua`. Items in your Mog Safe / Storage / Locker aren't traded (AA tells you how many). Works typed, by tell and by party chat (each AA trades its own).
+
+### Pop-item NM farming: aa pop (v5.66)
+
+**Provoke over /ra (v5.72):** with WAR main or sub, every pull (aa pull, aa fight leader, aa pop) of a mob inside Provoke range (17.8y) uses Provoke -- on recast, /ra keeps pulling until the mob is in melee range (v5.73; AA waits for Provoke only when it is back within `PROVOKE_FAVOR_WAIT`, 3s). The holds (hot-switch / quiet) only start once the mob is in melee range. No /ra while in melee range and not hitting. `PROVOKE_FAVOR = false` (autoattack.lua) for the old way.
+
+**Quiet after the pull (v5.68):** in PULL mode (aa pull, aa fight leader, aa pop) and for aa fight members, AA uses no weapon skill, ability, spell, ring or food on a mob until one of your own melee rounds has landed on it, so the Trusts are in first. Let go after 20s or under 40% HP (`PULL_QUIET`, `PULL_QUIET_MAX`, `PULL_QUIET_HPP` in autoattack.lua, next to HOT_SWITCH_HOLD).
+
+Farms mobs until the pop item drops, trades it to the **???**, kills the NM it spawns, and starts over. Each farm is an entry in `aa_config.lua` `pop_farm = {...}` (next to `mob_whitelist`):
+
+```lua
+local pop_farm = {
+	["Nehebkau"] = {
+		farm_mobs = {"Atrociraptor"},          -- mobs that drop the pop item
+		pop_item  = "Hardened Raptor Skin",    -- traded to the ???
+		qm_id     = 17662562,                  -- the ???  (//aa id while targeted)
+		qm_pos    = nil,                       -- nil = AA reads it when you are near the ???
+		nm_name   = "Nehebkau",
+		nm_id     = 17662470,
+		respawn   = 300,                       -- s before the ??? comes back
+		lot       = true,                      -- lot the pop item from the treasure pool
+	},
+}
+```
+
+| Command | Does |
+|---|---|
+| `//aa pop <farm>` | start (the name, or part of it / the NM's name; with one farm, `//aa pop` alone shows it) |
+| `//aa pop status` | phase, pop items carried, ??? up/down, pops / kills / drops, average NM fight |
+| `//aa pop pos` | the target's ID and X / Y / Z, written as config lines (`//aa id` shows X / Y / Z too) |
+| `//aa pop spot add [set]` | (v5.68) save where you stand as the next farm spot (v5.70: of item set `set`, default the one being farmed); `spot list`, `spot del <n> [set]`, `spot clear [set]` |
+| `//aa pop stop` or `//aa stop` | stop; the whitelist goes back to `aa_config.lua`'s |
+
+How it runs: start it near the ???. AA sets a fight spot 2y from the ??? and runs PULL with the whitelist = `farm_mobs`, coming back to the spot after each move. When the pop item is in your bags and the ??? is up, AA makes **no new pulls**, finishes the mobs already on you, stops, walks to the ??? if it is over 5y away and trades one item. The NM up -> AA fights ONLY the NM (found by `nm_id`) until it is dead; farm mobs that join in are fought after (v5.69). NM dead -> farming again. While the ??? is down (about 5 min after a kill) AA keeps farming and tells you how long is left.
+
+**Pop items in hand (v5.70):** (v5.71: checked when you start -- items you already carry aren't farmed again; with all of them AA goes straight to the ???.) once every pop item is in your bags AA pulls nothing more and targets nothing that isn't fighting you: it finishes the fight on hand, walks the route back (3 > 2 > 1 > ???) and waits at the ??? with its loop off, fighting only what attacks. ??? up -> it trades. While the NM is up, nothing but the NM can be targeted.
+
+**Several pop items (v5.70)** -- number them; every item is traded together:
+
+```lua
+	["Koios"] = {
+		pop_item1 = "High-Quality Dhalmel Hide", farm_mobs1 = {"..."}, farm_spots1 = {},
+		pop_item2 = "Sharabha Hide",             farm_mobs2 = {"..."}, farm_spots2 = {},
+		qm_id = ..., nm_name = "Koios", nm_id = ..., respawn = 300, lot = true, spot_range = 25, spot_wait = 20,
+	},
+```
+
+AA farms set 1 until its item drops, walks back to the ???, out along set 2's route, farms set 2, then back to the ??? to pop. `//aa pop spot add 2` adds a spot to set 2's route.
+
+**Farm spots (v5.68):** when the farm mobs aren't near the ???, give the farm spots -- `farm_spots = {{x = .., y = ..}, ...}` in the config, or walk to each place and `//aa pop spot add`. Spot 0 is the ???; the spots are walked **in order** (??? -> 1 -> 2 -> ... and back the same way), so add them in the order you'd run, with extra spots around walls. AA fights from the closest spot, moves to the next one after `spot_wait` (20s) with no farm mob within `spot_range` (25y), and goes back to the ??? when it has the pop item and the ??? is due (about `respawn` after the last kill). Attacked on the way -> it fights there, then walks on. `pop_item` takes the short or long name ("Hd. Raptor Skin" / "Hardened Raptor Skin").
+
+The ??? spot: you don't need to capture it. When the ??? is loaded (within ~50y) AA reads its position and keeps it in `data/popfarm_<name>.lua` (with pop / kill / drop totals). To put it in the config instead, target the ??? and `//aa pop pos`.
+
+Ends by itself after 3 failed pops in a row, if you die, or if you zone. A tell `aa pop ...` from a friend works; a party line `aa pop ...` only runs on the one who said it.
 
 ### Travel: aa nav
 
@@ -673,6 +726,9 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
 * **v5.47:**
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
+* **v5.74:**
+  * Group skillchain counts a teammate's TP forward from when the game last sent it (their learned TP per second, up to `tp_catchup_max` 6s), so a teammate who just reached 1000 TP keeps their turn instead of two WS landing in the same second. `tp_catchup = false` turns it off.
+  * `yield_close` (default on): when two ready players are within `yield_margin` (25%) of each other for turn 1 or the opener, the one earlier in the party order (party leader, then by name -- the same on every PC) goes first. Each PC ranks with its own learned damage, so near-equal players could both decide they were first.
 * **v5.48:**
   * `aa fight` members: when the target packet misses the leader's mob (or `/attack on` went out twice and they're still idle), fast assist uses the game's own `/assist <leader>` to get the cursor on it, then attacks. Turn it off with `assist_fallback = false` in `party`.
   * `ENGAGE-STUCK`: a member still idle 6s after the leader engaged writes one line saying what fast assist tried and saw, sends a short `stuck` event to the leader (shown as `PARTY-EVENT <name>: stuck -- ...` in the leader's log, at most one per 15s) and tries `/assist` right away. Short form: `<idle s> <distance>y f<calls>/<skips>/<attack on>/<assist> <last reason>|<lead watch>|t<cursor> bt<battle target> q<quiet s> b<blocked s> L<main loop s ago> <game message>`; for cursor and battle target `=` means on the mob, `x` on another one, `0` none.

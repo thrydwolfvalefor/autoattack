@@ -20,6 +20,12 @@
     v5.56: aa leader <name> sync <name> (either order): sync first, then the leader is passed,
     v5.57: waiting for a fight to end (invite / retrust): 3 min, sender gets mob HP% every 30s,
     v5.59: AA's own aa stop no longer cancels the invite / retrust that sent it; no ';' in chat,
+    v5.66: aa pop <farm> -- pop-item NM farming (farm the drop, trade it to the ???, kill the NM, repeat),
+    v5.68: aa pop farm spots (walked in order from the ???) + QUIET gate for aa fight members,
+    v5.69: aa pop fights ONLY the NM once it is up (found by nm_id, its game name),
+    v5.70: aa pop: pop items in hand -> no pulls / no targeting, straight to the ???; several pop item sets (Koios),
+    v5.72: aa pop fight spot = 5y area, never pulled back mid-fight,
+    v5.73: aa pop: engaged on a mob nobody is fighting doesn't hold it up,
     v4.75: stacking watch -- aa fight members re-stack on the leader mid-fight
     (within restack_max), the leader keeps its aa fight spot),
     v5.06: aa nav <zone or place> -- fastest warp there (nav.lua); /p aa nav = every AA
@@ -293,6 +299,7 @@ local function reply(ctx, text)
 end
 
 local handle_command  -- forward
+local cmd_pop         -- v5.67: forward (defined with aa pop, after handle_command)
 
 -- Say an "aa ..." command in party chat, and run it here too (your own party
 -- line may not come back to you as a chat message).
@@ -927,6 +934,7 @@ local function stop_everything(why)
         P.warping = false
         if P.warp_ring_on and aa_warp_restore then pcall(aa_warp_restore, false) end
     end
+    if aa_pop_on and aa_pop_on() then aa_pop_stop(why); what[#what + 1] = 'aa pop' end   -- v5.66
     if aa_running and aa_running() then what[#what + 1] = 'fighting' end
     return what
 end
@@ -1115,6 +1123,7 @@ local HELP = {
     'aa nav <zone or place>  (v5.06: each AA warps there its own fastest way) | aa nav cancel',
     'aa buy <item> [qty] | aa buy list [text] | aa buy scan  (v5.45: Curio Vendor / Green Thumb Moogle; v5.61: Asrahd)',
     "aa trade seals | crests (every seal + crest, stored with Shami) | rems (Rem's Tales to Monisette) | trade list | trade swap <from> <to> [n] | trade rate 2|3|auto  (v5.49)",
+    'aa pop <farm> | pop stop | pop status | pop pos | pop spot add [set]|list|del <n> [set]|clear [set]  (v5.66, v5.68 farm spots: farm the pop item, trade it to the ???, kill the NM, repeat -- aa_config.lua pop_farm)',
     'aa reload  (/t: that character, /p: everyone) | aa reload all  (whole party)',
     'aa update [me|force]  (whole party, any zone; "me" = only you -- newest AutoAttack from GitHub, then reload)',
     'aa update previous | aa update 4.88 | aa update list  (go back to an older version on GitHub; [me] = only you)',
@@ -2352,6 +2361,7 @@ handle_command = function(ctx, text)
         else
             reply(ctx, my_name() .. ': aa trade is not loaded (nav.lua missing -- "aa update force").')
         end
+    elseif c == 'pop' then cmd_pop(ctx, w, raw)   -- v5.66: pop-item NM farm
     elseif c == 'pass' then cmd_pool(ctx, false)
     elseif c == 'lot' then cmd_pool(ctx, true)
     elseif c == 'retrust' then cmd_retrust(ctx)
@@ -2383,13 +2393,927 @@ end
 -- ---------------------------------------------------------------------------
 -- //aa <party command> typed on this character (called from autoattack.lua)
 -- ---------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------
+-- v5.66: aa pop <farm> -- pop-item NM farming (Mark, 2026-11-28: "farm mobs
+-- till I get a drop, and then trade the POP drop to the ??? to spawn the NM,
+-- kill the NM, and then start over again"). Farms: aa_config.lua pop_farm.
+-- v5.68: farm spots. v5.69: ONLY the NM while it is up.
+-- v5.70 (Mark, 2026-11-28): "when the pop item(s) are found, we need to NOT
+-- pull any more mobs ... focus on getting to the QM and then waiting or
+-- popping the NM"; "when about to pop ... the target goes to a normal mob";
+-- spots as the route "from QM go to spot #1, then #2 ... and then back track
+-- 3 > 2 > 1 > QM"; several pop items from several mobs (Koios).
+--   Pop item sets: pop_item / farm_mobs / farm_spots, or numbered
+--   pop_item1 / farm_mobs1 / farm_spots1, pop_item2 / ... -- every item is
+--   traded together. AA farms set 1 until it has its item, then set 2, ...
+--   Each set's spots are its own route out from the ??? (spot 0):
+--   0 -> 1 -> 2 -> ... and back n -> ... -> 1 -> 0.
+--   farm: PULL (whitelist = this set's mobs) from the spot you are at; no
+--         farm mob near it for spot_wait s -> next spot (1..n and back).
+--   qm:   every pop item in hand -> finish the fight on hand, walk back to the
+--         ??? and wait there with AA's loop OFF (no pulls, no targeting);
+--         only mobs that attack are fought (AA_POP_GUARD: nothing else can be
+--         targeted). ??? up -> trade every item at once.
+--   nm:   the NM and nothing else (whitelist + AA_POP_GUARD) until it dies.
+-- ---------------------------------------------------------------------------
+local POP = {on = false, gen = 0, key = nil, f = nil, phase = 'idle', items = {},
+             spot = nil, spots = {}, at = 0, dir = 1, cur = nil, kills = 0, pops = 0, drops = 0, t0 = 0,
+             last_kill = nil, nm_at = 0, tries = 0, quiet = 0, lotted = {},
+             info_at = 0, fight_times = {}, empty_since = nil, traded_at = nil, last_key = nil}
+AA_POP = POP
+AA_POP_HOLD = false   -- autoattack.lua full_party_hold(): no NEW pulls while true
+function aa_fight_member() return P.follow_fight == true end   -- v5.68: QUIET gate for aa fight members
+
+local POP_TRADE_RANGE = 5.0    -- yalms: close enough to trade to the ???
+local POP_SPOT_OFF    = 2.0    -- yalms from the ??? that spot 0 is
+local POP_WAIT_NM     = 30     -- s after the trade for the NM to show up (v5.70: Granite Borer takes 12s+)
+local POP_MIN_GAP     = 20     -- s after an NM kill before the ??? counts as up again
+local POP_NM_MAX      = 1200   -- s an NM fight may last before AA gives up on it
+
+local function pmsg(msg) if info_msg then info_msg('POP: ' .. msg) else windower.add_to_chat(207, '[AA] POP: ' .. msg) end end
+local function pdbg(msg) if aa_dbg then aa_dbg('POP: ' .. msg) end end
+
+-- v5.70: AA_POP_GUARD(id) = true -> autoattack.lua's scans and set_target skip
+-- this mob (is_cant_target_blocked). NM phase: everything but the NM. Hold /
+-- waiting at the ??? / on the way: everything that is not fighting the party.
+local pg = {t = 0, ids = nil, idx = nil}
+function AA_POP_GUARD(id)
+    if not POP.on or not id then return false end
+    if POP.phase == 'nm' then return id ~= tonumber(POP.f.nm_id) end
+    if not AA_POP_HOLD then return false end
+    local m = windower.ffxi.get_mob_by_id(id)
+    if not m or not hs_is_hot or not hs_party_sets then return false end
+    local now = os.clock()
+    if not pg.ids or now - pg.t > 0.5 then
+        local p = me()
+        if not p or not p.id then return false end
+        pg.ids, pg.idx = hs_party_sets(p)
+        pg.t = now
+    end
+    return not hs_is_hot(m, pg.ids, pg.idx)
+end
+
+local function pop_farms()
+    local t = AA_CFG and AA_CFG.pop_farm
+    return type(t) == 'table' and t or {}
+end
+local function pop_find(word)
+    local farms = pop_farms()
+    word = (word or ''):lower()
+    if word == '' then
+        local only, n = nil, 0
+        for k in pairs(farms) do only = k; n = n + 1 end
+        if n == 1 then return only, farms[only] end
+        return nil
+    end
+    for k, f in pairs(farms) do if tostring(k):lower() == word then return k, f end end
+    for k, f in pairs(farms) do
+        if type(f) == 'table' and (tostring(k):lower():find(word, 1, true)
+           or tostring(f.nm_name or ''):lower():find(word, 1, true)) then return k, f end
+    end
+    return nil
+end
+
+-- the farm's pop item sets: {name, mobs, cfg_spots} -- pop_item / farm_mobs /
+-- farm_spots, or pop_item1 / farm_mobs1 / farm_spots1, pop_item2 / ...
+local function pop_sets(f)
+    local t = {}
+    if type(f) ~= 'table' then return t end
+    if f.pop_item1 then
+        local i = 1
+        while f['pop_item' .. i] do
+            t[#t + 1] = {name = f['pop_item' .. i], mobs = f['farm_mobs' .. i], cfg_spots = f['farm_spots' .. i]}
+            i = i + 1
+        end
+    elseif f.pop_item then
+        t[1] = {name = f.pop_item, mobs = f.farm_mobs, cfg_spots = f.farm_spots}
+    end
+    return t
+end
+
+-- data/popfarm_<name>.lua: where each ??? is, the spots you added, the totals
+local function pop_file() return windower.addon_path .. 'data/popfarm_' .. my_name() .. '.lua' end
+local function pop_data()
+    if POP.data and POP.data_char == my_name() then return POP.data end
+    local d = {}
+    local f = pop_file()
+    if windower.file_exists(f) then
+        local chunk = loadfile(f)
+        if chunk then
+            local ok, t = pcall(chunk)
+            if ok and type(t) == 'table' then d = t end
+        end
+    end
+    POP.data, POP.data_char = d, my_name()
+    return d
+end
+local function pop_save()
+    local d = pop_data()
+    local out = {'-- AutoAttack aa pop: ??? spots, farm spots (//aa pop spot add) and totals (written by AA)',
+                 '-- spots = item set 1\'s route out from the ???, spots2 = set 2\'s, ...', 'return {'}
+    for k, e in pairs(d) do
+        if type(e) == 'table' then
+            out[#out + 1] = string.format('    [%q] = {x = %s, y = %s, z = %.3f, zone = %d, pops = %d, kills = %d, drops = %d,',
+                tostring(k), e.x and string.format('%.3f', e.x) or 'nil', e.y and string.format('%.3f', e.y) or 'nil',
+                e.z or 0, e.zone or 0, e.pops or 0, e.kills or 0, e.drops or 0)
+            local keys = {}
+            for kk in pairs(e) do if type(kk) == 'string' and kk:match('^spots%d*$') then keys[#keys + 1] = kk end end
+            table.sort(keys)
+            for _, kk in ipairs(keys) do
+                local sp = {}
+                for _, s in ipairs(e[kk] or {}) do sp[#sp + 1] = string.format('{x = %.2f, y = %.2f}', s.x, s.y) end
+                out[#out + 1] = '        ' .. kk .. ' = {' .. table.concat(sp, ', ') .. '},'
+            end
+            out[#out + 1] = '    },'
+        end
+    end
+    out[#out + 1] = '}'
+    local fh = io.open(pop_file(), 'w')
+    if fh then fh:write(table.concat(out, '\n') .. '\n'); fh:close() end
+end
+local function pop_rec(key)
+    local d = pop_data()
+    key = key or POP.key
+    d[key] = d[key] or {}
+    return d[key]
+end
+local function spots_key(i) return (i or 1) == 1 and 'spots' or ('spots' .. i) end
+
+-- items: how many of item id you carry (inventory + satchel / sack / case)
+local POP_BAGS = {0, 5, 6, 7}
+local function pop_count(id)
+    local n, inv_slot, other = 0, nil, nil
+    for _, bag in ipairs(POP_BAGS) do
+        local b = windower.ffxi.get_items(bag)
+        if type(b) == 'table' and b.enabled ~= false then
+            for slot, it in ipairs(b) do
+                if type(it) == 'table' and it.id == id and (it.count or 0) > 0 then
+                    n = n + it.count
+                    if bag == 0 and (it.status or 0) == 0 and not inv_slot then inv_slot = slot end
+                    if bag ~= 0 and not other then other = {bag = bag, slot = slot} end
+                end
+            end
+        end
+    end
+    return n, inv_slot, other
+end
+local function pop_free_slots()
+    local b = windower.ffxi.get_items(0)
+    if type(b) ~= 'table' or not b.max then return 99 end
+    return (b.max or 0) - (b.count or 0)
+end
+-- first item set you don't have the item for (nil = you have them all)
+local function pop_need()
+    for i, s in ipairs(POP.items) do
+        if pop_count(s.it.id) < 1 then return i end
+    end
+    return nil
+end
+local function pop_have_str()
+    local t = {}
+    for _, s in ipairs(POP.items) do t[#t + 1] = string.format('%s %d', s.it.en or s.name, pop_count(s.it.id)) end
+    return table.concat(t, ', ')
+end
+
+local function pop_mob(id)
+    local m = id and windower.ffxi.get_mob_by_id(id)
+    if type(m) ~= 'table' or not m.x then return nil end
+    return m
+end
+local function qm_up()
+    local m = pop_mob(POP.f.qm_id)
+    if not m or not m.valid_target then return nil end
+    if POP.last_kill and os.clock() - POP.last_kill < POP_MIN_GAP then return nil end
+    return m
+end
+local function nm_alive()
+    local m = pop_mob(POP.f.nm_id)
+    if not m or not m.valid_target or (m.hpp or 0) <= 0 or m.status == 2 or m.status == 3 then return nil end
+    return m
+end
+local function pop_dist(a, x, y)
+    if not a or not a.x or not x then return 999 end
+    return math.sqrt((a.x - x) ^ 2 + (a.y - y) ^ 2)
+end
+local function mmss(s)
+    s = math.max(0, math.floor(s + 0.5))
+    return string.format('%d:%02d', math.floor(s / 60), s % 60)
+end
+
+-- the ??? spot: the ??? itself when it is loaded (saved), config qm_pos, the saved spot
+local function pop_qm_pos()
+    local f = POP.f
+    local m = pop_mob(f.qm_id)
+    if m then
+        local r = pop_rec()
+        local info = windower.ffxi.get_info()
+        if pop_dist(m, r.x, r.y) > 0.5 then
+            r.x, r.y, r.z, r.zone = m.x, m.y, m.z or 0, info and info.zone or 0
+            pop_save()
+            pmsg(string.format('??? spot saved: %.2f, %.2f (%s).', m.x, m.y, pop_file():match('[^/\\]+$')))
+        end
+        return m.x, m.y
+    end
+    if type(f.qm_pos) == 'table' and tonumber(f.qm_pos.x) and tonumber(f.qm_pos.y) then
+        return tonumber(f.qm_pos.x), tonumber(f.qm_pos.y)
+    end
+    local r = pop_data()[POP.key]
+    if r and r.x then return r.x, r.y end
+    return nil
+end
+-- a set's route: config farm_spots<i>, else the ones added with //aa pop spot add
+local function pop_load_spots(key, f, i)
+    local sets = pop_sets(f)
+    local cfg = sets[i or 1] and sets[i or 1].cfg_spots
+    local t = {}
+    local use_cfg = type(cfg) == 'table' and #cfg > 0
+    local src = use_cfg and cfg or (pop_data()[key] or {})[spots_key(i)] or {}
+    for _, s in ipairs(src) do
+        local x, y = tonumber(s.x or s[1]), tonumber(s.y or s[2])
+        if x and y then t[#t + 1] = {x = x, y = y} end
+    end
+    return t, use_cfg and 'aa_config.lua' or 'saved'
+end
+-- spot 0: POP_SPOT_OFF yalms from the ??? toward set 1's spot 1 (or toward you)
+local function pop_make_spot()
+    local qx, qy = pop_qm_pos()
+    if not qx then return nil end
+    local info = windower.ffxi.get_info()
+    local fx, fy
+    local s1 = pop_load_spots(POP.key, POP.f, 1)[1]
+    if s1 then fx, fy = s1.x, s1.y
+    else
+        local a = my_mob()
+        if a and a.x then fx, fy = a.x, a.y end
+    end
+    local sx, sy = qx, qy
+    if fx then
+        local d = math.sqrt((fx - qx) ^ 2 + (fy - qy) ^ 2)
+        if d > 0.5 then
+            local off = math.min(POP_SPOT_OFF, d)
+            sx, sy = qx + (fx - qx) / d * off, qy + (fy - qy) / d * off
+        end
+    end
+    return {x = sx, y = sy, zone = info and info.zone}
+end
+local function spot_xy(i)
+    if i == 0 then return POP.spot and POP.spot.x, POP.spot and POP.spot.y end
+    local s = POP.spots[i]
+    return s and s.x, s and s.y
+end
+local function spot_name(i) return i == 0 and 'the ??? (spot 0)' or ('spot ' .. i) end
+
+local function pop_farm_list()
+    local t = {}
+    local s = POP.items[POP.cur or 1]
+    for _, n in ipairs(s and s.mobs or {}) do t[#t + 1] = n end
+    return t
+end
+-- v5.69: ONLY the NM while it is up, by its game name read from nm_id
+local function pop_nm_name()
+    local m = pop_mob(POP.f.nm_id)
+    return (m and type(m.name) == 'string' and m.name ~= '') and m.name or POP.f.nm_name
+end
+local function pop_nm_list() return {pop_nm_name()} end
+
+-- PULL with this whitelist; the fight spot = the spot we are at (nil = none)
+local function pop_pull(names, g, no_anchor)
+    if aa_whitelist_set then aa_whitelist_set(names) end
+    AA_POP_HOLD = false
+    if not (aa_running and aa_running()) then
+        AA_ANCHOR = nil   -- no "FIGHT mode off" line from //aa pull; the spot is set again below
+        send('aa pull')
+        coroutine.sleep(1.5)
+    elseif aa_get_mode and aa_get_mode() ~= 'pull' then
+        aa_set_mode('pull')
+    end
+    if g ~= POP.gen then return end
+    local x, y = spot_xy(POP.at)
+    -- v5.72: a farm AREA (5y), never pulled back mid-fight (anchor_check)
+    if no_anchor or not x then AA_ANCHOR = nil
+    else AA_ANCHOR = {x = x, y = y, zone = POP.spot and POP.spot.zone, tol = 5.0, free_engaged = true} end
+end
+local function pop_aa_off()
+    if aa_running and aa_running() then
+        stop_fight_only()
+        coroutine.sleep(1.2)
+    end
+    AA_ANCHOR = nil
+end
+
+-- v5.73: a real fight -- a mob on the party (hs_is_hot). Engaged on a mob
+-- that isn't on anyone (a fresh hot-switch target when the pop item dropped)
+-- doesn't count: aa pop lets go of it.
+local function pop_fighting()
+    local p = me()
+    if not p then return false end
+    local mobs = windower.ffxi.get_mob_array()
+    if not mobs or not hs_party_sets or not hs_is_hot then return party_fighting() end
+    local ids, idx = hs_party_sets(p)
+    for _, m in pairs(mobs) do
+        if type(m) == 'table' and m.spawn_type == 16 and m.hpp and m.hpp > 0 and m.valid_target
+           and hs_is_hot(m, ids, idx) then
+            return true, m
+        end
+    end
+    return false
+end
+
+-- no NEW pulls, no new targets (AA_POP_GUARD); wait until nothing is on the
+-- party (2s), then AA's loop off
+local function pop_finish_fight(g, max_s)
+    AA_POP_HOLD = true
+    local t0, idle = os.clock(), nil
+    while g == POP.gen and os.clock() - t0 < (max_s or 600) do
+        if pop_fighting() then idle = nil
+        else
+            idle = idle or os.clock()
+            if os.clock() - idle >= 2 then break end
+        end
+        coroutine.sleep(0.5)
+    end
+    if g ~= POP.gen then return false end
+    pop_aa_off()
+    return true
+end
+
+-- something is on us (walking / waiting at the ???): fight it where we stand
+-- (anything on us, no new pulls, nothing else targeted), then AA off again
+local function pop_fight_here(g, why)
+    windower.ffxi.run(false)
+    pmsg((why or 'attacked') .. ' -- fighting what is on you.')
+    if aa_whitelist_set then aa_whitelist_set({}) end   -- empty = any mob, AA_POP_GUARD keeps it to the ones on us
+    AA_POP_HOLD = true
+    AA_ANCHOR = nil
+    if not (aa_running and aa_running()) then send('aa pull'); coroutine.sleep(1.5) end
+    AA_POP_HOLD = true
+    AA_ANCHOR = nil
+    return pop_finish_fight(g, 300)
+end
+
+-- run to x, y; steps around something in the way (sideways, left then right);
+-- a mob on the party -> fight it, then on. true = got there
+local function pop_go(x, y, within, g)
+    local a = my_mob()
+    if not a or not a.x then return false end
+    local limit = os.clock() + pop_dist(a, x, y) / 3 + 15
+    local lx, ly, chk, side = a.x, a.y, os.clock() + 1.0, 0
+    while g == POP.gen and os.clock() < limit do
+        a = my_mob()
+        if not a or not a.x then break end
+        local dx, dy = x - a.x, y - a.y
+        local d = math.sqrt(dx * dx + dy * dy)
+        if d <= within then windower.ffxi.run(false); return true end
+        if pop_fighting() then
+            if not pop_fight_here(g, 'attacked on the way') then break end
+            limit = os.clock() + d / 3 + 15
+            chk = os.clock() + 1.0
+        elseif os.clock() >= chk then
+            if math.sqrt((a.x - lx) ^ 2 + (a.y - ly) ^ 2) < 0.3 then
+                side = side + 1
+                if side > 6 then break end
+                local sgn = (side % 2 == 1) and 1 or -1
+                pdbg(string.format('blocked %.1fy from the spot -- stepping %s.', d, sgn > 0 and 'left' or 'right'))
+                local t1 = os.clock() + 0.6 + 0.2 * side
+                while os.clock() < t1 and g == POP.gen do
+                    windower.ffxi.run(-dy * sgn, dx * sgn)
+                    coroutine.sleep(0.05)
+                end
+            end
+            a = my_mob()
+            if a and a.x then lx, ly = a.x, a.y end
+            chk = os.clock() + 0.8
+        else
+            windower.ffxi.run(dx, dy)
+            coroutine.sleep(0.05)
+        end
+    end
+    windower.ffxi.run(false)
+    a = my_mob()
+    return a and pop_dist(a, x, y) <= within + 0.5 or false
+end
+
+-- walk along the route from POP.at to spot `to` through every spot in between
+-- (0 -> 1 -> 2 ... and back). pull = start farming there when it gets there.
+local function pop_walk(to, g, why, pull)
+    if to == POP.at then return true end
+    if not pop_finish_fight(g) then return false end
+    local path = {}
+    local step = (to > POP.at) and 1 or -1
+    for k = POP.at + step, to, step do path[#path + 1] = (k == 0) and '???' or tostring(k) end
+    pmsg(string.format('%s -- walking %s.', why or 'moving', table.concat(path, ' > ')))
+    local k = POP.at
+    while k ~= to do
+        k = k + step
+        local x, y = spot_xy(k)
+        if not x then break end
+        if not pop_go(x, y, (k == to) and 0.8 or 2.0, g) then
+            if g ~= POP.gen then return false end
+            pmsg(string.format('could not get to %s (stuck?) -- add a spot around what is in the way (//aa pop spot add); trying again.', spot_name(k)))
+            return false
+        end
+        POP.at = k
+    end
+    POP.empty_since = nil
+    if pull then pop_pull(pop_farm_list(), g) end
+    return true
+end
+
+-- a farm mob AA could pull near this spot?
+local function farm_mob_near(i)
+    local x, y = spot_xy(i)
+    if not x then return true end
+    local range = tonumber(POP.f.spot_range) or 25
+    local names = {}
+    for _, n in ipairs(pop_farm_list()) do names[n:lower()] = true end
+    local p = me()
+    local ids, idx
+    if hs_party_sets and p then ids, idx = hs_party_sets(p) end
+    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+        if type(m) == 'table' and m.spawn_type == 16 and m.valid_target and (m.hpp or 0) > 0 and m.name
+           and names[m.name:lower()] and m.x then
+            local free = (m.claim_id or 0) == 0 or (ids and hs_is_hot and hs_is_hot(m, ids, idx))
+            if free and math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) <= range then return true end
+        end
+    end
+    return false
+end
+
+-- one trade: every pop item (1 each) at once
+local function pop_trade(mob, slots)
+    local q, ix = {}, {}
+    for i = 1, 9 do q[i], ix[i] = 0, 0 end
+    for i, sl in ipairs(slots) do q[i], ix[i] = 1, sl end
+    local pk = ('C4I11C10HI'):pack(0x36, 0x20, 0, 0, mob.id,
+        q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], 0,
+        ix[1], ix[2], ix[3], ix[4], ix[5], ix[6], ix[7], ix[8], ix[9], 0,
+        mob.index, #slots)
+    windower.packets.inject_outgoing(0x36, pk)
+end
+
+local function pop_end(why, quiet)
+    if not POP.on then return false end
+    POP.on = false
+    POP.gen = POP.gen + 1
+    POP.phase = 'idle'
+    AA_POP_HOLD = false
+    windower.ffxi.run(false)
+    if aa_whitelist_set then aa_whitelist_set(nil) end   -- back to aa_config.lua's whitelist
+    if not quiet then
+        pmsg(string.format('%s stopped (%s) -- %d pop%s, %d kill%s, %d drop%s in %s.', tostring(POP.key), why,
+            POP.pops, POP.pops == 1 and '' or 's', POP.kills, POP.kills == 1 and '' or 's',
+            POP.drops, POP.drops == 1 and '' or 's', mmss(os.clock() - POP.t0)))
+    end
+    return true
+end
+function aa_pop_stop(why) return pop_end(why or 'stopped') end
+function aa_pop_on() return POP.on end
+
+local function pop_status()
+    if not POP.on then return 'aa pop is off.' end
+    local f = POP.f
+    local qm = pop_mob(f.qm_id)
+    local qs = (qm and qm.valid_target) and 'up' or (POP.last_kill and ('NM killed ' .. mmss(os.clock() - POP.last_kill) .. ' ago') or (qm and 'down' or 'not in view'))
+    local avg = ''
+    if #POP.fight_times > 0 then
+        local s = 0
+        for _, v in ipairs(POP.fight_times) do s = s + v end
+        avg = ', NM fight avg ' .. mmss(s / #POP.fight_times)
+    end
+    local cur = POP.items[POP.cur or 1]
+    return string.format('%s: %s at %s (set %d: %s, %d spot%s) | have %s | ??? %s | %d pop%s, %d kill%s, %d drop%s in %s%s', tostring(POP.key),
+        POP.phase:upper(), spot_name(POP.at), POP.cur or 1, cur and table.concat(cur.mobs or {}, '/') or '?', #POP.spots, #POP.spots == 1 and '' or 's',
+        pop_have_str(), qs, POP.pops, POP.pops == 1 and '' or 's', POP.kills, POP.kills == 1 and '' or 's',
+        POP.drops, POP.drops == 1 and '' or 's', mmss(os.clock() - POP.t0), avg)
+end
+
+-- treasure pool: lot the pop items (a party with other players)
+local function pop_lot()
+    if POP.f.lot == false then return end
+    local items = windower.ffxi.get_items()
+    local pool = items and items.treasure
+    if type(pool) ~= 'table' then return end
+    local want = {}
+    for _, s in ipairs(POP.items) do want[s.it.id] = true end
+    for slot, it in pairs(pool) do
+        if type(it) == 'table' and want[it.item_id] then
+            local k = slot .. ':' .. tostring(it.timestamp or it.dropper_id or 0)
+            if not POP.lotted[k] then
+                POP.lotted[k] = true
+                windower.ffxi.lot_item(slot)
+                pdbg('lotted item ' .. tostring(it.item_id) .. ' (pool slot ' .. tostring(slot) .. ').')
+            end
+        end
+    end
+end
+
+-- one trade try (AA's loop is off). true = the NM is up.
+local function pop_do_trade(g)
+    local f = POP.f
+    local slots, before = {}, {}
+    for _, s in ipairs(POP.items) do
+        local n, slot, other = pop_count(s.it.id)
+        if n == 0 then return false, 'no ' .. (s.it.en or s.name) .. ' any more' end
+        if not slot and other then
+            windower.ffxi.get_item(other.bag, other.slot, 1)
+            coroutine.sleep(1.5)
+            n, slot = pop_count(s.it.id)
+        end
+        if not slot then return false, (s.it.en or s.name) .. ' is not in your inventory (and could not be moved there)' end
+        slots[#slots + 1] = slot
+        before[s.it.id] = n
+    end
+    local qm = qm_up()
+    if not qm then return false, 'the ??? is not up' end
+    local a = my_mob()
+    if pop_dist(a, qm.x, qm.y) > POP_TRADE_RANGE then
+        if not pop_go(qm.x, qm.y, POP_TRADE_RANGE - 1.0, g) then
+            return false, 'could not get within ' .. POP_TRADE_RANGE .. 'y of the ???'
+        end
+    end
+    if g ~= POP.gen then return false, 'stopped' end
+    qm = pop_mob(f.qm_id) or qm
+    windower.ffxi.run(false)
+    pmsg('trading ' .. pop_have_str() .. ' to the ???.')
+    pop_trade(qm, slots)
+    POP.traded_at = os.clock()
+    local t0 = os.clock()
+    while os.clock() - t0 < POP_WAIT_NM do
+        coroutine.sleep(0.5)
+        if g ~= POP.gen then return false, 'stopped' end
+        if nm_alive() then return true end
+    end
+    local s1 = POP.items[1]
+    if pop_count(s1.it.id) >= (before[s1.it.id] or 0) then return false, 'the trade did not go through (items still here)' end
+    return false, 'items taken but no ' .. pop_nm_name() .. ' in ' .. POP_WAIT_NM .. 's'
+end
+
+-- the NM is up: ONLY it until it dies
+local function pop_nm_start(g)
+    POP.nm_at = os.clock()
+    POP.phase = 'nm'
+    POP.tries = 0
+    local nm = nm_alive()
+    local real = pop_nm_name()
+    pmsg(real .. ' is up -- fighting ONLY it until it dies (pop ' .. POP.pops .. ').')
+    if real ~= POP.f.nm_name and not POP.name_warned then
+        POP.name_warned = true
+        pmsg('note: the game calls it "' .. real .. '", aa_config.lua says nm_name = "' .. tostring(POP.f.nm_name) .. '" -- AA goes by nm_id, so it works either way.')
+    end
+    if aa_whitelist_set then aa_whitelist_set(pop_nm_list()) end
+    if nm and set_target then set_target(nm.id) end
+    coroutine.sleep(0.3)
+    pop_pull(pop_nm_list(), g, true)
+    POP.nm_check = 0
+end
+
+local function pop_loop(g)
+    local f = POP.f
+    local have_last = {}
+    for _, s in ipairs(POP.items) do have_last[s.it.id] = pop_count(s.it.id) end
+    local idle_since = nil
+    while POP.on and g == POP.gen do
+        local p = me()
+        local now = os.clock()
+        if p and p.vitals and p.vitals.hp == 0 then pop_end('you died'); break end
+        local info = windower.ffxi.get_info()
+        if POP.spot and POP.spot.zone and info and info.zone ~= POP.spot.zone then pop_end('left the zone'); break end
+        -- drops
+        for _, s in ipairs(POP.items) do
+            local have = pop_count(s.it.id)
+            if have > (have_last[s.it.id] or 0) then
+                POP.drops = POP.drops + (have - (have_last[s.it.id] or 0))
+                local r = pop_rec(); r.drops = (r.drops or 0) + (have - (have_last[s.it.id] or 0)); pop_save()
+                pmsg(string.format('%s dropped! (have %s)', s.it.en or s.name, pop_have_str()))
+            end
+            have_last[s.it.id] = have
+        end
+        pop_lot()
+        if not POP.spot then
+            POP.spot = pop_make_spot()
+            if POP.spot then pmsg('the ??? is in view -- its spot is known now.') end
+        end
+        if pop_free_slots() == 0 and now - POP.quiet >= 60 then
+            POP.quiet = now
+            pmsg('inventory is FULL -- a pop item drop would be lost.')
+        end
+        -- an NM that shows up late after our trade
+        if POP.phase ~= 'nm' and POP.traded_at and now - POP.traded_at < 120 and nm_alive() then
+            pmsg(pop_nm_name() .. ' showed up after the trade.')
+            pop_nm_start(g)
+        end
+
+        if POP.phase == 'farm' then
+            local need = pop_need()
+            if not need then
+                -- every pop item in hand: no more pulls, back to the ???
+                if POP.at ~= 0 and POP.spot then
+                    if not pop_walk(0, g, 'have every pop item (' .. pop_have_str() .. ')', false) then coroutine.sleep(2) end
+                else
+                    pmsg('have every pop item (' .. pop_have_str() .. ') -- no more pulls, waiting at the ???.')
+                    pop_finish_fight(g)
+                end
+                if POP.at == 0 or not POP.spot then
+                    POP.phase = 'qm'
+                    POP.info_at = 0
+                    idle_since = nil
+                end
+            elseif need ~= POP.cur then
+                -- next item set: back along this route to the ???, out along that set's route
+                if POP.at ~= 0 and POP.spot then
+                    if not pop_walk(0, g, 'set ' .. tostring(POP.cur) .. ' done', false) then coroutine.sleep(2) end
+                end
+                if POP.at == 0 or not POP.spot then
+                    POP.cur = need
+                    POP.spots = pop_load_spots(POP.key, f, need)
+                    POP.dir = 1
+                    local s = POP.items[need]
+                    pmsg(string.format('farming %s for %s (%d spot%s).', table.concat(s.mobs, ', '), s.it.en or s.name,
+                        #POP.spots, #POP.spots == 1 and '' or 's'))
+                    if aa_whitelist_set then aa_whitelist_set(pop_farm_list()) end
+                    if #POP.spots > 0 and POP.spot then pop_walk(1, g, 'farming', true)
+                    else pop_pull(pop_farm_list(), g) end
+                end
+            elseif POP.at == 0 and #POP.spots > 0 and POP.spot then
+                pop_walk(1, g, 'farming', true)
+            else
+                if not (aa_running and aa_running()) then pop_pull(pop_farm_list(), g) end
+                if POP.at > 0 then
+                    if pop_fighting() or farm_mob_near(POP.at) then
+                        POP.empty_since = nil
+                    else
+                        POP.empty_since = POP.empty_since or now
+                        if now - POP.empty_since >= (tonumber(f.spot_wait) or 20) and #POP.spots > 1 then
+                            local nxt = POP.at + POP.dir
+                            if nxt < 1 or nxt > #POP.spots then POP.dir = -POP.dir; nxt = POP.at + POP.dir end
+                            if not pop_walk(nxt, g, 'no ' .. table.concat(pop_farm_list(), ' / ') .. ' near ' .. spot_name(POP.at), true) then
+                                pop_pull(pop_farm_list(), g, true)
+                            end
+                        end
+                    end
+                end
+            end
+        elseif POP.phase == 'qm' then
+            -- at the ??? with every pop item: AA's loop OFF unless something is on us
+            AA_POP_HOLD = true
+            if pop_need() then
+                pmsg('a pop item is gone -- farming again.')
+                POP.phase = 'farm'
+            elseif pop_fighting() then
+                idle_since = nil
+                if not (aa_running and aa_running()) then pop_fight_here(g, 'attacked at the ???') end
+            elseif aa_running and aa_running() then
+                idle_since = idle_since or now
+                if now - idle_since >= 2 then pop_aa_off() end
+            elseif qm_up() then
+                local ok, why = pop_do_trade(g)
+                if g ~= POP.gen then break end
+                if ok then
+                    POP.pops = POP.pops + 1
+                    local r = pop_rec(); r.pops = (r.pops or 0) + 1; pop_save()
+                    pop_nm_start(g)
+                else
+                    POP.tries = POP.tries + 1
+                    pmsg('pop failed: ' .. tostring(why) .. ' (try ' .. POP.tries .. ' of 3).')
+                    if POP.tries >= 3 then pop_end('3 pops in a row failed'); break end
+                    coroutine.sleep(3)
+                end
+            elseif now - POP.info_at >= 60 then
+                POP.info_at = now
+                local left = POP.last_kill and ((tonumber(f.respawn) or 300) - (now - POP.last_kill)) or nil
+                pmsg(string.format('have %s -- waiting at the ???%s (no pulls).', pop_have_str(),
+                    (left and left > 0) and (' (about ' .. mmss(left) .. ' left)') or ''))
+            end
+        elseif POP.phase == 'nm' then
+            if not nm_alive() then
+                local secs = os.clock() - POP.nm_at
+                POP.kills = POP.kills + 1
+                POP.last_kill = os.clock()
+                POP.traded_at = nil
+                POP.fight_times[#POP.fight_times + 1] = secs
+                local r = pop_rec(); r.kills = (r.kills or 0) + 1; pop_save()
+                POP.phase = 'farm'
+                POP.cur = nil   -- start again from set 1 (walks out its route)
+                POP.info_at = 0
+                pmsg(string.format('%s down in %s (kill %d, %d total) -- farming again.', pop_nm_name(), mmss(secs), POP.kills, r.kills))
+            elseif os.clock() - POP.nm_at > POP_NM_MAX then
+                pop_end(pop_nm_name() .. ' fight went past ' .. mmss(POP_NM_MAX)); break
+            elseif not (aa_running and aa_running()) then
+                pop_pull(pop_nm_list(), g, true)
+            else
+                local nm = nm_alive()
+                local t = windower.ffxi.get_mob_by_target('t')
+                if nm and set_target and (not t or t.id ~= nm.id) and now - (POP.nm_check or 0) >= 3 then
+                    POP.nm_check = now
+                    pdbg('cursor on ' .. tostring(t and t.name) .. ' -- back to ' .. nm.name .. '.')
+                    if aa_whitelist_set then aa_whitelist_set(pop_nm_list()) end
+                    set_target(nm.id)
+                end
+            end
+        end
+        coroutine.sleep(1)
+    end
+end
+
+local function pop_start(ctx, word)
+    local key, f = pop_find(word)
+    if not key then
+        local names = {}
+        for k in pairs(pop_farms()) do names[#names + 1] = tostring(k) end
+        table.sort(names)
+        return reply(ctx, my_name() .. ': no pop farm "' .. tostring(word or '') .. '" -- set them in aa_config.lua pop_farm = {...}' ..
+            (#names > 0 and (' (have: ' .. table.concat(names, ', ') .. ')') or ''))
+    end
+    local sets = pop_sets(f)
+    if #sets == 0 or not tonumber(f.qm_id) or not tonumber(f.nm_id) then
+        return reply(ctx, my_name() .. ': pop farm "' .. key .. '" needs qm_id, nm_id and pop_item + farm_mobs (or pop_item1 + farm_mobs1, ...).')
+    end
+    for i, s in ipairs(sets) do
+        if type(s.mobs) ~= 'table' or #s.mobs == 0 then
+            return reply(ctx, my_name() .. ': pop farm "' .. key .. '": no farm_mobs' .. (#sets > 1 and i or '') .. ' for ' .. tostring(s.name) .. '.')
+        end
+        s.it = aa_item_named and aa_item_named(tostring(s.name))
+        if not s.it then return reply(ctx, my_name() .. ': no item called "' .. tostring(s.name) .. '" (short or long name -- check the spelling).') end
+    end
+    if POP.on then pop_end('restarted', true) end
+    POP.gen = POP.gen + 1
+    local g = POP.gen
+    POP.on, POP.key, POP.f, POP.items, POP.last_key = true, key, f, sets, key
+    POP.kills, POP.pops, POP.drops, POP.tries = 0, 0, 0, 0
+    POP.t0, POP.last_kill, POP.info_at, POP.quiet, POP.traded_at = os.clock(), nil, 0, 0, nil
+    POP.lotted, POP.fight_times, POP.empty_since, POP.dir, POP.name_warned = {}, {}, nil, 1, false
+    POP.spot = pop_make_spot()
+    local need = pop_need()
+    POP.cur = need or 1
+    POP.spots = pop_load_spots(key, f, POP.cur)
+    if #POP.spots > 0 and not POP.spot then
+        POP.on = false
+        return reply(ctx, my_name() .. ': aa pop ' .. key .. ' -- AA does not know where the ??? is yet. Go within ~50y of it once and start again (or set qm_pos).')
+    end
+    -- where you are: the closest spot on ANY set's route (0 = the ???). v5.71:
+    -- on another set's route (Koios: set 1's item already in your bags), AA
+    -- walks that route back to the ??? first, then out along the one it needs.
+    local a = my_mob()
+    local best, bd, bset = 0, POP.spot and pop_dist(a, POP.spot.x, POP.spot.y) or 999, POP.cur
+    for si = 1, #sets do
+        for i, sp in ipairs(pop_load_spots(key, f, si)) do
+            local d = pop_dist(a, sp.x, sp.y)
+            if d < bd then best, bd, bset = i, d, si end
+        end
+    end
+    if best > 0 and bset ~= POP.cur then
+        POP.cur = bset
+        POP.spots = pop_load_spots(key, f, bset)
+    end
+    POP.at = best
+    local nm = nm_alive()
+    POP.phase = nm and 'nm' or 'farm'
+    local parts = {}
+    for i, s in ipairs(sets) do
+        local n = #pop_load_spots(key, f, i)
+        parts[#parts + 1] = string.format('%s%s from %s (%d spot%s)', #sets > 1 and (i .. ': ') or '', s.it.en or s.name,
+            table.concat(s.mobs, ', '), n, n == 1 and '' or 's')
+    end
+    -- v5.71 (Mark: "aa pop needs to check inventory before fighting, when
+    -- loaded, because player may already have the pop item"): the bags are
+    -- read first -- items you already have are not farmed again
+    local plan
+    if nm then plan = pop_nm_name() .. ' is already up -- fighting it.'
+    elseif not need then plan = 'You already have every pop item -- no pulls, going to the ??? to pop.'
+    elseif need > 1 then
+        local got = {}
+        for i = 1, need - 1 do got[#got + 1] = sets[i].it.en or sets[i].name end
+        plan = string.format('Already have %s -- farming set %d (%s) first.', table.concat(got, ', '), need, sets[need].it.en or sets[need].name)
+    else plan = 'Farming ' .. (sets[1].it.en or sets[1].name) .. ' first.' end
+    reply(ctx, string.format('%s: aa pop %s -- %s -> ??? %d -> %s. Have %s. %s Starting at %s.', my_name(), key,
+        table.concat(parts, ' + '), f.qm_id, tostring(f.nm_name), pop_have_str(), plan,
+        POP.spot and (spot_name(best) .. (#sets > 1 and best > 0 and (' of set ' .. POP.cur) or '')) or 'where you stand (??? spot not known yet)'))
+    local x, y = spot_xy(best)
+    if x and bd > 1.0 and bd <= 60 then pop_go(x, y, 0.8, g) end
+    if g ~= POP.gen then return end
+    if nm then pop_nm_start(g)
+    elseif need and need == POP.cur then pop_pull(pop_farm_list(), g, not x) end
+    -- (every item in hand, or on another set's route: the loop walks back to the ??? -- no pull here)
+    pop_loop(g)
+end
+
+-- which farm the spot commands are for: the running one, the last one, the
+-- one whose ??? is in this zone (closest), or the only one
+local function pop_spot_farm()
+    if POP.on then return POP.key, POP.f end
+    local farms = pop_farms()
+    if POP.last_key and farms[POP.last_key] then return POP.last_key, farms[POP.last_key] end
+    local info = windower.ffxi.get_info()
+    local a = my_mob()
+    local best, bd = nil, nil
+    for k, f in pairs(farms) do
+        local r = pop_data()[k]
+        if type(f) == 'table' and r and r.x and info and r.zone == info.zone then
+            local d = pop_dist(a, r.x, r.y)
+            if not bd or d < bd then best, bd = k, d end
+        end
+    end
+    if best then return best, farms[best] end
+    return pop_find('')
+end
+
+-- //aa pop spot add [set] | list | del <n> [set] | clear [set]
+local function pop_spot_cmd(ctx, w)
+    local sub = w[3] or 'list'
+    local key, f = pop_spot_farm()
+    if not key then return reply(ctx, my_name() .. ': which farm? Start it once (//aa pop <farm>) or stand in its zone.') end
+    local nsets = #pop_sets(f)
+    local function set_arg(x)
+        local i = tonumber(x) or (POP.on and POP.cur) or 1
+        return math.max(1, math.min(i, math.max(nsets, 1)))
+    end
+    local r = pop_rec(key)
+    if sub == 'add' then
+        local i = set_arg(w[4])
+        local a = my_mob()
+        if not a or not a.x then return end
+        local sk = spots_key(i)
+        r[sk] = r[sk] or {}
+        r[sk][#r[sk] + 1] = {x = a.x, y = a.y}
+        pop_save()
+        local sets = pop_sets(f)
+        local cfg = sets[i] and type(sets[i].cfg_spots) == 'table' and #sets[i].cfg_spots > 0
+        reply(ctx, string.format('%s: %s%s spot %d saved (%.2f, %.2f). Route: ??? > 1 > 2 ... in the order you add them.%s',
+            my_name(), key, nsets > 1 and (' set ' .. i) or '', #r[sk], a.x, a.y,
+            cfg and ' (farm_spots in aa_config.lua is used while it has spots.)' or ''))
+    elseif sub == 'clear' then
+        local i = set_arg(w[4])
+        r[spots_key(i)] = {}
+        pop_save()
+        reply(ctx, my_name() .. ': ' .. key .. (nsets > 1 and (' set ' .. i) or '') .. ' saved spots cleared.')
+    elseif sub == 'del' or sub == 'delete' then
+        local n = tonumber(w[4])
+        local i = set_arg(w[5])
+        local sk = spots_key(i)
+        if not n or not (r[sk] and r[sk][n]) then return reply(ctx, my_name() .. ': //aa pop spot del <number> [set] (//aa pop spot list)') end
+        table.remove(r[sk], n)
+        pop_save()
+        reply(ctx, my_name() .. ': ' .. key .. (nsets > 1 and (' set ' .. i) or '') .. ' spot ' .. n .. ' removed.')
+    else
+        local a = my_mob()
+        for i = 1, math.max(nsets, 1) do
+            local sp, src = pop_load_spots(key, f, i)
+            local parts = {}
+            for j, s in ipairs(sp) do parts[#parts + 1] = string.format('%d: %.1f, %.1f (%.0fy)', j, s.x, s.y, pop_dist(a, s.x, s.y)) end
+            reply(ctx, string.format('%s: %s%s spots (%s): %s', my_name(), key, nsets > 1 and (' set ' .. i) or '', src,
+                #parts > 0 and table.concat(parts, ' | ') or 'none -- fighting from the ???'))
+        end
+        return
+    end
+    if POP.on and POP.key == key then POP.spots = pop_load_spots(key, f, POP.cur or 1) end
+end
+
+cmd_pop = function(ctx, w, raw)   -- v5.67: was a local function defined after handle_command (nil there)
+    -- one player's farm: a party line only runs on the one who said it
+    if ctx.src == 'party' and not ctx.self then return end
+    local a = w[2]
+    if not a or a == 'status' or a == 'info' then
+        if POP.on then return reply(ctx, my_name() .. ': ' .. pop_status()) end
+        local names = {}
+        for k, f in pairs(pop_farms()) do
+            local sets = pop_sets(f)
+            if #sets > 0 and tonumber(f.qm_id) then
+                local its = {}
+                for _, s in ipairs(sets) do its[#its + 1] = tostring(s.name) end
+                names[#names + 1] = tostring(k) .. ' (' .. table.concat(its, ' + ') .. ' -> ' .. tostring(f.nm_name) .. ')'
+            end
+        end
+        table.sort(names)
+        return reply(ctx, my_name() .. ': aa pop <farm> | stop | status | pos | spot add [set]|list|del <n> [set]|clear [set] -- farms: ' ..
+            (#names > 0 and table.concat(names, ', ') or 'none (aa_config.lua pop_farm = {...})'))
+    end
+    if a == 'stop' or a == 'off' then
+        if not pop_end('aa pop stop') then return reply(ctx, my_name() .. ': aa pop is not running.') end
+        send('aa stop')
+        return
+    end
+    if a == 'pos' or a == 'where' then
+        local t = windower.ffxi.get_mob_by_target('t') or windower.ffxi.get_mob_by_target('me')
+        if not t then return reply(ctx, my_name() .. ': no target.') end
+        return reply(ctx, string.format('%s: %s  ID %d  X %.2f  Y %.2f  Z %.2f  -- config: qm_id = %d, qm_pos = {x = %.2f, y = %.2f},',
+            my_name(), tostring(t.name), t.id or 0, t.x or 0, t.y or 0, t.z or 0, t.id or 0, t.x or 0, t.y or 0))
+    end
+    if a == 'spot' or a == 'spots' then return pop_spot_cmd(ctx, w) end
+    local word = table.concat(raw, ' ', 2)
+    pop_start(ctx, word)
+end
+
+windower.register_event('zone change', function()
+    if POP.on then pop_end('zoned') end
+end)
+
 local LOCAL = {invite = true, fight = true, stack = true, follow = true, unfollow = true,
                cancel = true, disband = true, leave = true, leader = true, lead = true,
                sync = true, unsync = true, trusts = true, retr = true, rest = true,
                mount = true, dismount = true, pass = true, status = true, ping = true,
                lot = true, retrust = true, sneak = true, invis = true, invisible = true,
                warp = true, ['299'] = true, reload = true, rl = true, update = true, rollback = true, version = true,
-               nav = true, buy = true, trade = true}   -- v5.06, v5.45, v5.49
+               nav = true, buy = true, trade = true, pop = true}   -- v5.06, v5.45, v5.49, v5.66
 
 function aa_party_command(command, args)
     -- v4.75: //aa assist / //aa pull typed (not started by aa fight): stay put

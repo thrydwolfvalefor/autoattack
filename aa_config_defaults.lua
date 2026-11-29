@@ -84,6 +84,67 @@ local mob_whitelist = {
 }
 
 -- ---------------------------------------------------------------------------
+-- pop_farm  -- v5.66: farm a pop item, trade it to the ???, kill the NM, repeat
+--   Start one with  //aa pop <name>   (//aa pop stop  |  //aa pop status)
+--   One entry per farm, keyed by the name you type:
+--   farm_mobs = mobs to fight for the pop item (exact in-game names)
+--   pop_item  = the drop that is traded to the ???
+--   qm_id     = the ???'s ID  (target it: //aa id  or  //aa pop pos)
+--   qm_pos    = nil: AA reads the ???'s spot from the game when you are
+--               within ~50y of it and remembers it (data/popfarm_<name>.lua).
+--               Or set it: {x = 123.45, y = -67.89}  (//aa pop pos shows it)
+--   nm_name / nm_id = the NM the trade spawns (//aa id while targeted). AA goes
+--               by nm_id; once it is up, ONLY the NM is fought until it dies (v5.69)
+--   respawn   = seconds the ??? takes to come back after the NM dies
+--   lot       = true: lot the pop item from the treasure pool (party with players)
+--   farm_spots = v5.68: where to fight the farm_mobs when they aren't near the
+--               ???: {{x = 1.0, y = 2.0}, {x = 3.0, y = 4.0}}. Walked IN ORDER
+--               from the ??? (??? -> 1 -> 2 -> ... and back the same way), so
+--               list them in the order you'd run -- extra spots can be the path
+--               around a wall. Empty = AA uses the spots you saved with
+--               //aa pop spot add (stand there, type it; //aa pop spot list |
+--               del <n> | clear). None at all = fight from the ???.
+--   spot_range = yalms around a spot that count as "farm mobs here"
+--   spot_wait  = seconds with no farm mob near a spot before going to the next
+--   pop_item takes the short or the long name ("Hd. Raptor Skin" or
+--   "Hardened Raptor Skin").
+--   v5.70: several pop items from different mobs (all traded together):
+--   number them -- pop_item1 / farm_mobs1 / farm_spots1, pop_item2 /
+--   farm_mobs2 / farm_spots2, ... AA farms set 1 until its item drops, then
+--   set 2, then goes to the ???. Each set's spots are its own route out from
+--   the ??? (//aa pop spot add 2 = a spot for set 2).
+--   Once every pop item is in hand AA pulls nothing more: it walks the route
+--   back to the ??? and waits there, fighting only what attacks.
+--   While it runs, the farm replaces mob_whitelist; you fight from a spot 2y
+--   from the ??? (AA comes back to it after each move).
+-- ---------------------------------------------------------------------------
+local pop_farm = {
+	["Nehebkau"] = {
+		farm_mobs = {"Atrociraptor"},
+		pop_item  = "Hardened Raptor Skin",
+		qm_id     = 17662562,
+		qm_pos    = nil,
+		nm_name   = "Nehebkau",
+		nm_id     = 17662470,
+		respawn   = 300,
+		lot       = true,
+		farm_spots = {},       -- v5.68: {{x = , y = }, ...} or //aa pop spot add
+		spot_range = 25,
+		spot_wait  = 20,
+	},
+	-- ["Another NM"] = {
+	-- 	farm_mobs = {"Mob A", "Mob B"},
+	-- 	pop_item  = "Pop Item Name",
+	-- 	qm_id     = 12345678,
+	-- 	qm_pos    = nil,
+	-- 	nm_name   = "Another NM",
+	-- 	nm_id     = 12345679,
+	-- 	respawn   = 300,
+	-- 	lot       = true,
+	-- },
+}
+
+-- ---------------------------------------------------------------------------
 -- mob_blacklist  -- mobs that are never targeted or pulled
 -- ---------------------------------------------------------------------------
 -- Mobs that are never pulled/targeted, regardless of the whitelist.
@@ -1996,6 +2057,7 @@ return {
     domain_invasion          = domain_invasion,
     elemental_farming        = elemental_farming,
     mob_whitelist            = mob_whitelist,
+    pop_farm                 = pop_farm,          -- v5.66
     mob_blacklist            = mob_blacklist,
     master_pull_method       = master_pull_method,
     ws_mode                  = ws_mode,

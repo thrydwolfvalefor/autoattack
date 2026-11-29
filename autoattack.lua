@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.65'
+_addon.version  = '5.74'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -173,7 +173,7 @@ AA_DEFAULTS_FILE = 'aa_config_defaults.lua'
 --   * lists (trust groups, ws_list modes, mob lists, friends ...)
 --   * whole jobs under job_config (a job the player removed stays removed)
 -- AA_CFG_NEW lists what was filled in; //aa config new shows it.
-AA_CFG_COLLECTIONS = {job_config = true}   -- keys under these are the player's own
+AA_CFG_COLLECTIONS = {job_config = true, pop_farm = true}   -- keys under these are the player's own (v5.66: pop_farm)
 AA_CFG_NEW = {}
 function aa_cfg_islist(t) return type(t) == 'table' and t[1] ~= nil end
 function aa_cfg_copy(v)
@@ -398,6 +398,9 @@ local REPULL_LIMIT      = 3   -- re-pulls without mob reaching melee range befor
 -- Expired entries are cleaned up on first access.
 local function is_cant_target_blocked(mob_id)
     if not mob_id then return false end
+    -- v5.70: aa pop (aa_party.lua) -- pop items in hand / at the ??? / walking:
+    -- only mobs fighting the party; NM up: only the NM
+    if AA_POP_GUARD and AA_POP_GUARD(mob_id) then return true end
     local expiry = cant_target_ids[mob_id]
     if not expiry then return false end
     if os.clock() >= expiry then
@@ -893,10 +896,20 @@ function aa_item_named(name)
     local hit = aa_item_name_cache[key]
     if hit ~= nil then return hit or nil end
     local found = nil
-    for _, it in pairs(aa_items_full('"' .. name .. '"')) do
+    local all = aa_items_full('"' .. name .. '"')
+    for _, it in pairs(all) do
         if type(it) == 'table' and type(it.en) == 'string' and it.en:lower() == key then
             found = it
             if it.en == name then break end
+        end
+    end
+    -- v5.68: the long name too ("Hardened Raptor Skin" = "Hd. Raptor Skin")
+    if not found then
+        for _, it in pairs(all) do
+            if type(it) == 'table' and type(it.enl) == 'string' and it.enl:lower() == key then
+                found = it
+                break
+            end
         end
     end
     if found == nil and aa_items_failed then return nil end   -- v4.74: list didn't load
@@ -2072,6 +2085,8 @@ end
 
 -- true = no new pull (PULL mode and the party is not full). Level-1 line every 10s.
 function full_party_hold()
+    -- v5.66: aa pop has the pop item and the ??? is up -- no NEW pulls (aa_party.lua)
+    if AA_POP_HOLD and autoattack_type == 'pull' then return true end
     if not FULL_PARTY_PULL or autoattack_type ~= 'pull' then return false end
     local full, n, want, total = full_party_state()
     if full then fp.since = 0; return false end
@@ -2941,6 +2956,18 @@ local PROVOKE_PULL_RANGE = 17.8  -- v3.91: v3.90's 9.0 reverted (misread log)
 -- same mob, the normal pull_command (/ra, Dia) fires as before.
 provoke_hold_state = {id = 0, start = 0, last = 0, wait = 6.0}
 RA_PULL_RANGE = 24.9   -- v4.27: /ra reach, for the Provoke-down fallback
+-- v5.72: PROVOKE FAVOR (Mark, 2026-11-28: "whenever pulling for any reason (aa
+-- pull, aa fight as leader, aa pop), need to always favor PROVOKE over RA even
+-- if RA is equipped and set"). With /WAR, a mob inside Provoke range is pulled
+-- with Provoke: Provoke on recast -> wait for it (up to PROVOKE_FAVOR_WAIT s)
+-- instead of /ra. /ra only for a mob beyond Provoke range, or with no /WAR.
+-- In TROUBLE (in melee range, not hitting) no /ra at all with /WAR -- a ranged
+-- attack only holds up the melee swings (11-28 log: "12 hits on you, none from
+-- you" -> /ra -> still none).
+PROVOKE_FAVOR      = true
+PROVOKE_FAVOR_WAIT = 3     -- v5.73: was 30. Mark: "When targetting a mob that is out of range, we need
+                           -- to provoke and pull with /ra til is in range" -- Provoke when it is ready
+                           -- (or within 3s), else /ra keeps pulling until the mob is in melee range
 RA_PULL_WAIT  = 4.5
 
 -- True when the player can Provoke right now: WAR main/sub, recast ready and
@@ -3617,7 +3644,9 @@ end
 
 -- Fire the first ready backup_pull entry at t. Returns true if one fired.
 function try_backup_pull(t, dist, ps, label)
-    if hs_hold_active() then return false end   -- v4.41
+    -- v5.73: no HOT-SWITCH-HOLD check here any more -- a backup pull only fires on a
+    -- mob OUT of melee range, and pulling it in is what the hold is waiting for
+    -- (Mark: "no other actions til first melee round is really messing up the pulls")
     local list = current_config and current_config.backup_pull
     if type(list) ~= 'table' or #list == 0 then return false end
     if autoattack_type ~= 'pull' then return false end
@@ -3803,6 +3832,54 @@ HOT_SWITCH_HOLD_HPP = 40
 -- engaged on it or has acted on it (Mark, 11-21: OK'd). Solo with Trusts: unchanged.
 HOT_SWITCH_HOLD_PARTY = true
 hs_hold = {id = 0, since = 0, logged = false}
+-- =========================================================================
+-- v5.68: QUIET AFTER THE PULL (Mark, 2026-11-28: "in aa fight, aa pull, or
+-- aa pop farm, we need to make sure that no abilities are used after the pull
+-- and until we get in a melee hit to activate trusts"). In PULL mode (aa pull,
+-- the aa fight leader, aa pop) -- and for aa fight members in ASSIST -- no
+-- WS / JA / magic / rings / food on a mob until one of OUR melee rounds has
+-- landed on it. The pull itself (ranged attack / Provoke / Dia) is not held.
+-- Let go after PULL_QUIET_MAX s, or when your HP is under PULL_QUIET_HPP %.
+-- Globals on purpose (main loop is at the upvalue limit).
+-- =========================================================================
+PULL_QUIET     = true
+PULL_QUIET_MAX = 20.0
+PULL_QUIET_HPP = 40
+pq = {id = 0, since = 0, logged = false, hit = {}, n = 0}
+function pq_hit(id)
+    if not pq.hit[id] then
+        pq.n = pq.n + 1
+        if pq.n > 300 then pq.hit, pq.n = {}, 1 end
+        pq.hit[id] = true
+    end
+end
+function pull_quiet_hold()
+    if not PULL_QUIET then return false end
+    if autoattack_type ~= 'pull' and not (aa_fight_member and aa_fight_member()) then return false end
+    local t = windower.ffxi.get_mob_by_target('t')
+    if not t or not t.id or not t.hpp or t.hpp <= 0 or t.spawn_type ~= 16 then return false end
+    if pq.hit[t.id] then return false end
+    local now = os.clock()
+    if pq.id ~= t.id then pq.id, pq.since, pq.logged = t.id, now, false end
+    -- v5.73: out of melee range the pull is still going on -- the 20s starts once it is in range
+    if t.distance and math.sqrt(t.distance) > 3.0 + (t.model_size or 2.0) + 1.0 then pq.since = now end
+    local me = windower.ffxi.get_player()
+    local why = nil
+    if now - pq.since >= PULL_QUIET_MAX then why = 'no melee round in ' .. string.format('%.0f', PULL_QUIET_MAX) .. 's'
+    elseif me and me.vitals and me.vitals.hpp and me.vitals.hpp < PULL_QUIET_HPP then why = 'your HP ' .. me.vitals.hpp .. '%' end
+    if why then
+        if pq.logged ~= 'off' then
+            debug_msg('QUIET: ' .. (t.name or '?') .. ' -- abilities allowed (' .. why .. ').')
+            pq.logged = 'off'
+        end
+        return false
+    end
+    if not pq.logged then
+        debug_msg('QUIET: ' .. (t.name or '?') .. ' -- no abilities until our first melee round lands (Trusts in first).')
+        pq.logged = true
+    end
+    return true
+end
 function hs_hold_active()
     if hs_hold.id == 0 then return false end
     local now = os.clock()
@@ -3815,6 +3892,12 @@ function hs_hold_active()
         why = 'whole party on it'   -- v5.00
     elseif (not t or t.id ~= hs_hold.id or not t.hpp or t.hpp <= 0) and (now - hs_hold.since) > 1.5 then
         why = 'target changed'
+    elseif t and t.id == hs_hold.id and t.distance and math.sqrt(t.distance) > 3.0 + (t.model_size or 2.0) + 1.0
+           and not (me and me.vitals and me.vitals.hpp and me.vitals.hpp < HOT_SWITCH_HOLD_HPP) then
+        -- v5.73: still out of melee range -- the pull (Provoke / /ra) is working on
+        -- it; the hold's clock starts when it is in range
+        hs_hold.since = now
+        return true
     elseif (now - hs_hold.since) >= HOT_SWITCH_HOLD_MAX then
         why = 'no melee round in ' .. string.format('%.0f', HOT_SWITCH_HOLD_MAX) .. 's'
     elseif me and me.vitals and me.vitals.hpp and me.vitals.hpp < HOT_SWITCH_HOLD_HPP then
@@ -4415,6 +4498,31 @@ function gsc_tp_by(name, tp, at)
     if not r or not r.rate then return nil end
     return (tp or 0) + r.rate * math.max(0, at - os.clock())
 end
+-- v5.74: TP CATCH-UP. A teammate's TP in the party list is what the game last
+-- sent -- up to 2-3s old. 11-29 Sortie (Shadow WAR + Myth SAM): 13 of 145 WS
+-- landed in the same second as another, mostly Shadow firing "turn 1" while
+-- his view had Myth at 744-870 TP (+75-130 TP/s) -- Myth was already at 1000
+-- and sending. This counts their TP forward from when it last changed, at
+-- their learned rate (only while unchanged, at most tp_catchup_max s).
+function gsc_tp_now(name, tp)
+    tp = tonumber(tp) or 0
+    if gsc_cfg('tp_catchup') == false or tp >= 3000 then return tp end
+    local r = name and GSC_TPR[name]
+    if not r or not r.rate or r.rate <= 0 or r.tp ~= tp then return tp end
+    local age = os.clock() - r.t
+    if age <= 0.2 or age > gsc_num('tp_catchup_max') then return tp end
+    return math.min(3000, math.floor(tp + r.rate * age))
+end
+-- v5.74: the same order on every PC: the party leader first, then by name.
+-- (party.p0 is yourself on each PC, so slots differ from PC to PC.)
+function gsc_before(a, b)
+    if not a or not b or a.id == b.id then return false end
+    local party = windower.ffxi.get_party()
+    local lid = party and party.party1_leader
+    if lid and a.id == lid then return true end
+    if lid and b.id == lid then return false end
+    return tostring(a.name) < tostring(b.name)
+end
 function gsc_tp_at(who)
     local e = who and GSC_TPS[who]
     if e and os.clock() - e.t <= 5 then return e.tp end
@@ -4712,7 +4820,12 @@ function anchor_check()
     if not me or not me.x or not p or (p.vitals and p.vitals.hp == 0) then return end
     local d = math.sqrt((A.x - me.x) ^ 2 + (A.y - me.y) ^ 2)
     anchor_report(me, d)   -- v4.78
-    if d <= ANCHOR_TOL then return end
+    -- v5.72: an anchor may carry its own tolerance (aa pop: a farm AREA, not an
+    -- exact spot) and free_engaged = never pulled back mid-fight (aa pop: the
+    -- mob followed, step-in went toward it, the anchor pulled back -- Mark saw
+    -- him "follow mobs around"). aa fight keeps ANCHOR_TOL and the v4.78 rule.
+    if d <= (A.tol or ANCHOR_TOL) then return end
+    if A.free_engaged and p.status == 1 then return end
     -- v4.78: not inside our own WS animation -- we can't move then, and 9 of
     -- the "blocked on the way back" stops on 11-18 were right after a WS
     if aa_ws_ago() < 3.0 then return end
@@ -4810,7 +4923,9 @@ function melee_trouble_step(t, dist, mr, ps, now, oor_recent)
             info_msg('TROUBLE: ' .. (t.name or '?') .. ' -- Provoke (no stepping in).')
             if try_provoke_pull(t) then return true end
         end
-        if ranged_attack_ready() and (now - (ps.trouble_ra or 0)) >= 5 then
+        -- v5.72: with /WAR (PROVOKE_FAVOR) no /ra in trouble -- it only delays the melee swings
+        if ranged_attack_ready() and (now - (ps.trouble_ra or 0)) >= 5
+           and not (PROVOKE_FAVOR and provoke_wait_left() ~= nil) then
             ps.trouble_ra = now
             info_msg('TROUBLE: ' .. (t.name or '?') .. ' -- ranged attack (no stepping in).')
             cmd('input /ra <t>')
@@ -5109,6 +5224,19 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
     -- Dia (mage) method: only the first pull, no projectile re-pulls (v2.86 rule)
     if method == 'dia' and ps.pulls > 0 then return end
 
+    -- v5.72: PROVOKE FAVOR -- inside Provoke range, Provoke on recast: wait for it, no /ra
+    if PROVOKE_FAVOR and dist <= PROVOKE_PULL_RANGE and not provoke_pull_ready()
+       and not (pull_command and pull_command:lower():find('provoke')) then
+        local _pf = provoke_wait_left()
+        if _pf and _pf > 0 and _pf <= PROVOKE_FAVOR_WAIT then
+            if (now - ps.far_logged) > 5 then
+                debug_msg('PROVOKE-FAVOR: ' .. (t.name or '?') .. ' at ' .. string.format('%.1f', dist) ..
+                          'y -- Provoke ready in ' .. string.format('%.0f', _pf) .. 's, waiting for it (no /ra).')
+                ps.far_logged = now
+            end
+            return
+        end
+    end
     -- Provoke first (WAR main/sub, in range, ready) -- confirmed by the game
     if dist <= PROVOKE_PULL_RANGE and provoke_pull_ready() then
         if try_provoke_pull(t) then
@@ -5647,6 +5775,8 @@ GSC_DEF = {
     burst = true, nuke_hold = true, tp_band = 500, band_min = 5,   -- v5.00
     tp_project = true,   -- v5.04
     handoff_learn = true, handoff_max = 3.0,   -- v5.53: learned per-player handoff
+    tp_catchup = true, tp_catchup_max = 6.0,   -- v5.74: teammates' TP counted forward from when it was last seen
+    yield_close = true, yield_margin = 0.25,   -- v5.74: near-equal turn 1 / opener goes to the party order
     once_per_mob = {['Great Axe'] = 'Full Break'},
     filler_jobs = {'RDM', 'BLM', 'WHM', 'SCH', 'GEO', 'BRD', 'SMN'},
     fillers = {},
@@ -5947,7 +6077,8 @@ function gsc_members()
             local job = isme and pl.main_job or GSC.jobs[mob.id] or (_pr and _pr.job)
             local weapon = gsc_weapon(m.name, job, isme)
             out[#out + 1] = {id = mob.id, name = m.name, job = job, me = isme, weapon = weapon,
-                tp = (isme and pl.vitals and pl.vitals.tp) or m.tp or 0,
+                tp = (isme and pl.vitals and pl.vitals.tp) or gsc_tp_now(m.name, m.tp),   -- v5.74: catch-up
+                tp_seen = (isme and pl.vitals and pl.vitals.tp) or m.tp or 0,
                 engaged = (isme and pl.status == 1) or ((not isme) and mob.status == 1),
                 filler = gsc_is_filler(job, m.name), pool = gsc_pool(weapon, isme, mob.id, m.name)}
         end
@@ -6193,6 +6324,23 @@ function gsc_tick()
             for k, cd in ipairs(cands) do
                 if cd.m.me then
                     local go_at = slots[k]
+                    -- v5.74: YIELD CLOSE. Each PC ranks with its own learned damage, so
+                    -- when two players are about equal both can think they're turn 1
+                    -- and send together. Ranked first here, but a teammate ahead of me
+                    -- in the party order (leader, then name) is ready and within
+                    -- yield_margin of my value: they get turn 1, I go after their turn.
+                    if k == 1 and gsc_cfg('yield_close') ~= false then
+                        for j = 2, #cands do
+                            local o = cands[j]
+                            if not o.m.me and o.m.tp >= 1000 and gsc_before(o.m, me)
+                               and o.key >= cd.key - math.max(3, math.abs(cd.key) * gsc_num('yield_margin')) then
+                                go_at = math.max(go_at, slots[1] + gsc_gap(o.m))
+                                gsc_dbg('yield', string.format('GSC: %s (%s) about even with my %s -- %s goes first.',
+                                    o.m.name, o.ws, cd.ws, o.m.name))
+                                break
+                            end
+                        end
+                    end
                     -- v4.72: continuing your own WS: always one handoff later (teammates
                     -- see your TP late and may already be going)
                     if c.actor == me.id then go_at = math.max(go_at, open_t + gsc_num('handoff_wait')) end
@@ -6294,6 +6442,21 @@ function gsc_tick()
     local oslots = gsc_slots(ops, idle_since, gsc_num('opener_wait'))   -- v5.53
     for k, op in ipairs(ops) do
         if op.m.me then
+            -- v5.74: same for openers (11-29: Upheaval + Fudo openers in the same
+            -- second twice): a ready teammate ahead in the party order with a
+            -- close plan value opens first; I wait out their opener turn
+            if k == 1 and gsc_cfg('yield_close') ~= false and not op.capped then
+                for j = 2, #ops do
+                    local o = ops[j]
+                    if not o.m.me and o.m.tp >= 1000 and gsc_before(o.m, me)
+                       and o.key >= op.key - math.max(3, math.abs(op.key) * gsc_num('yield_margin')) then
+                        oslots[k] = math.max(oslots[k], oslots[1] + gsc_gap(o.m, gsc_num('opener_wait')))
+                        gsc_dbg('yieldo', string.format('GSC: %s opens (%s, about even with my %s) -- waiting.',
+                            o.m.name, o.ws, op.ws))
+                        break
+                    end
+                end
+            end
             if now >= oslots[k] then
                 local late = gsc_late_guard(ops, oslots, k, now, gsc_num('opener_wait'))
                 if late then
@@ -10327,6 +10490,8 @@ function main_logic_loop(my_gen)
 				end
 				if hs_hold_active() then
 					-- v4.41: HOT-SWITCH-HOLD -- no WS / JA / magic until our first melee round
+				elseif pull_quiet_hold() then
+					-- v5.68: QUIET -- no WS / JA / magic after the pull until our first melee round
 				elseif combat_suppressed then
 					debug_msg('Combat suppressed this tick (ST swap in progress).')
 				else
@@ -13553,6 +13718,173 @@ v5.65 - Lighter: far fewer chat lines and party lines (Mark, 2026-11-27: "My
         * Log file flushed at most every 0.5s (was every line).
         * nav.lua: the Shami / Monisette chat watcher skips lines with no ':'
           (all battle lines) before copying the text.
+v5.66 - aa pop <farm>: pop-item NM farming (Mark, 2026-11-28: "farm mobs
+        till I get a drop, and then trade the POP drop to the ??? to spawn the
+        NM, kill the NM, and then start over again ... ??? takes ... maybe 5
+        minutes to reappear after killing the NM").
+        * aa_config.lua pop_farm = {...} (next to mob_whitelist): one entry
+          per farm -- farm_mobs, pop_item, qm_id, qm_pos (optional), nm_name,
+          nm_id, respawn, lot. First farm: Nehebku (Atrociraptor -> Hardened
+          Raptor Skin -> ??? 17662562).
+        * //aa pop <farm> (or a tell): PULL with the whitelist = farm_mobs from
+          a fight spot 2y from the ??? (AA comes back to it after each move,
+          like aa fight). Pop item in your bags + ??? up -> no NEW pulls
+          (AA_POP_HOLD in full_party_hold), the fight on hand is finished, AA
+          stops, walks to the ??? if it is over 5y, trades 1 item, the NM up ->
+          PULL with the whitelist = the NM (+ farm mobs for adds). NM dead ->
+          farming again; the ??? counts as up only once it shows again (and
+          not for 20s after the kill). While the ??? is down AA keeps farming
+          and says how long is left (respawn, 300s). 3 failed pops in a row,
+          dying, zoning, //aa stop or //aa pop stop end it; the whitelist goes
+          back to aa_config.lua's.
+        * The ??? spot: no need to type it -- AA reads it from the game when
+          the ??? is loaded (within ~50y) and keeps it in
+          data/popfarm_<name>.lua with pops / kills / drops totals. qm_pos in
+          the config wins when the ??? is out of view.
+        * //aa pop pos (or //aa id, now with X / Y / Z) shows a target's ID
+          and position; //aa pop status; the pop item is lotted from the
+          treasure pool (a party with other players); inventory-full warning.
+        * A party line "aa pop ..." only runs on the one who said it.
+        * aa_whitelist_set(names | nil) (autoattack.lua) for aa_party.lua.
+v5.67 - aa pop fix: "aa_party.lua:2358: attempt to call global 'cmd_pop' (a nil
+        value)" (Mark, 2026-11-28). cmd_pop was a local defined after
+        handle_command, so handle_command looked for a global. Now declared
+        ahead of handle_command (local cmd_pop) and assigned with aa pop.
+v5.68 - Three asks from Mark (2026-11-28).
+        * QUIET after the pull: "in aa fight, aa pull, or aa pop farm, we need
+          to make sure that no abilities are used after the pull and until we
+          get in a melee hit to activate trusts." In PULL mode (aa pull, the aa
+          fight leader, aa pop) and for aa fight members (ASSIST), the combat
+          chain (WS / JA / rings / food / magic / GSC) is held on a mob until
+          one of OUR melee rounds lands on it (pq.hit, set from the cat 1
+          action). The pull itself is not held. Let go after PULL_QUIET_MAX
+          (20s) or under PULL_QUIET_HPP (40%) HP. PULL_QUIET = false turns it
+          off. Level 2 log: "QUIET: ...".
+        * aa_item_named also matches the long name (enl): aa pop took only
+          "Hd. Raptor Skin", now "Hardened Raptor Skin" too (and everything
+          else that looks items up by name).
+        * aa pop farm spots: "We need to have a location or locations to fight
+          the farm_mobs because they are not always super close to the ???".
+          farm_spots = {{x, y}, ...} per farm, or //aa pop spot add (saved in
+          data/popfarm_<name>.lua; spot list | del <n> | clear). Spot 0 = the
+          ???; spots are walked in order (0 -> 1 -> 2 ... and back), so they are
+          also the path. AA starts at the closest spot, fights from it (fight
+          spot), moves on after spot_wait (20s) with no farm mob within
+          spot_range (25y), ping-pongs 1..n. Item in hand + ??? due (respawn -
+          20s since the kill, or no kill seen) -> finish the fight, walk back
+          to spot 0, pop. ??? not there for 2 min -> back out, try again after
+          a respawn. NM dead -> out to the spots. On the way: blocked -> steps
+          left / right; attacked -> fights there (anything on you, no new
+          pulls), then walks on; really stuck -> fights from where it is and
+          says to add a spot around the obstacle.
+v5.69 - aa pop: ONLY the NM once it is up (Mark, 2026-11-28: "aa pop farm is
+        not killing the NM when popped, and instead starts killing the farm mobs
+        again. We need to target ONLY the NM once it pops, and kill it till its
+        dead, before killing other mobs").
+        Log 01:34:25: the game calls it "Nehebkau", the config said "Nehebku",
+        so the NM was never on the whitelist -- AA's first scan took an
+        Atrociraptor (10.2y), /ra on it, and only got to Nehebkau by the
+        hot-mob path.
+        * NM phase whitelist = the NM alone, by its game name read from nm_id
+          (a misspelled nm_name no longer matters; AA says so once). Farm
+          mobs that join in are left until the NM is dead, then fought.
+        * The cursor goes on the NM (by ID) before PULL starts, and back on it
+          every 3s if AA ever sits on something else.
+        * aa_config.lua / defaults: the farm is ["Nehebkau"], nm_name =
+          "Nehebkau" (//aa pop nehebk... matches either spelling).
+v5.70 - aa pop (Mark, 2026-11-28): "when the pop item(s) are found, we need to
+        NOT pull any more mobs ... focus on getting to the QM and then waiting
+        or popping the NM"; "When about to pop the NM, or popping, the target
+        goes to a normal mob"; "use add spots as navigation ... from QM go to
+        spot #1, then #2 ... and then back track them 3 > 2 > 1 > QM"; "more
+        than one mob needs to be farmed for more than one pop item" (Koios).
+        Log 02:53-02:59 (Granite Borer): with the item AA kept farming at the
+        spots until the respawn time; at the ??? it restarted PULL, so the
+        cursor went to Gullycampas ("PULL HOLD ... not fighting the party");
+        "pop failed: item taken but no Granite Borer in 12s" -- the Borer was
+        on him at +12.0s (it takes that long to show).
+        * AA_POP_GUARD(id) in is_cant_target_blocked: while aa pop holds
+          (items in hand, walking, waiting at the ???) nothing that isn't
+          fighting the party can be targeted or pulled; with the NM up,
+          nothing but the NM.
+        * Every pop item in hand -> finish the fight, walk the route back
+          (n > ... > 1 > ???) and wait at the ??? with AA's loop OFF; only
+          mobs that attack are fought, then off again. ??? up -> trade.
+        * Pop item sets: pop_item1 / farm_mobs1 / farm_spots1, pop_item2 / ...
+          (or the single pop_item / farm_mobs / farm_spots). Set 1 is farmed
+          until its item drops, then set 2 (back to the ???, out along set 2's
+          route), ...; all items traded together in one trade.
+          //aa pop spot add [set] / del <n> [set] / clear [set]; saved as
+          spots, spots2, ... in data/popfarm_<name>.lua. The spot commands
+          work on the running farm, the last one, or the one in this zone.
+        * NM wait after the trade 30s (was 12s); an NM that shows up later
+          (2 min after our trade) is still taken as ours.
+        * Walk messages show the route ("walking 3 > 2 > 1 > ???").
+v5.71 - aa pop checks your bags first (Mark, 2026-11-28: "aa pop needs to check
+        inventory before fighting, when loaded, because player may already have
+        the pop item"). The start line says what it found: every item already
+        in hand -> "no pulls, going to the ??? to pop" (no pull is started);
+        some sets done -> "Already have X -- farming set N first". Where you
+        stand is matched against every set's route: on a set you no longer
+        need, AA walks that route back to the ??? before going out on the
+        one it needs (no pull on the wrong route).
+v5.72 - Provoke over /ra, no more following mobs around (Mark, 2026-11-28:
+        "whenever pulling for any reason (aa pull, aa fight as leader, aa pop),
+        need to always favor PROVOKE over RA even if RA is equiped and set";
+        "I am seeing character follow mobs around some instead of pulling or
+        attacking").
+        Log 02:49-03:10 (Granite Borer): 101 /ra vs 71 Provoke -- every time
+        Provoke was on recast /ra went out, even at 1.0-3.0y; "TROUBLE: ... 12
+        hits on you, none from you -> ranged attack" over and over (a /ra holds
+        up the melee swings). aa pop's fight spot used aa fight's 1.0y anchor
+        and pulled him back for up to 6s mid-fight; the mob followed, the
+        emergency step-in went toward it, back again -- and while walking to
+        add spots it dragged him back from 46y.
+        * PROVOKE_FAVOR / PROVOKE_FAVOR_WAIT (30s): with /WAR, a mob inside
+          Provoke range (17.8y) waits for Provoke instead of /ra; /ra only for
+          a mob beyond Provoke range or with no /WAR. No /ra in TROUBLE with
+          /WAR (Provoke, facing and the emergency step-in still run).
+        * AA_ANCHOR.tol / .free_engaged: aa pop's farm spot is an area (5y)
+          and never pulls you back while engaged -- only between fights. aa
+          fight's leader spot is unchanged (1.0y).
+v5.73 - Pulling a mob that is out of range (Mark, 2026-11-28: "When targetting a
+        mob that is out of range, we need to provoke and pull with /ra til is in
+        range. The logic 'no other actions til first melee round' is really
+        messing up the pulls").
+        Log 03:08:51: hot switch to a fresh Gullycampa at 8.8y, the Cocoon
+        dropped 0.3s later; aa pop's no-new-pulls hold also stopped the pull of
+        the mob already on the cursor, and aa pop counted "engaged" as still
+        fighting -- 28s of nothing until the mob wandered in.
+        * PROVOKE_FAVOR_WAIT 30 -> 3s: Provoke when ready (or within 3s), else
+          /ra keeps pulling until the mob is in melee range. Still no /ra in
+          melee range with /WAR.
+        * try_backup_pull no longer waits for HOT-SWITCH-HOLD.
+        * HOT-SWITCH-HOLD and QUIET start their clocks when the mob is in melee
+          range (the 15s / 20s no longer run out while it is being pulled in).
+        * aa pop: engaged on a mob that isn't fighting the party (no claim, not
+          on anyone) doesn't count as a fight -- AA lets go of it and goes on
+          (to the ??? once it has the items).
+v5.74 - Group skillchain: fewer same-second WS (Mark, 2026-11-29: "seems like
+        we are missing SC a lot as a group in Sortie tonight").
+        Sortie 00:58-01:38 + 01:44-02:08 (Shadow WAR, Myth SAM, Scrach RDM, v5.73):
+        145 party WS, 51 closed a skillchain (35%). Not closing: 43 came more
+        than 10s after the last WS (no TP in time -- incl. 01:20-01:23 when the
+        Biune Porxie charmed Myth and Scrach and Shadow fought alone), 26 opened
+        a new chain inside the window (chain ended / new opener), 13 landed in
+        the same second as another WS (5 logged as GSC-STOMP, 1 by the ArkEV
+        trust's Chant du Cygne) and 12 were first WS on a mob. AutoAttack was
+        reloaded 13 times between 01:01 and 01:13 (//lua r, not from AA): each
+        reload forgets the live chain and Full Break (Full Break 2-3x on one
+        leech).
+        * gsc_tp_now(): a teammate's TP counts forward from when the game last
+          sent it, at their learned TP/s (tp_catchup, max tp_catchup_max 6s).
+          Used for every GSC TP check (turn order, promise, late guard, openers,
+          the "won't reach 1000" projection).
+        * YIELD CLOSE (yield_close, yield_margin 0.25): ranked turn 1 (or first
+          opener) while a ready teammate ahead in the party order (leader, then
+          name -- the same on every PC) is within 25% of my value -> they go
+          first, I wait their turn. Each PC ranks with its own learned damage,
+          so near-equal players both thought they were first.
 ]]
 
 
@@ -13788,6 +14120,26 @@ end)
 -- v4.44: bridge for aa_party.lua (party commands by /tell and party chat).
 -- Globals on purpose (main chunk is at the local limit).
 function aa_running()       return auto_attack == true end
+-- v5.66: aa pop swaps the PULL whitelist (farm mobs / the NM) while it runs;
+-- nil = back to aa_config.lua's lists (domain_invasion / elemental_farming /
+-- mob_whitelist, the same as at load)
+function aa_whitelist_set(names)
+    for k in pairs(mob_whitelist_set) do mob_whitelist_set[k] = nil end
+    if type(names) == 'table' then
+        for _, n in ipairs(names) do
+            if type(n) == 'string' and n ~= '' then mob_whitelist_set[n:lower()] = true end
+        end
+        return
+    end
+    local di = domain_invasion   and domain_invasion.toggle   == "true"
+    local ef = elemental_farming and elemental_farming.toggle == "true"
+    if di or ef then
+        if di then for _, n in ipairs(domain_invasion.moblist or {})   do mob_whitelist_set[n:lower()] = true end end
+        if ef then for _, n in ipairs(elemental_farming.moblist or {}) do mob_whitelist_set[n:lower()] = true end end
+    else
+        for _, n in ipairs(mob_whitelist or {}) do mob_whitelist_set[n:lower()] = true end
+    end
+end
 function aa_get_mode()      return autoattack_type end
 function aa_set_mode(m)     autoattack_type = m; fight_subcmd = nil end
 function aa_get_config()    return current_config end
@@ -13984,8 +14336,9 @@ function aa_addon_command(command, ...)
         -- v3.86: show the current target's mob ID (for mob_blacklist entries)
         local _t = windower.ffxi.get_mob_by_target('t')
         if _t and _t.id then
-            windower.add_to_chat(8, string.format('[AutoAttack] %s  ID: %d  (index %d / 0x%03X)%s',
-                tostring(_t.name), _t.id, _t.index or 0, _t.index or 0,
+            -- v5.66: + X / Y / Z (aa pop qm_pos)
+            windower.add_to_chat(8, string.format('[AutoAttack] %s  ID: %d  (index %d / 0x%03X)  X %.2f  Y %.2f  Z %.2f%s',
+                tostring(_t.name), _t.id, _t.index or 0, _t.index or 0, _t.x or 0, _t.y or 0, _t.z or 0,
                 is_mob_name_blacklisted(_t.name, _t.id) and '  [BLACKLISTED]' or ''))
         else
             windower.add_to_chat(8, '[AutoAttack] No target.')
@@ -14217,6 +14570,7 @@ windower.register_event('action', function(action)
         if _me_r and action.actor_id == _me_r.id and _t_r and _t_r.id and _t_r.id ~= _me_r.id then
             melee_round.id = _t_r.id
             melee_round.time = os.clock()
+            pq_hit(_t_r.id)   -- v5.68: QUIET gate
             if mob_hits[_t_r.id] then mob_hits[_t_r.id].mn = 0 end   -- v4.38
         end
     end
