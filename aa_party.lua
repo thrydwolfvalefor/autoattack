@@ -78,6 +78,7 @@ local D = {
     stack_watch    = true,   -- v4.75: aa fight members re-stack on the leader when they drift
     restack_slack  = 1.0,    -- v4.75: yalms past party_range before a re-stack
     restack_max    = 10,
+    no_alliance    = true,   -- v5.76: break up an alliance while AA works (no Trusts in an alliance)
     switch_verify  = true,   -- v5.52: aa fight member's switch off a corpse is watched (/attack on if the game drops you)
     engage_packet  = true,   -- v5.52: /attack on that didn't take -> engage packet once
     assist_fallback = true,  -- v5.48: fast assist uses the game's /assist <leader> when the target packet misses     -- v4.75: farthest a member re-stacks while fighting (farther: between fights)
@@ -342,6 +343,57 @@ end
 local function sleep(g, s)
     coroutine.sleep(s)
     return alive(g)
+end
+
+-- ---------------------------------------------------------------------------
+-- v5.76: NO ALLIANCES (Mark, 2026-11-30: "We want to prevent alliance for EP
+-- farming, and AA handling"). 11-30 01:38: an "aa invite me" from Scrach --
+-- /retr all, /pcmd add, Scrach not in the party after 30s, invite cancelled;
+-- at 01:42 the game said "That person is already in an alliance"; at 01:51
+-- Scrach joined the party but Shadow stayed alliance leader, and from 01:53
+-- every Trust call got "You cannot use Trust magic unless you are solo or the
+-- party leader": no Trusts, PULL HOLD, 0 kills until 08:51 (~7h).
+-- ---------------------------------------------------------------------------
+local AL_KEYS = {'a10', 'a11', 'a12', 'a13', 'a14', 'a15', 'a20', 'a21', 'a22', 'a23', 'a24', 'a25'}
+local function alliance_state()
+    local party, pl = windower.ffxi.get_party(), me()
+    local st = {on = false, others = {}, players = {}, al_lead = false, weak = false}
+    if not party or not pl then return st end
+    for _, k in ipairs(AL_KEYS) do
+        local m = party[k]
+        if type(m) == 'table' and m.name then
+            st.on = true
+            st.others[#st.others + 1] = m.name
+            local mob = m.mob
+            local trust = mob ~= nil and (mob.is_npc == true or (mob.id or 0) >= 0x1000000)
+            if not trust then st.players[#st.players + 1] = m.name end
+        end
+    end
+    local p2, p3 = tonumber(party.party2_leader) or 0, tonumber(party.party3_leader) or 0
+    if p2 ~= 0 or p3 ~= 0 then st.on = true end
+    local al = tonumber(party.alliance_leader) or 0
+    st.al_lead = al ~= 0 and al == pl.id
+    -- an alliance of one party may show only an alliance leader; used only once
+    -- the game has refused Trust magic (not trusted as proof on its own)
+    st.weak = al ~= 0
+    return st
+end
+-- break up (alliance leader) or leave (party leader); false when we can't
+local function alliance_break(st, why)
+    local now = os.clock()
+    if now < (P.al_next or 0) then return false end
+    P.al_next = now + 10
+    if st.al_lead then
+        say('ALLIANCE: ' .. why .. ' -- breaking it up (/acmd breakup).')
+        send('input /acmd breakup')
+    elseif i_lead() then
+        say('ALLIANCE: ' .. why .. ' -- my party leaves it (/acmd leave).')
+        send('input /acmd leave')
+    else
+        return false
+    end
+    P.al_tries = (P.al_tries or 0) + 1
+    return true
 end
 
 -- AA-to-AA question: tell "aa~<verb> <n> <args>", wait for "aa~r <n> <answer>"
@@ -1013,13 +1065,55 @@ local function run_invite(g, ctx, inv, sync, lead, fight)
         if not sleep(g, 1) then return end
     end
 
+    -- v5.76: never invite into an alliance, and re-check the invitee right
+    -- before the invite (a solo invitee who has called Trusts since step 2 is a
+    -- party leader -- accepting then can end in an alliance)
+    if not already then
+        local st = alliance_state()
+        if st.on then
+            P.step = 'breaking up the alliance'
+            P.al_next, P.al_tries = 0, 0
+            alliance_break(st, 'before inviting ' .. inv)
+            if not sleep(g, 3) then return end
+            st = alliance_state()
+            if st.on then return fail(g, ctx, 'My party is in an alliance that would not break up -- invite cancelled (/acmd breakup by hand).') end
+        end
+        if inv ~= my_name() then
+            local w2 = where(g, inv)
+            if not alive(g) then return end
+            if w2 and not w2.mine then
+                if w2.a == 1 then
+                    return fail(g, ctx, inv .. ' is in an alliance -- they need /acmd leave (or the alliance leader /acmd breakup) first. Invite cancelled.')
+                elseif w2.p == 2 then
+                    return fail(g, ctx, inv .. ' is in a party with other players -- they need "aa disband" or "aa leave" first.')
+                elseif w2.p == 1 then
+                    P.step = 'asking ' .. inv .. ' to drop their Trusts (again)'
+                    local a = ask(g, inv, 'd', requester)
+                    if not alive(g) then return end
+                    if not a or not a:find('^ok') then
+                        return fail(g, ctx, inv .. ' has Trusts out and could not drop them (' .. tostring(a or 'no answer') .. ') -- invite cancelled.')
+                    end
+                    if not sleep(g, 1) then return end
+                end
+            end
+        end
+    end
+
     -- 5. invite
     if not already then
         P.step = 'inviting ' .. inv
         send('input /pcmd add ' .. inv)
         local t0 = os.clock()
         while not member(inv) do
-            if os.clock() - t0 > 30 then return fail(g, ctx, inv .. ' did not join within 30s.') end
+            if os.clock() - t0 > 30 then
+                -- v5.76: the invitation stays open in their game -- accepting it late
+                -- (with their own party by then) is how the 11-30 alliance happened
+                P.inv_stale = {name = inv, t = os.clock()}
+                if inv ~= my_name() then
+                    tell(inv, '[AA] ' .. my_name() .. ': the invite timed out -- please decline it, then send "aa invite me" again.')
+                end
+                return fail(g, ctx, inv .. ' did not join within 30s.')
+            end
             if not sleep(g, 1) then return end
         end
         P.last_join = os.clock()
@@ -1754,8 +1848,9 @@ local function handle_proto(sender, text)
     coroutine.schedule(function()
         if verb == 'q' then
             local pstate = has_players() and 2 or (trust_count() > 0 and 1 or 0)
-            tell(sender, string.format('aa~r %s z%d p%d e%d l%d', n, zone_id(), pstate,
-                (engaged() or party_fighting()) and 1 or 0, i_lead() and 1 or 0))
+            local _al = alliance_state()   -- v5.76: " a1" = in an alliance (older AAs ignore it)
+            tell(sender, string.format('aa~r %s z%d p%d e%d l%d a%d', n, zone_id(), pstate,
+                (engaged() or party_fighting()) and 1 or 0, i_lead() and 1 or 0, _al.on and 1 or 0))
         elseif verb == 'd' then
             -- getting ready for an invite: drop the Trust-only party, unless fighting
             local requester = (rest ~= '' and rest) or sender
@@ -3899,8 +3994,72 @@ windower.register_event('action', function(act)
     end
 end)
 
+-- v5.76: ALLIANCE WATCH (every 2s). In an alliance: say so once; while AA is
+-- running or busy (invite etc.), the alliance leader breaks it up / a party
+-- leader leaves it (max 3 tries, then a warning every 5 min). When it is gone,
+-- friends who were in the other party are told how to join properly.
+local function alliance_watch()
+    local now = os.clock()
+    if now < (P.al_watch_at or 0) then return end
+    P.al_watch_at = now + 2
+    if opt('no_alliance') == false then return end
+    local st = alliance_state()
+    if not st.on then
+        if P.al_seen then
+            say('ALLIANCE: gone -- party only again.')
+            for _, n in ipairs(P.al_friends or {}) do
+                if not member(n) and is_friend(n) then
+                    tell(n, '[AA] ' .. my_name() .. ': alliance broken up (no Trusts in an alliance). Drop your Trusts, then send "aa invite me" to join the party.')
+                end
+            end
+            P.al_seen, P.al_friends, P.al_tries, P.al_warn = nil, nil, 0, nil
+        end
+        return
+    end
+    if not P.al_seen then
+        P.al_seen, P.al_tries = now, 0
+        P.al_friends = st.players
+        local late = P.inv_stale and now - P.inv_stale.t < 900 and P.inv_stale.name or nil
+        say('ALLIANCE: my party is in an alliance' .. (#st.others > 0 and (' with ' .. table.concat(st.others, ', ')) or '') ..
+            (st.al_lead and ' (I am the alliance leader)' or '') ..
+            (late and (' -- probably ' .. late .. ' accepting the timed-out invite') or '') .. '. No Trusts can be called in an alliance.')
+    end
+    if not (st.al_lead or i_lead()) then return end   -- a member can't fix it: the leaders' AAs do
+    if not (aa_running() or P.busy) then return end
+    if (P.al_tries or 0) >= 3 then
+        if now - (P.al_warn or -1e9) > 300 then
+            P.al_warn = now
+            say('ALLIANCE: still in an alliance after 3 tries -- /acmd breakup (alliance leader) or /acmd leave (party leader) by hand.')
+        end
+        return
+    end
+    alliance_break(st, 'no alliances while farming')
+end
+-- v5.76: autoattack.lua calls this on "You cannot use Trust magic unless you
+-- are solo or the party leader."
+function aa_party_trust_refused()
+    local now = os.clock()
+    if now - (P.tr_at or -100) < 15 then return end
+    P.tr_at = now
+    if opt('no_alliance') == false then return end
+    local st = alliance_state()
+    if st.on or st.weak then
+        P.al_next, P.al_tries = 0, 0
+        if not alliance_break(st, 'the game refused Trust magic -- my party is in an alliance') then
+            say('TRUSTS: the game refused Trust magic -- my party is in an alliance and ' .. tostring(leader_name()) ..
+                ' (party leader) or the alliance leader has to /acmd breakup.')
+        end
+        if aa_trust_reset then pcall(aa_trust_reset) end
+    elseif not i_lead() then
+        say('TRUSTS: the game refused Trust magic -- ' .. tostring(leader_name()) .. ' is the party leader, not me.')
+    else
+        say('TRUSTS: the game refused Trust magic ("solo or the party leader"), but the party list shows me as leader and no alliance -- check the party window.')
+    end
+end
+
 windower.register_event('prerender', function()
     watch_party()
+    alliance_watch()   -- v5.76
     stack_watch()   -- v4.75
     lead_mob_watch()   -- v5.00
     stuck_watch()      -- v5.48

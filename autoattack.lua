@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.75'
+_addon.version  = '5.76'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -13937,6 +13937,31 @@ v5.75 - Group skillchain: self-continue guard (Mark, 2026-11-29: "review the
           before the window closes. Not at the TP cap. Log: "GSC: <name> may
           be continuing their own <SC> -- holding N.Ns (self-continue guard
           #n)". selfcont_guard = false turns it off.
+v5.76 - No alliances (Mark, 2026-11-30: "We want to prevent alliance for EP
+        farming, and AA handling").
+        11-30: Scrach's "aa invite me ..." at 01:37:50 -> /retr all, /pcmd add
+        at 01:38:26, Scrach not in the party after 30s, invite cancelled -- but
+        the invitation stayed open in his game. 01:42:42 next /pcmd add: "That
+        person is already in an alliance." 01:51:54 Scrach joined the party,
+        Shadow stayed alliance leader; from 01:53:55 every Trust call got "You
+        cannot use Trust magic unless you are solo or the party leader." PULL
+        HOLD (party not full), 0 kills 01:56-08:51.
+        * aa_party.lua alliance_watch() (every 2s): in an alliance -> one
+          "ALLIANCE:" line (who, whether I lead it, a timed-out invite as the
+          likely cause); while AA is running or busy, the alliance leader sends
+          /acmd breakup, a party leader /acmd leave (10s apart, 3 tries, then a
+          warning every 5 min); when it is gone, friends who were in the other
+          party get a tell to drop Trusts and "aa invite me" again.
+          party.no_alliance = false turns it off.
+        * "You cannot use Trust magic unless ..." -> aa_party_trust_refused():
+          alliance -> break it up now and clear the Trust fail list; not leader
+          -> says who is; neither -> says to check the party window.
+        * Invite: right before /pcmd add -- break up our own alliance first;
+          ask the invitee again (in an alliance -> cancel; Trusts out -> drop
+          them first). After the 30s timeout the invitee gets a tell to
+          decline the old invitation and ask again.
+        * "aa~r" status replies carry " a1" when in an alliance (older AAs
+          ignore it).
 ]]
 
 
@@ -14155,6 +14180,10 @@ windower.register_event('incoming text', function(original)
                 end
             end
         end
+    end
+    -- v5.76: Trust magic refused (alliance / not leader) -> aa_party works out why and fixes it
+    if _clean and not aa_own_line(_clean) and _clean:find('cannot use Trust magic unless', 1, true) then
+        if aa_party_trust_refused then pcall(aa_party_trust_refused) end
     end
     -- v4.70: refused JA -> retry; EP / CP coming in (CP rings)
     if original and original:find('Unable to use job ability', 1, true) then ja_failed_text() end

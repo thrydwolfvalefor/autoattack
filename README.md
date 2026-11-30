@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **5.75** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **5.76** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -726,6 +726,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
 * **v5.47:**
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
+* **v5.76:** no alliances while farming (Trusts can't be called in an alliance). AA watches for an alliance every 2s and says so once; while AA is running or busy, the alliance leader breaks it up (`/acmd breakup`) or a party leader leaves it (`/acmd leave`) -- 3 tries, then a reminder every 5 minutes. Friends who were in the other party are told to drop their Trusts and send `aa invite me` again. When the game answers a Trust call with "You cannot use Trust magic unless you are solo or the party leader", AA works out why (alliance -> breaks it up; not leader -> says who is). `aa invite` breaks up your own alliance first, checks the invitee again right before `/pcmd add` (in an alliance -> cancels; Trusts out -> drops them first), and after the 30s timeout tells the invitee to decline the old invitation and ask again. `no_alliance = false` in `party` turns it off.
 * **v5.75:** group skillchain self-continue guard: when it is your turn 1 but the player who made the last WS is about to continue their own WS (their turn starts `handoff_wait` after the window opens), you hold for their turn (their learned turn length) if they are engaged, can continue it and have or will have 1000 TP. It ends before the window closes, and not at the TP cap. Aimed at the most common double WS (SAM opens and continues his own WS while the other melee sends too). `selfcont_guard = false` turns it off.
 * **v5.74:**
   * Group skillchain counts a teammate's TP forward from when the game last sent it (their learned TP per second, up to `tp_catchup_max` 6s), so a teammate who just reached 1000 TP keeps their turn instead of two WS landing in the same second. `tp_catchup = false` turns it off.
