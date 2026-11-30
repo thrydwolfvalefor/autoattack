@@ -3688,7 +3688,7 @@ end
 local function fe_trace(mob_id)
     local f = P.fe
     if not f or f.id ~= mob_id then
-        f = {id = mob_id, t0 = os.clock(), calls = 0, skips = 0, atk = 0, asst = 0, pk = 0, why = '-', msg = nil}
+        f = {id = mob_id, t0 = os.clock(), calls = 0, skips = 0, atk = 0, asst = 0, pk = 0, tpk = 0, why = '-', msg = nil}
         P.fe = f
     end
     return f
@@ -3751,7 +3751,26 @@ local function fast_engage(mob_id, why, live)   -- v5.02: live = the leader's li
                 -- went out twice and we're still idle: the game's own /assist
                 -- <leader> (puts the cursor on the leader's target natively)
                 local lead = P.follow
-                if lead and opt('assist_fallback') ~= false and (f.skips >= 1 or f.atk >= 2) then
+                -- v5.78: DIRECT ENGAGE. 11-30 09:14-09:50 ENGAGE-STUCK from Myth
+                -- (v5.77): "f4/3/1/3/0 assist:on Locus Dire Bat" / "assist:no
+                -- cursor" -- after one target-packet miss every try was /assist,
+                -- and /assist put the cursor on another bat of the pack or on
+                -- nothing. The engage packet names the mob by ID, so it needs no
+                -- cursor: after a miss it goes first (twice per mob), then
+                -- /assist and the target packet take turns.
+                if f.skips >= 1 and f.pk < 2 and opt('engage_packet') ~= false and opt('engage_direct') ~= false
+                   and engage_packet(m) then
+                    f.pk = f.pk + 1
+                    if wait_engaged(mob_id, 1.5) then
+                        f.atk_at = os.clock()
+                        say(string.format('FAST-ASSIST >>>> %s (%s, engage packet -- the target packet missed).',
+                            tostring(m.name), why))
+                        P.engaging = false
+                        return
+                    end
+                    f.why = 'engage packet: still idle'
+                    t = windower.ffxi.get_mob_by_target('t')
+                elseif lead and opt('assist_fallback') ~= false and (f.skips >= 1 or f.atk >= 2) and f.asst < f.tpk then
                     f.asst = f.asst + 1
                     send('input /assist ' .. lead)
                     t = fe_cursor_wait(mob_id, 12)
@@ -3760,6 +3779,7 @@ local function fast_engage(mob_id, why, live)   -- v5.02: live = the leader's li
                     end
                 elseif set_target then
                     -- v5.02: the leader's live mob skips the post-kill quiet window
+                    f.tpk = f.tpk + 1
                     if set_target(mob_id, live and true or nil) == false then f.why = 'set_target refused' end
                     t = fe_cursor_wait(mob_id, 8)
                 end
@@ -3932,12 +3952,21 @@ local function stuck_watch()
     local lmob = lm and lm.mob
     if not lmob or lmob.status ~= 1 or (lmob.target_index or 0) == 0 then P.W = nil; return end
     local W = P.W
-    if not W or W.idx ~= lmob.target_index then
-        W = {idx = lmob.target_index, t0 = now, rep = false}
+    -- v5.78: keyed by the mob's ID (the bats respawn on the same index) and
+    -- timed from when we were last engaged: 11-30 09:36 / 09:39 reported "48s" /
+    -- "52s" idle for Myth, who had been swinging the whole time
+    local _tm = windower.ffxi.get_mob_by_index(lmob.target_index)
+    local _tid = _tm and _tm.id
+    if not W or W.idx ~= lmob.target_index or W.id ~= _tid then
+        W = {idx = lmob.target_index, id = _tid, t0 = now, rep = false}
         P.W = W
     end
     local p = me()
-    if not p or p.status == 1 or W.rep or now - W.t0 < STUCK_SECS then return end
+    if not p then return end
+    if p.status == 1 then W.idle = nil; return end
+    W.idle = W.idle or now
+    local idle_for = now - math.max(W.t0, W.idle)
+    if W.rep or idle_for < STUCK_SECS then return end
     if p.vitals and p.vitals.hp == 0 then return end
     W.rep = true
     local mob = windower.ffxi.get_mob_by_index(W.idx)
@@ -3950,15 +3979,15 @@ local function stuck_watch()
     local q = math.max(0, (target_quiet_until or 0) - now)
     local beat = now - (aa_loop_beat or now)
     -- short form for the party line (110 chars max for the whole line)
-    local short = string.format('%.0fs %.1fy f%d/%d/%d/%d/%d %s|%s|t%s bt%s q%.0f b%.0f L%.0f %s',
-        now - W.t0, d, f and f.calls or 0, f and f.skips or 0, f and f.atk or 0, f and f.asst or 0, f and f.pk or 0,
+    local short = string.format('%.0fs %.1fy s%d f%d/%d/%d/%d/%d %s|%s|t%s bt%s q%.0f b%.0f L%.0f %s',
+        idle_for, d, p.status or -1, f and f.calls or 0, f and f.skips or 0, f and f.atk or 0, f and f.asst or 0, f and f.pk or 0,
         f and f.why or '-', tostring(P.lw_why or '-'),
         (t and t.id == mob.id) and '=' or (t and t.id and 'x' or '0'),
         (bt and bt.id == mob.id) and '=' or (bt and bt.id and 'x' or '0'),
         q, blk, beat, (f and f.msg) and f.msg:sub(1, 24) or '')
-    say(string.format('ENGAGE-STUCK: idle %.0fs while %s fights %s (%.1fy, id %s) -- fast assist calls %d, skipped %d, ' ..
-        '/attack on %d, /assist %d, engage packet %d, last: %s; lead watch: %s; cursor %s; <bt> %s; quiet %.1fs; blocked %.0fs; main loop %.1fs ago%s. Trying /assist %s.',
-        now - W.t0, P.follow, tostring(mob.name), d, tostring(mob.id), f and f.calls or 0, f and f.skips or 0,
+    say(string.format('ENGAGE-STUCK: idle %.0fs (status ' .. tostring(p.status) .. ') while %s fights %s (%.1fy, id %s) -- fast assist calls %d, skipped %d, ' ..
+        '/attack on %d, /assist %d, engage packet %d, last: %s; lead watch: %s; cursor %s; <bt> %s; quiet %.1fs; blocked %.0fs; main loop %.1fs ago%s. Trying again (leader %s).',
+        idle_for, P.follow, tostring(mob.name), d, tostring(mob.id), f and f.calls or 0, f and f.skips or 0,
         f and f.atk or 0, f and f.asst or 0, f and f.pk or 0, f and f.why or '-', tostring(P.lw_why or '-'),
         t and (tostring(t.name) .. ' ' .. tostring(t.id)) or 'none', bt and (tostring(bt.name) .. ' ' .. tostring(bt.id)) or 'none',
         q, blk, beat, (f and f.msg) and ('; game said "' .. f.msg .. '"') or '', P.follow))
@@ -3968,7 +3997,7 @@ local function stuck_watch()
     if ff.skips < 1 then ff.skips = 1 end
     P.fast_last[mob.id] = nil
     P.engaging = false
-    fast_engage(mob.id, 'stuck ' .. math.floor(now - W.t0) .. 's', true)
+    fast_engage(mob.id, 'stuck ' .. math.floor(idle_for) .. 's', true)
 end
 -- v5.48: what the game answered to our /attack on (3s after it)
 windower.register_event('incoming text', function(original)

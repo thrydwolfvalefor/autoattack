@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.77'
+_addon.version  = '5.78'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -13971,6 +13971,27 @@ v5.77 - aa invite waits 3 minutes for the invitee (Mark, 2026-11-30: "AA
           first (a late accept with Trusts out is how the 11-30 alliance
           happened) -- then /pcmd add again, and the sender gets "Still
           waiting for <name> ... (Ns left) -- sent it again."
+v5.78 - Member engage: engage packet before /assist; ENGAGE-STUCK timing
+        (Mark, 2026-11-30: "do another review of AA/GSC since the party fix").
+        Review 08:51-09:50 (KRT, Shadow THF + Myth SAM + Scrach RDM, all on
+        v5.77 from 09:14): 66 kills/h, ~25k EP/h, 57-62% of WS closed a
+        skillchain, 14-18 magic bursts / 10 min. GSC-STOMP 32 of 233 steps
+        after 09:14, but 13 of them were Shadow's opener right after a Light
+        nobody could continue (harmless) -> 19 real = 8.2% (11-29: 11.4%).
+        Self-continue guard (v5.75) held 25 times: Myth took the step 13x,
+        Shadow went after the hold 12x, 0 stomps after a hold. No alliance.
+        Myth engage median 5-7s; her ENGAGE-STUCK reports (first ones ever
+        seen): "f4/3/1/3/0 assist:on Locus Dire Bat" / "assist:no cursor".
+        * aa_party.lua fast_engage(): after the target packet misses the
+          leader's mob, the engage packet (0x01A, the mob by ID, needs no
+          cursor) goes first, twice per mob; then /assist <leader> and the
+          target packet take turns (was: /assist every time, which put the
+          cursor on another bat or nothing). party.engage_direct = false
+          turns the first part off.
+        * ENGAGE-STUCK keyed by the mob's ID (bats respawn on the same index)
+          and timed from when we were last engaged -- 09:36 / 09:39 reported
+          "48s" / "52s" idle for Myth, who was swinging. Reports now carry the
+          player status ("s0" in the short line).
 ]]
 
 
