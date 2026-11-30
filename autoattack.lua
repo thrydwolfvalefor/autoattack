@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.76'
+_addon.version  = '5.77'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -13962,6 +13962,15 @@ v5.76 - No alliances (Mark, 2026-11-30: "We want to prevent alliance for EP
           decline the old invitation and ask again.
         * "aa~r" status replies carry " a1" when in an alliance (older AAs
           ignore it).
+v5.77 - aa invite waits 3 minutes for the invitee (Mark, 2026-11-30: "AA
+        should not give up after 30 seconds. I think it should try for 3
+        minutes").
+        * party.invite_wait 180 (was a fixed 30s). Every invite_check (60s)
+          while waiting: the invitee's AA is asked again -- in an alliance or
+          in a party with other players -> cancelled; Trusts out -> dropped
+          first (a late accept with Trusts out is how the 11-30 alliance
+          happened) -- then /pcmd add again, and the sender gets "Still
+          waiting for <name> ... (Ns left) -- sent it again."
 ]]
 
 

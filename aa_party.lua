@@ -92,7 +92,9 @@ local D = {
     stack_wait     = 5,      -- s the leader waits for members to stack before the first pull
     trust_wait     = 120,    -- s after dropping trusts before the inviting leader calls them again
     finish_timeout = 180,    -- s to finish the mobs fighting the party before an invite / retrust is cancelled (v5.57: 300 -> 180)
-    finish_progress = 30,    -- v5.57: s between "still fighting: <mob> at N% HP" replies to the sender
+    finish_progress = 30,
+    invite_wait    = 180,    -- v5.77: s an invitee has to accept (was 30)
+    invite_check   = 60,     -- v5.77: s between checks on a pending invitee (Trusts / alliance) and a resend    -- v5.57: s between "still fighting: <mob> at N% HP" replies to the sender
     reply_timeout  = 8,      -- s to wait for another character's AA to answer
     auto_accept    = true,   -- accept party invites from friends
     mount          = 'Raptor',
@@ -1103,16 +1105,45 @@ local function run_invite(g, ctx, inv, sync, lead, fight)
     if not already then
         P.step = 'inviting ' .. inv
         send('input /pcmd add ' .. inv)
+        -- v5.77: wait invite_wait (180s, was 30). Every invite_check s: the
+        -- invitee's AA is asked again -- in an alliance -> cancel; Trusts out ->
+        -- drop them (so a late accept can't make an alliance) -- then the invite
+        -- goes out again and the sender hears how long is left.
         local t0 = os.clock()
+        local wait = tonumber(opt('invite_wait')) or 180
+        local every = tonumber(opt('invite_check')) or 60
+        local next_check = t0 + every
         while not member(inv) do
-            if os.clock() - t0 > 30 then
+            local now = os.clock()
+            if now - t0 > wait then
                 -- v5.76: the invitation stays open in their game -- accepting it late
                 -- (with their own party by then) is how the 11-30 alliance happened
                 P.inv_stale = {name = inv, t = os.clock()}
                 if inv ~= my_name() then
                     tell(inv, '[AA] ' .. my_name() .. ': the invite timed out -- please decline it, then send "aa invite me" again.')
                 end
-                return fail(g, ctx, inv .. ' did not join within 30s.')
+                return fail(g, ctx, inv .. ' did not join within ' .. math.floor(wait) .. 's.')
+            end
+            if now >= next_check and inv ~= my_name() then
+                next_check = now + every
+                local w3 = where(g, inv)
+                if not alive(g) then return end
+                if member(inv) then break end
+                if w3 and w3.a == 1 then
+                    return fail(g, ctx, inv .. ' is in an alliance now -- invite cancelled (they need /acmd leave first).')
+                elseif w3 and w3.p == 2 then
+                    return fail(g, ctx, inv .. ' is in a party with other players now -- invite cancelled.')
+                elseif w3 and w3.p == 1 then
+                    local a = ask(g, inv, 'd', requester)
+                    if not alive(g) then return end
+                    if not a or not a:find('^ok') then
+                        return fail(g, ctx, inv .. ' has Trusts out again and could not drop them -- invite cancelled.')
+                    end
+                end
+                if member(inv) then break end
+                local left = math.max(0, math.floor(wait - (os.clock() - t0)))
+                reply(ctx, 'Still waiting for ' .. inv .. ' to accept the invite (' .. left .. 's left) -- sent it again.')
+                send('input /pcmd add ' .. inv)
             end
             if not sleep(g, 1) then return end
         end
