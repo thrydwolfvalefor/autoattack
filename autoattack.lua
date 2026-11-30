@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.74'
+_addon.version  = '5.75'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -5777,6 +5777,7 @@ GSC_DEF = {
     handoff_learn = true, handoff_max = 3.0,   -- v5.53: learned per-player handoff
     tp_catchup = true, tp_catchup_max = 6.0,   -- v5.74: teammates' TP counted forward from when it was last seen
     yield_close = true, yield_margin = 0.25,   -- v5.74: near-equal turn 1 / opener goes to the party order
+    selfcont_guard = true,   -- v5.75: turn 1 holds once the last WS's player may be continuing their own WS
     once_per_mob = {['Great Axe'] = 'Full Break'},
     filler_jobs = {'RDM', 'BLM', 'WHM', 'SCH', 'GEO', 'BRD', 'SMN'},
     fillers = {},
@@ -6354,6 +6355,40 @@ function gsc_tick()
                         gsc_dbg('promise', 'GSC: ' .. pr.name .. ' was first in line for this step -- giving them ' ..
                                 string.format('%.1fs more.', pr.untl - now))
                         return 'hold'
+                    end
+                    -- v5.75: SELF-CONTINUE GUARD. 11-29 KRT (v5.74, Shadow WAR/THF + Myth
+                    -- SAM, 15h): 805 GSC-STOMPs (10-17% of steps), 576 on step 2, ~520
+                    -- of them one race: Myth opens, then Myth (continuing her own WS --
+                    -- SAM gets 1000 TP back in ~7s) and Shadow (turn 1, ready late) both
+                    -- send. Myth sees Shadow's TP late and Shadow sees Myth's late, and
+                    -- Myth's WS lands 1-3s after she sends. Turn 1 now holds once the
+                    -- last WS's player's own-continue turn (open + handoff_wait) is
+                    -- 0.7s from starting, until it has run its learned length, when that
+                    -- player is engaged, can continue, and has / will have 1000 TP.
+                    if ready and now >= go_at and k == 1 and c.actor and c.actor ~= me.id
+                       and gsc_cfg('selfcont_guard') ~= false and my_tp < gsc_num('tp_cap') then
+                        local la
+                        for _, x in ipairs(mem) do if x.id == c.actor then la = x end end
+                        if la and la.engaged and not la.filler then
+                            local their = open_t + gsc_num('handoff_wait')
+                            local untl = their + gsc_gap(la)
+                            local tp_ok = la.tp >= 1000 or (gsc_tp_by(la.name, la.tp, their) or 0) >= 1000
+                            local can = false
+                            if tp_ok then
+                                for _, ws in ipairs(la.pool or {}) do
+                                    if gsc_result(c.props, ws) then can = true; break end
+                                end
+                            end
+                            if can and now >= their - 0.7 and now < untl and untl < close_t - gsc_num('ws_lead') then
+                                if GSC.sc_hold_step ~= c then
+                                    GSC.sc_hold_step = c
+                                    GSC.sc_holds = (GSC.sc_holds or 0) + 1
+                                    debug_msg(string.format('GSC: %s may be continuing their own %s -- holding %.1fs (self-continue guard #%d).',
+                                        la.name, tostring(c.label), untl - now, GSC.sc_holds))
+                                end
+                                return 'hold'
+                            end
+                        end
                     end
                     if ready and now >= go_at then
                         local late = gsc_late_guard(cands, slots, k, now)
@@ -13885,6 +13920,23 @@ v5.74 - Group skillchain: fewer same-second WS (Mark, 2026-11-29: "seems like
           name -- the same on every PC) is within 25% of my value -> they go
           first, I wait their turn. Each PC ranks with its own learned damage,
           so near-equal players both thought they were first.
+v5.75 - Group skillchain: self-continue guard (Mark, 2026-11-29: "review the
+        data since the last review ... see what was working, what was not").
+        11-29 04:10-19:28, King Ranperre's Tomb, Shadow (WAR, then THF) + Myth
+        SAM, both v5.74: 1025 kills (65-70/h), EP 24.6-27.2k/h, 9565 WS, 59%
+        closed a skillchain (same as before v5.74). GSC-STOMP 805 = 9.8-17.5%
+        of steps per hour (v5.58 baseline 12-17%): v5.74 did not move it.
+        576 of the 805 were on step 2. The common case (~520): Myth opens,
+        Myth continues her own WS (SAM is back to 1000 TP in ~7s) while
+        Shadow, turn 1 and ready late, sends too.
+        * gsc_tick(): turn 1 holds while the player who made the last WS may be
+          sending their own-continue turn: from 0.7s before open + handoff_wait
+          to that + their learned turn (gsc_gap), when they are engaged, not a
+          filler, have (or will have, by their TP rate) 1000 TP, and one of
+          their WS continues the resonance -- and only if that hold still ends
+          before the window closes. Not at the TP cap. Log: "GSC: <name> may
+          be continuing their own <SC> -- holding N.Ns (self-continue guard
+          #n)". selfcont_guard = false turns it off.
 ]]
 
 
