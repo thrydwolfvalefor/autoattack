@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.83'
+_addon.version  = '5.84'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -1804,11 +1804,28 @@ ASSIST_HIT_RANGE       = 25
 ASSIST_SWITCH_COOLDOWN = 3.0
 assist_switch_last     = 0
 assist_said            = {id = 0, why = ''}
-function assist_mob_ok(m, ids, maxd)
-    return m ~= nil and m.id ~= nil and m.spawn_type == 16 and m.valid_target and m.hpp ~= nil and m.hpp > 0
-        and m.distance ~= nil and m.distance <= maxd * maxd
-        and (m.claim_id == 0 or ids[m.claim_id] or is_purple_excluded(m.name))
-        and not is_mob_name_blacklisted(m.name, m.id)
+-- v5.84: nil = OK, else why not (for the ASSIST-SKIP line)
+function assist_mob_why(m, ids, maxd)
+    if not m or not m.id then return 'gone' end
+    if m.spawn_type ~= 16 then return 'not a mob' end
+    if not m.hpp or m.hpp <= 0 then return 'dead' end
+    if not m.valid_target then return 'not targetable' end
+    if not m.distance or m.distance > maxd * maxd then
+        return string.format('%.1fy away', m.distance and math.sqrt(m.distance) or -1)
+    end
+    if not (m.claim_id == 0 or ids[m.claim_id] or is_purple_excluded(m.name)) then return 'claimed by another party' end
+    if is_mob_name_blacklisted(m.name, m.id) then return 'on mob_blacklist' end
+    return nil
+end
+function assist_mob_ok(m, ids, maxd) return assist_mob_why(m, ids, maxd) == nil end
+-- v5.84: on me = hit me in the last MOB_HIT_WINDOW s (action packets), or
+-- targets me, or claimed by me. 11-30 19:15-19:17 Abyssea - Vunkerl: a Sippoy
+-- hit Shadow (melee + Blizzard V / Water V) for 2 min in ASSIST and v5.83's
+-- target_index test alone never picked it.
+function assist_on_me(m, pl)
+    if mob_hit_victim and mob_hit_victim(m) == 'me' then return true end
+    if m.target_index and m.target_index > 0 and m.target_index == pl.index then return true end
+    return m.claim_id ~= nil and m.claim_id == pl.id
 end
 function assist_pick()
     if not ASSIST_PRIORITY then return nil end
@@ -1830,15 +1847,23 @@ function assist_pick()
             if assist_mob_ok(m, ids, ASSIST_LEAD_RANGE) then return m, 'leader' end
         end
     end
-    -- 2. the closest mob hitting / targeting you
-    local best
+    -- 2. the closest mob hitting / targeting / claimed by you
+    local best, skip
     for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
-        if type(m) == 'table' and m.target_index == pl.index and assist_mob_ok(m, ids, ASSIST_HIT_RANGE)
-           and (not best or m.distance < best.distance) then
-            best = m
+        if type(m) == 'table' and m.spawn_type == 16 and assist_on_me(m, pl) then
+            local why = assist_mob_why(m, ids, ASSIST_HIT_RANGE)
+            if not why then
+                if not best or m.distance < best.distance then best = m end
+            else
+                skip = skip or (tostring(m.name) .. ' (' .. tostring(m.id) .. '): ' .. why)
+            end
         end
     end
     if best then return best, 'hitting me' end
+    if skip and skip ~= assist_skip_said then
+        assist_skip_said = skip
+        debug_msg('ASSIST-SKIP: on me but not fought -- ' .. skip .. '.')
+    end
     return nil
 end
 -- one ASSIST line per mob / reason
@@ -14293,6 +14318,16 @@ v5.83 - ASSIST: the leader's mob first, then mobs hitting you (Mark,
         * The engaged facing tick no longer sends /target <bt> while the
           cursor is on a live mob (it pulled the cursor back to <bt>).
         * ASSIST_PRIORITY = false in autoattack.lua: the old <bt>-only ASSIST.
+v5.84 - ASSIST: mobs on you found by their hits too (Mark, 2026-11-30: "a mob
+        is hitting me right now, but I am not hitting/attacking it with ASSIST
+        mode"). 19:15-19:17 Abyssea - Vunkerl, v5.83: a Sippoy hit Shadow
+        (melee + Blizzard V / Water V) for 2 minutes; ASSIST only logged "no
+        battle target" -- the mob's target_index test alone didn't pick it.
+        * assist_on_me(): hit you in the last MOB_HIT_WINDOW s (action
+          packets, mob_hit_victim), OR targets you, OR claimed by you.
+        * ASSIST-SKIP debug line (once per mob/reason) when a mob on you is
+          not fought: dead, not targetable, too far, claimed by another
+          party, on mob_blacklist.
 
 ]]
 
