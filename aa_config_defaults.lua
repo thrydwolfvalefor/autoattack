@@ -95,6 +95,8 @@ local mob_whitelist = {
 --               Or set it: {x = 123.45, y = -67.89}  (//aa pop pos shows it)
 --   nm_name / nm_id = the NM the trade spawns (//aa id while targeted). AA goes
 --               by nm_id; once it is up, ONLY the NM is fought until it dies (v5.69)
+--               v5.81: nm_id may be left out (or be wrong): AA then finds the NM
+--               by nm_name at the ??? and tells you its ID
 --   respawn   = seconds the ??? takes to come back after the NM dies
 --   lot       = true: lot the pop item from the treasure pool (party with players)
 --   farm_spots = v5.68: where to fight the farm_mobs when they aren't near the
@@ -266,7 +268,7 @@ local dread_spikes = {enabled = true,
 -- ---------------------------------------------------------------------------
 -- group_skillchain  (v4.70) -- with another player in the party, every
 --   AutoAttack plans the party's weapon skills together and job_config's
---   ws_list is paused (it runs again when you are the only player).
+--   ws_list is paused (v5.79: also solo with Trusts -- see solo below).
 --   enabled        true | false (//aa gsc on|off|auto for this session)
 --   min_players    players in the party (you included) to turn it on
 --   soon_tp        a player with this much TP counts as "nearly ready"
@@ -324,6 +326,15 @@ local dread_spikes = {enabled = true,
 --                  live on the mob, so they land as bursts
 --   tp_band / band_min  v5.00: a low WS sample is only skipped against samples at
 --                  similar TP (500-TP bands, 5+ samples)
+--   solo           v5.79: with no other player in the party (just you + Trusts)
+--                  GSC stays on and plans your own best skillchains instead of
+--                  ws_list: you continue your own WS when your TP gain gets you
+--                  to 1000 before the window closes, and continue Trusts' WS.
+--                  false = ws_list runs when you're the only player (as before)
+--   solo_pools     [weapon] = {'WS', ...} to plan solo; empty = every WS you know
+--                  for that weapon (group pool + ws_list WS, then the strongest
+--                  up to solo_pool_max)
+--   solo_tp_margin share of your learned TP/s counted for that check (0.9)
 -- ---------------------------------------------------------------------------
 local group_skillchain = {enabled = true,
 	min_players    = 2,
@@ -368,6 +379,10 @@ local group_skillchain = {enabled = true,
 	tp_project     = true,   -- v5.04: only wait for a teammate who will reach 1000 TP before the window closes
 	handoff_learn  = true,   -- v5.53: each teammate's turn length learned from when their WS lands
 	handoff_max    = 3.0,    -- v5.53: longest learned turn (s)
+	solo           = true,   -- v5.79: just you + Trusts: GSC plans your best skillchains (false = job_config ws_list)
+	solo_pool_max  = 8,      -- v5.79: most WS planned solo when solo_pools has nothing for your weapon
+	solo_tp_margin = 0.9,    -- v5.79: share of your TP gain counted for continuing your own WS in time
+	solo_pools     = {},     -- v5.79: [weapon] = {'WS', ...} hand-picked solo WS, e.g. ['Great Axe'] = {'Full Break', 'Upheaval', "Ukko's Fury", "King's Justice", 'Steel Cyclone'}
 	once_per_mob   = {['Great Axe'] = 'Full Break'},
 	filler_jobs    = {'RDM', 'BLM', 'WHM', 'SCH', 'GEO', 'BRD', 'SMN'},
 	fillers        = {},

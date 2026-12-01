@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.78'
+_addon.version  = '5.83'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -312,6 +312,28 @@ local function is_mob_whitelisted(mob_name)
     if not mob_name then return false end
     if next(mob_whitelist_set) == nil then return true end  -- empty list = allow all
     return mob_whitelist_set[mob_name:lower()] == true
+end
+-- v5.82 (Mark, 2026-11-30: "if other mobs not named in the config are
+-- attacking the player, need to kill those as well"): a mob that is hitting /
+-- targeting you, a party member or a Trust, or claimed by the party (hs_is_hot)
+-- passes the whitelist whatever its name -- PULL, aa fight, aa pop (farm mobs).
+-- mob_blacklist still wins (checked separately); aa pop's NM phase still fights
+-- only the NM first (AA_POP_GUARD). WL_FIGHT_HITTERS = false: names only.
+-- Globals on purpose (main loop is at the upvalue limit).
+WL_FIGHT_HITTERS = true
+wl_hot = {t = 0, ids = nil, idx = nil}
+function aa_wl_ok(m)
+    if not m then return false end
+    if is_mob_whitelisted(m.name) then return true end
+    if not WL_FIGHT_HITTERS or not hs_is_hot or not hs_party_sets then return false end
+    local now = os.clock()
+    if not wl_hot.ids or now - wl_hot.t > 0.5 then
+        local p = windower.ffxi.get_player()
+        if not p or not p.id then return false end
+        wl_hot.ids, wl_hot.idx = hs_party_sets(p)
+        wl_hot.t = now
+    end
+    return hs_is_hot(m, wl_hot.ids, wl_hot.idx) and true or false
 end
 
 -- v3.04: User-managed permanent name blacklist (set at top of file; script never modifies).
@@ -1529,7 +1551,7 @@ function hot_switch_pick(dead_id)
     for _, m in pairs(mobs) do
         if m and m.id ~= dead_id and m.spawn_type == 16 and m.hpp and m.hpp > 0
            and m.valid_target and m.distance and m.index
-           and is_mob_whitelisted(m.name)
+           and aa_wl_ok(m)
            and not is_mob_name_blacklisted(m.name, m.id)
            and not is_cant_target_blocked(m.id)
            and (m.claim_id == 0 or ids[m.claim_id] or is_purple_excluded(m.name)) then
@@ -1643,7 +1665,7 @@ function closer_target_check(pull_dist)
     for _, m in pairs(mobs) do
         if type(m) == 'table' and m.id ~= t.id and m.spawn_type == 16 and m.hpp and m.hpp > 0
            and m.valid_target and m.distance and m.index
-           and is_mob_whitelisted(m.name)
+           and aa_wl_ok(m)
            and not is_mob_name_blacklisted(m.name, m.id)
            and not is_cant_target_blocked(m.id)
            and (m.claim_id == 0 or ids[m.claim_id] or is_purple_excluded(m.name)) then
@@ -1764,6 +1786,102 @@ function assist_wait_cursor()
         coroutine.sleep(0.1)
         local t = windower.ffxi.get_mob_by_target('t')
         if t and bt and t.id == bt.id then return true end
+    end
+    return false
+end
+-- v5.83: ASSIST PRIORITY (Mark, 2026-11-30: "'assist' mode needs to always
+-- fight the mobs that are hitting you, but if there is already a mob targetted
+-- by the leader, focus on that mob first"). ASSIST used to follow only <bt>
+-- (the party's battle target): with nothing in <bt> it stood still while a
+-- mob hit it. assist_pick() -> mob, why:
+--   1. the party leader's mob (leader engaged on it, within ASSIST_LEAD_RANGE,
+--      unclaimed or claimed by the party)
+--   2. the closest mob hitting / targeting you (same claim rule)
+-- nil = nothing: the old <bt> behaviour runs.
+ASSIST_PRIORITY        = true
+ASSIST_LEAD_RANGE      = 25
+ASSIST_HIT_RANGE       = 25
+ASSIST_SWITCH_COOLDOWN = 3.0
+assist_switch_last     = 0
+assist_said            = {id = 0, why = ''}
+function assist_mob_ok(m, ids, maxd)
+    return m ~= nil and m.id ~= nil and m.spawn_type == 16 and m.valid_target and m.hpp ~= nil and m.hpp > 0
+        and m.distance ~= nil and m.distance <= maxd * maxd
+        and (m.claim_id == 0 or ids[m.claim_id] or is_purple_excluded(m.name))
+        and not is_mob_name_blacklisted(m.name, m.id)
+end
+function assist_pick()
+    if not ASSIST_PRIORITY then return nil end
+    local pl, party = windower.ffxi.get_player(), windower.ffxi.get_party()
+    if not pl or not pl.index or not party then return nil end
+    local ids = {[pl.id] = true}
+    for k, mb in pairs(party) do
+        if type(k) == 'string' and k:match('^p[0-5]$') and type(mb) == 'table' then
+            local id = mb.mob and mb.mob.id
+            if id then ids[id] = true end
+        end
+    end
+    -- 1. the leader's mob
+    local lid = party.party1_leader
+    if lid and lid ~= pl.id then
+        local lm = windower.ffxi.get_mob_by_id(lid)
+        if lm and lm.status == 1 and (lm.target_index or 0) > 0 then
+            local m = windower.ffxi.get_mob_by_index(lm.target_index)
+            if assist_mob_ok(m, ids, ASSIST_LEAD_RANGE) then return m, 'leader' end
+        end
+    end
+    -- 2. the closest mob hitting / targeting you
+    local best
+    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+        if type(m) == 'table' and m.target_index == pl.index and assist_mob_ok(m, ids, ASSIST_HIT_RANGE)
+           and (not best or m.distance < best.distance) then
+            best = m
+        end
+    end
+    if best then return best, 'hitting me' end
+    return nil
+end
+-- one ASSIST line per mob / reason
+function assist_say(m, why, what)
+    if assist_said.id == m.id and assist_said.why == why then return end
+    assist_said.id, assist_said.why = m.id, why
+    info_msg(string.format('%s >>>> %s (%s, %.1fy)', what, tostring(m.name), why, math.sqrt(m.distance or 0)))
+end
+-- idle: put the cursor on the picked mob and engage; true = handled
+function assist_engage_pick()
+    local m, why = assist_pick()
+    if not m then return false end
+    local t = windower.ffxi.get_mob_by_target('t')
+    if not (t and t.id == m.id) then
+        set_target(m.id)
+        wait_cursor(m.id, 0.8)
+        t = windower.ffxi.get_mob_by_target('t')
+    end
+    if not (t and t.id == m.id) then
+        debug_msg('ASSIST: cursor did not reach ' .. tostring(m.name) .. ' (' .. why .. ') -- trying again next tick.')
+        return true
+    end
+    assist_say(m, why, 'ASSIST')
+    face('f')
+    coroutine.sleep(0.3)
+    if assist_engage_ok(m.id) then cmd('input /attack on') end
+    return true
+end
+-- engaged: on the wrong mob -> switch. The leader's mob always wins; a mob
+-- hitting you only replaces a dead / missing target. true = switched
+function assist_engaged_check()
+    local now = os.clock()
+    if now - assist_switch_last < ASSIST_SWITCH_COOLDOWN or now < hot_switch_until then return false end
+    local m, why = assist_pick()
+    if not m then return false end
+    local t = windower.ffxi.get_mob_by_target('t')
+    local t_ok = t and t.id and t.hpp and t.hpp > 0
+    if t_ok and t.id == m.id then return false end
+    if t_ok and why ~= 'leader' then return false end
+    assist_switch_last = now
+    if engaged_switch(m) then
+        assist_say(m, why, 'ASSIST-SWITCH')
+        return true
     end
     return false
 end
@@ -4100,7 +4218,7 @@ function move_far_pick(scan_all, party_ids, pull_dist)
     local best, best_d = nil, MOVE_SCAN_DIST + 1
     for _, m in pairs(scan_all) do
         if m and m.spawn_type == 16 and m.hpp and m.hpp > 0 and m.valid_target and m.distance
-           and is_mob_whitelisted(m.name)
+           and aa_wl_ok(m)
            and not is_mob_name_blacklisted(m.name, m.id)
            and not is_cant_target_blocked(m.id)
            and (m.claim_id == 0 or (party_ids and party_ids[m.claim_id]) or is_purple_excluded(m.name)) then
@@ -5778,6 +5896,11 @@ GSC_DEF = {
     tp_catchup = true, tp_catchup_max = 6.0,   -- v5.74: teammates' TP counted forward from when it was last seen
     yield_close = true, yield_margin = 0.25,   -- v5.74: near-equal turn 1 / opener goes to the party order
     selfcont_guard = true,   -- v5.75: turn 1 holds once the last WS's player may be continuing their own WS
+    -- v5.79: SOLO -- you're the only player (just you + Trusts): GSC plans your own best
+    -- skillchains instead of job_config ws_list. solo_pools[weapon] = hand-picked WS (else
+    -- everything you know for the weapon, strongest solo_pool_max); solo_tp_margin = share of
+    -- your learned TP gain counted when deciding whether you can continue your own WS in time.
+    solo = true, solo_pool_max = 8, solo_tp_margin = 0.9, solo_pools = {},
     once_per_mob = {['Great Axe'] = 'Full Break'},
     filler_jobs = {'RDM', 'BLM', 'WHM', 'SCH', 'GEO', 'BRD', 'SMN'},
     fillers = {},
@@ -6063,6 +6186,77 @@ function gsc_pool(weapon, isme, id, name)
     end
     return out
 end
+-- v5.79: SOLO SKILLCHAINS (Mark, 2026-11-30: "when no one else is in the party
+-- and its just the player and the trusts, if GSC is on, then choose the best
+-- possible WSs for max SC, instead of reading from the WS list in job config").
+-- The plan is the group one with one player: your own WS can continue your own
+-- skillchain when your learned TP gain (GSC_TPR, from the party list) gets you
+-- back to 1000 TP before the window closes, and a Trust's WS opens a resonance
+-- you continue like a teammate's. Your pool: solo_pools[weapon] if set, else
+-- every WS you know for the weapon in your hand (level 3 / 2 first, then learned
+-- damage), the strongest solo_pool_max, plus the group pool's and your job's
+-- ws_list WS for that weapon.
+GSC_SOLO_POOL = {w = nil, job = nil, at = -100, list = nil}
+function gsc_solo_pool(weapon, name)
+    local now, sp = os.clock(), GSC_SOLO_POOL
+    local job = current_config and current_config.job or (windower.ffxi.get_player() or {}).main_job
+    if sp.list and sp.w == weapon and sp.job == job and now - sp.at < 30 then return sp.list end
+    local learned, sk = gsc_learned(), nil
+    for id, nm in pairs(GSC_SKILL) do if nm == weapon then sk = id end end
+    local have, out = {}, {}
+    local function ok(ws) return type(ws) == 'string' and not have[ws] and learned[ws] and gsc_props(ws) end
+    local function add(ws) if ok(ws) then have[ws] = true; out[#out + 1] = ws end end
+    local hand = gsc_cfg('solo_pools')
+    hand = type(hand) == 'table' and weapon and hand[weapon]
+    if type(hand) == 'table' and #hand > 0 then
+        for _, ws in ipairs(hand) do add(ws) end
+    end
+    if #out == 0 then
+        -- the group pool and your ws_list WS for this weapon are always kept
+        local keep = {}
+        local pools = gsc_cfg('pools')
+        for _, ws in ipairs(type(pools) == 'table' and weapon and pools[weapon] or {}) do keep[#keep + 1] = ws end
+        local wl = current_config and current_config.ws_list
+        if type(wl) == 'table' then
+            for _, sub in pairs(wl) do
+                if type(sub) == 'table' then
+                    for _, e in ipairs(sub) do
+                        if type(e) == 'table' and e.name then keep[#keep + 1] = e.name end
+                    end
+                end
+            end
+        end
+        for _, ws in ipairs(keep) do if ok(ws) and (not sk or learned[ws] == sk) then add(ws) end end
+        local rest = {}
+        for ws, s in pairs(learned) do
+            if sk and s == sk and not have[ws] and gsc_props(ws) then rest[#rest + 1] = ws end
+        end
+        local key = {}
+        for _, ws in ipairs(rest) do key[ws] = gsc_ws_level(ws) * 10 + gsc_power(ws, name) end
+        table.sort(rest, function(a, b) if key[a] ~= key[b] then return key[a] > key[b] end return a < b end)
+        local mx = math.max(gsc_num('solo_pool_max'), #out)
+        for _, ws in ipairs(rest) do if #out < mx then add(ws) end end
+    end
+    if sp.w ~= weapon or sp.job ~= job or not sp.list or table.concat(sp.list, ',') ~= table.concat(out, ',') then
+        debug_msg('GSC solo pool (' .. tostring(weapon) .. '): ' .. ((#out > 0) and table.concat(out, ', ') or 'none'))
+    end
+    sp.w, sp.job, sp.at, sp.list = weapon, job, now, out
+    return out
+end
+-- v5.79: can I (solo) get back to 1000 TP from ~0 before the next window closes?
+function gsc_solo_regain(m)
+    local r = m and GSC_TPR[m.name]
+    local rate = r and r.rate
+    local secs = gsc_num('window_close') - gsc_num('ws_lead')
+    local can = rate and rate > 0 and rate * secs * gsc_num('solo_tp_margin') >= 1000 or false
+    if GSC.solo_can ~= can then   -- one line when it changes
+        GSC.solo_can = can
+        debug_msg(string.format('GSC solo: TP +%.0f/s -- %s', rate or 0,
+            can and 'can continue my own WS in the window (self-skillchains planned).'
+                or 'too slow to continue my own WS in the window (best WS / Trust chains only).'))
+    end
+    return can
+end
 -- players in the party (no Trusts) with what the plan needs; number of players
 function gsc_members()
     local out, n = {}, 0
@@ -6084,6 +6278,12 @@ function gsc_members()
                 filler = gsc_is_filler(job, m.name), pool = gsc_pool(weapon, isme, mob.id, m.name)}
         end
     end
+    -- v5.79: solo (just you + Trusts): you're the whole plan -- never a filler
+    GSC.solo = (n == 1 and out[1] and out[1].me and gsc_cfg('solo') ~= false) and true or false
+    if GSC.solo then
+        out[1].solo, out[1].filler = true, false
+        out[1].pool = gsc_solo_pool(out[1].weapon, out[1].name)
+    end
     -- v4.90: what one skillchain is worth to the fillers' magic bursts (learned)
     local mbv = 0
     for _, x in ipairs(out) do
@@ -6100,12 +6300,16 @@ function gsc_active()
     if ws_mode and type(ws_mode.type) == 'string' and ws_mode.type ~= 'Normal' then return false end
     local now = os.clock()
     if now - GSC.act_at >= 2 then
-        local _, n = gsc_members()
-        GSC.act_val = n >= gsc_num('min_players')
+        local mem, n = gsc_members()
+        -- v5.79: solo (just you + Trusts) plans your own best skillchains too
+        local solo = GSC.solo and mem[1] and #mem[1].pool > 0
+        GSC.act_val = (n >= gsc_num('min_players')) or (solo and true or false)
         GSC.act_at = now
-        if GSC.act_val ~= GSC.act_last then
-            GSC.act_last = GSC.act_val
-            info_msg('GROUP SKILLCHAIN ' .. (GSC.act_val and ('ON -- ' .. n .. ' players in the party; job_config ws_list paused.')
+        local st = GSC.act_val and (solo and 'solo' or 'group') or 'off'
+        if st ~= GSC.act_last then
+            GSC.act_last = st
+            info_msg('GROUP SKILLCHAIN ' .. ((st == 'group') and ('ON -- ' .. n .. ' players in the party; job_config ws_list paused.')
+                     or (st == 'solo') and 'ON (solo) -- just you and Trusts; planning your best skillchains, job_config ws_list paused.'
                      or 'OFF -- no other player in the party; using job_config ws_list.'))
         end
     end
@@ -6126,6 +6330,8 @@ function gsc_follow(props, depth, prev_id, mem, step)
         -- everyone counted, Shadow's Ukko closing Fusion scored a Fudo from Myth at
         -- 0 TP, and beat Scrach's Light + Shadow's Ukko Light-on-Light (36.8k)
         local ok = m.engaged and m.id ~= prev_id and m.tp >= (step > 1 and gsc_num('block_tp') or soon)
+        -- v5.79: solo -- you continue your own WS when your TP gain gets you to 1000 in time
+        if m.solo then ok = m.engaged and (m.id ~= prev_id and m.tp >= soon or (m.id == prev_id and gsc_solo_regain(m))) end
         -- v5.47: the look-ahead uses the same TP projection as gsc_continuers (11-23:
         -- Shadow closed Gravitation with Shark Bite = Fragmentation (~5k) instead of
         -- Rudra's Storm = Darkness (~20k), counting on a Light from Myth at 534 TP,
@@ -6166,6 +6372,10 @@ function gsc_continuers(mem, props, last_actor)
         -- v4.92: a filler (Scrach) only from 1000 TP: in Sortie he was the
         -- expected closer 21 times and delivered 2 (busy casting)
         local ok_tp = m.engaged and m.tp >= (m.me and soon or (m.filler and 1000) or gsc_num('block_tp'))
+        -- v5.79: solo -- under soon_tp, still in line when my TP gain reaches 1000 before the window closes
+        if m.solo and m.engaged and not ok_tp and GSC_CLOSE_AT then
+            ok_tp = (gsc_tp_by(m.name, m.tp, GSC_CLOSE_AT - gsc_num('ws_lead')) or 0) >= 1000
+        end
         -- v5.04: a teammate under 1000 TP only keeps a place when their TP gain gets
         -- them to 1000 before the window closes (11-22: Shadow held for Vayne -- DRK,
         -- great sword, slow TP -- 141 times; Vayne came 33 times)
@@ -6183,7 +6393,7 @@ function gsc_continuers(mem, props, last_actor)
             for _, ws in ipairs(m.pool) do
                 local r, l, term = gsc_result(props, ws)
                 if r and gsc_weak(ws, m.name, l, term, m.tp) then   -- v5.28
-                    gsc_dbg('weak' .. m.name, string.format('GSC: %s skips %s (%s, ~%.1fk) -- saving TP for a bigger skillchain.',
+                    gsc_dbg('weak' .. m.name .. '|' .. ws, string.format('GSC: %s skips %s (%s, ~%.1fk) -- saving TP for a bigger skillchain.',
                         m.name, ws, tostring(r), gsc_scpower(ws, m.name, l, term) * (GSC_MULT[1] or 0.25)))
                     r = nil
                 end
@@ -6344,7 +6554,8 @@ function gsc_tick()
                     end
                     -- v4.72: continuing your own WS: always one handoff later (teammates
                     -- see your TP late and may already be going)
-                    if c.actor == me.id then go_at = math.max(go_at, open_t + gsc_num('handoff_wait')) end
+                    -- v5.79: not solo -- no teammate to wait for
+                    if c.actor == me.id and not me.solo then go_at = math.max(go_at, open_t + gsc_num('handoff_wait')) end
                     -- v4.84: a filler (Scrach) continues one handoff late too: it sees
                     -- the melees' TP late, and Savage Blade + Shoha / Ukko's Fury on the
                     -- same resonance within 3s was the top chain-breaker (64 of 133 on
@@ -6637,7 +6848,7 @@ function gsc_command(arg)
     local state = (GSC.on == false and 'OFF (//aa gsc off)') or (GSC.on == true and 'ON (//aa gsc on)')
         or ('from config (enabled = ' .. tostring(gsc_cfg('enabled')) .. ')')
     windower.add_to_chat(8, '[AutoAttack] Group skillchain ' .. state .. ' -- ' .. n .. ' player(s), ' ..
-        (gsc_active() and 'ACTIVE.' or 'not active.'))
+        (gsc_active() and (GSC.solo and 'ACTIVE (solo: your best skillchains).' or 'ACTIVE.') or 'not active.'))
     for _, m in ipairs(mem) do
         windower.add_to_chat(8, string.format('[AutoAttack]  %s %s %s %s TP %d%s: %s',
             m.name .. ((not m.me and GSC_P.prof[m.name:lower()]) and ' (profile)' or ''), tostring(m.job or '?'),
@@ -9496,7 +9707,9 @@ function main_logic_loop(my_gen)
 
 			aa_stage('assist-engage')  -- v4.25
 			-- If Autoattack started with ASSIST command
-			if autoattack_type == 'assist' then
+			if autoattack_type == 'assist' and assist_engage_pick() then
+				-- v5.83: the leader's mob, else a mob hitting you (assist_engage_pick)
+			elseif autoattack_type == 'assist' then
 				-- v4.42: /target <bt> only for a live <bt>, never in the kill quiet window
 				local _bt_ok, _bt_sent = assist_target_bt('idle')
 				if _bt_sent then assist_wait_cursor() end  -- v4.50: was a flat coroutine.sleep(1)
@@ -9560,7 +9773,7 @@ function main_logic_loop(my_gen)
 				local _aggro_d = math.huge
 				for _, mob in pairs(mobs) do
 					if mob and mob.spawn_type == 16 and mob.hpp and mob.hpp > 0 and mob.valid_target and mob.distance
-					   and is_mob_whitelisted(mob.name)
+					   and aa_wl_ok(mob)
 					   and not is_mob_name_blacklisted(mob.name, mob.id)
 					   and not is_cant_target_blocked(mob.id)  -- v3.83: don't lock back onto an unreachable mob
 					   and (mob.claim_id == 0 or pull_party_ids[mob.claim_id] or is_purple_excluded(mob.name)) then
@@ -9670,7 +9883,7 @@ function main_logic_loop(my_gen)
 						for _, m in pairs(scan_all) do
 							-- v2.98: Exclude purple mobs from melee cap count/selection.
 						if m and m.spawn_type == 16 and m.hpp and m.hpp > 0 and m.valid_target and m.distance
-							   and is_mob_whitelisted(m.name)
+							   and aa_wl_ok(m)
              and not is_mob_name_blacklisted(m.name, m.id)
 							   and not is_cant_target_blocked(m.id)
 							   and pull_party_ids[m.claim_id] then  -- v3.70: only party-claimed mobs
@@ -9708,7 +9921,7 @@ function main_logic_loop(my_gen)
 									and mob.hpp and mob.hpp > 0
 									and mob.valid_target
 									and mob.distance
-									and is_mob_whitelisted(mob.name)
+									and aa_wl_ok(mob)
             and not is_mob_name_blacklisted(mob.name, mob.id)
 									and not is_cant_target_blocked(mob.id)
 									and (mob.claim_id == 0 or pull_party_ids[mob.claim_id] or is_purple_excluded(mob.name)) then
@@ -9764,7 +9977,7 @@ function main_logic_loop(my_gen)
 									for _, _m in pairs(scan_all) do
 										if _m and _m.spawn_type == 16 and _m.hpp and _m.hpp > 0
 										   and _m.valid_target and _m.distance
-										   and is_mob_whitelisted(_m.name)
+										   and aa_wl_ok(_m)
 										   and not is_mob_name_blacklisted(_m.name, _m.id)
 										   and not is_cant_target_blocked(_m.id)
 										   and (_m.claim_id == 0 or pull_party_ids[_m.claim_id]
@@ -9859,7 +10072,7 @@ function main_logic_loop(my_gen)
 					-- PULL HOLD (logged by full_party_hold / fp_pull_ok)
 				elseif target and target.id and target.hpp and target.hpp > 0
 					and (target.spawn_type == 16)  -- v3.38: guard against targeting trusts/NPCs when settarget fails
-					and is_mob_whitelisted(target.name)
+					and aa_wl_ok(target)
         and not is_mob_name_blacklisted(target.name, target.id)
 					and not is_cant_target_blocked(target.id)
 					and (target.claim_id == 0 or pull_party_ids[target.claim_id] or is_purple_excluded(target.name)) then
@@ -10040,11 +10253,19 @@ function main_logic_loop(my_gen)
             -- FACE_COMBAT_RATE seconds, unconditional at top of status==1.
             -- v3.25: use 1s rate for first 5s after new target (burst window).
             if autoattack_type == 'assist' then
+                -- v5.83: on the wrong mob -> the leader's mob (or a mob hitting you
+                -- when ours is gone)
+                if assist_engaged_check() then coroutine.sleep(0.3) end
                 local _now_af = os.clock()
                 local _face_rate = (_now_af < assist_face_burst_until) and 1.0 or FACE_COMBAT_RATE
                 if (_now_af - last_face_combat_time) >= _face_rate then
-                    local _, _bt_sent = assist_target_bt('face')  -- v4.42
-                    if _bt_sent then coroutine.sleep(0.3) end
+                    -- v5.83: /target <bt> only when the cursor has no live mob (it used to
+                    -- pull the cursor off the leader's mob / a mob hitting us onto <bt>)
+                    local _ft0 = windower.ffxi.get_mob_by_target('t')
+                    if not (_ft0 and _ft0.hpp and _ft0.hpp > 0) then
+                        local _, _bt_sent = assist_target_bt('face')  -- v4.42
+                        if _bt_sent then coroutine.sleep(0.3) end
+                    end
                     face('f')
                     last_face_combat_time = _now_af
                 end
@@ -10174,7 +10395,7 @@ function main_logic_loop(my_gen)
 						   and m.hpp and m.hpp > 0
 						   and m.valid_target
 						   and m.distance
-						   and is_mob_whitelisted(m.name)
+						   and aa_wl_ok(m)
 						   and not is_mob_name_blacklisted(m.name, m.id)
 						   and not is_cant_target_blocked(m.id)
 						   and (m.claim_id == 0 or rsc_party_ids[m.claim_id]) then
@@ -10348,7 +10569,7 @@ function main_logic_loop(my_gen)
 									and mob.valid_target
 									and mob.distance
 									and mob.id ~= cur.id
-									and is_mob_whitelisted(mob.name)
+									and aa_wl_ok(mob)
             and not is_mob_name_blacklisted(mob.name, mob.id)
 									and not is_cant_target_blocked(mob.id)
 									and (mob.claim_id == 0 or party_ids[mob.claim_id]) then
@@ -10397,7 +10618,7 @@ function main_logic_loop(my_gen)
 										and mob.valid_target
 										and mob.distance
 										and mob.id ~= cur.id
-										and is_mob_whitelisted(mob.name)
+										and aa_wl_ok(mob)
              and not is_mob_name_blacklisted(mob.name, mob.id)
 										and (mob.claim_id == 0 or party_ids[mob.claim_id])
 										and hs_is_hot(mob, _hs_ids, _hs_idx) then  -- v4.76
@@ -13992,6 +14213,87 @@ v5.78 - Member engage: engage packet before /assist; ENGAGE-STUCK timing
           and timed from when we were last engaged -- 09:36 / 09:39 reported
           "48s" / "52s" idle for Myth, who was swinging. Reports now carry the
           player status ("s0" in the short line).
+v5.79 - GSC solo: your best skillchains with just you + Trusts (Mark,
+        2026-11-30: "when no one else is in the party and its just the player
+        and the trusts, if GSC is on, then choose the best possible WSs for max
+        SC, instead of reading from the WS list in job config").
+        * With GSC on and no other player in the party (assist, pull, aa fight,
+          aa pop -- any fighting), GSC stays on in solo mode instead of handing
+          the WS back to job_config ws_list ("GROUP SKILLCHAIN ON (solo)").
+        * The plan is the group one with one player: openers are picked by the
+          best chain you can make yourself (plan_depth steps); you continue your
+          own WS when your learned TP gain (party list, +TP/s) gets you back to
+          1000 TP before the window closes (window_close - ws_lead, x
+          solo_tp_margin 0.9) -- too slow and it opens with the strongest WS.
+          A Trust's WS opens a resonance you continue like a teammate's.
+          Continuing your own WS goes at window_open (no handoff wait); you're
+          in line under soon_tp when your TP gain gets you to 1000 in time.
+          once_per_mob (Full Break on great axe) and bank_hpp still apply.
+        * Solo pool: group_skillchain.solo_pools[weapon] = {...} if set, else
+          every WS you know for the weapon in your hand -- the group pool's and
+          your ws_list's WS always, then the strongest by skillchain level and
+          damage, up to solo_pool_max (8). The pool is printed at debug.
+        * "skips <WS> -- saving TP" debug line: once per WS (was re-printed
+          every tick when several WS alternated).
+        * group_skillchain.solo = false turns it off (ws_list runs solo again).
+          ws_mode other than "Normal" (AoE, Odin ...) still uses ws_list.
+v5.80 - aa pop walks only along the route (Mark, 2026-11-30: "make sure that when
+        using aa pop farm, we are always traveling forward to each farm point
+        added in order (??? > 1 > 2), and then when traveling back, in order as
+        well (3 > 2 > 1 > ???), so player does not get stuck on geometry").
+        Spot-by-spot walking was there since v5.68; three straight-line runs
+        were left: (1) a walk started from wherever a fight / chase had carried
+        you, straight to the next spot; (2) after a fight on the way, straight
+        on from wherever the fight ended; (3) //aa pop ran straight to the
+        closest spot up to 60y away.
+        * Every walk first goes back to the spot AA is at when you are more
+          than 4y off it, then spot by spot.
+        * A fight on the way: finish it, back to the last spot reached, then
+          that leg again (3 tries per leg).
+        * Start: a straight walk onto the route only within 20y; farther, aa
+          pop doesn't start and says how far the closest route point is.
+v5.81 - aa pop finds the NM by name too (Mark, 2026-11-30: "make sure that AA can
+        pull mobs and NMs by name, instead of ID in case the NM ID is not
+        filled out, or wrong").
+        * nm_alive(): the NM already found -> by nm_id (when that mob is up and
+          its name fits, or no nm_name mob is at the ???) -> by nm_name: the
+          closest live mob of that name within 50y of the ???. The ID is
+          remembered for the fight (whitelist, AA_POP_GUARD, cursor) and saved
+          (data/popfarm_<name>.lua nm_id); AA says once "found <NM> by name
+          (ID n) -- put nm_id = n in aa_config.lua".
+        * A farm needs qm_id and nm_name OR nm_id (was: nm_id).
+        * Farm mobs were always pulled by name (farm_mobs).
+
+v5.82 - Mobs attacking you are fought whatever their name (Mark, 2026-11-30:
+        "also need to make sure that if other mobs not named in the config are
+        attacking the player, need to kill those as well").
+        * aa_wl_ok(m) replaces is_mob_whitelisted(m.name) in every scan (11
+          places): on the whitelist by name, OR in the party's fight
+          (hs_is_hot: hitting / targeting you, a party member or a Trust, or
+          claimed by the party). Covers mob_whitelist, domain_invasion /
+          elemental_farming moblists and aa pop's farm_mobs.
+        * mob_blacklist still wins. aa pop's NM phase still fights only the NM
+          until it dies (AA_POP_GUARD), then the others.
+        * WL_FIGHT_HITTERS = false in autoattack.lua: names only, as before.
+v5.83 - ASSIST: the leader's mob first, then mobs hitting you (Mark,
+        2026-11-30: "'assist' mode needs to always fight the mobs that are
+        hitting you, but if there is already a mob targetted by the leader,
+        focus on that mob first").
+        * assist_pick(): 1) the party leader's mob (leader engaged on it,
+          within ASSIST_LEAD_RANGE 25y, unclaimed or party-claimed), 2) the
+          closest mob hitting / targeting you (25y, same claim rule).
+          mob_blacklist still wins.
+        * Idle (assist_engage_pick): cursor on that mob, face, /attack on
+          ("ASSIST >>>> <mob> (leader | hitting me, Ny)"). Nothing picked ->
+          the old <bt> path.
+        * Engaged (assist_engaged_check, every 3s max): on another mob while
+          the leader is on one -> switch to the leader's (engaged_switch, no
+          disengage; "ASSIST-SWITCH >>>> ..."); a mob hitting you only takes
+          over when the current target is dead / gone.
+        * The engaged facing tick no longer sends /target <bt> while the
+          cursor is on a live mob (it pulled the cursor back to <bt>).
+        * ASSIST_PRIORITY = false in autoattack.lua: the old <bt>-only ASSIST.
+
 ]]
 
 

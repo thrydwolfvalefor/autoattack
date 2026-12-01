@@ -26,6 +26,9 @@
     v5.70: aa pop: pop items in hand -> no pulls / no targeting, straight to the ???; several pop item sets (Koios),
     v5.72: aa pop fight spot = 5y area, never pulled back mid-fight,
     v5.73: aa pop: engaged on a mob nobody is fighting doesn't hold it up,
+    v5.80: aa pop walks only along the route (back onto it first after a fight),
+    v5.81: aa pop finds the NM by name when nm_id is missing or wrong,
+    v5.82: (autoattack.lua) mobs attacking you are fought whatever their name,
     v4.75: stacking watch -- aa fight members re-stack on the leader mid-fight
     (within restack_max), the leader keeps its aa fight spot),
     v5.06: aa nav <zone or place> -- fastest warp there (nav.lua); /p aa nav = every AA
@@ -2565,7 +2568,7 @@ local function pdbg(msg) if aa_dbg then aa_dbg('POP: ' .. msg) end end
 local pg = {t = 0, ids = nil, idx = nil}
 function AA_POP_GUARD(id)
     if not POP.on or not id then return false end
-    if POP.phase == 'nm' then return id ~= tonumber(POP.f.nm_id) end
+    if POP.phase == 'nm' then return id ~= (POP.nm_live_id or tonumber(POP.f.nm_id)) end
     if not AA_POP_HOLD then return false end
     local m = windower.ffxi.get_mob_by_id(id)
     if not m or not hs_is_hot or not hs_party_sets then return false end
@@ -2712,10 +2715,63 @@ local function qm_up()
     if POP.last_kill and os.clock() - POP.last_kill < POP_MIN_GAP then return nil end
     return m
 end
+-- v5.81 (Mark, 2026-11-30: "make sure that AA can pull mobs and NMs by name,
+-- instead of ID in case the NM ID is not filled out, or wrong"): the NM is
+-- found by nm_id when that mob is up; otherwise by nm_name -- the closest
+-- live mob of that name to the ??? (within 50y of it when its spot is known).
+-- The ID found by name is remembered (POP.nm_live_id, data file nm_id) and
+-- AA says once what to put in aa_config.lua.
 local function nm_alive()
-    local m = pop_mob(POP.f.nm_id)
-    if not m or not m.valid_target or (m.hpp or 0) <= 0 or m.status == 2 or m.status == 3 then return nil end
-    return m
+    -- (helpers inside: aa_party.lua's main chunk is at Lua's 200-local limit)
+    local function nm_up(m)
+        return m and m.valid_target and (m.hpp or 0) > 0 and m.status ~= 2 and m.status ~= 3
+    end
+    local function nm_by_name()
+        local want = type(POP.f.nm_name) == 'string' and POP.f.nm_name:lower() or nil
+        if not want or want == '' then return nil end
+        local qx, qy = (POP.spot and POP.spot.x), (POP.spot and POP.spot.y)
+        local best, bd = nil, nil
+        for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+            if type(m) == 'table' and m.spawn_type == 16 and type(m.name) == 'string' and m.name:lower() == want
+               and m.x and nm_up(m) then
+                local d = qx and math.sqrt((m.x - qx) ^ 2 + (m.y - qy) ^ 2) or math.sqrt(m.distance or 0)
+                if (not qx or d <= 50) and (not bd or d < bd) then best, bd = m, d end
+            end
+        end
+        return best
+    end
+    local f = POP.f
+    -- 1. the one found before (by ID or by name)
+    if POP.nm_live_id then
+        local m = pop_mob(POP.nm_live_id)
+        if nm_up(m) then return m end
+        return nil   -- it is the NM and it is down / gone
+    end
+    -- 2. by nm_id -- unless that mob has another name and one with nm_name is
+    -- up at the ??? (a wrong ID that points at some other mob)
+    local cid = tonumber(f.nm_id)
+    local m = cid and pop_mob(cid)
+    if nm_up(m) then
+        local want = type(f.nm_name) == 'string' and f.nm_name:lower() or nil
+        if not (want and want ~= '' and type(m.name) == 'string' and m.name:lower() ~= want and nm_by_name()) then
+            POP.nm_live_id = m.id
+            return m
+        end
+    end
+    -- 3. by nm_name
+    m = nm_by_name()
+    if m then
+        POP.nm_live_id = m.id
+        local r = pop_rec()
+        if r.nm_id ~= m.id then r.nm_id = m.id; pop_save() end
+        if cid ~= m.id and not POP.id_said then
+            POP.id_said = true
+            pmsg(string.format('found %s by name (ID %d)%s -- put nm_id = %d in aa_config.lua.', m.name, m.id,
+                cid and (' -- nm_id ' .. cid .. ' in aa_config.lua is not it') or ' -- no nm_id in aa_config.lua', m.id))
+        end
+        return m
+    end
+    return nil
 end
 local function pop_dist(a, x, y)
     if not a or not a.x or not x then return 999 end
@@ -2797,7 +2853,7 @@ local function pop_farm_list()
 end
 -- v5.69: ONLY the NM while it is up, by its game name read from nm_id
 local function pop_nm_name()
-    local m = pop_mob(POP.f.nm_id)
+    local m = pop_mob(POP.nm_live_id or tonumber(POP.f.nm_id))
     return (m and type(m.name) == 'string' and m.name ~= '') and m.name or POP.f.nm_name
 end
 local function pop_nm_list() return {pop_nm_name()} end
@@ -2882,6 +2938,7 @@ end
 local function pop_go(x, y, within, g)
     local a = my_mob()
     if not a or not a.x then return false end
+    local fought = false   -- v5.80: a fight on the way may have moved us off the route
     local limit = os.clock() + pop_dist(a, x, y) / 3 + 15
     local lx, ly, chk, side = a.x, a.y, os.clock() + 1.0, 0
     while g == POP.gen and os.clock() < limit do
@@ -2892,8 +2949,10 @@ local function pop_go(x, y, within, g)
         if d <= within then windower.ffxi.run(false); return true end
         if pop_fighting() then
             if not pop_fight_here(g, 'attacked on the way') then break end
-            limit = os.clock() + d / 3 + 15
-            chk = os.clock() + 1.0
+            fought = true
+            -- v5.80: back to the walk (pop_walk takes us back onto the route first)
+            windower.ffxi.run(false)
+            return false, true
         elseif os.clock() >= chk then
             if math.sqrt((a.x - lx) ^ 2 + (a.y - ly) ^ 2) < 0.3 then
                 side = side + 1
@@ -2916,7 +2975,30 @@ local function pop_go(x, y, within, g)
     end
     windower.ffxi.run(false)
     a = my_mob()
-    return a and pop_dist(a, x, y) <= within + 0.5 or false
+    return a and pop_dist(a, x, y) <= within + 0.5 or false, fought
+end
+
+-- v5.80: (Mark, 2026-11-30: "always traveling forward to each farm point added
+-- in order (??? > 1 > 2), and then when traveling back, in order as well
+-- (3 > 2 > 1 > ???), so player does not get stuck on geometry")
+-- Never straight across: AA first gets back onto the route (the spot it is at,
+-- when a fight / chase carried it more than POP_ROUTE_OFF yalms away), then
+-- walks spot by spot. A fight on the way -> back to the last spot reached,
+-- then on to the next one again.
+local POP_ROUTE_OFF  = 4.0    -- yalms off a spot that count as "off the route"
+local POP_LEG_TRIES  = 3      -- fights / restarts on one leg before giving up
+local function pop_back_on_route(g)
+    local x, y = spot_xy(POP.at)
+    local a = my_mob()
+    if not x or not a or pop_dist(a, x, y) <= POP_ROUTE_OFF then return true end
+    pmsg(string.format('%.0fy off the route -- back to %s first.', pop_dist(a, x, y), spot_name(POP.at)))
+    for _ = 1, POP_LEG_TRIES do
+        local ok, fought = pop_go(x, y, 1.5, g)
+        if ok then return true end
+        if g ~= POP.gen or not fought then return false end
+        if not pop_finish_fight(g) then return false end
+    end
+    return false
 end
 
 -- walk along the route from POP.at to spot `to` through every spot in between
@@ -2924,20 +3006,40 @@ end
 local function pop_walk(to, g, why, pull)
     if to == POP.at then return true end
     if not pop_finish_fight(g) then return false end
+    if not pop_back_on_route(g) then
+        if g ~= POP.gen then return false end
+        pmsg(string.format('could not get back to %s (stuck?) -- add a spot around what is in the way (//aa pop spot add); trying again.', spot_name(POP.at)))
+        return false
+    end
     local path = {}
     local step = (to > POP.at) and 1 or -1
     for k = POP.at + step, to, step do path[#path + 1] = (k == 0) and '???' or tostring(k) end
     pmsg(string.format('%s -- walking %s.', why or 'moving', table.concat(path, ' > ')))
     local k = POP.at
     while k ~= to do
-        k = k + step
-        local x, y = spot_xy(k)
+        local nk = k + step
+        local x, y = spot_xy(nk)
         if not x then break end
-        if not pop_go(x, y, (k == to) and 0.8 or 2.0, g) then
+        local ok, tries = false, 0
+        while not ok and g == POP.gen and tries < POP_LEG_TRIES do
+            tries = tries + 1
+            local fought
+            ok, fought = pop_go(x, y, (nk == to) and 0.8 or 2.0, g)
+            if not ok and fought and g == POP.gen then
+                -- a fight on the way: back to the last spot reached, then this leg again
+                if not pop_finish_fight(g) then return false end
+                if not pop_back_on_route(g) then break end
+                pmsg(string.format('back on the route at %s -- on to %s.', spot_name(POP.at), spot_name(nk)))
+            elseif not ok then
+                break
+            end
+        end
+        if not ok then
             if g ~= POP.gen then return false end
-            pmsg(string.format('could not get to %s (stuck?) -- add a spot around what is in the way (//aa pop spot add); trying again.', spot_name(k)))
+            pmsg(string.format('could not get to %s (stuck?) -- add a spot around what is in the way (//aa pop spot add); trying again.', spot_name(nk)))
             return false
         end
+        k = nk
         POP.at = k
     end
     POP.empty_since = nil
@@ -3084,7 +3186,7 @@ local function pop_nm_start(g)
     pmsg(real .. ' is up -- fighting ONLY it until it dies (pop ' .. POP.pops .. ').')
     if real ~= POP.f.nm_name and not POP.name_warned then
         POP.name_warned = true
-        pmsg('note: the game calls it "' .. real .. '", aa_config.lua says nm_name = "' .. tostring(POP.f.nm_name) .. '" -- AA goes by nm_id, so it works either way.')
+        pmsg('note: the game calls it "' .. real .. '", aa_config.lua says nm_name = "' .. tostring(POP.f.nm_name) .. '" -- found by nm_id, so it works either way.')
     end
     if aa_whitelist_set then aa_whitelist_set(pop_nm_list()) end
     if nm and set_target then set_target(nm.id) end
@@ -3216,6 +3318,7 @@ local function pop_loop(g)
                 POP.kills = POP.kills + 1
                 POP.last_kill = os.clock()
                 POP.traded_at = nil
+                POP.nm_live_id = nil   -- v5.81: found again (ID / name) on the next pop
                 POP.fight_times[#POP.fight_times + 1] = secs
                 local r = pop_rec(); r.kills = (r.kills or 0) + 1; pop_save()
                 POP.phase = 'farm'
@@ -3251,8 +3354,9 @@ local function pop_start(ctx, word)
             (#names > 0 and (' (have: ' .. table.concat(names, ', ') .. ')') or ''))
     end
     local sets = pop_sets(f)
-    if #sets == 0 or not tonumber(f.qm_id) or not tonumber(f.nm_id) then
-        return reply(ctx, my_name() .. ': pop farm "' .. key .. '" needs qm_id, nm_id and pop_item + farm_mobs (or pop_item1 + farm_mobs1, ...).')
+    local has_name = type(f.nm_name) == 'string' and f.nm_name ~= '' and f.nm_name ~= 'xxx'
+    if #sets == 0 or not tonumber(f.qm_id) or not (tonumber(f.nm_id) or has_name) then
+        return reply(ctx, my_name() .. ': pop farm "' .. key .. '" needs qm_id, nm_name (or nm_id) and pop_item + farm_mobs (or pop_item1 + farm_mobs1, ...).')
     end
     for i, s in ipairs(sets) do
         if type(s.mobs) ~= 'table' or #s.mobs == 0 then
@@ -3268,6 +3372,7 @@ local function pop_start(ctx, word)
     POP.kills, POP.pops, POP.drops, POP.tries = 0, 0, 0, 0
     POP.t0, POP.last_kill, POP.info_at, POP.quiet, POP.traded_at = os.clock(), nil, 0, 0, nil
     POP.lotted, POP.fight_times, POP.empty_since, POP.dir, POP.name_warned = {}, {}, nil, 1, false
+    POP.nm_live_id, POP.id_said = nil, false   -- v5.81
     POP.spot = pop_make_spot()
     local need = pop_need()
     POP.cur = need or 1
@@ -3315,7 +3420,15 @@ local function pop_start(ctx, word)
         table.concat(parts, ' + '), f.qm_id, tostring(f.nm_name), pop_have_str(), plan,
         POP.spot and (spot_name(best) .. (#sets > 1 and best > 0 and (' of set ' .. POP.cur) or '')) or 'where you stand (??? spot not known yet)'))
     local x, y = spot_xy(best)
-    if x and bd > 1.0 and bd <= 60 then pop_go(x, y, 0.8, g) end
+    -- v5.80: only a short straight walk onto the route (no running across the map)
+    if x and bd > 1.0 and bd <= 20 then pop_go(x, y, 0.8, g)
+    elseif x and bd > 20 then
+        POP.on = false
+        POP.gen = POP.gen + 1
+        if aa_whitelist_set then aa_whitelist_set(nil) end
+        return reply(ctx, string.format('%s: aa pop %s -- you are %.0fy from %s, the closest point of the route. Walk there (or to the ???) and start again -- AA only walks the route itself.',
+            my_name(), key, bd, spot_name(best)))
+    end
     if g ~= POP.gen then return end
     if nm then pop_nm_start(g)
     elseif need and need == POP.cur then pop_pull(pop_farm_list(), g, not x) end

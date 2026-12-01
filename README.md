@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **5.78** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **5.83** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -101,7 +101,7 @@ Commands are entered as `//aa <command>` (with the alias) or `//lua c autoattack
 
 | Command | What it does |
 |---|---|
-| `assist` (alias: `start`) | Starts ASSIST mode. Uses `/target <bt>` to take your party's battle target, faces it and attacks. Never pulls and never uses Provoke. |
+| `assist` (alias: `start`) | Starts ASSIST mode. Fights the party leader's mob first, otherwise the closest mob hitting you, otherwise your party's battle target (`<bt>`); faces it and attacks. Never pulls and never uses Provoke. |
 | `pull` | Starts PULL mode. Scans for mobs, pulls them with your configured pull method, and fights. Also joins fights that trusts or party members start. |
 | `stop` | Stops everything at once (v5.31): the fight loop (`/attack off`), aa nav, following / aa fight stacking, a running sequence (invite, retrust ...; not an update) and a warp ring waiting to go off (your ring goes back). |
 | `move [off\|pull\|provoke\|melee\|target\|<yalms>]` | Sets `move_to_target` for this session (no argument = show it). See **move_to_target** below (v4.28). |
@@ -277,6 +277,10 @@ How it runs: start it near the ???. AA sets a fight spot 2y from the ??? and run
 ```
 
 AA farms set 1 until its item drops, walks back to the ???, out along set 2's route, farms set 2, then back to the ??? to pop. `//aa pop spot add 2` adds a spot to set 2's route.
+
+**NM by name (v5.81):** `nm_id` can be left out (or be wrong) -- AA then finds the NM by `nm_name` at the ??? and tells you its ID to put in the config.
+
+**Route walking (v5.80):** AA only ever walks the route spot by spot -- ??? > 1 > 2 > 3 out, 3 > 2 > 1 > ??? back. If a fight carried you off the route, it first goes back to the spot it was at; a fight on the way -> back to the last spot reached, then on. When you start `aa pop` more than 20y from the route, walk to the ??? or a spot first.
 
 **Farm spots (v5.68):** when the farm mobs aren't near the ???, give the farm spots -- `farm_spots = {{x = .., y = ..}, ...}` in the config, or walk to each place and `//aa pop spot add`. Spot 0 is the ???; the spots are walked **in order** (??? -> 1 -> 2 -> ... and back the same way), so add them in the order you'd run, with extra spots around walls. AA fights from the closest spot, moves to the next one after `spot_wait` (20s) with no farm mob within `spot_range` (25y), and goes back to the ??? when it has the pop item and the ??? is due (about `respawn` after the last kill). Attacked on the way -> it fights there, then walks on. `pop_item` takes the short or long name ("Hd. Raptor Skin" / "Hardened Raptor Skin").
 
@@ -458,6 +462,7 @@ local mob_blacklist      = { "Om'xzomit", ... }
 * Otherwise `mob_whitelist` is used.
 * **An empty whitelist means "pull anything".**
 * Names are matched case-insensitively and must match the in-game name exactly.
+* (v5.82) A mob that is attacking you, a party member or a Trust is fought whatever its name -- the whitelist only limits what AA *pulls*. `WL_FIGHT_HITTERS = false` (autoattack.lua) for names only.
 * `mob_blacklist` is never pulled or engaged, whatever the whitelist says.
 * When `domain_invasion.toggle` is `"true"`, trusts use each job's `dragons` list instead of the job's normal trust group.
 * `purple_escape_exclusions` (further down the file) lists mobs that should not trigger the "claimed by another party" disengage, such as Domain Invasion mobs and open-world NMs that several parties fight at once.
@@ -676,7 +681,7 @@ The list is walked in order and wraps back to the first entry. The position rese
 
 ### Group skillchain (v4.70)
 
-When another player is in the party (`group_skillchain.min_players`, default 2 with you), every AutoAttack plans the party's weapon skills together and the job's `ws_list` is paused. It runs again as soon as you are the only player left. No messages pass between characters: each AutoAttack works out the same plan from the party list, each player's job (party packets), TP, `group_skillchain` in `aa_config.lua`, and the weapon skills it sees land on the mob (players' and Trusts').
+When another player is in the party (`group_skillchain.min_players`, default 2 with you), every AutoAttack plans the party's weapon skills together and the job's `ws_list` is paused. When you are the only player (just you and Trusts, v5.79) GSC stays on in solo mode and plans your own best skillchains instead (`group_skillchain.solo = false` gives the `ws_list` back when solo). No messages pass between characters: each AutoAttack works out the same plan from the party list, each player's job (party packets), TP, `group_skillchain` in `aa_config.lua`, and the weapon skills it sees land on the mob (players' and Trusts').
 
 * **Continuing a chain.** After a WS lands, whoever adds the most goes first: the skillchain level, the stronger closing WS (`power`), and what can still follow it. Melee come before fillers. If that player doesn't go, the next best gets a turn `handoff_wait` seconds later. Nobody breaks a live chain that someone else can still continue.
 * **Opening.** With no live chain, the ready player whose opener leads to the best 2-4 step chain (counting players who are ready or nearly ready, `soon_tp`) opens; the next best opens `opener_wait` seconds later if they don't.
@@ -727,6 +732,8 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v5.83:** ASSIST mode fights the party leader's mob first (the leader engaged on it, within 25y, not claimed by another party), otherwise the closest mob hitting or targeting you; only when there is neither does it follow `<bt>` as before. Engaged on another mob while the leader is on one, it switches to the leader's mob without disengaging (`ASSIST-SWITCH`); a mob hitting you takes over only when the current target is dead or gone. `ASSIST_PRIORITY = false` in autoattack.lua restores the old `<bt>`-only behaviour.
+* **v5.79:** GSC solo: with no other player in the party (just you and Trusts), GSC stays on and plans your own best skillchains instead of your job's `ws_list` -- it continues your own WS when your TP gain gets you back to 1000 TP before the window closes, and continues Trusts' WS. Solo WS: `group_skillchain.solo_pools[weapon]` if set, else every WS you know for your weapon (strongest `solo_pool_max`). `solo = false` brings back `ws_list` when solo.
 * **v5.77:** `aa invite` waits up to 3 minutes (`invite_wait` 180, was 30s) for the invitee to accept. Every minute (`invite_check` 60) it checks the invitee again (alliance or other players -> cancels, Trusts out -> drops them), sends the invite again and tells the sender how long is left.
 * **v5.76:** no alliances while farming (Trusts can't be called in an alliance). AA watches for an alliance every 2s and says so once; while AA is running or busy, the alliance leader breaks it up (`/acmd breakup`) or a party leader leaves it (`/acmd leave`) -- 3 tries, then a reminder every 5 minutes. Friends who were in the other party are told to drop their Trusts and send `aa invite me` again. When the game answers a Trust call with "You cannot use Trust magic unless you are solo or the party leader", AA works out why (alliance -> breaks it up; not leader -> says who is). `aa invite` breaks up your own alliance first, checks the invitee again right before `/pcmd add` (in an alliance -> cancels; Trusts out -> drops them first), and after the invite times out tells the invitee to decline the old invitation and ask again. `no_alliance = false` in `party` turns it off.
 * **v5.75:** group skillchain self-continue guard: when it is your turn 1 but the player who made the last WS is about to continue their own WS (their turn starts `handoff_wait` after the window opens), you hold for their turn (their learned turn length) if they are engaged, can continue it and have or will have 1000 TP. It ends before the window closes, and not at the TP cap. Aimed at the most common double WS (SAM opens and continues his own WS while the other melee sends too). `selfcont_guard = false` turns it off.
