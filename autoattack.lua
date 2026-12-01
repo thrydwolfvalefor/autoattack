@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.88'
+_addon.version  = '5.89'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -5975,6 +5975,7 @@ GSC_DEF = {
     burst = true, nuke_hold = true, tp_band = 500, band_min = 5,   -- v5.00
     tp_project = true,   -- v5.04
     handoff_learn = true, handoff_max = 3.0,   -- v5.53: learned per-player handoff
+    turn_pad = 0.75,   -- v5.89: s added to a teammate's learned turn (their WS lands late)
     tp_catchup = true, tp_catchup_max = 6.0,   -- v5.74: teammates' TP counted forward from when it was last seen
     yield_close = true, yield_margin = 0.25,   -- v5.74: near-equal turn 1 / opener goes to the party order
     selfcont_guard = true,   -- v5.75: turn 1 holds once the last WS's player may be continuing their own WS
@@ -6081,7 +6082,13 @@ function gsc_gap(m, base)
     for i = 1, #l do s[i] = l[i] end
     table.sort(s)
     local p80 = s[math.max(1, math.ceil(#s * 0.8))]
-    return math.max(base, math.min(gsc_num('handoff_max'), p80 - 0.5))
+    -- v5.89: + turn_pad. 12-01 (v5.88, Shadow THF + Myth SAM + Scrach RDM,
+    -- 10.5h KRT): 315 of 460 real GSC-STOMPs were Myth's WS landing 0-3s after
+    -- Shadow's step, often right after Shadow's hold for Myth's turn ran out
+    -- ("self-continue guard ... holding 2.7s" -> Shadow fires -> Myth lands
+    -- 0.9s later). The learned turn is capped at handoff_max (3.0) and the
+    -- slowest 20% of Myth's WS land after it.
+    return math.max(base, math.min(gsc_num('handoff_max'), p80 - 0.5)) + gsc_num('turn_pad')
 end
 -- turn start for each place in a ranked list (continuers or openers)
 function gsc_slots(list, start, base)
@@ -14474,6 +14481,19 @@ v5.88 - aa fight members: always the leader's MAIN target (Mark, 2026-11-30:
           engaged on it) -> switch to it without disengaging, 2s apart
           ("LEADER-TARGET >>>> <mob> (... was on <mob>)"). Before, members
           only left a dead mob.
+v5.89 - GSC: teammates' turns 0.75s longer (Mark, 2026-12-01: "please review
+        again, advise, and update/publish if changes are needed").
+        Review 12-01 03:12-10:50 + 12:52-15:10, KRT, Shadow THF + Myth SAM +
+        Scrach RDM, all v5.88: 64-67 kills/h, EP 24.2-25.5k/h, 53-66% of WS
+        closed a skillchain, 10-24 magic bursts / 10 min. Myth engage median
+        4.0s (p95 6.7s, max 9.9s), Scrach 2.9s. No alliance, 0 deaths/errors.
+        GSC-STOMP real 12.5-13.0% of steps (11-30 v5.78: 8.8%): 315 of them
+        Myth's WS landing 0-3s after Shadow's step, often just after Shadow's
+        self-continue hold ran out.
+        * gsc_gap(): + turn_pad (0.75s) on a teammate's learned turn length.
+          Every hold built on it (promise, late guard, self-continue guard,
+          later turns) gives them that much longer. turn_pad = 0 in
+          group_skillchain for the v5.88 timing.
 
 ]]
 
