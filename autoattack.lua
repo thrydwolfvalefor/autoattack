@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.87'
+_addon.version  = '5.88'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -14457,6 +14457,23 @@ v5.87 - aa buy: known shops ship with every release (Mark, 2026-11-30: "Let's
         * manifest.txt "shops=aa_shops.lua <size>"; aa update downloads it.
           v5.86 and older skip that line, so v5.87 fetches aa_shops.lua from
           GitHub by itself the first time aa buy needs it (aa_shops_fetch).
+v5.88 - aa fight members: always the leader's MAIN target (Mark, 2026-11-30:
+        "make sure that players in a group ALWAYS target the mob the leader is
+        targetting, and don't take into account the ST target when provoking
+        another mob, but just the main target").
+        * aa_party.lua leader_main(): the mob at the leader's target_index in
+          the party list (its <t>).
+        * The leader acting on another mob (Provoke / pull through <st>,
+          PullNext) no longer moves members: ignored while the leader has a
+          main target (debug "leader acted on ... -- staying on the main
+          target").
+        * A mob hitting a party member no longer pulls an idle member off:
+          while the leader is engaged, the member engages the leader's main
+          target instead.
+        * Engaged on a LIVE mob that isn't the leader's main target (leader
+          engaged on it) -> switch to it without disengaging, 2s apart
+          ("LEADER-TARGET >>>> <mob> (... was on <mob>)"). Before, members
+          only left a dead mob.
 
 ]]
 

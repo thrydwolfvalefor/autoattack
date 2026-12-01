@@ -4100,6 +4100,20 @@ local function lead_mob_ok(m)
     end
     return true
 end
+-- v5.88: the leader's MAIN target (its <t>, from the party list), never a mob
+-- it only acted on through <st> (Mark, 2026-11-30: "make sure that players in a
+-- group ALWAYS target the mob the leader is targetting, and don't take into
+-- account the ST target when provoking another mob, but just the main
+-- target"). engaged = only while the leader is engaged.
+function P.leader_main(engaged)   -- a P field: the chunk is at Lua's 200-local limit
+    local lmem = P.follow and member(P.follow)
+    local lmob = lmem and lmem.mob
+    if not lmob or (lmob.target_index or 0) == 0 then return nil end
+    if engaged and lmob.status ~= 1 then return nil end
+    local tm = windower.ffxi.get_mob_by_index(lmob.target_index)
+    if tm and tm.id and tm.spawn_type == 16 and (tm.hpp or 0) > 0 then return tm end
+    return nil
+end
 local function lead_mob_watch()
     local now = os.clock()
     if now < (P.lead_watch_at or 0) then return end
@@ -4134,7 +4148,22 @@ local function lead_mob_watch()
     P.lw_why = 'ok'
 
     if p.status == 0 then fast_engage(P.lead_mob, "leader's mob", true)
-    elseif p.status == 1 then corpse_switch(P.lead_mob, "leader's mob") end
+    elseif p.status == 1 then
+        -- v5.88: on a LIVE mob that isn't the leader's main target -> switch to the
+        -- leader's (corpse_switch only leaves a dead one)
+        local t = windower.ffxi.get_mob_by_target('t')
+        local main = P.leader_main(true)
+        if t and t.id and t.id ~= P.lead_mob and t.spawn_type == 16 and (t.hpp or 0) > 0
+           and main and main.id == P.lead_mob then
+            if now - (P.main_sw_at or 0) >= 2 and not P.engaging and engaged_switch and engaged_switch(m) then
+                P.main_sw_at = now
+                say(string.format("LEADER-TARGET >>>> %s (the leader's main target; was on %s).",
+                    tostring(m.name), tostring(t.name)))
+            end
+        else
+            corpse_switch(P.lead_mob, "leader's mob")
+        end
+    end
 end
 
 -- v5.48: ENGAGE-STUCK. aa fight member, idle while the leader has been
@@ -4230,6 +4259,17 @@ windower.register_event('action', function(act)
     local tid = t1 and t1.id
     if not tid then return end
     if P.leader_id and act.actor_id == P.leader_id then
+        -- v5.88: the leader Provoking / pulling another mob through <st> is not a
+        -- new target -- only its main target counts
+        local main = P.leader_main(false)
+        if main and main.id ~= tid then
+            if P.st_said ~= tid then
+                P.st_said = tid
+                dbg('leader acted on ' .. tostring(tid) .. ' (not its main target ' .. tostring(main.name) .. ' ' ..
+                    tostring(main.id) .. ') -- staying on the main target.')
+            end
+            return
+        end
         local m = windower.ffxi.get_mob_by_id(tid)
         if m and m.spawn_type == 16 and (m.hpp or 0) > 0 then
             P.lead_mob, P.lead_mob_at = tid, os.clock()   -- v5.00
@@ -4239,6 +4279,12 @@ windower.register_event('action', function(act)
     end
     -- a mob acting on someone in the party (you, a player or a Trust)
     local am = windower.ffxi.get_mob_by_id(act.actor_id)
+    -- v5.88: while the leader is engaged on its main target, that one comes first
+    local main = am and am.spawn_type == 16 and P.leader_main(true)
+    if main and main.id ~= act.actor_id then
+        if p.status == 0 and lead_mob_ok(main) then fast_engage(main.id, "leader's main target", true) end
+        return
+    end
     if am and am.spawn_type == 16 then
         for _, mb in ipairs(members()) do
             if mb.id == tid then

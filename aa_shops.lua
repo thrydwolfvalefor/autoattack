@@ -1,5 +1,5 @@
--- AutoAttack aa buy: shops shipped with v5.87 -- built by make_release.py
--- from: shops_Shadowhammer.lua (454), shops_Fishvf.lua (20)
+-- AutoAttack aa buy: shops shipped with v5.88 -- built by make_release.py
+-- from: aa_shops.lua (454), shops_Shadowhammer.lua (454), shops_Fishvf.lua (20), shops_Fishvfi.lua (20)
 -- [npc] = {[item id] = {slot, price, seq = menu steps}}. Shipped by every release;
 -- aa update replaces it. What a character learns itself is in data/shops_<name>.lua.
 return {
