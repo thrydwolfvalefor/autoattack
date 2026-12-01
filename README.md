@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **5.84** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **5.87** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -210,7 +210,7 @@ Changing job while the loop is idle is fine. The job table is re-read every time
 | Asrahd (v5.61) | Aht Urhgan Whitegate (I-8), Imperial Standing (Instant Reraise III, Instant Warp, Lambent cells, Glyph, ...). Buy each item from him **by hand once**: AA keeps the menu answers you sent and which item arrived, then `aa buy instant reraise iii 3` talks to him with the menu hidden once per item. The IS price shows after it has seen your IS go down ("20 IS"); then AA also stops when your IS runs short |
 | `aa buy <text> [qty]` | one item matches (or the exact name): buys it; several: opens a list -- left-click a row to buy it (v5.54). Each word can be the start of a word of the name (`aa buy sar cot 12` = Saruta Cotton). Checks gil and free inventory slots first; walks to the moogle if it is within 50 yalms |
 
-Kept per character in `data/shops_<name>.lua`. Works typed, by tell and by party chat (each AA buys for itself).
+Every shop any of Shadow's characters has learned ships with each release in `aa_shops.lua` (v5.87), so other characters, players and mules can `aa buy` right away without scanning or buying by hand first. What a character learns on its own (an item or menu not in that list yet) is kept in `data/shops_<name>.lua` and goes into `aa_shops.lua` with the next release. It's safe for a character that hasn't unlocked an item: AA checks the moogle's live list before buying and says so if the item isn't there. Works typed, by tell and by party chat (each AA buys for itself).
 
 ### Storing: aa trade (v5.49)
 
@@ -259,6 +259,7 @@ local pop_farm = {
 | `//aa pop <farm>` | start (the name, or part of it / the NM's name; with one farm, `//aa pop` alone shows it) |
 | `//aa pop status` | phase, pop items carried, ??? up/down, pops / kills / drops, average NM fight |
 | `//aa pop pos` | the target's ID and X / Y / Z, written as config lines (`//aa id` shows X / Y / Z too) |
+| `//aa pop record` / `//aa pop resume` | (v5.85) pause the farm to walk out and record spots (no pulls, no being pulled back -- `spot add` while it runs pauses it too); resume goes on from the closest route point |
 | `//aa pop spot add [set]` | (v5.68) save where you stand as the next farm spot (v5.70: of item set `set`, default the one being farmed); `spot list`, `spot del <n> [set]`, `spot clear [set]` |
 | `//aa pop stop` or `//aa stop` | stop; the whitelist goes back to `aa_config.lua`'s |
 
@@ -279,6 +280,10 @@ How it runs: start it near the ???. AA sets a fight spot 2y from the ??? and run
 AA farms set 1 until its item drops, walks back to the ???, out along set 2's route, farms set 2, then back to the ??? to pop. `//aa pop spot add 2` adds a spot to set 2's route.
 
 **NM by name (v5.81):** `nm_id` can be left out (or be wrong) -- AA then finds the NM by `nm_name` at the ??? and tells you its ID to put in the config.
+
+**Out of range (v5.86):** in every PULL mode, a mob beyond what your pull tools reach right now (/ra 24.9y only with a ranged weapon/ammo on, Provoke 17.8y with WAR) that isn't fighting you is dropped after 3s and skipped 15s -- AA looks for a closer one; in aa pop, with none in reach at the spot, it moves to the next spot after `spot_wait`.
+
+**Only the spots (v5.85):** in aa pop AA never walks toward a mob (only the small emergency step onto one already on you); mobs are pulled in with Provoke / /ra, and a spot with no pullable farm mob is left after `spot_wait`.
 
 **Route walking (v5.80):** AA only ever walks the route spot by spot -- ??? > 1 > 2 > 3 out, 3 > 2 > 1 > ??? back. If a fight carried you off the route, it first goes back to the spot it was at; a fight on the way -> back to the last spot reached, then on. When you start `aa pop` more than 20y from the route, walk to the ??? or a spot first.
 
@@ -732,6 +737,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v5.87:** `aa buy` shops ship with every release (`aa_shops.lua`, built from every character's `data/shops_*.lua` on the release PC): other characters, players and mules don't have to scan or learn them again. `data/shops_<name>.lua` now keeps only what that character learned beyond the shipped list.
 * **v5.84:** ASSIST finds a mob on you by its hits too: a mob that hit you in the last 10s, targets you, or is claimed by you counts as "hitting me". When such a mob is not fought, the log says why once (`ASSIST-SKIP`: too far, claimed by another party, on mob_blacklist, ...).
 * **v5.83:** ASSIST mode fights the party leader's mob first (the leader engaged on it, within 25y, not claimed by another party), otherwise the closest mob hitting or targeting you; only when there is neither does it follow `<bt>` as before. Engaged on another mob while the leader is on one, it switches to the leader's mob without disengaging (`ASSIST-SWITCH`); a mob hitting you takes over only when the current target is dead or gone. `ASSIST_PRIORITY = false` in autoattack.lua restores the old `<bt>`-only behaviour.
 * **v5.79:** GSC solo: with no other player in the party (just you and Trusts), GSC stays on and plans your own best skillchains instead of your job's `ws_list` -- it continues your own WS when your TP gain gets you back to 1000 TP before the window closes, and continues Trusts' WS. Solo WS: `group_skillchain.solo_pools[weapon]` if set, else every WS you know for your weapon (strongest `solo_pool_max`). `solo = false` brings back `ws_list` when solo.

@@ -3166,6 +3166,32 @@ local function shop_cat()
     if B.char ~= n then
         B.char = n
         B.cat = read_table(shop_file()) or {}
+        -- v5.87 (Mark, 2026-11-30: "shops that are included / databased, are
+        -- included and shipped with releases. They should not have to be
+        -- researched again by other characters / players / mules"): aa_shops.lua
+        -- (built by make_release.py from every data/shops_*.lua, shipped by aa
+        -- update) fills in what this character hasn't learned itself. Safe for
+        -- any character: a buy opens the menu and checks the live list (slot,
+        -- price) first, so an item this character hasn't unlocked is refused.
+        B.base = read_table(windower.addon_path .. 'aa_shops.lua')
+        if not B.base and not B.fetching and aa_shops_fetch then   -- updated from v5.86 or older
+            B.fetching = true
+            coroutine.schedule(function()
+                local ok, got = pcall(aa_shops_fetch)
+                if ok and got then B.char = nil end   -- next aa buy reloads with it
+            end, 0)
+        end
+        B.base = B.base or {}
+        for npc, items in pairs(B.base) do
+            if type(items) == 'table' then
+                B.cat[npc] = B.cat[npc] or {}
+                for id, e in pairs(items) do
+                    if type(e) == 'table' and B.cat[npc][id] == nil then
+                        B.cat[npc][id] = {slot = e.slot, price = e.price, seq = e.seq, kind = e.kind, per = e.per}
+                    end
+                end
+            end
+        end
         -- v5.54: slots learned before v5.54 could carry junk in the high byte
         -- (Grain Seeds 1027 = slot 3): the shop slot is one byte
         local fixed = false
@@ -3182,15 +3208,21 @@ local function shop_save()
     local cat = shop_cat()
     local f = io.open(shop_file(), 'w')
     if not f then return end
-    f:write('-- AutoAttack aa buy: what the moogles sell to ' .. B.char .. ' ([npc] = {[item id] = {slot, price, seq = menu steps}})\nreturn {\n')
+    f:write('-- AutoAttack aa buy: what the moogles sell to ' .. B.char .. ' ([npc] = {[item id] = {slot, price, seq = menu steps}})\n')
+    f:write('-- v5.87: only what differs from the shipped aa_shops.lua (the next release adds it there)\nreturn {\n')
     local npcs = {}
     for k in pairs(cat) do npcs[#npcs + 1] = k end
     table.sort(npcs)
     for _, npc in ipairs(npcs) do
-        f:write(string.format('    [%q] = {\n', npc))
         local ids = {}
-        for id in pairs(cat[npc]) do ids[#ids + 1] = id end
+        local bn = B.base and B.base[npc] or {}
+        for id, e in pairs(cat[npc]) do
+            local b = bn[id]
+            if not (type(b) == 'table' and b.slot == e.slot and b.price == e.price and b.seq == e.seq and b.kind == e.kind
+                and (b.per or 1) == (e.per or 1)) then ids[#ids + 1] = id end
+        end
         table.sort(ids)
+        if #ids > 0 then f:write(string.format('    [%q] = {\n', npc)) end
         for _, id in ipairs(ids) do
             local e = cat[npc][id]
             local it = res.items[id]
@@ -3199,7 +3231,7 @@ local function shop_save()
             f:write(string.format('        [%d] = {slot = %d, price = %d, seq = %q%s},   -- %s\n', id, e.slot or 0, e.price or 0, e.seq or '',
                 extra, it and it.en or '?'))
         end
-        f:write('    },\n')
+        if #ids > 0 then f:write('    },\n') end
     end
     f:write('}\n')
     f:close()
@@ -3578,7 +3610,7 @@ local function buy_scan(reply)
         end
         coroutine.sleep(1.5)
     end
-    reply(string.format('%s: %s -- %d menus, %d items known (data/shops_%s.lua).', my_name(), mob.name, menus, found, my_name()))
+    reply(string.format('%s: %s -- %d menus, %d items seen (new ones in data/shops_%s.lua; the next release ships them).', my_name(), mob.name, menus, found, my_name()))
 end
 
 -- aa buy [scan | list [text] | <item> [qty]]

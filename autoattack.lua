@@ -66,7 +66,7 @@
 -- ===========================================================================
 AA_UPDATE_FILES = {'autoattack.lua', 'aa_party.lua', 'aa_config_defaults.lua', 'README.md',
                    'nav.lua', 'nav_maps.lua', 'nav_zones.lua', 'nav_npcs.lua',
-                   'nav_transports.lua'}   -- v5.06: aa nav files (v5.11: transports)
+                   'nav_transports.lua', 'aa_shops.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops)
 -- newest set of files an "aa update" backed up (backups/<file>_v<ver>_pre-update_<stamp>)
 -- whose version isn't skip_ver; nil if none
 function aa_rollback_find(skip_ver)
@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.84'
+_addon.version  = '5.87'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -3743,6 +3743,20 @@ function ranged_attack_ready()
     return false
 end
 
+-- v5.86: how far your pull tools reach right now (recast ignored): /ra with a
+-- ranged weapon / ammo on, Provoke with /WAR, Dia when that is the method.
+-- Nothing known -> pull_dist.
+PULL_FAR_DROP = 3.0    -- s a mob may sit beyond that reach before AA lets it go
+PULL_FAR_SKIP = 15     -- s it is then skipped (scans pick a closer one)
+function pull_reach(pull_command, pull_dist)
+    local r = 0
+    if ranged_attack_ready() then r = math.max(r, RA_PULL_RANGE or 24.9) end
+    if provoke_wait_left() ~= nil then r = math.max(r, PROVOKE_PULL_RANGE) end
+    if tostring(pull_command or ''):lower():find('dia', 1, true) then r = math.max(r, 20.0) end
+    if r == 0 then r = tonumber(pull_dist) or 24.9 end
+    return r
+end
+
 -- Can the configured main pull fire right now at this distance?
 function main_pull_ready(pull_command, dist)
     local pc = tostring(pull_command or ''):lower()
@@ -4145,6 +4159,7 @@ local function mv_stuck(me, m, d, why)
 end
 function move_toward_mob(t, stop_at, engaged)
     if move_mode() == 'off' or autoattack_type ~= 'pull' or not t or not t.id then return false end
+    if aa_pop_on and aa_pop_on() then return false end   -- v5.85: aa pop only walks its farm spots
     local me0 = windower.ffxi.get_mob_by_target('me')
     local m0  = windower.ffxi.get_mob_by_id(t.id)
     if not me0 or not me0.x or not m0 or not m0.x then return false end
@@ -4266,11 +4281,24 @@ windower.register_event('unload', function()
     aa_log_close()  -- v4.25
 end)
 
+POP_STEP_MAX  = 4.0   -- v5.85: aa pop -- longest step toward a mob (yalms from it)
+pop_step_said = 0
 function step_toward(t, stop_at, force)
     if not (APPROACH_ENABLED or force) or not t or not t.id then return false end
     if (os.clock() - approach_last) < APPROACH_COOLDOWN then return true end
     local d0 = t.distance and t.distance:sqrt() or 999
     if d0 > APPROACH_MAX_DIST or d0 <= stop_at then return false end
+    -- v5.85: aa pop moves ONLY along the farm spots (Mark, 2026-11-30: "make sure
+    -- that moving is ONLY to the spots defined, and not to the mobs"). Only the
+    -- small emergency step onto a mob already on top of you (<= POP_STEP_MAX)
+    if aa_pop_on and aa_pop_on() and d0 > POP_STEP_MAX then
+        if (os.clock() - (pop_step_said or 0)) > 10 then
+            pop_step_said = os.clock()
+            debug_msg('APPROACH: ' .. (t.name or '?') .. ' at ' .. string.format('%.1f', d0) ..
+                      'y -- aa pop: no walking to mobs (Provoke / ra pull it in).')
+        end
+        return false
+    end
     debug_msg('APPROACH: stepping in to ' .. (t.name or '?') .. ' (' ..
               string.format('%.1f', d0) .. 'y -> ' .. string.format('%.1f', stop_at) .. 'y).')
     local t0 = os.clock()
@@ -5410,16 +5438,45 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
         return
     end
 
-    if dist > pull_dist then
+    -- v5.86 (Mark, 2026-11-30: "if a mob gets targetting that is/goes out of range
+    -- of pulling options, need to untarget it and look for a closer one, or move to
+    -- the next spot"): the reach is what your pull tools can do NOW (no ranged
+    -- weapon -> Provoke's 17.8y). A mob beyond it that isn't in our fight is let
+    -- go after PULL_FAR_DROP s (skipped PULL_FAR_SKIP s) -- it used to PULL-WAIT
+    -- for ever. One that is fighting us / a Trust out there is still waited for.
+    local _reach = pull_reach(pull_command, pull_dist)
+    if dist > _reach then
         -- v4.22: out of reach of both pulls -> run in (move_in_range)
-        if move_toward_mob(t, pull_dist - MOVE_STOP_MARGIN, true) then return end
-        if (now - ps.far_logged) > 5 then
+        if move_toward_mob(t, _reach - MOVE_STOP_MARGIN, true) then return end
+        if mob_in_our_fight(t) or mob_claimed_on_me(t) then
+            ps.far_since = nil
+            if (now - ps.far_logged) > 5 then
+                debug_msg('PULL-WAIT: ' .. (t.name or '?') .. ' at ' .. string.format('%.1f', dist) ..
+                          'y, beyond pull range (' .. string.format('%.1f', _reach) .. 'y) but in our fight -- waiting.')
+                ps.far_logged = now
+            end
+            return
+        end
+        if ps.far_id ~= t.id then ps.far_id, ps.far_since = t.id, now end
+        ps.far_since = ps.far_since or now
+        if now - ps.far_since >= PULL_FAR_DROP then
+            info_msg(string.format('OUT OF RANGE: %s at %.1fy, beyond your pull range (%.1fy) -- letting it go, looking for a closer one.',
+                t.name or '?', dist, _reach))
+            cant_target_ids[t.id] = now + PULL_FAR_SKIP
+            cant_target_counts[t.id] = nil
+            ps.far_since, ps.id = nil, 0
+            repull_count = 0
+            cmd('input /attack off')
+            coroutine.sleep(0.3)
+            cmd('input /targetoff')
+        elseif (now - ps.far_logged) > 5 then
             debug_msg('PULL-WAIT: ' .. (t.name or '?') .. ' at ' .. string.format('%.1f', dist) ..
-                      'y, beyond pull range (' .. string.format('%.1f', pull_dist) .. 'y).')
+                      'y, beyond pull range (' .. string.format('%.1f', _reach) .. 'y).')
             ps.far_logged = now
         end
         return
     end
+    ps.far_since = nil
 
     -- v4.02: pull_command is Provoke but it is on cooldown: don't send it
     -- ("Unable to use job ability") and don't count a re-pull for nothing.
@@ -9711,6 +9768,12 @@ function main_logic_loop(my_gen)
 		end
 
         aa_pull_dist = pull_dist  -- v4.21: hot switch reach
+        aa_pull_reach = pull_reach(pull_command, pull_dist)   -- v5.86: what the pull tools reach now (aa pop spots)
+        -- v5.86: /ra method with no ranged weapon / ammo on: scan only as far as the pull tools reach
+        if pull_command == '/ra <t>' and not ranged_attack_ready() and aa_pull_reach < pull_dist then
+            pull_dist = aa_pull_reach
+            aa_pull_dist = pull_dist
+        end
         -- Logic: If not engaged (Status 0), try to find and pull a target
         if not player.status then
             -- Status nil means player data is degraded (zoning/loading); skip tick
@@ -9984,7 +10047,9 @@ function main_logic_loop(my_gen)
 								end
 							end
 						else
-							if next(mob_whitelist_set) == nil then
+							if next(mob_whitelist_set) == nil or (aa_pop_on and aa_pop_on()) then
+								-- v5.85: aa pop -- no cursor on a mob beyond pull range (it was left
+								-- there with nothing pulling it; aa pop changes spot instead)
 								-- v3.99: nothing valid in pull range: wait for the next tick.
 								-- /targetbnpc removed -- it is game-native, ignores mob_blacklist
 								-- and the temporary blacklists, and kept landing on blacklisted
@@ -10240,7 +10305,7 @@ function main_logic_loop(my_gen)
 						if move_mode() ~= 'off' and autoattack_type == 'pull' then
 							-- v4.22: beyond weapon-draw range: run toward it (move_toward_mob logs)
 							move_toward_mob(target, pull_dist - MOVE_STOP_MARGIN, false)
-						elseif next(mob_whitelist_set) ~= nil then
+						elseif next(mob_whitelist_set) ~= nil and not (aa_pop_on and aa_pop_on()) then
 							-- Whitelist active: keep cursor on this out-of-range whitelisted mob
 							-- so the player can see it and run toward it. No pull or /attack until
 							-- dist <= pull_dist, handled by the branch above.
@@ -14328,6 +14393,70 @@ v5.84 - ASSIST: mobs on you found by their hits too (Mark, 2026-11-30: "a mob
         * ASSIST-SKIP debug line (once per mob/reason) when a mob on you is
           not fought: dead, not targetable, too far, claimed by another
           party, on mob_blacklist.
+
+v5.85 - aa pop: record spots without being pulled back; walk only to farm spots
+        (Mark, 2026-11-30: "It's very hard to add spot 2, spot 3, because the LUA
+        is trying to move my character back to spot 1"; "many times the cursor
+        is put onto a mob and then the player runs to that mob instead of a
+        spot, and then just does nothing for like 20s ... make sure that moving
+        is ONLY to the spots defined, and not to the mobs").
+        Log 11-30 19:20-19:25 (Armillaria): walking out to record spot 2, the
+        fight spot ran him back ("6.2y / 10.8y from the fight spot -- moving
+        back"); the "Whitelist cursor" put the cursor on a Speltercap at 26.6y
+        (beyond pull range, "so the player can run toward it") and nothing
+        pulled it for over a minute -- the spot change waited too, because
+        that mob was within spot_range (25y) of the spot.
+        * //aa pop record (or pause): AA stops (no pulls, no walking, no fight
+          spot) so you can walk out and //aa pop spot add; //aa pop spot add
+          while it is running pauses it the same way. //aa pop resume goes on
+          from the closest point of the route (within 20y).
+        * aa pop: no step toward a mob farther than POP_STEP_MAX (4y) --
+          step_toward (the up-to-10y "tanked by a Trust / out of range" step
+          in) and move_toward_mob are off; Provoke / /ra pull it in. The small
+          emergency step onto a mob already on you stays.
+        * aa pop: no Whitelist cursor on a mob beyond pull range (/targetoff,
+          skipped 10s, like with no whitelist).
+        * aa pop spot change: a farm mob counts as "near the spot" only within
+          pull range of you as well (was: 25y from the spot).
+
+v5.86 - A mob out of pull range is let go (Mark, 2026-11-30: "Just like with aa
+        fight / pull, if a mob gets targetting that is/goes out of range of
+        pulling options, need to untarget it and look for a closer one, or move
+        to the next spot if none are at the current spot that are within range
+        for pulling").
+        * pull_reach(): what your pull tools reach now -- /ra 24.9y only with a
+          ranged weapon / ammo on, Provoke 17.8y with /WAR, Dia 20y; was the
+          method's pull_dist whatever was equipped.
+        * engaged_pull_logic: a mob beyond that reach which isn't in our fight
+          -> after PULL_FAR_DROP (3s): "OUT OF RANGE: ... letting it go,
+          looking for a closer one", skipped PULL_FAR_SKIP (15s), /attack off,
+          /targetoff. Was "PULL-WAIT: beyond pull range" every 5s, for ever. A
+          mob in our fight out there (hitting a Trust, claimed on you) is still
+          waited for. aa pull, aa fight leader and aa pop.
+        * aa_pull_reach (global) -> aa pop's "farm mob near this spot" uses it,
+          so with nothing pullable at the spot AA moves on after spot_wait.
+        * /ra method with no ranged weapon / ammo on: the scan looks only as
+          far as the pull tools reach (Provoke 17.8y with /WAR).
+
+v5.87 - aa buy: known shops ship with every release (Mark, 2026-11-30: "Let's
+        ensure that shops that are included / databased, are included and
+        shipped with releases. They should not have to be researched again by
+        other characters / players / mules").
+        * New shipped file aa_shops.lua: every moogle / Asrahd item any
+          character on the release PC has learned. make_release.py builds it
+          from the last aa_shops.lua + every data/shops_*.lua (any character,
+          not only Shadowhammer) -- like aa_knowledge.lua.
+        * nav.lua shop_cat: aa_shops.lua is loaded under the character's own
+          data/shops_<name>.lua (the character's own entries win). Buying is
+          safe for a character that hasn't unlocked an item: the menu's live
+          list is checked first (slot, price) and the item is refused if it
+          isn't there; Asrahd stops when nothing arrives.
+        * data/shops_<name>.lua now keeps only what differs from aa_shops.lua
+          (newly learned items, changed slot / price) -- the next release
+          folds those into aa_shops.lua.
+        * manifest.txt "shops=aa_shops.lua <size>"; aa update downloads it.
+          v5.86 and older skip that line, so v5.87 fetches aa_shops.lua from
+          GitHub by itself the first time aa buy needs it (aa_shops_fetch).
 
 ]]
 

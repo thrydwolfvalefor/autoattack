@@ -29,6 +29,8 @@
     v5.80: aa pop walks only along the route (back onto it first after a fight),
     v5.81: aa pop finds the NM by name when nm_id is missing or wrong,
     v5.82: (autoattack.lua) mobs attacking you are fought whatever their name,
+    v5.85: aa pop record / resume (record spots without being pulled back); aa pop walks only to its spots,
+    v5.86: (autoattack.lua) a mob out of pull range is let go; aa pop spots use the real pull reach,
     v4.75: stacking watch -- aa fight members re-stack on the leader mid-fight
     (within restack_max), the leader keeps its aa fight spot),
     v5.06: aa nav <zone or place> -- fastest warp there (nav.lua); /p aa nav = every AA
@@ -2089,7 +2091,8 @@ local UPDATE_FILES = {['autoattack.lua'] = true, ['aa_party.lua'] = true,
                       ['aa_config_defaults.lua'] = true, ['README.md'] = true,
                       ['aa_knowledge.lua'] = true,   -- v4.90
                       ['nav.lua'] = true, ['nav_maps.lua'] = true, ['nav_zones.lua'] = true,   -- v5.06
-                      ['nav_npcs.lua'] = true, ['nav_transports.lua'] = true}   -- v5.11
+                      ['nav_npcs.lua'] = true, ['nav_transports.lua'] = true,   -- v5.11
+                      ['aa_shops.lua'] = true}   -- v5.87: aa buy shop list
 local function ver_cmp(a, b)
     local pa, pb = {}, {}
     for n in tostring(a):gmatch('%d+') do pa[#pa + 1] = tonumber(n) end
@@ -2206,6 +2209,12 @@ local function do_update(ctx, force, ref)
         if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
         files[#files + 1] = {name = name, size = tonumber(size)}
     end
+    -- v5.87: "shops=" (aa_shops.lua, the aa buy shop list) -- v5.86 and older
+    -- skip these lines; v5.87 then fetches it on its own (aa_shops_fetch)
+    for name, size in man:gmatch('shops%s*=%s*([%w_%.%-]+)%s+(%d+)') do
+        if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
+        files[#files + 1] = {name = name, size = tonumber(size)}
+    end
     if not ver or #files == 0 then return bad('manifest.txt has no version / files.') end
     local have = tostring(_addon.version)
     local c = ver_cmp(ver, have)
@@ -2292,6 +2301,30 @@ function aa_nav_fetch()
     if n == 0 then say('NAV: the release on GitHub has no nav files.'); return false end
     say('NAV: downloaded ' .. n .. ' nav files.')
     return true
+end
+
+-- v5.87: aa_shops.lua missing (updated from v5.86 or older, which skips the
+-- "shops=" line): get it from the release on GitHub. true when written.
+function aa_shops_fetch()
+    local base = update_base()
+    local man, e = http_get(base .. 'manifest.txt')
+    if not man then say('SHOPS: could not read GitHub (' .. tostring(e) .. ').'); return false end
+    for name, size in man:gmatch('shops%s*=%s*([%w_%.%-]+)%s+(%d+)') do
+        if UPDATE_FILES[name] then
+            local body, e2 = http_get(base .. name)
+            if not body or #body ~= tonumber(size) then
+                say('SHOPS: ' .. name .. ' did not download (' .. tostring(e2 or (#body .. ' bytes')) .. ').')
+                return false
+            end
+            if not (loadstring or load)(body, '=' .. name) then say('SHOPS: ' .. name .. ' does not load.'); return false end
+            local fh = io.open(windower.addon_path .. name, 'wb')
+            if not fh then say('SHOPS: could not write ' .. name .. '.'); return false end
+            fh:write(body); fh:close()
+            say('SHOPS: downloaded ' .. name .. ' (aa buy shop list).')
+            return true
+        end
+    end
+    return false   -- that release has no shop list yet
 end
 
 -- v4.65: aa update check / aa version -- compare with GitHub, install nothing
@@ -3061,7 +3094,9 @@ local function farm_mob_near(i)
         if type(m) == 'table' and m.spawn_type == 16 and m.valid_target and (m.hpp or 0) > 0 and m.name
            and names[m.name:lower()] and m.x then
             local free = (m.claim_id or 0) == 0 or (ids and hs_is_hot and hs_is_hot(m, ids, idx))
-            if free and math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) <= range then return true end
+            -- v5.85: and within pull range of you -- a mob AA can't pull doesn't keep you at a spot
+            local reach = (math.sqrt(m.distance or 0) <= (tonumber(aa_pull_reach) or tonumber(aa_pull_dist) or 24.9))   -- v5.86: pull tools' reach
+            if free and reach and math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) <= range then return true end
         end
     end
     return false
@@ -3468,6 +3503,8 @@ local function pop_spot_cmd(ctx, w)
     end
     local r = pop_rec(key)
     if sub == 'add' then
+        -- v5.85: recording while aa pop runs -> pause it first (no pulls, no walking back)
+        if POP.on and POP.phase ~= 'record' and POP.pause then POP.pause(ctx) end
         local i = set_arg(w[4])
         local a = my_mob()
         if not a or not a.x then return end
@@ -3507,6 +3544,47 @@ local function pop_spot_cmd(ctx, w)
     if POP.on and POP.key == key then POP.spots = pop_load_spots(key, f, POP.cur or 1) end
 end
 
+-- v5.85: pause for recording spots / go on from the closest point of the route
+POP.pause = function(ctx)
+    if POP.phase == 'nm' then return reply(ctx, my_name() .. ': ' .. pop_nm_name() .. ' is up -- finish it first.') end
+    POP.gen = POP.gen + 1            -- ends the loop and any walk in progress
+    POP.phase = 'record'
+    AA_POP_HOLD = false
+    windower.ffxi.run(false)
+    pop_aa_off()                     -- AA's loop off, fight spot cleared
+    reply(ctx, my_name() .. ': aa pop ' .. tostring(POP.key) .. ' PAUSED for recording -- walk the route and //aa pop spot add [set] at each point (??? > 1 > 2 ...). //aa pop resume when done.')
+end
+POP.resume = function(ctx)
+    local key, f = POP.key, POP.f
+    if not POP.spot then POP.spot = pop_make_spot() end
+    local need = pop_need()
+    POP.cur = need or POP.cur or 1
+    POP.spots = pop_load_spots(key, f, POP.cur)
+    local a = my_mob()
+    local best, bd, bset = 0, POP.spot and pop_dist(a, POP.spot.x, POP.spot.y) or 999, POP.cur
+    for si = 1, #POP.items do
+        for i, sp in ipairs(pop_load_spots(key, f, si)) do
+            local d = pop_dist(a, sp.x, sp.y)
+            if d < bd then best, bd, bset = i, d, si end
+        end
+    end
+    if bd > 20 then
+        return reply(ctx, string.format('%s: you are %.0fy from the closest point of the route -- walk within 20y of the ??? or a spot, then //aa pop resume.', my_name(), bd))
+    end
+    if best > 0 and bset ~= POP.cur then POP.cur = bset; POP.spots = pop_load_spots(key, f, bset) end
+    POP.at, POP.dir, POP.empty_since = best, 1, nil
+    POP.gen = POP.gen + 1
+    local g = POP.gen
+    POP.phase = 'farm'
+    reply(ctx, string.format('%s: aa pop %s resumed at %s (%d spot%s on this route).', my_name(), tostring(key),
+        spot_name(best), #POP.spots, #POP.spots == 1 and '' or 's'))
+    local x, y = spot_xy(best)
+    if x and bd > 1.0 then pop_go(x, y, 0.8, g) end
+    if g ~= POP.gen then return end
+    if need and need == POP.cur then pop_pull(pop_farm_list(), g, not x) end
+    pop_loop(g)
+end
+
 cmd_pop = function(ctx, w, raw)   -- v5.67: was a local function defined after handle_command (nil there)
     -- one player's farm: a party line only runs on the one who said it
     if ctx.src == 'party' and not ctx.self then return end
@@ -3523,8 +3601,17 @@ cmd_pop = function(ctx, w, raw)   -- v5.67: was a local function defined after h
             end
         end
         table.sort(names)
-        return reply(ctx, my_name() .. ': aa pop <farm> | stop | status | pos | spot add [set]|list|del <n> [set]|clear [set] -- farms: ' ..
+        return reply(ctx, my_name() .. ': aa pop <farm> | stop | status | pos | record | resume | spot add [set]|list|del <n> [set]|clear [set] -- farms: ' ..
             (#names > 0 and table.concat(names, ', ') or 'none (aa_config.lua pop_farm = {...})'))
+    end
+    if a == 'record' or a == 'pause' then
+        if not POP.on then return reply(ctx, my_name() .. ': aa pop is not running -- //aa pop spot add works without it.') end
+        return POP.pause(ctx)
+    end
+    if a == 'resume' or a == 'go' then
+        if not POP.on then return reply(ctx, my_name() .. ': aa pop is not running -- //aa pop <farm> starts it.') end
+        if POP.phase ~= 'record' then return reply(ctx, my_name() .. ': aa pop is not paused.') end
+        return POP.resume(ctx)
     end
     if a == 'stop' or a == 'off' then
         if not pop_end('aa pop stop') then return reply(ctx, my_name() .. ': aa pop is not running.') end
