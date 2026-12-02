@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.89'
+_addon.version  = '5.90'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -5984,6 +5984,7 @@ GSC_DEF = {
     -- everything you know for the weapon, strongest solo_pool_max); solo_tp_margin = share of
     -- your learned TP gain counted when deciding whether you can continue your own WS in time.
     solo = true, solo_pool_max = 8, solo_tp_margin = 0.9, solo_pools = {},
+    aoe_ws = false,   -- v5.90: true = GSC may use area weapon skills (they hit and pull other mobs)
     once_per_mob = {['Great Axe'] = 'Full Break'},
     filler_jobs = {'RDM', 'BLM', 'WHM', 'SCH', 'GEO', 'BRD', 'SMN'},
     fillers = {},
@@ -6263,12 +6264,12 @@ function gsc_pool(weapon, isme, id, name)
         return out
     end
     local learned, out = gsc_learned(), {}
-    for _, ws in ipairs(list) do if learned[ws] and gsc_props(ws) then out[#out + 1] = ws end end
+    for _, ws in ipairs(list) do if learned[ws] and gsc_props(ws) and gsc_aoe_ok(ws) then out[#out + 1] = ws end end   -- v5.90
     if #out == 0 and weapon then   -- none from the pool: anything you know for this weapon
         local sk
         for id, nm in pairs(GSC_SKILL) do if nm == weapon then sk = id end end
         for ws, s in pairs(learned) do
-            if gsc_props(ws) and s == sk then out[#out + 1] = ws end
+            if gsc_props(ws) and s == sk and gsc_aoe_ok(ws) then out[#out + 1] = ws end
         end
         table.sort(out, function(a, b) return gsc_power(a, name) > gsc_power(b, name) end)
         out = gsc_prune(out, name)   -- v4.90: any weapon -- the strongest pool_max
@@ -6285,6 +6286,17 @@ end
 -- every WS you know for the weapon in your hand (level 3 / 2 first, then learned
 -- damage), the strongest solo_pool_max, plus the group pool's and your job's
 -- ws_list WS for that weapon.
+-- v5.90: AREA WEAPON SKILLS. 12-02 08:16:37 / 08:21:51 (Shadow THF solo with
+-- Trusts, KRT): GSC solo picked Aeolian Edge ("AOE 0 -> {3}: Locus Dire Bat")
+-- -- it hit 3 more bats for 0 and pulled them all; the bats piled up, killed
+-- the healer Trusts and Shadow died at 08:24:21. GSC never plans these unless
+-- group_skillchain.aoe_ws = true.
+GSC_AOE_WS = {['Aeolian Edge'] = true, ['Cyclone'] = true, ['Circle Blade'] = true,
+              ['Shockwave'] = true, ['Fell Cleave'] = true, ['Spinning Attack'] = true,
+              ['Spinning Scythe'] = true, ['Earth Crusher'] = true}
+function gsc_aoe_ok(ws)
+    return not GSC_AOE_WS[ws] or gsc_cfg('aoe_ws') == true
+end
 GSC_SOLO_POOL = {w = nil, job = nil, at = -100, list = nil}
 function gsc_solo_pool(weapon, name)
     local now, sp = os.clock(), GSC_SOLO_POOL
@@ -6293,7 +6305,7 @@ function gsc_solo_pool(weapon, name)
     local learned, sk = gsc_learned(), nil
     for id, nm in pairs(GSC_SKILL) do if nm == weapon then sk = id end end
     local have, out = {}, {}
-    local function ok(ws) return type(ws) == 'string' and not have[ws] and learned[ws] and gsc_props(ws) end
+    local function ok(ws) return type(ws) == 'string' and not have[ws] and learned[ws] and gsc_props(ws) and gsc_aoe_ok(ws) end
     local function add(ws) if ok(ws) then have[ws] = true; out[#out + 1] = ws end end
     local hand = gsc_cfg('solo_pools')
     hand = type(hand) == 'table' and weapon and hand[weapon]
@@ -6318,7 +6330,7 @@ function gsc_solo_pool(weapon, name)
         for _, ws in ipairs(keep) do if ok(ws) and (not sk or learned[ws] == sk) then add(ws) end end
         local rest = {}
         for ws, s in pairs(learned) do
-            if sk and s == sk and not have[ws] and gsc_props(ws) then rest[#rest + 1] = ws end
+            if sk and s == sk and not have[ws] and gsc_props(ws) and gsc_aoe_ok(ws) then rest[#rest + 1] = ws end
         end
         local key = {}
         for _, ws in ipairs(rest) do key[ws] = gsc_ws_level(ws) * 10 + gsc_power(ws, name) end
@@ -14494,6 +14506,22 @@ v5.89 - GSC: teammates' turns 0.75s longer (Mark, 2026-12-01: "please review
           Every hold built on it (promise, late guard, self-continue guard,
           later turns) gives them that much longer. turn_pad = 0 in
           group_skillchain for the v5.88 timing.
+v5.90 - GSC never uses area weapon skills (Mark, 2026-12-02: "can you see why I
+        died recently?" ... "is it possible that LUA pulled more than 1 at a
+        time?").
+        12-02 08:24:21 Shadow (THF, solo with Trusts, KRT) died. GSC solo
+        (v5.79: every WS you know for the weapon) used Aeolian Edge -- an
+        area WS -- at 07:09, 07:27, 07:55, 08:00 (AOE -> {2} bats), 08:16:37
+        (AOE -> {3}) and 08:21:51 (AOE -> {3}). Each hit the extra bats for 0
+        and pulled them: from 08:16 every next bat was already on the party,
+        3 at once by 08:22, the bats killed Monberaux (08:23:15) and Koru-Moru
+        (08:23:19), the last cure landed 08:23:22, Shadow died 08:24:21.
+        * GSC_AOE_WS: Aeolian Edge, Cyclone, Circle Blade, Shockwave, Fell
+          Cleave, Spinning Attack, Spinning Scythe, Earth Crusher -- left out
+          of every GSC pool (yours, solo, hand-picked solo_pools, the
+          any-weapon fallback). group_skillchain.aoe_ws = true allows them.
+        * job_config ws_list (GSC off) is unchanged: THF's "AoE" ws_list
+          entry with Aeolian Edge is yours to keep or remove.
 
 ]]
 
