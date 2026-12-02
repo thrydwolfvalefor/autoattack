@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **5.90** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **5.91** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -737,7 +737,8 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
-* **v5.90:** group skillchain never uses area weapon skills (Aeolian Edge, Cyclone, Circle Blade, Shockwave, Fell Cleave, Spinning Attack, Spinning Scythe, Earth Crusher) -- they hit and pull every mob around the target. `aoe_ws = true` in `group_skillchain` allows them.
+* **v5.91:** area weapon skills (Aeolian Edge, Cyclone, Circle Blade, Shockwave, Fell Cleave, Spinning Attack, Spinning Scythe, Earth Crusher, Sonic Thrust) are **never** used -- not by group skillchain (no setting turns them on) and not from a job's `ws_list` (the entry is skipped and the log says to remove it).
+* **v5.90:** group skillchain never uses area weapon skills (Aeolian Edge, Cyclone, Circle Blade, Shockwave, Fell Cleave, Spinning Attack, Spinning Scythe, Earth Crusher) -- they hit and pull every mob around the target.
 * **v5.89:** group skillchain gives each teammate's learned turn 0.75s more (`turn_pad` in `group_skillchain`, 0 = the v5.88 timing): the other player's WS often landed just after your hold for them ended.
 * **v5.88:** `aa fight` members always fight the leader's *main* target (its `<t>`). A Provoke / pull the leader sends at another mob through `<st>` no longer moves them, a mob hitting someone doesn't pull an idle member off the leader's mob, and a member engaged on a live mob that isn't the leader's switches to the leader's without disengaging (`LEADER-TARGET >>>>`).
 * **v5.87:** `aa buy` shops ship with every release (`aa_shops.lua`, built from every character's `data/shops_*.lua` on the release PC): other characters, players and mules don't have to scan or learn them again. `data/shops_<name>.lua` now keeps only what that character learned beyond the shipped list.

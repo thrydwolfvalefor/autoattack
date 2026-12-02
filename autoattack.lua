@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.90'
+_addon.version  = '5.91'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -5728,6 +5728,17 @@ function use_weapon_skill()
         if not current_ws then return false end
     end
     if not current_ws.name then return false end  -- v3.98: malformed ws_list entry
+    -- v5.91: area weapon skills are never used from ws_list either (they hit and
+    -- pull every mob around the target) -- skip the entry
+    if GSC_AOE_WS and GSC_AOE_WS[current_ws.name] then
+        if ws_aoe_said ~= current_ws.name then
+            ws_aoe_said = current_ws.name
+            info_msg('WS: ' .. current_ws.name .. ' is an area weapon skill -- never used (remove it from ws_list).')
+        end
+        ws_index = ws_index % #active_list + 1
+        current_ws_use_count = 0
+        return false
+    end
 
     -- v4.70: once_per_mob = true -> that entry fires once on each mob (Full Break opener)
     do
@@ -5984,7 +5995,6 @@ GSC_DEF = {
     -- everything you know for the weapon, strongest solo_pool_max); solo_tp_margin = share of
     -- your learned TP gain counted when deciding whether you can continue your own WS in time.
     solo = true, solo_pool_max = 8, solo_tp_margin = 0.9, solo_pools = {},
-    aoe_ws = false,   -- v5.90: true = GSC may use area weapon skills (they hit and pull other mobs)
     once_per_mob = {['Great Axe'] = 'Full Break'},
     filler_jobs = {'RDM', 'BLM', 'WHM', 'SCH', 'GEO', 'BRD', 'SMN'},
     fillers = {},
@@ -6289,13 +6299,15 @@ end
 -- v5.90: AREA WEAPON SKILLS. 12-02 08:16:37 / 08:21:51 (Shadow THF solo with
 -- Trusts, KRT): GSC solo picked Aeolian Edge ("AOE 0 -> {3}: Locus Dire Bat")
 -- -- it hit 3 more bats for 0 and pulled them all; the bats piled up, killed
--- the healer Trusts and Shadow died at 08:24:21. GSC never plans these unless
--- group_skillchain.aoe_ws = true.
+-- the healer Trusts and Shadow died at 08:24:21. GSC never plans these.
+-- v5.91 (Mark, 2026-12-02: "NEVER NEVER NEVER use AOE weapon skills for GSC or
+-- Auto SC, NEVER"): no setting turns them back on, and ws_list / gsc_fire
+-- refuse them too.
 GSC_AOE_WS = {['Aeolian Edge'] = true, ['Cyclone'] = true, ['Circle Blade'] = true,
               ['Shockwave'] = true, ['Fell Cleave'] = true, ['Spinning Attack'] = true,
-              ['Spinning Scythe'] = true, ['Earth Crusher'] = true}
+              ['Spinning Scythe'] = true, ['Earth Crusher'] = true, ['Sonic Thrust'] = true}
 function gsc_aoe_ok(ws)
-    return not GSC_AOE_WS[ws] or gsc_cfg('aoe_ws') == true
+    return not GSC_AOE_WS[ws]
 end
 GSC_SOLO_POOL = {w = nil, job = nil, at = -100, list = nil}
 function gsc_solo_pool(weapon, name)
@@ -6560,6 +6572,10 @@ function gsc_pre_mark(mob_id, actor_id)
     GSC.pre_done[mob_id .. '|' .. actor_id] = os.clock()   -- v4.84: a time, not true
 end
 function gsc_fire(t, ws, why, quiet)
+    if GSC_AOE_WS and GSC_AOE_WS[ws] then   -- v5.91: never an area WS
+        gsc_dbg('aoe' .. tostring(ws), 'GSC: ' .. tostring(ws) .. ' is an area weapon skill -- never used.')
+        return 'wait'
+    end
     local cur = windower.ffxi.get_mob_by_target('t')
     if not cur or cur.id ~= t.id or not cur.hpp or cur.hpp <= 0 then return 'wait' end
     face_mob_direct(cur)   -- v4.70: turn first ("You cannot see" right after a switch)
@@ -14522,6 +14538,17 @@ v5.90 - GSC never uses area weapon skills (Mark, 2026-12-02: "can you see why I
           any-weapon fallback). group_skillchain.aoe_ws = true allows them.
         * job_config ws_list (GSC off) is unchanged: THF's "AoE" ws_list
           entry with Aeolian Edge is yours to keep or remove.
+v5.91 - Area weapon skills NEVER (Mark, 2026-12-02: "NEVER NEVER NEVER use AOE
+        weapon skills for GSC or Auto SC, NEVER").
+        * group_skillchain.aoe_ws removed: GSC_AOE_WS is always left out of
+          every GSC pool. Sonic Thrust added to the list (Aeolian Edge,
+          Cyclone, Circle Blade, Shockwave, Fell Cleave, Spinning Attack,
+          Spinning Scythe, Earth Crusher, Sonic Thrust).
+        * gsc_fire() refuses an area WS ("... is an area weapon skill --
+          never used.").
+        * job_config ws_list (GSC off / auto skillchain): an area WS entry is
+          skipped to the next entry, one "WS: <name> is an area weapon skill
+          -- never used (remove it from ws_list)." line.
 
 ]]
 
