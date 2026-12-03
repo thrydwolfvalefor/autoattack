@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.92'
+_addon.version  = '5.93'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -915,6 +915,7 @@ function aa_item(id)
     local it = aa_items_full('item ' .. id)[id]
     if it == nil and aa_items_failed then return nil end   -- v4.74
     aa_item_cache[id] = it or false
+    aa_items_dirty = true   -- v5.93: saved to data/aa_items_cache.lua
     return it
 end
 -- English name, any capitalization (an exact match wins)
@@ -943,6 +944,7 @@ function aa_item_named(name)
     if found == nil and aa_items_failed then return nil end   -- v4.74: list didn't load
     aa_item_name_cache[key] = found or false
     if found and found.id then aa_item_cache[found.id] = found end
+    aa_items_dirty = true   -- v5.93
     return found
 end
 aa_items_proxy = setmetatable({}, {__index = function(_, k)
@@ -959,21 +961,138 @@ aa_items_proxy = setmetatable({}, {__index = function(_, k)
     end
     return v
 end})
+-- v5.93: ITEM CACHE ON DISK. Every miss above loads the whole item list (about
+-- 20-40 MB, for 0.2s) inside a game process that is often near its 2 GB
+-- limit. 11-28..11-30 had 100-128 full loads a day (12-01: 26): 321 of them
+-- for a weapon id (GSC profile after each reload / job change: 21779,
+-- 22297, 21565, 28540 ...), the rest rings, food, pop and buy items. The
+-- cache was lost on every reload. Now every entry AA has looked up (and
+-- everything in inventory + wardrobes while the list is loaded) is kept in
+-- data/aa_items_cache.lua and read back at load, so the full list loads only
+-- for an item AA has never seen. Kept as the plain fields; the bit fields
+-- Windower turns into sets (jobs, slots, races, targets, flags) are written
+-- as lists and made sets again, and each entry gets the resource entry
+-- metatable, so cached entries look exactly like res.items ones. The cache
+-- is thrown away when res/items.lua changes size (game update).
+AA_ITEMS_FILE = windower.addon_path .. 'data/aa_items_cache.lua'
+aa_items_dirty = false
+function aa_items_res_size()
+    local f = io.open(windower.windower_path .. 'res/items.lua', 'rb')
+    if not f then return 0 end
+    local n = f:seek('end')
+    f:close()
+    return n or 0
+end
+function aa_items_val(v)
+    local t = type(v)
+    if t == 'number' then
+        if v == math.floor(v) then return string.format('%d', v) end
+        return string.format('%.17g', v)
+    elseif t == 'string' then return string.format('%q', v)
+    elseif t == 'boolean' then return tostring(v)
+    end
+    return nil
+end
+function aa_items_disk_save()
+    local f = io.open(AA_ITEMS_FILE .. '.tmp', 'w')
+    if not f then return end
+    local ids = {}
+    for id in pairs(aa_item_cache) do if type(id) == 'number' then ids[#ids + 1] = id end end
+    table.sort(ids)
+    f:write('-- AutoAttack item cache (v5.93): written by AA, safe to delete.\nreturn {size = ', aa_items_res_size(), ',\nitems = {\n')
+    for _, id in ipairs(ids) do
+        local e = aa_item_cache[id]
+        if e == false then
+            f:write('[', id, '] = false,\n')
+        elseif type(e) == 'table' then
+            local parts = {}
+            for k, v in pairs(e) do
+                if type(k) == 'string' then
+                    if type(v) == 'table' then   -- a set: write its members
+                        local m = {}
+                        for kk, vv in pairs(v) do
+                            if vv == true then local sv = aa_items_val(kk); if sv then m[#m + 1] = sv end end
+                        end
+                        table.sort(m)
+                        parts[#parts + 1] = k .. '={_set={' .. table.concat(m, ',') .. '}}'
+                    else
+                        local sv = aa_items_val(v)
+                        if sv then parts[#parts + 1] = k .. '=' .. sv end
+                    end
+                end
+            end
+            table.sort(parts)
+            f:write('[', id, '] = {', table.concat(parts, ','), '},\n')
+        end
+    end
+    f:write('},\nnames = {\n')
+    local names = {}
+    for n, e in pairs(aa_item_name_cache) do
+        if e == false then names[#names + 1] = string.format('[%q] = false', n)
+        elseif type(e) == 'table' and tonumber(e.id) then names[#names + 1] = string.format('[%q] = %d', n, e.id) end
+    end
+    table.sort(names)
+    f:write(table.concat(names, ',\n'), '\n}}\n')
+    f:close()
+    os.remove(AA_ITEMS_FILE)
+    os.rename(AA_ITEMS_FILE .. '.tmp', AA_ITEMS_FILE)
+    aa_items_dirty = false
+    if aa_log then aa_log(2, 'ITEMS: cache saved (' .. #ids .. ' items) -- data/aa_items_cache.lua') end
+end
+function aa_items_disk_load()
+    local chunk = loadfile(AA_ITEMS_FILE)
+    if not chunk then return end
+    setfenv(chunk, {})
+    local ok, t = pcall(chunk)
+    if not ok or type(t) ~= 'table' or type(t.items) ~= 'table' then return end
+    if t.size ~= aa_items_res_size() then
+        if aa_log then aa_log(2, 'ITEMS: res/items.lua changed (game update) -- item cache rebuilt as items are used.') end
+        os.remove(AA_ITEMS_FILE)
+        return
+    end
+    local mt = nil   -- the resource entry metatable (the same for every resource)
+    pcall(function() for _, b in pairs(res.bags) do mt = getmetatable(b); break end end)
+    local n = 0
+    for id, e in pairs(t.items) do
+        if e == false then
+            aa_item_cache[id] = false
+        elseif type(e) == 'table' then
+            for k, v in pairs(e) do
+                if type(v) == 'table' and v._set then e[k] = S(v._set) end
+            end
+            if mt then setmetatable(e, mt) end
+            aa_item_cache[id] = e
+            n = n + 1
+        end
+    end
+    for name, id in pairs(type(t.names) == 'table' and t.names or {}) do
+        if id == false then aa_item_name_cache[name] = false
+        elseif aa_item_cache[id] then aa_item_name_cache[name] = aa_item_cache[id] end
+    end
+    if aa_log then aa_log(2, 'ITEMS: ' .. n .. ' items read from data/aa_items_cache.lua') end
+end
+pcall(aa_items_disk_load)
 function aa_items_release()
     local full = aa_items_real
     aa_items_real, aa_items_loaded_at = nil, nil
     if not full then return end
     -- keep what is in the inventory now (tools, food, oils, ammo ...) so the
     -- next checks don't load the list again
-    local inv = windower.ffxi.get_items(0)
-    if type(inv) == 'table' then
-        for _, sl in pairs(inv) do
-            if type(sl) == 'table' and sl.id and sl.id > 0 and aa_item_cache[sl.id] == nil then
-                aa_item_cache[sl.id] = full[sl.id] or false
+    -- v5.93: and every wardrobe (equipped weapons live there: GSC looked them
+    -- up again after every reload -- a full list load each time)
+    for _, bag in ipairs({0, 8, 10, 11, 12, 13, 14, 15, 16}) do
+        local inv = windower.ffxi.get_items(bag)
+        if type(inv) == 'table' then
+            for _, sl in pairs(inv) do
+                if type(sl) == 'table' and tonumber(sl.id) and sl.id > 0 and aa_item_cache[sl.id] == nil then
+                    aa_item_cache[sl.id] = full[sl.id] or false
+                    aa_items_dirty = true
+                end
             end
         end
     end
     full = nil
+    if aa_items_dirty then pcall(aa_items_disk_save) end
     collectgarbage('collect')
     if aa_log then aa_log(2, string.format('ITEMS: full item list released -- AA lua now %.0f KB', collectgarbage('count'))) end
 end
@@ -14676,6 +14795,18 @@ v5.92 - Long-run quiet (Mark, 2026-12-02: "decrease the number of chat
           Chat warning 300 MB under the limit, "restart the game now" 150 MB
           under it. //aa polmem = check now. pol_memory_check = false = off.
         * data/logs keeps 14 days of AA logs (log_keep_days, 0 = keep all).
+v5.93 - Item cache on disk (Mark, 12-03: "could the issue be the aa buy, aa
+        trade, and aa nav functions?"). buy / trade / nav do nothing in a
+        fight and hold no memory, but every item AA hadn't looked up yet
+        loaded the whole item list (20-40 MB for 0.2s) in a game process near
+        its 2 GB limit: 25-128 times a day, mostly GSC weapon ids after each
+        reload (the cache was lost on reload), the rest rings / food / pop /
+        buy items.
+        * Every looked-up entry, plus inventory and all wardrobes while the
+          list is loaded, is kept in data/aa_items_cache.lua and read back at
+          load (sets and the res entry metatable restored). The full list
+          now loads only for an item AA has never seen. The file is rebuilt
+          when res/items.lua changes size (game update); safe to delete.
 
 ]]
 
