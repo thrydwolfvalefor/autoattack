@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.91'
+_addon.version  = '5.92'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -819,6 +819,12 @@ do
     if dv.debug_level ~= nil then debug_level = tonumber(dv.debug_level) or debug_level end
     if dv.debug_log_file ~= nil then DEBUG_LOG_FILE = (dv.debug_log_file == true) end
     if dv.debug_chat ~= nil then DEBUG_CHAT = (dv.debug_chat == true) end   -- v5.65
+    if dv.chat == 'full' or dv.chat == 'quiet' then AA_CHAT_MODE = dv.chat end   -- v5.92
+    if dv.log_detail == 'full' or dv.log_detail == 'normal' then AA_LOG_DETAIL = dv.log_detail end
+    if tonumber(dv.chat_per_min) then AA_CHAT_PER_MIN = tonumber(dv.chat_per_min) end
+    if dv.pol_memory_check ~= nil then AA_POLMEM_ON = (dv.pol_memory_check ~= false) end
+    if tonumber(dv.pol_memory_mins) then AA_POLMEM_MINS = math.max(5, tonumber(dv.pol_memory_mins)) end
+    if tonumber(dv.log_keep_days) then AA_LOG_KEEP_DAYS = tonumber(dv.log_keep_days) end
     if dv.cmd_mode ~= nil then cmd_mode = (dv.cmd_mode == true) end
     if dv.ws_blocked_debug ~= nil then ws_blocked_debug = (dv.ws_blocked_debug == true) end
 end
@@ -1127,11 +1133,101 @@ function aa_log_file(line)
         aa_dbg_unflushed = true
     end
 end
+-- v5.92: LONG-RUN QUIET. Mark, 12-02: "decrease the number of chat messages
+-- and log messages created by AA & GSC, but retain the extra damage via GSC
+-- ... run it for several days at a time, possibly a whole week." 12-01 (one
+-- day, THF in Sortie/Locus): 5,900 AA chat lines (HOT-SWITCH x3 per kill,
+-- "GSC: Evisceration (opener ...)" per WS, PARTY REPORT x7 every 10 min ...)
+-- and 55,500 log-file lines (6,000 "GSC: X at N TP won't reach 1000", 3,400
+-- "Using:", 1,800 TARGET-QUIET ...). Nothing here touches what GSC decides or
+-- when it fires -- only where the lines go:
+--  * chat = 'quiet' (default): the routine per-fight lines (AA_CHAT_ROUTINE)
+--    go to the log file only (dropped when there is no log file); errors and
+--    warnings still show; anything else is capped at AA_CHAT_PER_MIN lines a
+--    minute and the same line is never repeated within 60s. Whatever a typed
+--    //aa command prints still shows. chat = 'full' = the old behaviour.
+--  * log_detail = 'normal' (default): AA_LOG_DROP lines are not written at
+--    all, AA_LOG_ONCE_MOB lines once per mob. 'full' = the old behaviour.
+--  //aa chat quiet|full, //aa logdetail normal|full, or dev = {chat = ...,
+--  log_detail = ...} in aa_config.lua.
+AA_CHAT_MODE    = AA_CHAT_MODE or 'quiet'       -- (dev overrides are read above)
+AA_LOG_DETAIL   = AA_LOG_DETAIL or 'normal'
+AA_CHAT_PER_MIN = AA_CHAT_PER_MIN or 6
+AA_CHAT_FORCE   = 0      -- os.clock() until which chat lines always show (typed command)
+AA_CHAT_ROUTINE = {'GSC: ', 'HOT-SWITCH', 'CLOSER-SWITCH', 'Using WS', 'PARTY REPORT', 'PULL HOLD',
+    'ATTACKING >>>>', 'PULLING >>>>', 'RE-PULLING >>>>', 'RETARGET >>>>', 'RE-ENGAGE', 'TRUSTS: ',
+    'PARTY: TRUSTS', 'ENGAGE (last', 'PARTY-EVENT', 'POP: ', 'TROUBLE: ', 'EMERGENCY STEP-IN',
+    'STEP-IN', 'STEP-BACK', 'ANCHOR: ', 'RINGS: ', 'POSITION: ', 'Settings loaded', 'MELEE-PROVOKE',
+    'LEADER-TARGET', 'ASSIST: ', 'SKILLCHAIN', 'MB ', 'Magic burst', 'POL-MEM: '}
+AA_CHAT_ALWAYS_LOG = {'PARTY REPORT', 'ENGAGE (last'}   -- routine even with a keep word in them
+AA_CHAT_KEEP    = {'error', 'fail', 'warning', 'defeated', 'died', 'memory', 'restart', 'crash'}
+AA_LOG_DROP     = {'Using: ', 'New target detected', 'TARGET-QUIET ', 'FAST-RETARGET: our target',
+    'HOT-SWITCH-HOLD: released', 'POSITION: ', 'party line held', 'PARTY: party line held'}
+AA_LOG_ONCE_MOB = {'OPENER: facing', 'MELEE-CHECK: ', 'OPENER: no melee'}
+aa_chat_times, aa_chat_seen, aa_chat_held, aa_log_once = {}, {}, 0, {}
+function aa_starts(msg, list)
+    for _, pre in ipairs(list) do
+        if msg:sub(1, #pre) == pre then return pre end
+    end
+    return nil
+end
+-- true = this L2 line is not written (log_detail normal)
+function aa_log_skip(msg)
+    if AA_LOG_DETAIL == 'full' then return false end
+    if aa_starts(msg, AA_LOG_DROP) then return true end
+    local pre = aa_starts(msg, AA_LOG_ONCE_MOB)
+    if pre then
+        local t = windower.ffxi.get_mob_by_target('t')
+        local id = t and t.id or 0
+        if aa_log_once[pre] == id then return true end
+        aa_log_once[pre] = id
+    end
+    return false
+end
+-- true = this level-1 line may go to the chat window
+function aa_chat_ok(msg)
+    local now = os.clock()
+    if AA_CHAT_MODE == 'full' or now <= (AA_CHAT_FORCE or 0) then return true end
+    local low = msg:lower()
+    local keep = false
+    for _, w in ipairs(AA_CHAT_KEEP) do if low:find(w, 1, true) then keep = true; break end end
+    if aa_starts(msg, AA_CHAT_ALWAYS_LOG) then return false end
+    if not keep and aa_starts(msg, AA_CHAT_ROUTINE) then return false end
+    local seen = aa_chat_seen[msg]
+    if seen and now - seen < 60 then return false end
+    -- forget old lines (the table stays small)
+    if (aa_chat_seen_n or 0) > 200 then
+        local fresh = {}
+        for k, v in pairs(aa_chat_seen) do if now - v < 60 then fresh[k] = v end end
+        aa_chat_seen, aa_chat_seen_n = fresh, 0
+    end
+    if not keep then
+        local i = 1
+        while aa_chat_times[i] do
+            if now - aa_chat_times[i] > 60 then table.remove(aa_chat_times, i) else i = i + 1 end
+        end
+        if #aa_chat_times >= AA_CHAT_PER_MIN then aa_chat_held = aa_chat_held + 1; return false end
+        aa_chat_times[#aa_chat_times + 1] = now
+    end
+    aa_chat_seen[msg] = now
+    aa_chat_seen_n = (aa_chat_seen_n or 0) + 1
+    return true
+end
 function aa_log(lvl, msg)
     msg = tostring(msg)
     if pstat_count_err then pcall(pstat_count_err, msg) end   -- v4.99: errors go to the party report
     local dl = debug_level or 0
     if dl < lvl then return end
+    if lvl >= 2 and aa_log_skip(msg) then return end   -- v5.92
+    if lvl <= 1 and not aa_chat_ok(msg) then           -- v5.92: log file only
+        if dl >= 2 then
+            local now = os.clock()
+            local d = (aa_dbg_last > 0) and (now - aa_dbg_last) or 0
+            aa_dbg_last = now
+            aa_log_file(aa_wall_clock(now) .. string.format(' +%.3f', d) .. ' L' .. lvl .. ' ' .. msg)
+        end
+        return
+    end
     if dl >= 2 then
         local now = os.clock()
         local d = (aa_dbg_last > 0) and (now - aa_dbg_last) or 0
@@ -4961,6 +5057,7 @@ function rep_print(asked)
             L[#L + 1] = string.format('PARTY REPORT %s (%ds ago) -- %s.', n, math.floor(now - p.t), pstat_human(p.line))
         end
     end
+    if asked then AA_CHAT_FORCE = os.clock() + 0.5 end   -- v5.92: //aa report still shows in chat
     for _, l in ipairs(L) do info_msg(l) end
     if not asked then rep_reset() end
 end
@@ -6497,8 +6594,12 @@ function gsc_continuers(mem, props, last_actor)
             if proj and proj < 1000 then
                 ok_tp = false
                 local r = GSC_TPR[m.name]
-                gsc_dbg('tpproj' .. m.name, string.format('GSC: %s at %d TP (+%.0f TP/s) won\'t reach 1000 before the window closes -- not waiting for them.',
-                    m.name, m.tp, r and r.rate or 0))
+                -- v5.92: once per mob per player (was a line every time their TP changed: 6,000/day)
+                if GSC.said['tpproj' .. m.name] ~= GSC.mob then
+                    GSC.said['tpproj' .. m.name] = GSC.mob
+                    debug_msg(string.format('GSC: %s at %d TP (+%.0f TP/s) won\'t reach 1000 before the window closes -- not waiting for them.',
+                        m.name, m.tp, r and r.rate or 0))
+                end
             end
         end
         if ok_tp then
@@ -14549,6 +14650,32 @@ v5.91 - Area weapon skills NEVER (Mark, 2026-12-02: "NEVER NEVER NEVER use AOE
         * job_config ws_list (GSC off / auto skillchain): an area WS entry is
           skipped to the next entry, one "WS: <name> is an area weapon skill
           -- never used (remove it from ws_list)." line.
+v5.92 - Long-run quiet (Mark, 2026-12-02: "decrease the number of chat
+        messages and log messages created by AA & GSC, but retain the extra
+        damage via GSC ... run it for several days, possibly a whole week").
+        12-01 had 5,900 AA chat lines and 55,500 log lines; AA's own Lua
+        memory stayed at 5-15 MB all week (HEARTBEAT), so the crashes are the
+        whole game (pol.exe) running out, not AA's Lua.
+        * GSC decisions, timing and WS choice are unchanged.
+        * chat = 'quiet' (default): routine per-fight lines (HOT-SWITCH,
+          ATTACKING, PULLING, GSC opener / step lines, Using WS, PARTY REPORT,
+          ENGAGE, TRUSTS, POP, TROUBLE, RINGS ...) go to the log file only.
+          Errors / warnings / deaths still show. Everything else: at most 6
+          lines a minute (chat_per_min) and never the same line twice in 60s.
+          Output of a typed //aa command always shows. 12-01 replayed: 5,896
+          chat lines -> 72. //aa chat quiet|full.
+        * log_detail = 'normal' (default): "Using:", "New target detected",
+          TARGET-QUIET, FAST-RETARGET (died), HOT-SWITCH-HOLD released,
+          POSITION and "party line held" are no longer written; OPENER /
+          MELEE-CHECK once per mob; "GSC: X at N TP won't reach 1000" once
+          per mob per player (was ~6,000 a day). 12-01: about -16,000 lines.
+          //aa logdetail normal|full.
+        * POL-MEM: every 30 min (pol_memory_mins) AA asks Windows how much
+          memory this game's pol.exe uses (data/aa_memcheck_pol.vbs, no
+          window) and logs "POL-MEM: pol.exe N MB of 2048 MB ..., +X MB/h".
+          Chat warning 300 MB under the limit, "restart the game now" 150 MB
+          under it. //aa polmem = check now. pol_memory_check = false = off.
+        * data/logs keeps 14 days of AA logs (log_keep_days, 0 = keep all).
 
 ]]
 
@@ -14924,6 +15051,19 @@ function aa_addon_command(command, ...)
         local _mm = move_mode()
         windower.add_to_chat(8, '[AutoAttack] move_to_target: ' .. (_mm == 'custom'
             and (tostring(move_to_target) .. 'y') or _mm))
+    elseif command == 'chat' or command == 'logdetail' then   -- v5.92
+        local _v = subcmd and subcmd:lower()
+        if command == 'chat' then
+            if _v == 'full' or _v == 'quiet' then AA_CHAT_MODE = _v
+            else AA_CHAT_MODE = (AA_CHAT_MODE == 'quiet') and 'full' or 'quiet' end
+        else
+            if _v == 'full' or _v == 'normal' then AA_LOG_DETAIL = _v
+            else AA_LOG_DETAIL = (AA_LOG_DETAIL == 'normal') and 'full' or 'normal' end
+        end
+        windower.add_to_chat(8, string.format('[AutoAttack] chat %s (%d lines kept out of chat so far) | log detail %s',
+            AA_CHAT_MODE, aa_chat_held or 0, AA_LOG_DETAIL))
+    elseif command == 'polmem' or command == 'memory' then   -- v5.92
+        if aa_polmem_start then aa_polmem_start(true) end
     elseif command == 'debug' then
         -- v4.25: //aa debug [0|1|2|off|release|dev] | //aa debug file [on|off]
         local _m = subcmd and subcmd:lower()
@@ -15067,6 +15207,12 @@ function aa_addon_command(command, ...)
         windower.add_to_chat(8, '[AutoAttack] party: //aa invite me|<name> [sync <n>] [leader <n>] [fight] | fight | stop | stack | follow [n] | unfollow | cancel | disband | leave | leader <n> | sync <n> | unsync | trusts [grp] | retr | retrust | rest | mount [n] | dismount | pass | lot | sneak | invis | warp | nav <name> | status | ping | party')
     end
 end
+-- v5.92: whatever a typed (or party-relayed) //aa command prints shows in chat
+aa_addon_command_inner = aa_addon_command
+function aa_addon_command(...)
+    AA_CHAT_FORCE = os.clock() + 0.5
+    return aa_addon_command_inner(...)
+end
 windower.register_event('addon command', aa_addon_command)   -- v4.69
 
 
@@ -15131,6 +15277,131 @@ end)
 -- crash show session length, AA's Lua memory and the kill / dead-cursor
 -- counts (memory-growth vs. per-kill-event clues).
 HEARTBEAT_SECS   = 600
+-- v5.92: POL.EXE MEMORY. AA's own Lua memory stays at 5-15 MB for days (the
+-- HEARTBEAT lines, 11-26 .. 12-02); a black-screen crash is the whole game
+-- (pol.exe, 32-bit: 2048 MB unless large-address-aware) running out. Lua
+-- can't read that, so every AA_POLMEM_MINS a small Windows Script Host file
+-- (data/aa_memcheck_pol.vbs, same as GardenHelper's //gh memory; no window)
+-- asks Windows and writes data/aa_pol_memory.txt. The log gets one POL-MEM
+-- line each time (MB and MB/hour since AA loaded); chat gets a warning from
+-- 300 MB under the limit and "restart now" from 150 MB under it. //aa polmem
+-- checks now. dev = {pol_memory_check = false} turns it off.
+AA_POLMEM_ON   = (AA_POLMEM_ON ~= false)
+AA_POLMEM_MINS = AA_POLMEM_MINS or 30
+AA_POLMEM      = {next = os.clock() + 120, read_at = nil, tries = 0, fails = 0, first = nil, warned = 0}
+AA_POLMEM_VBS  = windower.addon_path .. 'data/aa_memcheck_pol.vbs'
+AA_POLMEM_OUT  = windower.addon_path .. 'data/aa_pol_memory.txt'
+AA_POLMEM_TEXT = [[
+' Written by AutoAttack (v5.92): writes this game's pol.exe memory to aa_pol_memory.txt next to it.
+On Error Resume Next
+Dim fso, dir, wmi, p, f, parentPid, line
+Set fso = CreateObject("Scripting.FileSystemObject")
+dir = fso.GetParentFolderName(WScript.ScriptFullName) & "\"
+parentPid = -1
+Set wmi = GetObject("winmgmts:{impersonationLevel=impersonate}!\\.\root\cimv2")
+For Each p In wmi.ExecQuery("SELECT ParentProcessId, CommandLine FROM Win32_Process WHERE Name = 'wscript.exe'")
+  If Not IsNull(p.CommandLine) Then
+    If InStr(1, p.CommandLine, WScript.ScriptName, 1) > 0 Then parentPid = p.ParentProcessId
+  End If
+Next
+Set f = fso.CreateTextFile(dir & "aa_pol_memory.tmp", True)
+For Each p In wmi.ExecQuery("SELECT ProcessId, PrivatePageCount, WorkingSetSize, VirtualSize FROM Win32_Process WHERE Name = 'pol.exe'")
+  line = p.ProcessId & " " & p.PrivatePageCount & " " & p.WorkingSetSize & " " & p.VirtualSize
+  If p.ProcessId = parentPid Then
+    line = line & " self"
+  Else
+    line = line & " other"
+  End If
+  f.WriteLine line
+Next
+If Err.Number <> 0 Then f.WriteLine "error " & Err.Description
+f.WriteLine "end"
+f.Close
+If fso.FileExists(dir & "aa_pol_memory.txt") Then fso.DeleteFile dir & "aa_pol_memory.txt", True
+fso.MoveFile dir & "aa_pol_memory.tmp", dir & "aa_pol_memory.txt"
+]]
+function aa_polmem_start(asked)
+    if not asked and not AA_POLMEM_ON then return end
+    if AA_POLMEM.read_at then return end   -- one check at a time
+    AA_POLMEM.asked = asked
+    local f = io.open(AA_POLMEM_VBS, 'r')
+    local cur = f and f:read('*a')
+    if f then f:close() end
+    if cur ~= AA_POLMEM_TEXT then
+        f = io.open(AA_POLMEM_VBS, 'w')
+        if not f then return end
+        f:write(AA_POLMEM_TEXT)
+        f:close()
+    end
+    os.remove(AA_POLMEM_OUT)
+    if not pcall(windower.open_url, (AA_POLMEM_VBS:gsub('/', '\\'))) then return end
+    AA_POLMEM.read_at, AA_POLMEM.tries = os.clock() + 3, 0
+end
+function aa_polmem_read()
+    local f = io.open(AA_POLMEM_OUT, 'r')
+    local text = f and f:read('*a')
+    if f then f:close() end
+    if not text or not text:find('end', 1, true) then
+        AA_POLMEM.tries = AA_POLMEM.tries + 1
+        if AA_POLMEM.tries < 10 then AA_POLMEM.read_at = os.clock() + 3; return end
+        AA_POLMEM.read_at = nil
+        AA_POLMEM.fails = AA_POLMEM.fails + 1
+        if AA_POLMEM.fails >= 2 then
+            AA_POLMEM_ON = false
+            aa_log(1, 'POL-MEM check failed: no answer from Windows twice (Windows Script Host blocked, or .vbs files open in an editor?) -- off for this session.')
+        else
+            aa_log(2, 'POL-MEM: no answer from Windows within 30s -- trying again next time.')
+        end
+        return
+    end
+    AA_POLMEM.read_at, AA_POLMEM.fails = nil, 0
+    local pick, n = nil, 0
+    for pid, priv, ws, virt, who in text:gmatch('(%d+) (%d+) (%d+) (%d+) (%a+)') do
+        n = n + 1
+        local e = {priv = tonumber(priv) / 1048576, virt = tonumber(virt) / 1048576, self = (who == 'self')}
+        if e.self or not pick then pick = e end
+    end
+    if not pick or (n > 1 and not pick.self) then
+        aa_log(2, 'POL-MEM: could not tell which pol.exe is this game (' .. n .. ' found).')
+        return
+    end
+    local now = os.clock()
+    local limit = (pick.virt > 2100) and 4096 or 2048   -- over 2 GB = large-address-aware
+    if not AA_POLMEM.first then AA_POLMEM.first = {t = now, virt = pick.virt} end
+    local hrs = (now - AA_POLMEM.first.t) / 3600
+    local rate = hrs >= 0.5 and (pick.virt - AA_POLMEM.first.virt) / hrs or 0
+    local line = string.format('POL-MEM: pol.exe %.0f MB of %d MB (private %.0f MB), %+.0f MB/h over %.1fh, AA lua %.0f KB',
+        pick.virt, limit, pick.priv, rate, hrs, collectgarbage('count'))
+    if AA_POLMEM.asked then AA_CHAT_FORCE = now + 0.5 end
+    if pick.virt >= limit - 150 then
+        aa_log(1, line .. ' -- WARNING: game memory almost full, restart the game now (crash risk).')
+    elseif pick.virt >= limit - 300 and pick.virt >= AA_POLMEM.warned + 50 then
+        AA_POLMEM.warned = pick.virt
+        aa_log(1, line .. ' -- WARNING: game memory getting full, restart the game when you can.')
+    else
+        aa_log(1, line)
+    end
+    AA_POLMEM.asked = nil
+end
+-- v5.92: data/logs keeps AA_LOG_KEEP_DAYS days of aa_<Character>_<date>.log (0 = keep all)
+AA_LOG_KEEP_DAYS = AA_LOG_KEEP_DAYS or 14
+function aa_log_cleanup()
+    local days = tonumber(AA_LOG_KEEP_DAYS) or 14
+    if days <= 0 or not windower.get_dir then return end
+    local dir = windower.addon_path .. 'data/logs/'
+    local names = windower.get_dir(dir)
+    if type(names) ~= 'table' then return end
+    local cut, n = os.time() - days * 86400, 0
+    for _, name in pairs(names) do
+        local y, m, d = tostring(name):match('^aa_.+_(%d%d%d%d)%-(%d%d)%-(%d%d)%.log$')
+        if y then
+            local t = os.time({year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12})
+            if t and t < cut and os.remove(dir .. name) then n = n + 1 end
+        end
+    end
+    if n > 0 then aa_log(2, 'LOGS: removed ' .. n .. ' AA log files older than ' .. days .. ' days.') end
+end
+coroutine.schedule(function() pcall(aa_log_cleanup) end, 30)
 aa_hb_next       = os.clock() + 60
 aa_hb_start      = os.clock()
 aa_prune_next    = os.clock() + 60   -- v4.18
@@ -15155,6 +15426,12 @@ windower.register_event('prerender', function()
             debug_msg(string.format('TIMING: client frame stall %.2fs (loop stage \'%s\').', _gap, tostring(aa_tick_stage)))
         end
         aa_frame_last = now
+    end
+    -- v5.92: pol.exe memory every AA_POLMEM_MINS
+    if AA_POLMEM.read_at and now >= AA_POLMEM.read_at then pcall(aa_polmem_read)
+    elseif AA_POLMEM_ON and now >= AA_POLMEM.next then
+        AA_POLMEM.next = now + AA_POLMEM_MINS * 60
+        pcall(aa_polmem_start, false)
     end
     if now >= aa_hb_next then
         aa_hb_next = now + HEARTBEAT_SECS

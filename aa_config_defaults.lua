@@ -2062,6 +2062,12 @@ local nav = {enabled = true,
 --   cmd_mode         true = [CMD] lines in chat
 --   ws_blocked_debug true = 'WS BLOCKED: needs X TP' lines
 --   debug_chat       true = level 2 lines in the chat window too (v5.65; default: log file only)
+--   chat             'quiet' (default) = routine per-fight lines to the log file only | 'full' (v5.92)
+--   chat_per_min     other AA lines in chat per minute (default 6)
+--   log_detail       'normal' (default) = noisiest repeat lines left out of the log | 'full'
+--   pol_memory_check true (default) = log pol.exe memory, warn near the 2 GB limit
+--   pol_memory_mins  minutes between pol.exe memory checks (default 30)
+--   log_keep_days    days of data/logs/aa_*.log to keep (default 14, 0 = all)
 -- ===========================================================================
 local dev = {}
 
