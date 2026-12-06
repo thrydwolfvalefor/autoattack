@@ -1927,7 +1927,7 @@ end
 -- ---------------------------------------------------------------------------
 -- commands ("aa <command> ...")
 -- ---------------------------------------------------------------------------
-local PASS_THROUGH = {pull = true, assist = true, ws = true, move = true, ds = true, gsc = true}  -- v4.70: gsc
+local PASS_THROUGH = {pull = true, assist = true, ws = true, move = true, ds = true, gsc = true, quiet = true}  -- v4.70: gsc, v5.95: quiet
 
 -- v4.69: pass-through commands answer the sender. ws / move / ds run here
 -- right away (aa_addon_command in autoattack.lua) and the [AutoAttack] lines

@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.94'
+_addon.version  = '5.95'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -7785,6 +7785,7 @@ function gsc_self_profile()
     local sk = 0
     for id, nm in pairs(GSC_SKILL) do if nm == weapon then sk = id end end
     local pool = gsc_pool(weapon, true, pl.id, pl.name)
+    if AA_QUIET then pool = {} end   -- v5.95: aa quiet -- teammates plan no WS for us
     local ids = {}
     for _, ws in ipairs(pool) do
         local id = gsc_ws_id(ws)
@@ -14819,6 +14820,12 @@ v5.94 - Leader's <st> mob is not a new target (Mark, 12-05: "when leader does
           watch, engaged switch, mob-on-party check, leader actions) and by
           ASSIST's "leader's mob first" (aa_leader_main()).
         * Log: "PARTY: leader target moved to X -- sub-target? staying on Y".
+v5.95 - //aa quiet (Mark, 12-06: "an aa command like STOP but keeps the melee
+        fighting going, but no skills or SCs"). Stops the fight loop without
+        /attack off: melee keeps going, no JAs / WS / group skillchain /
+        spells / pulling / target changes. The GSC profile is re-sent with no
+        weapon skills so teammates don't wait on us. aa assist / aa pull /
+        aa stop end it (profile re-sent). "aa quiet" works from party chat too.
 
 ]]
 
@@ -15059,6 +15066,18 @@ end)
 -- v4.44: bridge for aa_party.lua (party commands by /tell and party chat).
 -- Globals on purpose (main chunk is at the local limit).
 function aa_running()       return auto_attack == true end
+-- v5.95: AA QUIET (Mark, 12-06: "an aa command like STOP but keeps the melee
+-- fighting going, but no skills or SCs"). The fight loop stops (no JAs, WS,
+-- group skillchain, spells, pulling, targeting or moving) but /attack off is
+-- not sent, so you keep auto-attacking the mob you're engaged on. Your group
+-- skillchain profile goes out with no weapon skills, so the other AAs don't
+-- hold their WS for you. aa assist / aa pull / aa stop end it.
+AA_QUIET = false
+function aa_quiet_end()
+    AA_QUIET = false
+    if gsc_announce then pcall(gsc_announce, 'aa quiet off', 1, true) end
+    windower.add_to_chat(8, '[AutoAttack] QUIET off.')
+end
 -- v5.66: aa pop swaps the PULL whitelist (farm mobs / the NM) while it runs;
 -- nil = back to aa_config.lua's lists (domain_invasion / elemental_farming /
 -- mob_whitelist, the same as at load)
@@ -15145,6 +15164,9 @@ function aa_addon_command(command, ...)
     -- v4.44: party commands (invite, fight, follow, ...) live in aa_party.lua
     if aa_party_command and aa_party_command(command, args) then return end
 
+    if (command == 'start' or command == 'assist' or command == 'pull' or command == 'stop') and AA_QUIET then
+        aa_quiet_end()   -- v5.95
+    end
     if command == 'start' or command == 'assist' then
         autoattack_type = 'assist'
         fight_subcmd = subcmd
@@ -15171,6 +15193,17 @@ function aa_addon_command(command, ...)
         -- roams -- other rooms, other floors. STEP-BACK after an emergency
         -- step-in is separate (step_home) and still works.
         toggle_auto_attack()
+    elseif command == 'quiet' or command == 'meleeonly' then   -- v5.95
+        auto_attack = false
+        AA_QUIET = true
+        aa_clear_anchor('quiet')
+        fight_subcmd = nil
+        if mv.active then windower.ffxi.run(false); mv.active = false end
+        ds_leave('quiet')
+        -- no /attack off: you keep swinging at what you're engaged on
+        if gsc_announce then pcall(gsc_announce, 'aa quiet', 0.5, true) end
+        windower.add_to_chat(8, '[AutoAttack] QUIET: melee only -- no abilities, weapon skills, skillchains, spells, ' ..
+            'pulling or target changes (teammates\' AAs plan no weapon skill for you). //aa assist or //aa pull = back to normal, //aa stop = stop.')
     elseif command == 'stop' then
         -- debug_msg('Stop command received')
         auto_attack = false
