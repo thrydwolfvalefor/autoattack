@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.95'
+_addon.version  = '5.96'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -6207,6 +6207,7 @@ GSC_DEF = {
     tp_catchup = true, tp_catchup_max = 6.0,   -- v5.74: teammates' TP counted forward from when it was last seen
     yield_close = true, yield_margin = 0.25,   -- v5.74: near-equal turn 1 / opener goes to the party order
     selfcont_guard = true,   -- v5.75: turn 1 holds once the last WS's player may be continuing their own WS
+    selfcont_tp = true, selfcont_lead = 1.5,   -- v5.96: ... from selfcont_lead s before their TP reaches 1000
     -- v5.79: SOLO -- you're the only player (just you + Trusts): GSC plans your own best
     -- skillchains instead of job_config ws_list. solo_pools[weapon] = hand-picked WS (else
     -- everything you know for the weapon, strongest solo_pool_max); solo_tp_margin = share of
@@ -6578,7 +6579,9 @@ function gsc_solo_regain(m)
     local r = m and GSC_TPR[m.name]
     local rate = r and r.rate
     local secs = gsc_num('window_close') - gsc_num('ws_lead')
-    local can = rate and rate > 0 and rate * secs * gsc_num('solo_tp_margin') >= 1000 or false
+    -- v5.96: 5% either way before it changes (12-04: it flipped 1,860 times a day at ~+125 TP/s)
+    local need = (GSC.solo_can == true) and 950 or ((GSC.solo_can == false) and 1050 or 1000)
+    local can = rate and rate > 0 and rate * secs * gsc_num('solo_tp_margin') >= need or false
     if GSC.solo_can ~= can then   -- one line when it changes
         GSC.solo_can = can
         debug_msg(string.format('GSC solo: TP +%.0f/s -- %s', rate or 0,
@@ -6920,15 +6923,28 @@ function gsc_tick()
                         for _, x in ipairs(mem) do if x.id == c.actor then la = x end end
                         if la and la.engaged and not la.filler then
                             local their = open_t + gsc_num('handoff_wait')
+                            -- v5.96: their own WS can't go before their TP is back at 1000.
+                            -- 12-03 (v5.93, Shadow THF + Myth SAM, 22h): ~700 of 1,011 GSC-STOMPs
+                            -- were this race -- Shadow held the old guard (open + 1.5s + learned
+                            -- turn, ~5s), then fired at 7-8s just as Myth's own continue (TP
+                            -- back ~7s after her WS, lands 1-2s after she sends) arrived. Now
+                            -- their turn starts when their (caught-up) TP reaches 1000, and the
+                            -- hold starts selfcont_lead s before it.
+                            local tpn = gsc_tp_now(la.name, la.tp)
+                            local rr = GSC_TPR[la.name]
+                            if gsc_cfg('selfcont_tp') ~= false and tpn < 1000 and rr and rr.rate and rr.rate > 0 then
+                                their = math.max(their, now + (1000 - tpn) / rr.rate)
+                            end
                             local untl = their + gsc_gap(la)
-                            local tp_ok = la.tp >= 1000 or (gsc_tp_by(la.name, la.tp, their) or 0) >= 1000
+                            local tp_ok = tpn >= 1000 or (gsc_tp_by(la.name, tpn, their) or 0) >= 1000
                             local can = false
                             if tp_ok then
                                 for _, ws in ipairs(la.pool or {}) do
                                     if gsc_result(c.props, ws) then can = true; break end
                                 end
                             end
-                            if can and now >= their - 0.7 and now < untl and untl < close_t - gsc_num('ws_lead') then
+                            local lead = (gsc_cfg('selfcont_tp') ~= false) and gsc_num('selfcont_lead') or 0.7
+                            if can and now >= their - lead and now < untl and untl < close_t - gsc_num('ws_lead') then
                                 if GSC.sc_hold_step ~= c then
                                     GSC.sc_hold_step = c
                                     GSC.sc_holds = (GSC.sc_holds or 0) + 1
@@ -14826,6 +14842,21 @@ v5.95 - //aa quiet (Mark, 12-06: "an aa command like STOP but keeps the melee
         spells / pulling / target changes. The GSC profile is re-sent with no
         weapon skills so teammates don't wait on us. aa assist / aa pull /
         aa stop end it (profile re-sent). "aa quiet" works from party chat too.
+v5.96 - Review 12-01..12-05 (Mark, 12-06). Damage is up: party days 13.4M/h
+        (12-01) -> 15.3M/h (12-03, 68 kills/h, 59% of WS closing a skillchain,
+        Darkness 3,748 x 28.1k); solo days 17.4k -> 22.7k per WS. But party
+        GSC-STOMPs went back to 12.5% of steps (v5.89 period 7.6%), and ~700
+        of 12-03's 1,011 were one race: Myth continuing her own WS while
+        Shadow's self-continue hold (open + 1.5s + learned turn) had run out.
+        * Self-continue guard: their turn starts when their caught-up TP
+          reaches 1000 (learned rate); hold from selfcont_lead (1.5s) before
+          that until their learned turn ends, if it fits in the window.
+          selfcont_tp = false = the v5.95 guard.
+        * Solo "can I continue my own WS" needs 5% either way to change (it
+          flipped ~1,860 times a day near +125 TP/s).
+        * POL-MEM: the .vbs reports pol.exe's large-address-aware flag, so
+          the limit shows 4096 MB (the 12-03 patch) -- no more false "memory
+          getting full" warnings at 1,750 MB.
 
 ]]
 
@@ -15481,7 +15512,7 @@ For Each p In wmi.ExecQuery("SELECT ParentProcessId, CommandLine FROM Win32_Proc
   End If
 Next
 Set f = fso.CreateTextFile(dir & "aa_pol_memory.tmp", True)
-For Each p In wmi.ExecQuery("SELECT ProcessId, PrivatePageCount, WorkingSetSize, VirtualSize FROM Win32_Process WHERE Name = 'pol.exe'")
+For Each p In wmi.ExecQuery("SELECT ProcessId, PrivatePageCount, WorkingSetSize, VirtualSize, ExecutablePath FROM Win32_Process WHERE Name = 'pol.exe'")
   line = p.ProcessId & " " & p.PrivatePageCount & " " & p.WorkingSetSize & " " & p.VirtualSize
   If p.ProcessId = parentPid Then
     line = line & " self"
@@ -15489,12 +15520,31 @@ For Each p In wmi.ExecQuery("SELECT ProcessId, PrivatePageCount, WorkingSetSize,
     line = line & " other"
   End If
   f.WriteLine line
+  If p.ProcessId = parentPid Or parentPid = -1 Then f.WriteLine "laa " & IsLAA(p.ExecutablePath)
 Next
 If Err.Number <> 0 Then f.WriteLine "error " & Err.Description
 f.WriteLine "end"
 f.Close
 If fso.FileExists(dir & "aa_pol_memory.txt") Then fso.DeleteFile dir & "aa_pol_memory.txt", True
 fso.MoveFile dir & "aa_pol_memory.tmp", dir & "aa_pol_memory.txt"
+' v5.96: 1 = pol.exe is large-address-aware (4 GB), 0 = 2 GB, -1 = unknown
+Function IsLAA(path)
+  Dim s, t, pe
+  On Error Resume Next
+  IsLAA = -1
+  If IsNull(path) Then Exit Function
+  Set s = CreateObject("ADODB.Stream")
+  s.Type = 2
+  s.Charset = "windows-1252"
+  s.Open
+  s.LoadFromFile path
+  t = s.ReadText(1024)
+  s.Close
+  If Len(t) < 512 Then Exit Function
+  pe = Asc(Mid(t, 61, 1)) + 256 * Asc(Mid(t, 62, 1))
+  If pe < 64 Or pe + 24 > Len(t) Then Exit Function
+  If (Asc(Mid(t, pe + 23, 1)) And 32) <> 0 Then IsLAA = 1 Else IsLAA = 0
+End Function
 ]]
 function aa_polmem_start(asked)
     if not asked and not AA_POLMEM_ON then return end
@@ -15542,7 +15592,10 @@ function aa_polmem_read()
         return
     end
     local now = os.clock()
-    local limit = (pick.virt > 2100) and 4096 or 2048   -- over 2 GB = large-address-aware
+    -- v5.96: the .vbs reads pol.exe's large-address-aware flag (patched 12-03:
+    -- 4 GB); readings over 2 GB mean the same
+    local laa = tonumber(text:match('laa (%-?%d+)'))
+    local limit = (laa == 1 or pick.virt > 2100) and 4096 or 2048
     if not AA_POLMEM.first then AA_POLMEM.first = {t = now, virt = pick.virt} end
     local hrs = (now - AA_POLMEM.first.t) / 3600
     local rate = hrs >= 0.5 and (pick.virt - AA_POLMEM.first.virt) / hrs or 0
