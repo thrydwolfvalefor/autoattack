@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.97'
+_addon.version  = '5.98'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -14871,6 +14871,12 @@ v5.97 - PULL home spot (Mark, 12-06: players "slowly moving around after a
           the mob can still be hit from there or follows us).
         * //aa home = save this spot; //aa home clear = roam until the next
           //aa pull. party.pull_home = false = the v5.29 roaming PULL.
+v5.98 - //aa pull roam / //aa pull home (Mark, 12-06). "pull roam" starts PULL
+        with no home spot (roam while pulling / fighting); "pull home" starts
+        it with where you stand as home (always a new spot); plain "pull"
+        uses a home spot (v5.97; party.pull_home = false makes plain pull
+        roam). Works typed, by tell and from party chat; a direction can
+        follow (//aa pull roam n).
 
 ]]
 
@@ -15222,6 +15228,15 @@ function aa_addon_command(command, ...)
         toggle_auto_attack()
     elseif command == 'pull' then
         autoattack_type = 'pull'
+        -- v5.98: //aa pull roam = no home spot (roam while pulling); //aa pull home =
+        -- this spot is home (always a new one); //aa pull = home spot (as v5.97).
+        -- The word may come before a direction: //aa pull roam n
+        local _home = nil
+        local _w = subcmd and subcmd:lower()
+        if _w == 'roam' or _w == 'home' then
+            _home = _w
+            subcmd = args[2]
+        end
         if subcmd and subcmd:lower() == 'spin' then
             -- v3.96: spin pull removed
             windower.add_to_chat(8, '[AutoAttack] "spin" was removed in v3.96 -- starting a normal pull.')
@@ -15242,7 +15257,14 @@ function aa_addon_command(command, ...)
         -- chat) saves the spot where it was given; aa fight and aa pop keep
         -- their own. To move the spot: stand there and //aa pull again (or
         -- //aa home). party.pull_home = false = roam (v5.29).
-        if not (AA_CFG.party and AA_CFG.party.pull_home == false) and not (aa_pop_on and aa_pop_on()) then
+        if aa_pop_on and aa_pop_on() then
+            -- aa pop keeps its own farm area
+        elseif _home == 'roam' then
+            aa_clear_anchor('//aa pull roam')
+            info_msg('PULL: roaming -- no home spot (//aa pull or //aa pull home to use one).')
+        elseif _home == 'home' then
+            aa_set_anchor()
+        elseif not (AA_CFG.party and AA_CFG.party.pull_home == false) then
             local A = AA_ANCHOR
             local keep = A and (A.free_engaged or (A.t and os.clock() - A.t < 5))
             if not keep then aa_set_anchor() end

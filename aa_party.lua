@@ -1957,6 +1957,13 @@ local function pass_through(ctx, c, w)
         if aa_running() then
             local was = tostring(aa_get_mode and aa_get_mode() or '?'):upper()
             aa_set_mode(c)
+            -- v5.98: already running -- "aa pull [home]" sets the home spot here, "aa pull roam" leaves none
+            if c == 'pull' and aa_set_anchor and not (aa_pop_on and aa_pop_on()) then
+                local hw = (args[1] or ''):lower()
+                if hw == 'home' or (hw ~= 'roam' and not (AA_CFG and AA_CFG.party and AA_CFG.party.pull_home == false)) then
+                    aa_set_anchor()
+                end
+            end
             say('switched to ' .. MODE .. ' mode (from ' .. tostring(ctx.sender) .. ').')
             return answer({(was == MODE) and ('already in ' .. MODE .. ' mode.')
                                           or ('switched to ' .. MODE .. ' mode (was ' .. was .. ').')})

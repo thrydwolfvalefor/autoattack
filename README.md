@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **5.97** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **5.98** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -102,7 +102,7 @@ Commands are entered as `//aa <command>` (with the alias) or `//lua c autoattack
 | Command | What it does |
 |---|---|
 | `assist` (alias: `start`) | Starts ASSIST mode. Fights the party leader's mob first, otherwise the closest mob hitting you, otherwise your party's battle target (`<bt>`); faces it and attacks. Never pulls and never uses Provoke. |
-| `pull` | Starts PULL mode. Scans for mobs, pulls them with your configured pull method, and fights. Also joins fights that trusts or party members start. |
+| `pull [roam\|home]` | Starts PULL mode. Scans for mobs, pulls them with your configured pull method, and fights. Also joins fights that trusts or party members start. Plain `pull` and `pull home` save where you stand as the home spot and run back to it after every kill (v5.97/5.98); `pull roam` has no home spot, so you can roam while pulling. |
 | `stop` | Stops everything at once (v5.31): the fight loop (`/attack off`), aa nav, following / aa fight stacking, a running sequence (invite, retrust ...; not an update) and a warp ring waiting to go off (your ring goes back). |
 | `home [clear]` | v5.97: saves where you stand as the fight spot (PULL comes back here after every kill); `clear` = roam until the next `aa pull`. |
 | `quiet` | v5.95: like `stop`, but you keep auto-attacking the mob you're engaged on: no job abilities, weapon skills, skillchains, spells, pulling or target changes. Teammates' AAs stop planning weapon skills for you. `assist`, `pull` or `stop` end it. |
@@ -742,6 +742,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v5.98:** `aa pull roam` pulls and fights with no home spot (roam freely); `aa pull home` uses where you stand as the home spot; plain `aa pull` uses a home spot. Typed, by tell or in party chat.
 * **v5.97:** `aa pull` saves the spot where it was given, and AA runs back to it after every kill, before the next pull, so long sessions no longer drift after emergency moves. `//aa home` saves the current spot, `//aa home clear` lets PULL roam until the next `aa pull`; `party.pull_home = false` turns it off.
 * **v5.96:** group skillchain waits for a teammate who is continuing their own weapon skill until their TP is back at 1000 (and their learned delay after that), instead of giving up after a fixed ~5s and firing into their WS (`selfcont_tp`, `selfcont_lead` in `group_skillchain`). Solo self-skillchain planning no longer flips on and off at the TP-rate threshold. The memory line now knows when pol.exe can use 4 GB.
 * **v5.95:** `//aa quiet` -- melee only: the fight loop stops (no job abilities, weapon skills, skillchains, spells, pulling or target changes) but you keep auto-attacking the mob you're engaged on. Teammates' AAs stop planning weapon skills for you. `//aa assist`, `//aa pull` or `//aa stop` end it; `/p aa quiet` sets the whole party.
