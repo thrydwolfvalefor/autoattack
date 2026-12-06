@@ -4105,15 +4105,66 @@ end
 -- group ALWAYS target the mob the leader is targetting, and don't take into
 -- account the ST target when provoking another mob, but just the main
 -- target"). engaged = only while the leader is engaged.
-function P.leader_main(engaged)   -- a P field: the chunk is at Lua's 200-local limit
-    local lmem = P.follow and member(P.follow)
-    local lmob = lmem and lmem.mob
+-- v5.94: SUB-TARGET FILTER. Mark, 12-05: "when leader does an ST (blue arrow)
+-- target, the other players should not switch target to that mob." While the
+-- leader picks / uses <st>, its target in the party list moves to that mob,
+-- so members followed it. Now a new mob at the leader's target only becomes
+-- its main target when (1) the old one is dead / gone / out of reach, or
+-- (2) the leader's melee round or weapon skill lands on it (those only go to
+-- the real <t>), or (3) it stays the leader's target LEAD_ST_CONFIRM s. Until
+-- then members stay on the old main target. P.lm = {id, at, pend, pend_at,
+-- hit_id, hit_at}.
+LEAD_ST_CONFIRM = 5
+P.lm = P.lm or {}
+function P.lm_pick(lmob, engaged)
     if not lmob or (lmob.target_index or 0) == 0 then return nil end
     if engaged and lmob.status ~= 1 then return nil end
-    local tm = windower.ffxi.get_mob_by_index(lmob.target_index)
-    if tm and tm.id and tm.spawn_type == 16 and (tm.hpp or 0) > 0 then return tm end
-    return nil
+    local raw = windower.ffxi.get_mob_by_index(lmob.target_index)
+    if not (raw and raw.id and raw.spawn_type == 16 and (raw.hpp or 0) > 0) then raw = nil end
+    local L, now = P.lm, os.clock()
+    local conf = L.id and windower.ffxi.get_mob_by_id(L.id)
+    local conf_live = conf and conf.spawn_type == 16 and (conf.hpp or 0) > 0 and conf.valid_target ~= false
+        and (conf.distance or 0) <= 625 and now - (L.at or 0) <= LEAD_MOB_KEEP
+    if not raw then return conf_live and conf or nil end   -- <st> on a player / NPC
+    if raw.id == L.id then L.at, L.pend = now, nil; return raw end
+    if not conf_live or (L.hit_id == raw.id and now - (L.hit_at or 0) < 10)
+       or (L.pend == raw.id and now - (L.pend_at or now) >= LEAD_ST_CONFIRM) then
+        L.id, L.at, L.pend = raw.id, now, nil
+        return raw
+    end
+    if L.pend ~= raw.id then
+        L.pend, L.pend_at = raw.id, now
+        dbg(string.format('leader target moved to %s (%s) -- sub-target? staying on %s until its melee / WS lands there or %ds.',
+            tostring(raw.name), tostring(raw.id), tostring(conf.name), LEAD_ST_CONFIRM))
+    end
+    L.at = now
+    return conf
 end
+function P.leader_main(engaged)   -- a P field: the chunk is at Lua's 200-local limit
+    local lmem = P.follow and member(P.follow)
+    return P.lm_pick(lmem and lmem.mob, engaged)
+end
+-- v5.94: the party leader's main target for autoattack.lua (ASSIST priority)
+function aa_leader_main(engaged)
+    local pt = windower.ffxi.get_party()
+    local lid = pt and pt.party1_leader
+    local pl = windower.ffxi.get_player()
+    if not lid or (pl and pl.id == lid) then return nil end
+    return P.lm_pick(windower.ffxi.get_mob_by_id(lid), engaged)
+end
+-- v5.94: the leader's melee rounds and weapon skills mark its real main target
+windower.register_event('action', function(act)
+    if not act or (act.category ~= 1 and act.category ~= 3) then return end
+    local now = os.clock()
+    if now >= (P.lm_lid_at or 0) then
+        P.lm_lid_at = now + 2
+        local pt = windower.ffxi.get_party()
+        P.lm_lid = pt and pt.party1_leader
+    end
+    if act.actor_id ~= P.lm_lid and act.actor_id ~= P.leader_id then return end
+    local t1 = act.targets and act.targets[1]
+    if t1 and t1.id then P.lm.hit_id, P.lm.hit_at = t1.id, now end
+end)
 local function lead_mob_watch()
     local now = os.clock()
     if now < (P.lead_watch_at or 0) then return end
@@ -4126,7 +4177,7 @@ local function lead_mob_watch()
     local lmem = P.follow and member(P.follow)
     local lmob = lmem and lmem.mob
     if lmob and lmob.status == 1 and (lmob.target_index or 0) > 0 then
-        local tm = windower.ffxi.get_mob_by_index(lmob.target_index)
+        local tm = P.lm_pick(lmob, true)   -- v5.94: never the leader's <st> mob
         if tm and tm.id and tm.id ~= P.lead_mob and lead_mob_ok(tm) then
             P.lead_mob, P.lead_mob_at = tm.id, now
         elseif tm and tm.id == P.lead_mob then

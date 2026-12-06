@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **5.93** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **5.94** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -740,6 +740,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v5.94:** when the leader uses a sub-target (`<st>`, the blue arrow) on another mob, party members stay on the leader's main target. A new leader target only counts once the old mob is dead or gone, the leader's melee round or weapon skill lands on it, or it stays the leader's target for 5 seconds.
 * **v5.93:** items AA looks up (and your inventory and wardrobes) are saved to `data/aa_items_cache.lua`, so Windower's full item list (20-40 MB) is loaded only for an item AA has never seen, not again after every reload. Safe to delete; it is rebuilt after a game update.
 * **v5.92:** long-run quiet. Routine per-fight lines (HOT-SWITCH, ATTACKING, PULLING, GSC opener / step lines, Using WS, PARTY REPORT, ENGAGE, TRUSTS, POP, TROUBLE, RINGS) now go to the log file only; errors, warnings and deaths still show in chat, everything else is capped at 6 lines a minute with no repeats inside 60s, and whatever a typed `//aa` command prints always shows (`//aa chat quiet|full`). The level-2 log drops its noisiest repeat lines (`//aa logdetail normal|full`). Every 30 minutes AA logs this game's pol.exe memory (`POL-MEM`) and warns in chat when it gets near the 2 GB limit (`//aa polmem` checks now). AA keeps 14 days of its own log files. Group skillchain decisions and timing are unchanged.
 * **v5.91:** area weapon skills (Aeolian Edge, Cyclone, Circle Blade, Shockwave, Fell Cleave, Spinning Attack, Spinning Scythe, Earth Crusher, Sonic Thrust) are **never** used -- not by group skillchain (no setting turns them on) and not from a job's `ws_list` (the entry is skipped and the log says to remove it).

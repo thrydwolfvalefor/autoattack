@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.93'
+_addon.version  = '5.94'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -2058,7 +2058,8 @@ function assist_pick()
     if lid and lid ~= pl.id then
         local lm = windower.ffxi.get_mob_by_id(lid)
         if lm and lm.status == 1 and (lm.target_index or 0) > 0 then
-            local m = windower.ffxi.get_mob_by_index(lm.target_index)
+            -- v5.94: the leader's main target, never its <st> (sub-target) mob
+            local m = aa_leader_main and aa_leader_main(true) or windower.ffxi.get_mob_by_index(lm.target_index)
             if assist_mob_ok(m, ids, ASSIST_LEAD_RANGE) then return m, 'leader' end
         end
     end
@@ -14807,6 +14808,17 @@ v5.93 - Item cache on disk (Mark, 12-03: "could the issue be the aa buy, aa
           load (sets and the res entry metatable restored). The full list
           now loads only for an item AA has never seen. The file is rebuilt
           when res/items.lua changes size (game update); safe to delete.
+v5.94 - Leader's <st> mob is not a new target (Mark, 12-05: "when leader does
+        an ST (blue arrow) target, the other players should not switch target
+        to that mob"). While the leader picks / uses a sub-target its target
+        in the party list moves to that mob, and members followed it.
+        * aa_party.lua P.lm_pick(): a new mob at the leader's target becomes
+          its main target only when the old one is dead / gone / out of
+          reach, the leader's melee round or WS lands on it, or it stays the
+          leader's target 5s (LEAD_ST_CONFIRM). Used by aa fight (lead mob
+          watch, engaged switch, mob-on-party check, leader actions) and by
+          ASSIST's "leader's mob first" (aa_leader_main()).
+        * Log: "PARTY: leader target moved to X -- sub-target? staying on Y".
 
 ]]
 
