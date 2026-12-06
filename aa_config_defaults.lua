@@ -2017,6 +2017,8 @@ local party = {enabled = true,
 	retr_command   = '/retr all',  -- drops every Trust
 	full_party_pull = true,  -- v4.54: PULL never pulls a NEW mob until every Trust is in (mobs already on the party
 	                         -- are still fought); a ghost slot gets /retr all + recall. //aa fullparty on|off|fix
+	pull_home      = true,   -- v5.97: aa pull saves where it was given and returns there after every kill
+	                         -- (false = roam). //aa home = save this spot, //aa home clear = roam
 }
 
 -- ===========================================================================

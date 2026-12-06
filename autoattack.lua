@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.96'
+_addon.version  = '5.97'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4609,6 +4609,7 @@ end
 ANCHOR_TOL      = 1.0    -- yalms from the fight spot that count as "on it"
 ANCHOR_COOLDOWN = 3.0    -- s between two returns
 ANCHOR_RUN_TIME = 6.0    -- s: longest run back
+ANCHOR_RUN_IDLE = 15.0   -- v5.97: longest run back between mobs (~70y) -- the whole way home before the next pull
 AA_ANCHOR       = nil    -- {x, y, zone}
 anchor_last     = 0
 -- v4.78: one POSITION line a minute while the spot is set: the leader's
@@ -5185,8 +5186,8 @@ function aa_set_anchor()
     local me = windower.ffxi.get_mob_by_target('me')
     local info = windower.ffxi.get_info()
     if not me or not me.x then return false end
-    AA_ANCHOR = {x = me.x, y = me.y, zone = info and info.zone}
-    info_msg(string.format('ANCHOR: fight spot saved (%.2f, %.2f) -- the leader comes back here after any move.', me.x, me.y))
+    AA_ANCHOR = {x = me.x, y = me.y, zone = info and info.zone, t = os.clock()}
+    info_msg(string.format('ANCHOR: fight spot saved (%.2f, %.2f) -- AA comes back here after every kill / move.', me.x, me.y))
     return true
 end
 function aa_clear_anchor(why)
@@ -5202,9 +5203,11 @@ function anchor_check()
     if info and A.zone and info.zone ~= A.zone then aa_clear_anchor('zoned'); return end
     if step_home.active or (mv and mv.active) then return end
     local now = os.clock()
-    if now - anchor_last < ANCHOR_COOLDOWN then return end
-    local me = windower.ffxi.get_mob_by_target('me')
     local p = windower.ffxi.get_player()
+    -- v5.97: between mobs (not engaged) go back at once, before the next pull
+    local idle = p and p.status ~= 1
+    if now - anchor_last < (idle and 1.0 or ANCHOR_COOLDOWN) then return end
+    local me = windower.ffxi.get_mob_by_target('me')
     if not me or not me.x or not p or (p.vitals and p.vitals.hp == 0) then return end
     local d = math.sqrt((A.x - me.x) ^ 2 + (A.y - me.y) ^ 2)
     anchor_report(me, d)   -- v4.78
@@ -5233,7 +5236,8 @@ function anchor_check()
     info_msg(string.format('ANCHOR: %.1fy from the fight spot -- moving back.', d))
     -- v4.78: first "blocked" check after 1s, not 0.6s (running takes a moment to start)
     local t0, lx, ly, chk = os.clock(), me.x, me.y, os.clock() + 0.4
-    while os.clock() - t0 < ANCHOR_RUN_TIME do
+    local run_max = idle and ANCHOR_RUN_IDLE or ANCHOR_RUN_TIME   -- v5.97
+    while os.clock() - t0 < run_max do
         me = windower.ffxi.get_mob_by_target('me')
         if not auto_attack or not me or not me.x then break end
         local dx, dy = A.x - me.x, A.y - me.y
@@ -14857,6 +14861,16 @@ v5.96 - Review 12-01..12-05 (Mark, 12-06). Damage is up: party days 13.4M/h
         * POL-MEM: the .vbs reports pol.exe's large-address-aware flag, so
           the limit shows 4096 MB (the 12-03 patch) -- no more false "memory
           getting full" warnings at 1,750 MB.
+v5.97 - PULL home spot (Mark, 12-06: players "slowly moving around after a
+        few hours ... go back to that spot after every kill ... return to the
+        original spot before pulling again").
+        * Every //aa pull (typed, tell, party chat) saves the spot where it
+          was given (aa fight / aa pop keep their own spot). PULL runs back
+          to it between mobs before the next pull (up to 15s of running,
+          ANCHOR_RUN_IDLE; 1s between tries), and mid-fight as before (when
+          the mob can still be hit from there or follows us).
+        * //aa home = save this spot; //aa home clear = roam until the next
+          //aa pull. party.pull_home = false = the v5.29 roaming PULL.
 
 ]]
 
@@ -15218,12 +15232,29 @@ function aa_addon_command(command, ...)
         local _p = windower.ffxi.get_player()
         local _job = _p and (_p.main_job .. '/' .. (_p.sub_job or '?')) or '?'
         info_msg('PULL command received — starting PULL mode. Job: ' .. _job .. (subcmd and (', subcmd: ' .. subcmd) or ''))
-        -- v5.29: no fight spot for a plain //aa pull (v4.81 saved one here, so
-        -- the puller kept running back to where pull was typed). Only aa fight
-        -- sets AA_ANCHOR (aa_party.lua, before it starts PULL); plain PULL
-        -- roams -- other rooms, other floors. STEP-BACK after an emergency
-        -- step-in is separate (step_home) and still works.
+        -- v5.97: PULL HOME. Mark, 12-06: players using AA "are slowly moving
+        -- around after a few hours ... whatever X Y spot the initial PULL or aa
+        -- FIGHT command is given is recorded ... and we go back to that spot
+        -- after every kill ... after that mob is dead the player should return
+        -- to the original spot before pulling again." (v5.29 had removed the
+        -- plain-PULL spot so the puller could roam; emergency step-ins / moves
+        -- to stuck mobs then added up.) Every //aa pull (typed, tell, party
+        -- chat) saves the spot where it was given; aa fight and aa pop keep
+        -- their own. To move the spot: stand there and //aa pull again (or
+        -- //aa home). party.pull_home = false = roam (v5.29).
+        if not (AA_CFG.party and AA_CFG.party.pull_home == false) and not (aa_pop_on and aa_pop_on()) then
+            local A = AA_ANCHOR
+            local keep = A and (A.free_engaged or (A.t and os.clock() - A.t < 5))
+            if not keep then aa_set_anchor() end
+        end
         toggle_auto_attack()
+    elseif command == 'home' then   -- v5.97: //aa home = this is the fight spot; //aa home clear
+        if subcmd and subcmd:lower() == 'clear' then aa_clear_anchor('//aa home clear')
+            windower.add_to_chat(8, '[AutoAttack] fight spot cleared -- PULL roams until the next //aa pull.')
+        elseif aa_set_anchor() then
+            local A = AA_ANCHOR
+            windower.add_to_chat(8, string.format('[AutoAttack] fight spot saved here (%.1f, %.1f): AA comes back here after every kill.', A.x, A.y))
+        end
     elseif command == 'quiet' or command == 'meleeonly' then   -- v5.95
         auto_attack = false
         AA_QUIET = true
