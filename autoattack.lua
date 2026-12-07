@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.99'
+_addon.version  = '6.00'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -364,7 +364,7 @@ local cant_target_ids   = {} -- [mob_id] = expiry_clock: mobs auto-blocked (cant
 local CANT_SEE_LIMIT         = 3    -- blacklist after this many cant-see hits on same mob
 local CANT_SEE_WINDOW        = 8    -- seconds: reset hit counter if no cant-see in this window
 local CANT_SEE_BLACKLIST_DUR = 10   -- seconds to blacklist a persistently-unreachable mob
--- v3.26: Pull-LOS detection — "Unable to see" (geometry) vs "You cannot see" (facing).
+-- v3.26: Pull-LOS detection -- "Unable to see" (geometry) vs "You cannot see" (facing).
 -- When script fires //facing f then pulls and still gets "Unable to see", it's a wall.
 -- Blacklist that mob for 30s immediately (single hit, no CANT_SEE_LIMIT counter needed).
 local last_pull_next_mob_id   = nil  -- mob ID of the most recent confirmed PullNext pull
@@ -410,7 +410,7 @@ local function blacklist_unreachable(mob_id)
     cant_target_counts[mob_id] = nil
     return dur, n
 end
--- v2.96: Stale pull detection — if the same mob is picked by the scan N times in X seconds
+-- v2.96: Stale pull detection -- if the same mob is picked by the scan N times in X seconds
 -- without engaging (status never advances to 1), feed it into cant_target_ids.
 local STALE_PULL_LIMIT  = 3   -- selections before blacklisting
 local STALE_PULL_WINDOW = 12  -- seconds for the selection window
@@ -1149,7 +1149,7 @@ local magic_last_used = {}
 local weakness_spell_index = {}  -- keyed by element, tracks position in the list
 
 local last_target_id = 0
--- v2.96: Stale pull state — tracks if the same mob keeps being selected without engaging
+-- v2.96: Stale pull state -- tracks if the same mob keeps being selected without engaging
 local stale_pull_id    = 0
 local whitelist_cursor_id = 0  -- last mob ID set as the out-of-range whitelist cursor target;
                                 -- avoids re-setting settarget every tick on the same mob so
@@ -2313,7 +2313,15 @@ end
 function toggle_auto_attack()
     if auto_attack then
         if (os.clock() - (aa_loop_beat or 0)) < AA_WATCHDOG_STALL then
-            info_msg('Already running in ' .. autoattack_type .. ' mode — ignoring start command.')
+            -- v6.00 (Mark, 12-07: "AA seems to have an old message ... when I set it
+            -- into PULL mode" -- ASSIST -> PULL said "Already running in pull mode
+            -- -- ignoring start command" though the mode had switched)
+            local now_m = tostring(autoattack_type):upper()
+            if AA_PREV_MODE and AA_PREV_MODE ~= autoattack_type then
+                info_msg('Switched to ' .. now_m .. ' mode (was ' .. tostring(AA_PREV_MODE):upper() .. ').')
+            else
+                info_msg('Already in ' .. now_m .. ' mode.')
+            end
             return
         end
         -- v3.98: the flag is on but the loop is dead -- start a fresh one
@@ -5938,7 +5946,7 @@ function use_weapon_skill()
         current_ws_use_count = 0
         ws_sc_locked = false
         ws_mode_last_type = active_type
-        debug_msg('WS mode changed to: ' .. tostring(active_type) .. ' — resetting WS index.')
+        debug_msg('WS mode changed to: ' .. tostring(active_type) .. ' -- resetting WS index.')
     end
 
     if not active_list or #active_list == 0 then return false end
@@ -8310,7 +8318,7 @@ function use_item_food()
 				return false
 			end
 
-            -- v3.27: Inventory stock check — skip (don't burn the cooldown timer)
+            -- v3.27: Inventory stock check -- skip (don't burn the cooldown timer)
             -- if we have none of the item. Catches empty food / Silt Pouch stocks.
             local stock = get_tool_count(item_name)
             if stock == 0 then return false end
@@ -8381,14 +8389,14 @@ function restock_ninja_tool(spell_name)
     -- Sub-NIN (e.g. WAR/NIN) must carry raw tools directly in inventory.
     local p = windower.ffxi.get_player()
     if not p or p.main_job ~= 'NIN' then
-        debug_msg('TOOLS: Sub-NIN detected (' .. (p and p.main_job or '?') .. '/' .. (p and p.sub_job or '?') .. ') — toolbag unpack skipped, carry raw ' .. tool_info.tool .. ' in inventory')
+        debug_msg('TOOLS: Sub-NIN detected (' .. (p and p.main_job or '?') .. '/' .. (p and p.sub_job or '?') .. ') -- toolbag unpack skipped, carry raw ' .. tool_info.tool .. ' in inventory')
         return false
     end
 
     local toolbag_count = get_tool_count(tool_info.toolbag)
     debug_msg('TOOLS: Toolbag check: ' .. tool_info.toolbag .. ' = ' .. toolbag_count .. ' in inventory')
     if toolbag_count == 0 then
-        info_msg('TOOLS: Toolbag not in inventory — add ' .. tool_info.toolbag .. ' to main bag to auto-unpack')
+        info_msg('TOOLS: Toolbag not in inventory -- add ' .. tool_info.toolbag .. ' to main bag to auto-unpack')
         return false
     end
 
@@ -8400,12 +8408,12 @@ end
 
 function check_ninja_tools(spell_name)
     local player = windower.ffxi.get_player()
-    -- v3.14: check sub_job too — WAR/NIN and other /NIN combos need tool validation
+    -- v3.14: check sub_job too -- WAR/NIN and other /NIN combos need tool validation
     if not player or (player.main_job ~= 'NIN' and player.sub_job ~= 'NIN') then return true end
 
     local tool_info = ninja_tools[spell_name]
     if not tool_info then
-        debug_msg('TOOLS: No tool entry for ' .. tostring(spell_name) .. ' — allowing cast')
+        debug_msg('TOOLS: No tool entry for ' .. tostring(spell_name) .. ' -- allowing cast')
         return true
     end
 
@@ -8413,18 +8421,18 @@ function check_ninja_tools(spell_name)
     debug_msg('TOOLS: ' .. spell_name .. ' needs ' .. tool_info.tool .. ', found ' .. count .. ' in inventory')
 
     if count == 0 then
-        debug_msg('TOOLS: Out of ' .. tool_info.tool .. ' — attempting restock from ' .. tool_info.toolbag)
+        debug_msg('TOOLS: Out of ' .. tool_info.tool .. ' -- attempting restock from ' .. tool_info.toolbag)
         local restocked = restock_ninja_tool(spell_name)
         if restocked then
             count = get_tool_count(tool_info.tool)
             debug_msg('TOOLS: After unpack, ' .. tool_info.tool .. ' count = ' .. count)
         end
         if count == 0 then
-            info_msg('TOOLS: Still 0 ' .. tool_info.tool .. ' after restock — skipping ' .. spell_name)
+            info_msg('TOOLS: Still 0 ' .. tool_info.tool .. ' after restock -- skipping ' .. spell_name)
             return false
         end
     elseif count < 10 then
-        debug_msg('TOOLS: Low supply (' .. count .. ') of ' .. tool_info.tool .. ' — proactive restock')
+        debug_msg('TOOLS: Low supply (' .. count .. ') of ' .. tool_info.tool .. ' -- proactive restock')
         restock_ninja_tool(spell_name)
     end
 
@@ -8435,7 +8443,7 @@ end
 
 
 
--- v3.40: Helper — returns the buff array for a named party member using get_party()
+-- v3.40: Helper -- returns the buff array for a named party member using get_party()
 -- data, which is populated from packet 0x076 and contains real buff IDs for ALL
 -- party members. get_mob_by_name() does NOT carry .buffs for non-local players.
 -- v3.42: For the LOCAL player, the server does NOT send a 0x076 party buff packet
@@ -8495,7 +8503,7 @@ local function get_member_buffs(t_name, player_data, party_data)
     if t_name == '<me>' then
         return player_data and player_data.buffs or nil
     end
-    -- v3.42: Local player's party slot has no 0x076 buff data — use get_player() directly.
+    -- v3.42: Local player's party slot has no 0x076 buff data -- use get_player() directly.
     if player_data and player_data.name and
        player_data.name:lower() == t_name:lower() then
         return player_data.buffs or nil
@@ -8532,7 +8540,7 @@ function use_magic(buff_only)
 
     for i, entry in ipairs(current_config.magic) do
         if not entry or not entry.name then break end
-        -- v3.69: Outside battle, skip debuffs and damage — no enemy target exists.
+        -- v3.69: Outside battle, skip debuffs and damage -- no enemy target exists.
         if buff_only and (entry.type == 'debuff' or entry.type == 'damage') then
             -- skip this entry; continue to next
         else
@@ -8540,16 +8548,16 @@ function use_magic(buff_only)
         if spell_data then
             -- v3.40: Resolve effective_target.
             -- Three resolution modes, checked in order:
-            --   1. 'targets' array on a buff entry  → first member without the buff
-            --   2. type='buff_party'                → first party member without the buff
-            --   3. type='buff_party_mages'          → same but only members with mp > 0
+            --   1. 'targets' array on a buff entry  -> first member without the buff
+            --   2. type='buff_party'                -> first party member without the buff
+            --   3. type='buff_party_mages'          -> same but only members with mp > 0
             -- In all cases the per-target composite key keeps timers independent.
             local effective_target = entry.target
 
             if entry.type == 'buff' and type(entry.targets) == 'table' then
                 -- Explicit targets list: iterate until someone needs it
-                -- v3.43: same two-path logic — buff data present → check buff,
-                -- buff data nil → use buff_duration as the recast gate
+                -- v3.43: same two-path logic -- buff data present -> check buff,
+                -- buff data nil -> use buff_duration as the recast gate
                 effective_target = nil
                 for _, t_name in ipairs(entry.targets) do
                     local tk    = entry.name .. '||' .. t_name
@@ -8560,7 +8568,7 @@ function use_magic(buff_only)
                     if t_buffs ~= nil then
                         local has_buff = entry.buff_id and table.contains(t_buffs, entry.buff_id)
                         -- dur_expired: stale-0x076 safety net for REMOTE party members only.
-                        -- Local player buff data (get_player()) is always accurate — skip override.
+                        -- Local player buff data (get_player()) is always accurate -- skip override.
                         local is_self_t = player and player.name and t_name:lower() == player.name:lower()
                         local dur_expired = not is_self_t and entry.buff_duration and (t_now - t_last) >= entry.buff_duration
                         if (not has_buff or dur_expired) and (t_now - t_last) >= (entry.min_time or 0) then
@@ -8579,12 +8587,12 @@ function use_magic(buff_only)
                 --
                 -- buff_party_mages: only members whose ESTIMATED max MP >= min_mp_pool.
                 --   Estimate = member.mp * 100 / member.mpp (requires mpp > 0).
-                --   Default threshold 400 — filters melees with small ML/gear MP pools
+                --   Default threshold 400 -- filters melees with small ML/gear MP pools
                 --   while including any job with a meaningful mage-scale MP pool.
                 --   Set entry.min_mp_pool to override per-entry.
                 --
-                -- only_names (table): whitelist — only buff names in this list.
-                -- skip_names (table): blacklist — always skip names in this list.
+                -- only_names (table): whitelist -- only buff names in this list.
+                -- skip_names (table): blacklist -- always skip names in this list.
                 local check_min_mp = (entry.type == 'buff_party_mages')
                 local min_mp_pool  = entry.min_mp_pool or 400
                 effective_target = nil
@@ -8611,7 +8619,7 @@ function use_magic(buff_only)
                         end
 
                         -- Mage filter: estimated max MP must meet threshold.
-                        -- If mpp==0 (member at 0% MP), can't estimate — include them
+                        -- If mpp==0 (member at 0% MP), can't estimate -- include them
                         -- conservatively (they may be a mage who burned all MP).
                         local passes_mage = true
                         if check_min_mp and passes_only and not in_skip then
@@ -8630,20 +8638,20 @@ function use_magic(buff_only)
                             local needs_buff = false
 
                             -- v3.43: Two-path buff check:
-                            --   A) buff data available → check buff presence, use min_time as anti-spam
-                            --   B) buff data nil (trust or untracked) → use buff_duration (default 180s)
+                            --   A) buff data available -> check buff presence, use min_time as anti-spam
+                            --   B) buff data nil (trust or untracked) -> use buff_duration (default 180s)
                             --      so we cast once then wait the full duration before re-evaluating
                             if t_buffs ~= nil then
                                 local has_buff = entry.buff_id and table.contains(t_buffs, entry.buff_id)
                                 -- dur_expired: stale-0x076 safety net for REMOTE party members only.
-                                -- Local player buff data (get_player()) is always accurate — skip override.
+                                -- Local player buff data (get_player()) is always accurate -- skip override.
                                 local is_self_m = player and player.name and member.name:lower() == player.name:lower()
                                 local dur_expired = not is_self_m and entry.buff_duration and (t_now - t_last) >= entry.buff_duration
                                 if (not has_buff or dur_expired) and (t_now - t_last) >= (entry.min_time or 0) then
                                     needs_buff = true
                                 end
                             else
-                                -- No buff data (trust or untracked) — use buff_duration as the recast gate
+                                -- No buff data (trust or untracked) -- use buff_duration as the recast gate
                                 local dur = entry.buff_duration or 180
                                 if (t_now - t_last) >= dur then
                                     needs_buff = true
@@ -8742,13 +8750,13 @@ function use_magic(buff_only)
 						-- When dur_expired=true (buff_duration elapsed or fresh session t_last=0),
 						-- we allow the cast to proceed even if buff data shows it as active.
 						-- This is the Section-4 counterpart to the resolution-loop dur_expired fix.
-						-- v3.46b: Suppress for local player — their buff data (get_player()) is
+						-- v3.46b: Suppress for local player -- their buff data (get_player()) is
 						-- always accurate, so the stale-data override must never fire for self.
 						local is_self_s4 = player and player.name and effective_target and
 						    effective_target:lower() == player.name:lower()
 						local dur_expired_s4 = not is_self_s4 and
 						    entry.buff_duration and (current_time - last_call) >= entry.buff_duration
-						-- Check single buff_id — skip only when buff is present AND NOT expired
+						-- Check single buff_id -- skip only when buff is present AND NOT expired
 						if entry.buff_id and check_buffs and table.contains(check_buffs, entry.buff_id)
 						   and not dur_expired_s4 then
 							skip_spell = true
@@ -8826,14 +8834,14 @@ function use_magic(buff_only)
                 -- active the game queues the spell and executes it 2-6s later. By the time
                 -- the timer's min_time elapses the 0x076 packet hasn't arrived yet
                 -- (has_buff=false), so the resolution loop re-selects the same member and
-                -- queues a second cast — causing the double-buff spam seen on Mythrandiir.
+                -- queues a second cast -- causing the double-buff spam seen on Mythrandiir.
                 --
                 -- Fix: sleep an extra 5s (covers WS anim lock + spell execution + 0x076
                 -- round-trip), then check if the buff actually landed.
-                --   • Buff confirmed  → leave the timer alone; normal rotation resumes.
-                --   • Buff not found  → set timer for a 30s retry instead of full buff_duration.
+                --   * Buff confirmed  -> leave the timer alone; normal rotation resumes.
+                --   * Buff not found  -> set timer for a 30s retry instead of full buff_duration.
                 --     This also unblocks the rotation so other members get their turn.
-                --   • Buff data nil   → trust or untracked slot; can't verify — leave timer.
+                --   * Buff data nil   -> trust or untracked slot; can't verify -- leave timer.
                 if entry.buff_id
                    and (entry.type == 'buff' or entry.type == 'buff_party' or entry.type == 'buff_party_mages')
                    and effective_target then
@@ -8847,13 +8855,13 @@ function use_magic(buff_only)
                                 debug_msg('BUFF VERIFY: ' .. entry.name .. ' on ' ..
                                     effective_target .. ' confirmed')
                             else
-                                -- Not found — interrupted, resisted, or still in queue.
+                                -- Not found -- interrupted, resisted, or still in queue.
                                 -- Set timer so a retry fires in 30s.
                                 local retry_in  = 30
                                 local bd        = entry.buff_duration or 300
                                 magic_last_used[magic_key] = os.time() - math.max(bd - retry_in, 0)
                                 debug_msg('BUFF VERIFY: ' .. entry.name .. ' on ' ..
-                                    effective_target .. ' NOT confirmed — retry in ' .. retry_in .. 's')
+                                    effective_target .. ' NOT confirmed -- retry in ' .. retry_in .. 's')
                             end
                         end
                     end
@@ -10063,7 +10071,7 @@ function main_logic_loop(my_gen)
             pet_logic(false)  -- v3.94: re-summon / call back pet between fights
 
             -- Heal/buff outside battle: runs heal_party() and use_magic() in
-            -- buff-only mode (debuff/damage entries are skipped — no enemy target).
+            -- buff-only mode (debuff/damage entries are skipped -- no enemy target).
             aa_stage('heal-outside')  -- v4.25
             if heal_buff_outside_battle then
                 heal_party(true)  -- outside_battle=true: heals anyone below 100% HP
@@ -10170,7 +10178,7 @@ function main_logic_loop(my_gen)
 				local target = nil
 				-- v3.73: Declared here (same scope as target) so it survives into the
 				-- get_mob_by_id fallback at step 3. v3.71/v3.72 declared this inside the
-				-- else/no-aggro block, so it went out of scope before step 3 ran — the
+				-- else/no-aggro block, so it went out of scope before step 3 ran -- the
 				-- fallback was always dead code.
 				local pull_candidate = nil
 
@@ -10203,8 +10211,8 @@ function main_logic_loop(my_gen)
 
 					-- v3.02: Unblacklist mobs that are now reachable. The blacklist exists only
 					-- to skip mobs that can't be targeted (wall-clip, LoS). Remove a mob when:
-					--   (a) it is now targeting the player — it's aggro'd, definitely interactable
-					--   (b) it moved into pull_dist — likely repositioned around the obstacle
+					--   (a) it is now targeting the player -- it's aggro'd, definitely interactable
+					--   (b) it moved into pull_dist -- likely repositioned around the obstacle
 					if scan_all then
 						local _player = windower.ffxi.get_player()
 						local _pidx = _player and _player.index
@@ -10233,12 +10241,12 @@ function main_logic_loop(my_gen)
 						end
 					end
 
-					-- v2.79: Melee cap — if 2+ mobs ALREADY IN OUR FIGHT are within 6y, don't scan for
+					-- v2.79: Melee cap -- if 2+ mobs ALREADY IN OUR FIGHT are within 6y, don't scan for
 					-- new targets. Engage the nearest existing mob instead. Prevents pulling a 3rd mob
 					-- when trusts have already dragged 2 into melee range while the player was
 					-- status 0 (dead/raised).
 					-- v3.70: Only count party-CLAIMED mobs (pull_party_ids[claim_id]). Unclaimed /
-					-- non-aggro mobs nearby have claim_id == 0 and are valid pull targets — letting
+					-- non-aggro mobs nearby have claim_id == 0 and are valid pull targets -- letting
 					-- them trigger the cap caused an infinite settarget loop (target stays nil on the
 					-- same tick as settarget fires, so the final gate never resolved).
 					local melee_cap_count = 0
@@ -10359,7 +10367,7 @@ function main_logic_loop(my_gen)
 								end
 								if _nearest_wl then
 									-- Only call settarget when the nearest mob changes.
-									-- If it's the same mob as last tick, skip — the player
+									-- If it's the same mob as last tick, skip -- the player
 									-- may have manually re-targeted something else while
 									-- running and we don't want to override them every second.
 									if _nearest_wl.id ~= whitelist_cursor_id then
@@ -10384,8 +10392,8 @@ function main_logic_loop(my_gen)
 				-- a dead mob, /targetoff so settarget can resolve to the live mob next tick.
 				-- v3.80: Also immediately blacklist the dead mob when found on cursor.
 				-- Without blacklisting, the proximity scan (seeing stale hpp > 0 in the API)
-				-- re-selects the same dead mob every tick: settarget resolves to dead mob →
-				-- step 3 fires /targetoff → repeat forever with no PULL ABORTED ever firing
+				-- re-selects the same dead mob every tick: settarget resolves to dead mob ->
+				-- step 3 fires /targetoff -> repeat forever with no PULL ABORTED ever firing
 				-- (stale-pull and PULL ABORTED only increment inside the pull path, which
 				-- step 3's dead-cursor check short-circuits before reaching). Blacklisting
 				-- here forces the scan to skip the dead mob and pick a different live one.
@@ -10464,7 +10472,7 @@ function main_logic_loop(my_gen)
 								stale_blocked = true
 							end
 						else
-							-- Window expired — reset so this mob gets a fresh count
+							-- Window expired -- reset so this mob gets a fresh count
 							stale_pull_count = 1; stale_pull_time = os.clock()
 						end
 					end
@@ -10481,7 +10489,7 @@ function main_logic_loop(my_gen)
 					-- immediately before the pull is the correct and only face needed.
 					coroutine.sleep(0.1)  -- v3.00: minimal settle before dist check
 
-					--local dist = target.distance:sqrt() --Fix per Claude: "target.distance is a userdata vector in Windower's API. If it's unexpectedly nil (e.g., the mob just died or desynced), calling :sqrt() on it will error. You already guard against this in use_magic() (lines 811–815), but the same guard is missing in the main loop and is_target_valid. Wrap these like:"
+					--local dist = target.distance:sqrt() --Fix per Claude: "target.distance is a userdata vector in Windower's API. If it's unexpectedly nil (e.g., the mob just died or desynced), calling :sqrt() on it will error. You already guard against this in use_magic() (lines 811-815), but the same guard is missing in the main loop and is_target_valid. Wrap these like:"
 					local dist = target.distance and target.distance:sqrt() or 999
 					
 					-- Calculate dynamic melee range based on the monster's size
@@ -10587,7 +10595,7 @@ function main_logic_loop(my_gen)
 							-- so the player can see it and run toward it. No pull or /attack until
 							-- dist <= pull_dist, handled by the branch above.
 							debug_msg('Whitelist cursor: ' .. (target.name or '?') ..
-								' (' .. string.format('%.1f', dist) .. 'y — run toward it)')
+								' (' .. string.format('%.1f', dist) .. 'y -- run toward it)')
 						else
 							debug_msg("Target too far away (" .. string.format("%.1f", dist) .. "y). /targetoff, skipping it 10s.")
 							if target.id then cant_target_ids[target.id] = os.clock() + 10 end  -- v4.24
@@ -10596,7 +10604,7 @@ function main_logic_loop(my_gen)
 					end
 				end  -- if not stale_blocked
 				else
-					-- v3.06: Target failed whitelist/blacklist/valid_target — clear cursor immediately
+					-- v3.06: Target failed whitelist/blacklist/valid_target -- clear cursor immediately
 					-- v3.99: log it when the cursor was on a mob_blacklist entry
 					if target and target.id and is_mob_name_blacklisted(target.name, target.id) then
 						debug_msg('Cursor on blacklisted mob ' .. (target.name or '?') .. ' (ID ' .. target.id .. '). /targetoff.')
@@ -10616,7 +10624,7 @@ function main_logic_loop(my_gen)
         -- Logic: If engaged (Status 1), perform combat actions
 		elseif player.status == 1 then
 			aa_stage('engaged')  -- v4.25
-			-- v3.11: ASSIST facing — /target <bt> then //facing f every
+			-- v3.11: ASSIST facing -- /target <bt> then //facing f every
             -- FACE_COMBAT_RATE seconds, unconditional at top of status==1.
             -- v3.25: use 1s rate for first 5s after new target (burst window).
             if autoattack_type == 'assist' then
@@ -10667,7 +10675,7 @@ function main_logic_loop(my_gen)
 				low_hp_skip_logged = false -- v2.74: matching reset so the scan message re-fires cleanly
 				repull_count = 0           -- v3.13: reset re-pull counter for each new mob
 				last_face_combat_time = os.clock()  -- v2.70: don't face immediately on new target; t_face2 already faced during pull, firing face_combat() 1s later causes double-face -> invalid arg
-				-- v3.25: ASSIST mode — arm 5s facing burst so periodic block uses 1s rate on new mob
+				-- v3.25: ASSIST mode -- arm 5s facing burst so periodic block uses 1s rate on new mob
 				if autoattack_type == 'assist' then
 					assist_face_burst_until = os.clock() + 5.0
 				end
@@ -10681,15 +10689,15 @@ function main_logic_loop(my_gen)
 			-- v2.94: purple_limbo_until timer. When no replacement is found after escaping,
 			-- hold /attack off for 15s instead of re-firing the escape every 2-3s and
 			-- spamming /attack off while the purple mob keeps auto-retargeting the player.
-			-- v3.34: Purple escape — redesigned so rescue scan runs from ALL three
+			-- v3.34: Purple escape -- redesigned so rescue scan runs from ALL three
 			-- paths (packet, limbo, claim_id). Previously the packet path only cleared
 			-- the flag and skipped the tick; the limbo path only fired /attack off.
 			-- Neither ever scanned for a replacement, so Shadowhammer sat idle for
 			-- the full 15s limbo even when other mobs were in range. Now:
-			--   • run_rescue_scan = true from any escape path
-			--   • rescue scan runs every tick until a replacement is found or 15s expires
-			--   • limbo is only set AFTER the scan comes up empty (not pre-emptively)
-			--   • ASSIST mode skips rescue scan (follows leader, doesn't pull solo)
+			--   * run_rescue_scan = true from any escape path
+			--   * rescue scan runs every tick until a replacement is found or 15s expires
+			--   * limbo is only set AFTER the scan comes up empty (not pre-emptively)
+			--   * ASSIST mode skips rescue scan (follows leader, doesn't pull solo)
 			local skip_combat_this_tick = false
 			local run_rescue_scan = false
 
@@ -10736,7 +10744,7 @@ function main_logic_loop(my_gen)
 			end
 
 			-- Rescue scan: find nearest unclaimed whitelisted mob and engage it.
-			-- Only runs in PULL mode — ASSIST follows the leader's target, not solo mobs.
+			-- Only runs in PULL mode -- ASSIST follows the leader's target, not solo mobs.
 			if run_rescue_scan and autoattack_type == 'pull' then
 				local rsc_party_ids = {}
 				local rsc_pdata = windower.ffxi.get_party()
@@ -10801,7 +10809,7 @@ function main_logic_loop(my_gen)
 					-- appears we exit limbo without waiting the full 15s.
 					if purple_limbo_until <= os.clock() then
 						purple_limbo_until = os.clock() + 15
-						debug_msg('Purple escape: no replacement in range — scanning each tick, up to 15s.')
+						debug_msg('Purple escape: no replacement in range -- scanning each tick, up to 15s.')
 					end
 				end
 			end
@@ -10841,7 +10849,7 @@ function main_logic_loop(my_gen)
 
             -- v3.09: ASSIST mode: if <t> is missing while status==1 (e.g. cursor was
             -- cleared by UI/escape/death), re-acquire via <bt> before is_target_valid()
-            -- runs. Without this, is_target_valid() returns false → the else branch
+            -- runs. Without this, is_target_valid() returns false -> the else branch
             -- fires /attack off + /targetoff every tick, and //facing never runs.
             if autoattack_type == 'assist' and not skip_combat_this_tick then
                 local _t = windower.ffxi.get_mob_by_target('t')
@@ -11129,9 +11137,9 @@ function main_logic_loop(my_gen)
             elseif os.clock() < hot_switch_until then
                 coroutine.sleep(0.1)  -- v4.20: hot switch in flight -- don't sheathe
             else
-                -- v3.09: In ASSIST mode, don't force /attack off — the game will
+                -- v3.09: In ASSIST mode, don't force /attack off -- the game will
                 -- disengage naturally when the mob dies. Forcing it here caused a
-                -- loop: /attack off → status stays 1 → is_target_valid false → repeat.
+                -- loop: /attack off -> status stays 1 -> is_target_valid false -> repeat.
                 -- v4.42: not at a corpse / inside the kill quiet window (corpse_hold_check)
                 if autoattack_type ~= 'assist' and not corpse_hold_check('disengage') then
                     cmd('input /attack off')
@@ -11198,7 +11206,7 @@ function is_target_valid(pull_dist)
     local target = windower.ffxi.get_mob_by_target('t')        
     
     if target and target.spawn_type == 16 then
-        --local dist = target.distance:sqrt() --Fix per Claude: "target.distance is a userdata vector in Windower's API. If it's unexpectedly nil (e.g., the mob just died or desynced), calling :sqrt() on it will error. You already guard against this in use_magic() (lines 811–815), but the same guard is missing in the main loop and is_target_valid. Wrap these like:"
+        --local dist = target.distance:sqrt() --Fix per Claude: "target.distance is a userdata vector in Windower's API. If it's unexpectedly nil (e.g., the mob just died or desynced), calling :sqrt() on it will error. You already guard against this in use_magic() (lines 811-815), but the same guard is missing in the main loop and is_target_valid. Wrap these like:"
 		local dist = target.distance and target.distance:sqrt() or 999
         
         -- Check 1: Is the mob dead?
@@ -11238,8 +11246,8 @@ windower.register_event('load', function()
     local _info      = windower.ffxi.get_info()
     local _zone_id   = _info and _info.zone or 0
     local _zone_name = res and res.zones and res.zones[_zone_id] and res.zones[_zone_id].english or ('Zone ' .. _zone_id)
-    info_msg('AutoAttack v' .. _addon.version .. ' loaded — Zone: ' .. _zone_name .. ' (ID ' .. _zone_id .. ')' ..
-              ' — target mode: ' .. tostring(settings.target_mode))
+    info_msg('AutoAttack v' .. _addon.version .. ' loaded -- Zone: ' .. _zone_name .. ' (ID ' .. _zone_id .. ')' ..
+              ' -- target mode: ' .. tostring(settings.target_mode))
 end)
 
 --[[
@@ -11278,7 +11286,7 @@ v2.96 - FIX stale target ID: proximity scan now detects when same mob is selecte
        3x in 12s without engaging and blacklists it for 10s; clears on engage
 v2.95 - FIX purple escape missing: claim_id in Windower lags ~1-2s behind
         the game's actual claim state. Added "already claimed" detection in
-        the 0x017 packet handler — fires the instant the game sends the msg,
+        the 0x017 packet handler -- fires the instant the game sends the msg,
         immediately does /attack off + /targetoff and sets purple_limbo_until.
         The main loop purple_from_packet flag suppresses combat that same tick.
 v2.94 - FIX purple-mob escape spam: added purple_limbo_until timer. When no
@@ -11289,7 +11297,7 @@ v2.94 - FIX purple-mob escape spam: added purple_limbo_until timer. When no
 v2.94 - Cant-see blacklist: if "Unable to see" fires 3+ times on the same mob
         within 8s (wall-clipped, geometry issue, or stuck mob), that mob ID is
         blacklisted for 10s and skipped by all scan paths. Debug msg fires on
-        blacklist. Elevation (mob.z) filter was also added but removed — mob.z
+        blacklist. Elevation (mob.z) filter was also added but removed -- mob.z
         is unreliable in get_mob_array() for this use case.
 v2.93 - Added purple_escape_exclusions list (just after job_config).
         Mobs on the list skip the purple-escape disengage check so shared
@@ -11564,11 +11572,11 @@ v3.82 - Public-release housekeeping (no gameplay logic changed):
             drift out of sync with the changelog again.
 v3.81 - Code-quality audit fixes (no behavior change for WAR/RDM/NIN/THF/COR/DRK/WHM/BLM):
         (1) SAM trusts broken: duplicate 'trust_group' key in trusts table; second value
-            'hastecap5' overwrote first 'mlt' — group doesn't exist, trusts never fired.
+            'hastecap5' overwrote first 'mlt' -- group doesn't exist, trusts never fired.
             Removed the duplicate line; effective group is now 'mlt'.
         (2) SAM hastecap group had duplicate Qultada; replaced with Ulmia.
         (3) "Kumhau " trailing space in purple_escape_exclusions: mob_name:lower() == "kumhau"
-            never matched "kumhau " in the set — Kumhau would not be excluded from purple
+            never matched "kumhau " in the set -- Kumhau would not be excluded from purple
             escape. Fixed to "Kumhau".
         (4) Four empty-string entries in purple_escape_exclusions removed (harmless but sloppy).
         (5) use_item_food(): local variable 'job_config' shadowed the module-level job_config
@@ -11585,7 +11593,7 @@ v3.79 - Revert step 3 and melee path to v3.53 approach (removes broken get_mob_b
         the cursor target, causing every pull path check (t_check1, /attack on) to see
         a dead cursor. Step 3 is now a pure cursor read; if cursor is on a dead mob,
         /targetoff clears it immediately (fixes the old 40s corpse-cursor delay without
-        the substitution hack). Melee path reverts to simple /attack on — step 3 only
+        the substitution hack). Melee path reverts to simple /attack on -- step 3 only
         reaches melee branch when target.hpp > 0, meaning cursor IS on a live mob.
 v3.78 - Fix melee /attack on skipping on live mobs due to stale get_mob_by_target.
         get_mob_by_id is a direct synchronous memory read and is always current;
@@ -11612,7 +11620,7 @@ v3.74 - Fixed melee-range /attack on not engaging: game cursor was still on the
         + 0.5s sleep before /attack on in the melee path, matching the re-lock
         pattern already used in the ranged pull path (t_check1 after sleep(0.5)).
 v3.73 - Fixed v3.71/v3.72 fallback: pull_candidate was declared inside the
-        else/no-aggro Lua block so it went out of scope before step 3 ran —
+        else/no-aggro Lua block so it went out of scope before step 3 ran --
         the fallback was always dead code (pull_candidate was nil at use site).
         Moved declaration to the same level as `local target = nil` so it
         survives into the get_mob_by_id fallback at step 3.
@@ -11625,7 +11633,7 @@ v3.71 - Fixed 40+ second delay pulling non-aggro mobs within melee range.
         still returned nil when settarget hadn't fully resolved, causing the
         final gate to fail silently every tick. Fix: melee cap and proximity
         scan now set pull_candidate to the selected mob. If get_mob_by_target
-        returns nil, get_mob_by_id(pull_candidate.id) is used as fallback —
+        returns nil, get_mob_by_id(pull_candidate.id) is used as fallback --
         the mob was already fully validated in the scan so this is safe.
 v3.70 - Fixed melee cap triggering on non-aggro unclaimed mobs. The cap now
         only counts party-claimed mobs (pull_party_ids[claim_id]). Previously
@@ -11642,7 +11650,7 @@ v3.69 - use_magic() now accepts a buff_only flag. When called outside battle
 v3.68 - Added heal_buff_outside_battle toggle. When true, heal_party() and
         use_magic() fire in the status==0 (out-of-combat) branch so mages
         keep the party healed and buffed between pulls.
-v3.67 - Fixed domain_invasion trust override: 'dragon' → 'dragons' to match job_config group name.
+v3.67 - Fixed domain_invasion trust override: 'dragon' -> 'dragons' to match job_config group name.
 v3.66 - Added 0.4s delay before /attack on in melee-range engagement path.
         The ranged pull path already had a 0.5s target-lock wait; melee path
         had none, causing /attack on to fire before settarget fully resolved.
@@ -11695,25 +11703,25 @@ v3.52 - Revert v3.51 three-zone whitelist approach. Restore v3.50 two-zone
 v3.51 - Whitelist: three-zone approach for cursor / attack / pull.
         Previously cursor was placed on the out-of-range mob but no other
         action fired until pull_dist was reached. Now:
-          >30y (WHITELIST_ATTACK_RANGE)  — cursor only; character does nothing
-          ≤30y and >pull_dist            — /attack on so the character begins
+          >30y (WHITELIST_ATTACK_RANGE)  -- cursor only; character does nothing
+          <=30y and >pull_dist            -- /attack on so the character begins
                                            tracking and facing the mob, but the
                                            pull command is still withheld
-          ≤pull_dist                     — pull fires as normal (face + /attack +
+          <=pull_dist                     -- pull fires as normal (face + /attack +
                                            pull command, existing behaviour)
         WHITELIST_ATTACK_RANGE is a local constant (30y) just above the
-        whitelist "too far" block — easy to adjust without touching config.
+        whitelist "too far" block -- easy to adjust without touching config.
 v3.50 - Whitelist: cursor tracks closest whitelisted mob even when out of pull range.
         When the whitelist is active and no mob is within pull_dist, the script now
         scans the full mob array (any distance) for the closest valid whitelisted mob
-        and places the cursor on it using settarget. No pull or /attack fires — the
+        and places the cursor on it using settarget. No pull or /attack fires -- the
         final gate's distance check prevents that. The player can see the target on
         their cursor and run toward it; pulling starts automatically once it enters
         pull_dist. Two code paths updated:
           1. "Nothing in pull range" fallback: instead of silently doing nothing,
              do a full-distance whitelist scan and settarget the nearest result.
           2. "Target too far" branch in final gate: when whitelist is active, don't
-             /targetoff or start spinning — leave the cursor on the out-of-range mob
+             /targetoff or start spinning -- leave the cursor on the out-of-range mob
              and log its distance ("run toward it"). Non-whitelisted sessions still
              clear the cursor and spin as before.
 v3.49 - Whitelist: cursor never lands on non-whitelisted mobs.
@@ -11722,7 +11730,7 @@ v3.49 - Whitelist: cursor never lands on non-whitelisted mobs.
           1. Proximity-scan fallback (/targetbnpc when scan found nothing):
              When whitelist is active the scan already checked every mob in
              range; running /targetbnpc would only find non-whitelisted mobs
-             that the final gate immediately clears — cursor still briefly
+             that the final gate immediately clears -- cursor still briefly
              visible. Fix: skip /targetbnpc entirely when mob_whitelist_set
              is non-empty. Whitelist-empty sessions are unaffected.
           2. Spin loop (/targetbnpc + 0.3-0.9s sleep then whitelist check):
@@ -11730,7 +11738,7 @@ v3.49 - Whitelist: cursor never lands on non-whitelisted mobs.
              spin step before being cleared. Fix: when whitelist is active,
              replace /targetbnpc in the spin with a get_mob_array() scan that
              applies all whitelist/blacklist/distance filters, then uses
-             settarget on the closest valid mob directly — cursor never
+             settarget on the closest valid mob directly -- cursor never
              touches a non-whitelisted mob. /targetbnpc is still used during
              spin when whitelist is empty (no change for all-mob sessions).
 v3.48 - Fix buff-spell spam and Shadowhammer missing Haste II.
@@ -11738,44 +11746,44 @@ v3.48 - Fix buff-spell spam and Shadowhammer missing Haste II.
           The timer is set when /ma is SENT, not when the spell actually executes.
           When Savage Blade (or any WS) is in the action queue, the game delays the
           buff spell by 2-6s. By the time min_time=5 elapses, the spell hasn't even
-          finished casting yet — 0x076 hasn't arrived, has_buff=false — so the
+          finished casting yet -- 0x076 hasn't arrived, has_buff=false -- so the
           resolution loop re-selects the same member and queues a second cast.
           This creates the double/triple Haste II spam on Mythrandiir seen in the
           log (casts 10-12s apart) and blocks Shadowhammer from ever being reached
-          because Mythrandiir perpetually wins the p0→p5 slot scan.
+          because Mythrandiir perpetually wins the p0->p5 slot scan.
         Fix: added post-cast buff verification after every buff_party/buff cast.
           After the normal cast sleep, sleep an additional 5s (covers WS anim lock
           + spell execution + 0x076 round-trip), then call get_member_buffs() on
           the target to confirm the buff actually landed.
-          • Confirmed  → leave the timer; rotation continues normally.
-          • Not found  → set timer for a 30s retry (instead of full buff_duration)
-                        and log BUFF VERIFY: … NOT confirmed. The 30s back-off also
-                        unblocks the p0→p5 scan so other members (Shadowhammer) get
+          * Confirmed  -> leave the timer; rotation continues normally.
+          * Not found  -> set timer for a 30s retry (instead of full buff_duration)
+                        and log BUFF VERIFY: ... NOT confirmed. The 30s back-off also
+                        unblocks the p0->p5 scan so other members (Shadowhammer) get
                         their turn on the next cycle.
-          • Data nil   → trust or untracked slot; can't verify — timer unchanged.
+          * Data nil   -> trust or untracked slot; can't verify -- timer unchanged.
         The extra 5s sleep is added only when a buff spell actually fires, so it
         does not affect debuff, damage, or non-buff-verified spell paths.
 v3.47 - Fix v3.46 regression: local player (Scracheebrat) receiving Haste II / Refresh III
         even when buff is already active.
         Root cause: dur_expired (a stale-0x076-data safety net) was also firing for the
         local player. But the local player's buff data comes from get_player().buffs which
-        is ALWAYS accurate — the safety net must never apply to self. On a fresh session
+        is ALWAYS accurate -- the safety net must never apply to self. On a fresh session
         t_last=0 made dur_expired=true for every member including the local player, causing
         Section 4 to suppress skip_spell for self and cast over an already-active buff.
         Fix: Added is_self guard in all three dur_expired locations:
-          1. Resolution loop — explicit targets list (is_self_t)
-          2. Resolution loop — buff_party / buff_party_mages (is_self_m)
+          1. Resolution loop -- explicit targets list (is_self_t)
+          2. Resolution loop -- buff_party / buff_party_mages (is_self_m)
           3. Section 4 buff_id / buff_any check (is_self_s4)
         When effective_target or member.name matches player.name, dur_expired is forced
         false so the accurate local buff data always takes precedence.
 v3.46 - Fix v3.45 regression: Haste II / Refresh III never casting after script reload.
         Root cause: v3.45 added dur_expired to the resolution loop (correctly selects
         a target when buff_duration has elapsed, even if buff data shows it active).
-        But Section 4's buff_id check was unchanged — it still set skip_spell=true
+        But Section 4's buff_id check was unchanged -- it still set skip_spell=true
         whenever the buff appeared active in the party data. Result: resolution loop
-        selects p0 (dur_expired=true, t_last=0 on fresh session) → Section 4 blocks
-        the cast (buff IS present) → p0 holds the slot every tick → no other member
-        is ever checked → no buffs are ever cast.
+        selects p0 (dur_expired=true, t_last=0 on fresh session) -> Section 4 blocks
+        the cast (buff IS present) -> p0 holds the slot every tick -> no other member
+        is ever checked -> no buffs are ever cast.
         Fix: Section 4's buff_id check now also computes dur_expired_s4. If the timer
         has elapsed (or it's a fresh session with t_last=0), don't set skip_spell even
         when buff data shows the buff active. On reload this triggers one safety recast
@@ -11794,19 +11802,19 @@ v3.45 - Three fixes for debuffs, cast timing, and Haste II not recasting on real
           Previous: (spell_data.cast_time or 0) / 60 + 2  <-- WRONG unit assumption
           cast_time in res.spells is in seconds, not 1/60s ticks. Dividing by 60
           reduced the sleep to ~2s (just the buffer), not enough for longer spells.
-          New formula: actual_cast = base × (1 - fast_cast_pct/100); sleep = actual + 1.5s.
+          New formula: actual_cast = base x (1 - fast_cast_pct/100); sleep = actual + 1.5s.
           Add magic.fast_cast_pct to RDM (50) and WHM (30) configs. Tune this value
           to match your character's total Fast Cast %. Raise if spells still overlap;
           lower if the loop feels slow. Per-spell override: entry.cast_time = N.
           Applied to all three spell functions: use_magic, use_magic_burst,
           use_weakness_magic.
         Fix 3: Stale buff data on real PC party members (Shadowhammer Haste II).
-          Path A (live buff data available) only checked buff_id presence — never
+          Path A (live buff data available) only checked buff_id presence -- never
           recasting if the buff appeared active. If the server's 0x076 wear-off packet
           was missed, Windower's party data kept showing the buff as active forever.
           Fix: In both buff resolution loops, add a buff_duration cap to Path A.
           Even if buff data shows the buff active, recast after buff_duration seconds.
-          Example: Haste II buff_duration=300 → guaranteed recast every 5 minutes
+          Example: Haste II buff_duration=300 -> guaranteed recast every 5 minutes
           even if packet is missed. Works alongside the existing Path B (nil data).
 v3.44 - Config-driven auto-cure via new `cure` block in job_config.
         heal_party() now reads current_config.cure instead of hardcoded spell IDs
@@ -11820,8 +11828,8 @@ v3.43 - Fix: repeated buff casts when party member already has the buff.
         does not send 0x076 buff-sync packets for trusts). The resolution loop treated
         nil as "buff missing" and selected the trust every min_time (5s) forever.
         Fix: two-path buff evaluation in the resolution loop:
-          A) buff data non-nil → check buff_id presence; use min_time as anti-spam
-          B) buff data nil → use buff_duration (default 180s) as the recast gate;
+          A) buff data non-nil -> check buff_id presence; use min_time as anti-spam
+          B) buff data nil -> use buff_duration (default 180s) as the recast gate;
              this is the full-duration fallback when we can't read actual buff state
         Added debug_msg('BUFF CHK: ...') lines in the resolution loop showing buff
         array length, has_buff result, and elapsed time. These help confirm whether
@@ -11836,17 +11844,17 @@ v3.42 - Fix: RDM casting Refresh III on themselves repeatedly.
         the RDM occupies) is always nil. get_member_buffs() returned nil, the buff
         check saw "no Refresh on Scracheebrat", and re-cast every min_time (5s).
         Fix: in get_member_buffs(), when t_name matches player_data.name (the local
-        character), return player_data.buffs from get_player() directly — this is
+        character), return player_data.buffs from get_player() directly -- this is
         always accurate for self-buffs. The party slot fallback still handles all
         other party members.
 v3.41 - Fix three bugs introduced/found after v3.40 deploy:
-        1. Config/Comment in magic table was NOT a Lua comment — it was a long
+        1. Config/Comment in magic table was NOT a Lua comment -- it was a long
            string expression (positional element at index 1). ipairs() hit it first,
            saw nil .name, and broke immediately, silently skipping ALL spell entries.
            Fixed to correct (proper multi-line comment).
-        2. Config: entries had target='buff_party_mages', type='buff' — type keyword
+        2. Config: entries had target='buff_party_mages', type='buff' -- type keyword
            was in the wrong field. Fixed to type='buff_party_mages', no target field.
-        3. buff_party_mages: mp>0 check is not reliable — melees with Master Levels
+        3. buff_party_mages: mp>0 check is not reliable -- melees with Master Levels
            or MP gear have a small pool and would incorrectly receive Refresh/Regen.
            Now estimates max MP as floor(mp*100/mpp) when mpp>0. Members with
            estimated max MP below min_mp_pool (default 400) are skipped. 400 filters
@@ -11855,8 +11863,8 @@ v3.41 - Fix three bugs introduced/found after v3.40 deploy:
            buff_id=43, min_time=5, min_mp_pool=600}.
         4. buff_party / buff_party_mages: added only_names (whitelist) and skip_names
            (blacklist) table filters for explicit per-name control:
-             only_names={'Scracheebrat','Joachim'} — buff ONLY these names
-             skip_names={'Shadowhammer'}            — buff everyone EXCEPT these
+             only_names={'Scracheebrat','Joachim'} -- buff ONLY these names
+             skip_names={'Shadowhammer'}            -- buff everyone EXCEPT these
 v3.40 - Party buff rotation overhaul in use_magic():
         1. Per-target composite timer key (spell||target) so casting Haste II on
            Mythrandiir no longer blocks the timer for Shadowhammer/Vayne.
@@ -11880,7 +11888,7 @@ v3.36 - Fix stale-pull false blacklist: moved stale_pull_count increment from
         mobs were failing the gate and cycling at ~1s/iter, hitting the 3-select
         limit before Dia ever fired. Now only genuine 'pull fired, no engage'
         situations count toward the blacklist threshold.
-v3.35 - Dia pull_dist reduced 21.8 → 20.0. Log showed "out of range" at 21.9y;
+v3.35 - Dia pull_dist reduced 21.8 -> 20.0. Log showed "out of range" at 21.9y;
         Dia's effective cap is ~20.7y and mob drift during face/sleep delays (~0.65s)
         caused borderline failures. 20.0 gives a reliable buffer.
 v3.34 - Purple escape overhaul: rescue scan now runs from all three escape paths
@@ -11888,7 +11896,7 @@ v3.34 - Purple escape overhaul: rescue scan now runs from all three escape paths
         entirely, leaving Shadowhammer idle for the full 15s limbo even with mobs
         in range. Now rescue scan runs every tick during limbo; exits immediately
         when a replacement is found. Packet handler settle window reduced from 15s
-        to 2s — main loop sets full 15s only after scan comes up empty. ASSIST
+        to 2s -- main loop sets full 15s only after scan comes up empty. ASSIST
         mode skips rescue scan (follows leader target). /attack off settle sleep
         reduced from 1.0s to 0.5s in the claim_id branch.
 v3.33 - Fix PULL command: toggle_auto_attack() was accidentally dropped from the
@@ -11910,10 +11918,10 @@ v3.29 - Revert get_spells() guard from v3.28. windower.ffxi.get_spells() proved
         if method='dia' is configured for a job without the spell the game will
         error naturally. Spin path ordering fix and DRK config addition retained.
 v3.28 - Dia pull fixes: (1) Verify Dia (spell ID 23) is in the player's spell list
-        before using dia method — jobs like DRK/WHM need the scroll learned; falls
+        before using dia method -- jobs like DRK/WHM need the scroll learned; falls
         back to ranged_attack if not available. (2) Spin path now fires /attack on
         before the pull command (matching main pull path order). (3) Removed
-        redundant pull_wait from spin path — the 5s facing loop handles timing.
+        redundant pull_wait from spin path -- the 5s facing loop handles timing.
 v3.27 - use_item_food: check inventory stock via get_tool_count() before firing
         /item. If 0 in inventory, log and skip without burning the cooldown timer.
         Applies to Red Curry Bun, Silt Pouch, and any other item_food entry.
@@ -11941,12 +11949,12 @@ v3.21 - PullNext_OnLowHP mob cap now driven by PullNextMax in pull config.
         Cap check: skip pull if (mobs_in_melee >= PullNextMax - 1).
 v3.20 - Move check_ninja_tools() to after buff/distance checks in use_magic().
         Tool inventory is now only scanned when spell would actually be cast
-        (buff not active, recast ready) — not on every tick.
+        (buff not active, recast ready) -- not on every tick.
 v3.19 - restock_ninja_tool: skip toolbag unpack when sub-NIN (WAR/NIN etc).
         Universal toolbags only work with NIN as main job. Sub-NIN players
         must carry raw tools (e.g. Shihei) directly in main inventory.
 v3.18 - Fix all toolbag names to match Windower res/items.lua 'en' field:
-        Toolbag (Shihe)/(Shika)/(Ino)/(Cho) — mismatch blocked auto-unpack.
+        Toolbag (Shihe)/(Shika)/(Ino)/(Cho) -- mismatch blocked auto-unpack.
 v3.17 - Add //aa dumpinv command and fix get_tool_count to use pairs() iteration.
 v3.16 - Add debug logging to check_ninja_tools/restock_ninja_tool: logs tool name,
         count found, toolbag check, unpack attempt, and post-unpack count.
@@ -14884,6 +14892,13 @@ v5.99 - aa nav: warp, then warp (Mark, 12-07: Port San d'Oria -> King
         the destination + the walk from the landing spot to that warp + that
         warp, fastest per zone, at most 4 rows; AA carries on after the first
         zone change as with other multi-leg trips.
+v6.00 - Mode switch lines (Mark, 12-07: ASSIST -> //aa pull printed "Already
+        running in pull mode -- ignoring start command" with garbled
+        characters, though the switch worked). A start command while the
+        loop runs now says "Switched to PULL mode (was ASSIST)." (or "Already
+        in PULL mode."), without the "command received -- starting" line.
+        Every em dash / arrow / bullet in autoattack.lua is now plain ASCII:
+        the game's chat showed them as junk characters.
 
 ]]
 
@@ -14928,7 +14943,7 @@ local function handle_cant_see(is_facing_msg)
                and (now - last_pull_next_mob_time) <= PULL_LOS_WINDOW then
                 cant_target_ids[t.id] = now + PULL_LOS_BLACKLIST_DUR
                 cant_target_counts[t.id] = nil
-                debug_msg('Pull LOS: ' .. (t.name or '?') .. ' is geometry-blocked after confirmed pull — blacklisted 30s')
+                debug_msg('Pull LOS: ' .. (t.name or '?') .. ' is geometry-blocked after confirmed pull -- blacklisted 30s')
                 last_pull_next_mob_id = nil
             else
                 -- Normal combat cant-see: accumulate hits; blacklist after CANT_SEE_LIMIT
@@ -15225,13 +15240,18 @@ function aa_addon_command(command, ...)
     if (command == 'start' or command == 'assist' or command == 'pull' or command == 'stop') and AA_QUIET then
         aa_quiet_end()   -- v5.95
     end
+    -- v6.00: was the loop already running, and in which mode (for the start lines)
+    AA_PREV_MODE = autoattack_type
+    AA_WAS_RUNNING = auto_attack and (os.clock() - (aa_loop_beat or 0)) < (AA_WATCHDOG_STALL or 30)
     if command == 'start' or command == 'assist' then
         autoattack_type = 'assist'
         fight_subcmd = subcmd
         update_job_configs()
         local _p = windower.ffxi.get_player()
         local _job = _p and (_p.main_job .. '/' .. (_p.sub_job or '?')) or '?'
-        info_msg('ASSIST command received — starting ASSIST mode. Job: ' .. _job .. (subcmd and (', subcmd: ' .. subcmd) or ''))
+        if not AA_WAS_RUNNING then
+            info_msg('ASSIST command received -- starting ASSIST mode. Job: ' .. _job .. (subcmd and (', subcmd: ' .. subcmd) or ''))
+        end
         toggle_auto_attack()
     elseif command == 'pull' then
         autoattack_type = 'pull'
@@ -15253,7 +15273,9 @@ function aa_addon_command(command, ...)
         update_job_configs()
         local _p = windower.ffxi.get_player()
         local _job = _p and (_p.main_job .. '/' .. (_p.sub_job or '?')) or '?'
-        info_msg('PULL command received — starting PULL mode. Job: ' .. _job .. (subcmd and (', subcmd: ' .. subcmd) or ''))
+        if not AA_WAS_RUNNING then
+            info_msg('PULL command received -- starting PULL mode. Job: ' .. _job .. (subcmd and (', subcmd: ' .. subcmd) or ''))
+        end
         -- v5.97: PULL HOME. Mark, 12-06: players using AA "are slowly moving
         -- around after a few hours ... whatever X Y spot the initial PULL or aa
         -- FIGHT command is given is recorded ... and we go back to that spot
