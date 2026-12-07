@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '5.98'
+_addon.version  = '5.99'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -14877,6 +14877,13 @@ v5.98 - //aa pull roam / //aa pull home (Mark, 12-06). "pull roam" starts PULL
         uses a home spot (v5.97; party.pull_home = false makes plain pull
         roam). Works typed, by tell and from party chat; a direction can
         follow (//aa pull roam n).
+v5.99 - aa nav: warp, then warp (Mark, 12-07: Port San d'Oria -> King
+        Ranperre's Tomb should be Home Point -> Northern San d'Oria Home
+        Point, walk to the Survival Guide, book -> the Tomb; not listed).
+        nav.lua warp_warp(): a warp from here to a zone that has a warp into
+        the destination + the walk from the landing spot to that warp + that
+        warp, fastest per zone, at most 4 rows; AA carries on after the first
+        zone change as with other multi-leg trips.
 
 ]]
 

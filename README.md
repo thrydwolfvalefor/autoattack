@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **5.98** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **5.99** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -742,6 +742,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v5.99:** `aa nav` also lists warp-then-warp trips: a Home Point / Survival Guide / Waypoint from here to a zone that has a warp into your destination, the walk to it, then that warp (e.g. Port San d'Oria -> Northern San d'Oria Home Point -> Survival Guide -> King Ranperre's Tomb). AA carries on after the first zone change.
 * **v5.98:** `aa pull roam` pulls and fights with no home spot (roam freely); `aa pull home` uses where you stand as the home spot; plain `aa pull` uses a home spot. Typed, by tell or in party chat.
 * **v5.97:** `aa pull` saves the spot where it was given, and AA runs back to it after every kill, before the next pull, so long sessions no longer drift after emergency moves. `//aa home` saves the current spot, `//aa home clear` lets PULL roam until the next `aa pull`; `party.pull_home = false` turns it off.
 * **v5.96:** group skillchain waits for a teammate who is continuing their own weapon skill until their TP is back at 1000 (and their learned delay after that), instead of giving up after a fixed ~5s and firing into their WS (`selfcont_tp`, `selfcont_lead` in `group_skillchain`). Solo self-skillchain planning no longer flips on and off at the TP-rate threshold. The memory line now knows when pol.exe can use 4 GB.

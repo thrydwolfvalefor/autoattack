@@ -964,6 +964,54 @@ local function two_legs(T, here, spd, tgt)
     return out
 end
 
+-- v5.99: WARP, THEN WARP. Mark, 12-07, Port San d'Oria by the Mog House Home
+-- Point, "aa nav king r": the best way is Home Point -> Northern San d'Oria
+-- Home Point, walk to the Survival Guide there, book -> King Ranperre's Tomb.
+-- AA only knew one warp, or walking out then a warp (two legs), so that trip
+-- wasn't listed. Now: a warp from here to a zone that has a warp into T, the
+-- walk from where you land to that warp, then that warp (AA carries on after
+-- the first zone change). The fastest per zone, at most WARP_WARP_MAX.
+WARP_WARP_MAX = 4
+local function warp_warp(T, here, devs, spd, tgt)
+    local zs, menu = opt('zone_seconds'), opt('menu_seconds')
+    local zones = {}
+    for z in pairs(SPOTS) do zones[z] = true end
+    for _, mkey in ipairs({'homepoints', 'waypoints', 'escha', 'abyssea'}) do
+        for _, e in ipairs(BY_MAP[mkey] or {}) do if e.zone_id then zones[e.zone_id] = true end end
+    end
+    local best = {}
+    for z in pairs(zones) do
+        if z ~= here and z ~= T then
+            for _, dv in ipairs(zone_devices(z)) do
+                local into
+                for _, e in ipairs(BY_MAP[dv.map] or {}) do
+                    if e.zone_id == T and not locked(e) then into = e; break end
+                end
+                if into then
+                    local lbl = (MAPINFO[dv.map] and MAPINFO[dv.map].label) or 'warp'
+                    for _, o in ipairs(options_for(z, devs, here, spd, (menu[dv.map] or 6) + zs, 1, z, {x = dv.x, y = dv.y})) do
+                        if o.kind == 'device' and not o.locked then
+                            o.to, o.via = T, z
+                            o.then_warp = string.format('%s%s -> %s', lbl,
+                                o.arrive and string.format(' (%dy walk)', math.floor(o.arrive + 0.5)) or '', into.label or zname(T))
+                            o.arrive = nil   -- shown in then_warp
+                            local lx, ly = land_spot(dv.map, into)
+                            if tgt and lx then o.time = o.time + math.sqrt((lx - tgt.x) ^ 2 + (ly - tgt.y) ^ 2) / spd
+                            elseif tgt then o.time = o.time + 60 end
+                            if not best[z] or o.time < best[z].time then best[z] = o end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    local out = {}
+    for _, o in pairs(best) do out[#out + 1] = o end
+    table.sort(out, function(a, b) return a.time < b.time end)
+    while #out > WARP_WARP_MAX do table.remove(out) end
+    return out
+end
+
 local function is_jump(o) return o.kind == 'device' or o.kind == 'npc' or o.kind == 'mh' or o.kind == 'leg' or o.kind == 'ring' or o.kind == 'item' or o.kind == 'spell' end
 
 -- v5.33: nav.via -- the zone this character likes to go through to reach T
@@ -1144,6 +1192,10 @@ local function route(T, lm, devs, tgt)
                 end
             end
         end
+    end
+    -- v5.99: a warp to a zone with a warp into T, then that warp
+    if T ~= here then
+        for _, o in ipairs(warp_warp(T, here, devs, spd, tgt)) do out[#out + 1] = o end
     end
     -- v5.32: no Home Point / book / warp in this zone: Warp Ring (or Warp) to
     -- your Home Point, then the Home Point there (Mark, 2026-11-23)
