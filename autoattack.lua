@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.00'
+_addon.version  = '6.01'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -6212,6 +6212,7 @@ GSC_DEF = {
     handoff_wait = 1.5, opener_wait = 2.0, max_steps = 8, plan_depth = 3, filler_wait_tp = 600,
     bank_hpp = 10, noshow_max = 3, block_tp = 500, pre_wait = 6.0, tp_cap = 2900,
     min_sc = 5.0,   -- v5.28: skip a level-1 skillchain worth less than this (k) unless at tp_cap
+    weak_best = 0.9,   -- v6.01: ... or whose WS + skillchain is under this share of your best WS alone (0 = off)
     burst = true, nuke_hold = true, tp_band = 500, band_min = 5,   -- v5.00
     tp_project = true,   -- v5.04
     handoff_learn = true, handoff_max = 3.0,   -- v5.53: learned per-player handoff
@@ -6375,11 +6376,24 @@ function gsc_lkey(ws, l, term) return tostring(ws) .. '#' .. (term and 'E' or to
 -- v5.28: a level-1 skillchain too small to spend a WS on (11-23: Myth's Shoha /
 -- Kasha closing Compression after Evisceration's Transfixion -- 668 times, 2.3k
 -- each, 35% of his WS). Kept when the player is at the TP cap.
-function gsc_weak(ws, who, l, term, tp)
+function gsc_weak(ws, who, l, term, tp, pool)
     if term or (l or 0) ~= 1 then return false end
     local min = gsc_num('min_sc')
     if min <= 0 or (tp or 0) >= gsc_num('tp_cap') then return false end
-    return gsc_scpower(ws, who, l, term) * (GSC_MULT[1] or 0.25) < min
+    if gsc_scpower(ws, who, l, term) * (GSC_MULT[1] or 0.25) < min then return true end
+    -- v6.01: a level-1 skillchain whose WS + skillchain damage is under weak_best
+    -- of your best WS on its own. 12-08 (THF solo, bats): Dancing Edge kept
+    -- continuing its own Detonation / Scission (742 + 562 steps, 6.8k WS + ~6.4k
+    -- skillchain) where Evisceration alone is 16.3k and reopens the Darkness chain.
+    local wb = gsc_num('weak_best')
+    if wb > 0 and type(pool) == 'table' then
+        local best = 0
+        for _, w in ipairs(pool) do best = math.max(best, gsc_power(w, who) or 0) end
+        if best > 0 and gsc_power(ws, who) + gsc_scpower(ws, who, l, term) * (GSC_MULT[1] or 0.25) < best * wb then
+            return true
+        end
+    end
+    return false
 end
 function gsc_value(ws, l, term, who)
     -- v4.90: who = the player (their learned damage); each skillchain also
@@ -6591,6 +6605,18 @@ function gsc_solo_regain(m)
     local r = m and GSC_TPR[m.name]
     local rate = r and r.rate
     local secs = gsc_num('window_close') - gsc_num('ws_lead')
+    -- v6.01: the decision follows a 60s average of the TP rate. 12-08 it still
+    -- flipped ~1,480 times a day: the learned rate swings +107 .. +171 TP/s
+    -- around each WS (threshold ~+126), so the plan switched between "self-
+    -- skillchains" (opener value ~97) and "best WS only" (~16) every few WS.
+    if rate and rate > 0 then
+        local now = os.clock()
+        local dt = now - (GSC.solo_avg_t or now)
+        GSC.solo_avg_t = now
+        if not GSC.solo_avg then GSC.solo_avg = rate
+        else GSC.solo_avg = GSC.solo_avg + (rate - GSC.solo_avg) * math.min(1, dt / 60) end
+        rate = GSC.solo_avg
+    end
     -- v5.96: 5% either way before it changes (12-04: it flipped 1,860 times a day at ~+125 TP/s)
     local need = (GSC.solo_can == true) and 950 or ((GSC.solo_can == false) and 1050 or 1000)
     local can = rate and rate > 0 and rate * secs * gsc_num('solo_tp_margin') >= need or false
@@ -6691,7 +6717,7 @@ function gsc_follow(props, depth, prev_id, mem, step)
         if ok then
             for _, ws in ipairs(m.pool) do
                 local r, l, term = gsc_result(props, ws)
-                if r and gsc_weak(ws, m.name, l, term, m.tp) then r = nil end   -- v5.28
+                if r and gsc_weak(ws, m.name, l, term, m.tp, m.pool) then r = nil end   -- v5.28
                 if r then
                     local v = gsc_value(ws, l, term, m.name) - (m.filler and 2 or 0)
                         + (term and 0 or 0.8 * gsc_follow({r}, depth - 1, m.id, mem, step + 1))
@@ -6741,7 +6767,7 @@ function gsc_continuers(mem, props, last_actor)
             local best
             for _, ws in ipairs(m.pool) do
                 local r, l, term = gsc_result(props, ws)
-                if r and gsc_weak(ws, m.name, l, term, m.tp) then   -- v5.28
+                if r and gsc_weak(ws, m.name, l, term, m.tp, m.pool) then   -- v5.28
                     gsc_dbg('weak' .. m.name .. '|' .. ws, string.format('GSC: %s skips %s (%s, ~%.1fk) -- saving TP for a bigger skillchain.',
                         m.name, ws, tostring(r), gsc_scpower(ws, m.name, l, term) * (GSC_MULT[1] or 0.25)))
                     r = nil
@@ -14899,6 +14925,17 @@ v6.00 - Mode switch lines (Mark, 12-07: ASSIST -> //aa pull printed "Already
         in PULL mode."), without the "command received -- starting" line.
         Every em dash / arrow / bullet in autoattack.lua is now plain ASCII:
         the game's chat showed them as junk characters.
+v6.01 - Review 12-03..12-09 (Mark, 12-09: "see if AA is working the best it
+        can, and as lean as it can"). Solo THF + Trusts at the bats since
+        12-04: 8.5-9.0M/h, 47 kills/h, ~182-189k a kill.
+        * gsc_weak(): a level-1 skillchain is also skipped when its WS +
+          skillchain damage is under weak_best (0.9) of your best WS alone.
+          Since 12-06 Dancing Edge looped on its own Detonation / Scission
+          (12-08: 1,304 steps of ~6.8k + 6.4k) where Evisceration alone is
+          16.3k and reopens the Darkness chain (32k).
+        * Solo "can I continue my own WS" now uses a 60s average TP rate (the
+          rate swings +107..+171/s around each WS; it still flipped ~1,480
+          times a day with v5.96's 5% margin).
 
 ]]
 
