@@ -3194,7 +3194,7 @@ end
 -- open that menu with packets (nothing shows), buy (0x083, a stack at a time),
 -- close the menu.
 -- ===========================================================================
-local SHOP_NPCS = {['Curio Vendor Moogle'] = true, ['Green Thumb Moogle'] = true, ['Asrahd'] = true}
+local SHOP_NPCS = {['Curio Vendor Moogle'] = true, ['Green Thumb Moogle'] = true, ['Asrahd'] = true, ['Gate Guard'] = true}   -- v6.03: + Gate Guard
 -- v5.61 (Mark, 2026-11-25: "for aa buy, lets include the items such as
 -- reraise III scroll from Asrahd"): Asrahd (Aht Urhgan Whitegate I-8, the
 -- Sanction guard) sells for Imperial Standing through his talk menu -- no shop
@@ -3210,6 +3210,21 @@ EV.wares = {'instant reraise', 'reraise iii', 'instant warp', 'lambent', 'katana
     'trollbane', 'luzaf', 'sneaking boots', 'trooper', 'sentinel shield', 'shark gun', 'puppet claws', 'singh kilij',
     'multiple ring', 'haten', 'priest', 'chaotic earring'}
 EV.hint = {['Green Thumb Moogle'] = 'mog garden', ['Curio Vendor Moogle'] = "port san d'oria", ['Asrahd'] = 'asrahd'}
+-- v6.03 (Mark, 2026-12-12: "aa buy warp, will it buy warp scrolls from gate
+-- guards? ... yes please"): the conquest gate guards (city gates and outposts:
+-- names ending ", T.K." San d'Oria, ", I.M." Bastok, ", W.W." Windurst) sell
+-- for conquest points through their talk menu, like Asrahd. They count as one
+-- shop, "Gate Guard": an item bought from any of them by hand once is learned
+-- (the menu answers) and "aa buy" repeats it at the nearest guard (the live
+-- menu ID is used, so the answers carry from one guard to the next).
+EV.GUARD = 'Gate Guard'
+EV.npcs[EV.GUARD] = 'CP'
+EV.hint[EV.GUARD] = 'a conquest gate guard of your nation'
+EV.guard_wares = {'instant warp', 'instant reraise', 'warp ring', 'signet'}
+function EV.is_guard(name)
+    return type(name) == 'string' and (name:find(', T%.K%.$') or name:find(', I%.M%.$') or name:find(', W%.W%.$')) and true or false
+end
+function EV.canon(name) return EV.is_guard(name) and EV.GUARD or name end
 local SCAN_NPCS = {['Curio Vendor Moogle'] = true}   -- Green Thumb's menu also moves you out of the garden: learned by hand only
 local B = {char = nil, cat = nil, ses = nil, run = nil, menu = {}}
 local function shop_file() return data_file('shops_' .. my_name() .. '.lua') end
@@ -3358,15 +3373,16 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
     if id ~= 0x05B or injected then return end
     local p = packets.parse('outgoing', data)
     local mob = p['Target Index'] and windower.ffxi.get_mob_by_index(p['Target Index'])
-    if not (mob and SHOP_NPCS[mob.name]) then return end
+    local sname = mob and EV.canon(mob.name)   -- v6.03: every gate guard = "Gate Guard"
+    if not (mob and SHOP_NPCS[sname]) then return end
     local s = B.ses
     if not s or s.idx ~= p['Target Index'] or os.clock() - s.t > 60 then
-        s = {npc = mob.name, idx = p['Target Index'], seq = {}, t = os.clock()}
+        s = {npc = sname, idx = p['Target Index'], seq = {}, t = os.clock()}
         B.ses = s
     end
     s.seq[#s.seq + 1] = {menu = p['Menu ID'], opt = p['Option Index'], unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false}
     s.t = os.clock()
-    if EV.npcs[mob.name] and not B.run then   -- v5.61
+    if EV.npcs[sname] and not B.run then   -- v5.61
         local upto = #s.seq
         coroutine.schedule(function() EV.check(s, upto) end, 2.5)
     end
@@ -3377,15 +3393,16 @@ windower.register_event('incoming chunk', function(id, data, modified, injected,
     if id == 0x034 or id == 0x032 then
         local p = packets.parse('incoming', data)
         local mob = p['NPC Index'] and windower.ffxi.get_mob_by_index(p['NPC Index'])
-        if mob and SHOP_NPCS[mob.name] then
-            B.menu[mob.name] = p['Menu ID']
+        local sname = mob and EV.canon(mob.name)   -- v6.03
+        if mob and SHOP_NPCS[sname] then
+            B.menu[sname] = p['Menu ID']
             if not r then
-                B.ses = {npc = mob.name, idx = p['NPC Index'], seq = {}, t = os.clock()}   -- a new talk: new steps
-                if EV.npcs[mob.name] then   -- v5.61: what you have now + your IS (his menu's first number)
+                B.ses = {npc = sname, idx = p['NPC Index'], seq = {}, t = os.clock()}   -- a new talk: new steps
+                if EV.npcs[sname] then   -- v5.61: what you have now + your IS (his menu's first number)
                     local bal = id == 0x034 and data:unpack('I', 9) or nil
                     B.ses.inv, B.ses.last, B.ses.bal = EV.inv_counts(), 0, bal
                     local pp = B.pend   -- bought by hand last talk: the IS it took
-                    if pp and pp.npc == mob.name and pp.bal and bal and bal < pp.bal and (pp.bal - bal) % pp.n == 0 then
+                    if pp and pp.npc == sname and pp.bal and bal and bal < pp.bal and (pp.bal - bal) % pp.n == 0 then
                         local e = shop_cat()[pp.npc] and shop_cat()[pp.npc][pp.id]
                         if e then e.price = (pp.bal - bal) / pp.n; shop_save() end
                     end
@@ -3424,7 +3441,7 @@ end)
 local function shop_mob(names)
     local best, bd = nil, nil
     for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
-        if names[name] then
+        if names[name] or (names[EV.GUARD] and EV.is_guard(name)) then   -- v6.03: any gate guard
             local m = windower.ffxi.get_mob_by_index(idx)
             if m and m.valid_target and (m.id or 0) > 0 then
                 local d = math.sqrt(m.distance or 0)
@@ -3723,6 +3740,11 @@ function aa_buy_command(ctx, words, reply)
         return reply(my_name() .. ': AA does not know any moogle shop yet -- "aa buy scan" at a Curio Vendor Moogle, or open the moogle\'s menus once by hand (Asrahd: buy the item from him by hand once).')
     end
     if #hits == 0 then
+        for _, wname in ipairs(EV.guard_wares) do   -- v6.03: a gate guard's, not learned yet
+            if q ~= '' and (wname:find(q, 1, true) or q:find(wname, 1, true)) then
+                return reply(my_name() .. ': "' .. q .. '" -- AA has not learned it from a gate guard yet (conquest points): buy one by hand once from a gate guard of your nation (", T.K." / ", I.M." / ", W.W."); then aa buy does the rest at any of them.')
+            end
+        end
         for _, wname in ipairs(EV.wares) do   -- v5.61: one of Asrahd's, not learned yet
             if q ~= '' and (wname:find(q, 1, true) or q:find(wname, 1, true)) then
                 return reply(my_name() .. ': "' .. q .. '" sounds like Asrahd\'s (Imperial Standing, Aht Urhgan Whitegate I-8) -- AA learns it when you buy one from him by hand once; then aa buy does the rest.')
@@ -3749,6 +3771,9 @@ function aa_buy_command(ctx, words, reply)
     local function go(h)
         if B.run then return reply(my_name() .. ': a purchase is already running.') end
         if not h.here and not shop_mob({[h.npc] = true}) then
+            if h.npc == EV.GUARD then   -- v6.03
+                return reply(string.format('%s: %s is sold by the gate guards (conquest points) -- go to one of your nation\'s guards first.', my_name(), h.name))
+            end
             return reply(string.format('%s: %s is sold by %s%s -- go there first (aa nav %s).', my_name(), h.name,
                 EV.npcs[h.npc] and '' or 'the ', h.npc, EV.hint[h.npc] or h.npc:lower()))
         end

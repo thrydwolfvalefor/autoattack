@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.02'
+_addon.version  = '6.03'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -14998,6 +14998,12 @@ v6.02 - Learned self-continue timing (Mark, 12-11 Sortie, Shadow WAR + Myth
         * Self-continue guard: with learned timing it holds from 3s before
           their earliest (p20) landing until their latest (p80) + 0.5s.
           selfcont_learn = false = v6.01 behaviour.
+v6.03 - aa buy from the conquest gate guards (Mark, 12-12). Guards (names
+        ending ", T.K." / ", I.M." / ", W.W.", city gates and outposts) are one
+        shop, "Gate Guard", paid in conquest points: buy an item from any of
+        them by hand once and AA learns the menu answers (as with Asrahd);
+        then "aa buy instant warp 12" buys at the nearest guard. Learned
+        items ship with the next release (aa_shops.lua).
 
 ]]
 
