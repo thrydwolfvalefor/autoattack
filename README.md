@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.01** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.02** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -742,6 +742,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.02:** group skillchain learns how quickly each teammate continues their own weapon skill (e.g. Myth's Kasha -> Shoha -> Fudo every ~7s) and waits for it instead of trusting their TP as seen from your PC, which shows up late (`selfcont_learn` in `group_skillchain`).
 * **v6.01:** group skillchain skips a level-1 skillchain whose weapon skill + skillchain damage is under 90% of your best weapon skill alone (`weak_best` in `group_skillchain`; THF solo: no more Dancing Edge loops in place of Evisceration). Solo self-skillchain planning follows a 60-second average TP rate, so it no longer flips every few weapon skills.
 * **v6.00:** switching modes while AA runs (e.g. ASSIST, then `aa pull`) says "Switched to PULL mode (was ASSIST)." instead of the misleading "Already running ... ignoring start command"; AA's chat lines no longer contain characters the game shows as junk.
 * **v5.99:** `aa nav` also lists warp-then-warp trips: a Home Point / Survival Guide / Waypoint from here to a zone that has a warp into your destination, the walk to it, then that warp (e.g. Port San d'Oria -> Northern San d'Oria Home Point -> Survival Guide -> King Ranperre's Tomb). AA carries on after the first zone change.

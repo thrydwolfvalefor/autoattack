@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.01'
+_addon.version  = '6.02'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -6221,6 +6221,7 @@ GSC_DEF = {
     yield_close = true, yield_margin = 0.25,   -- v5.74: near-equal turn 1 / opener goes to the party order
     selfcont_guard = true,   -- v5.75: turn 1 holds once the last WS's player may be continuing their own WS
     selfcont_tp = true, selfcont_lead = 1.5,   -- v5.96: ... from selfcont_lead s before their TP reaches 1000
+    selfcont_learn = true,   -- v6.02: use each teammate's learned own-continue timing (land to land) when known
     -- v5.79: SOLO -- you're the only player (just you + Trusts): GSC plans your own best
     -- skillchains instead of job_config ws_list. solo_pools[weapon] = hand-picked WS (else
     -- everything you know for the weapon, strongest solo_pool_max); solo_tp_margin = share of
@@ -6293,6 +6294,43 @@ function gsc_lag_note(name, r)
     l[#l + 1] = r
     if #l > GSC_LAG_N then table.remove(l, 1) end
     GSC.lag[key] = l
+end
+-- v6.02: SELF-CONTINUE TIMING, learned. Mark, 12-11 Sortie (Shadow WAR + Myth
+-- SAM): "we are not GSC very well". Myth continues his own WS every ~6.5-7.5s
+-- (Kasha -> Shoha -> Fudo), but his TP seen from Shadow's PC climbs at only
+-- +77-80 TP/s (the party list shows it late and a WS between two updates
+-- resets the baseline), so Shadow's AA decided "won't reach 1000 before the
+-- window closes", left him out of the plan and fired into his WS. Now each
+-- AA learns, per teammate, how long after their own WS their next one lands
+-- when they continue their own chain (land to land), and trusts that over
+-- the TP projection.
+GSC_SELFINT_N, GSC_SELFINT_MIN = 30, 6
+function gsc_selfint_note(name, since)
+    if not name or not since or since < 2 or since > 12 then return end
+    GSC.selfint = GSC.selfint or {}
+    local key = name:lower()
+    local l = GSC.selfint[key] or {}
+    l[#l + 1] = since
+    if #l > GSC_SELFINT_N then table.remove(l, 1) end
+    GSC.selfint[key] = l
+end
+-- {p20, p50, p80} of a teammate's self-continue interval, nil when not learned
+function gsc_selfint(name)
+    if gsc_cfg('selfcont_learn') == false or not name or not GSC.selfint then return nil end
+    local l = GSC.selfint[name:lower()]
+    if not l or #l < GSC_SELFINT_MIN then return nil end
+    local s = {}
+    for i = 1, #l do s[i] = l[i] end
+    table.sort(s)
+    local function q(f) return s[math.max(1, math.ceil(#s * f))] end
+    return {p20 = q(0.2), p50 = q(0.5), p80 = q(0.8)}
+end
+-- true when a teammate who made the current step can continue it themselves in time
+function gsc_selfint_fits(name)
+    local si = gsc_selfint(name)
+    local c = GSC.chain
+    if not si or not c or not c.t or not GSC_CLOSE_AT then return false end
+    return c.t + si.p50 < GSC_CLOSE_AT - 0.3
 end
 -- how often a teammate we waited on (first in line, 1000+ TP) came: decayed
 -- counts. Scrach came 189 of 968 times on 11-24 -- a longer turn for a player
@@ -6742,7 +6780,9 @@ function gsc_continuers(mem, props, last_actor)
         -- v4.73: a teammate keeps their place from block_tp (their TP is seen late)
         -- v4.92: a filler (Scrach) only from 1000 TP: in Sortie he was the
         -- expected closer 21 times and delivered 2 (busy casting)
-        local ok_tp = m.engaged and m.tp >= (m.me and soon or (m.filler and 1000) or gsc_num('block_tp'))
+        -- v6.02: the player who made this step, when they continue their own WS in time (learned)
+        local selfc = (not m.me) and m.id == last_actor and not m.filler and gsc_selfint_fits(m.name)
+        local ok_tp = m.engaged and (selfc or m.tp >= (m.me and soon or (m.filler and 1000) or gsc_num('block_tp')))
         -- v5.79: solo -- under soon_tp, still in line when my TP gain reaches 1000 before the window closes
         if m.solo and m.engaged and not ok_tp and GSC_CLOSE_AT then
             ok_tp = (gsc_tp_by(m.name, m.tp, GSC_CLOSE_AT - gsc_num('ws_lead')) or 0) >= 1000
@@ -6750,7 +6790,7 @@ function gsc_continuers(mem, props, last_actor)
         -- v5.04: a teammate under 1000 TP only keeps a place when their TP gain gets
         -- them to 1000 before the window closes (11-22: Shadow held for Vayne -- DRK,
         -- great sword, slow TP -- 141 times; Vayne came 33 times)
-        if ok_tp and not m.me and m.tp < 1000 and GSC_CLOSE_AT and gsc_cfg('tp_project') ~= false then
+        if ok_tp and not m.me and not selfc and m.tp < 1000 and GSC_CLOSE_AT and gsc_cfg('tp_project') ~= false then
             local proj = gsc_tp_by(m.name, m.tp, GSC_CLOSE_AT - gsc_num('ws_lead'))
             if proj and proj < 1000 then
                 ok_tp = false
@@ -6975,13 +7015,19 @@ function gsc_tick()
                             end
                             local untl = their + gsc_gap(la)
                             local tp_ok = tpn >= 1000 or (gsc_tp_by(la.name, tpn, their) or 0) >= 1000
+                            local lead = (gsc_cfg('selfcont_tp') ~= false) and gsc_num('selfcont_lead') or 0.7
+                            -- v6.02: learned: their own next WS lands p20..p80 after this step;
+                            -- hold from 3s before the earliest until the latest (+0.5s)
+                            local si = gsc_selfint(la.name)
+                            if si then
+                                their, untl, tp_ok, lead = open_t + si.p20, open_t + si.p80 + 0.5, true, 3.0
+                            end
                             local can = false
                             if tp_ok then
                                 for _, ws in ipairs(la.pool or {}) do
                                     if gsc_result(c.props, ws) then can = true; break end
                                 end
                             end
-                            local lead = (gsc_cfg('selfcont_tp') ~= false) and gsc_num('selfcont_lead') or 0.7
                             if can and now >= their - lead and now < untl and untl < close_t - gsc_num('ws_lead') then
                                 if GSC.sc_hold_step ~= c then
                                     GSC.sc_hold_step = c
@@ -7166,6 +7212,8 @@ function gsc_on_action(act)
             end
         elseif sc and c.actor ~= act.actor_id and #(c.props or {}) > 0 then
             pcall(gsc_lag_note, gsc_player_name(act.actor_id), since - gsc_num('window_open'))
+        elseif sc and c.actor == act.actor_id then   -- v6.02: they continued their own WS
+            pcall(gsc_selfint_note, gsc_player_name(act.actor_id), since)
         end
         if not sc and c.actor and c.actor ~= act.actor_id and #(c.props or {}) > 0 and (c.step or 1) > 1
            and since < 3.0 then
@@ -14936,6 +14984,20 @@ v6.01 - Review 12-03..12-09 (Mark, 12-09: "see if AA is working the best it
         * Solo "can I continue my own WS" now uses a 60s average TP rate (the
           rate swings +107..+171/s around each WS; it still flipped ~1,480
           times a day with v5.96's 5% margin).
+v6.02 - Learned self-continue timing (Mark, 12-11 Sortie, Shadow WAR + Myth
+        SAM: "we are not GSC very well"). Myth continues his own WS every
+        ~6.5-7.5s, but his TP as seen from Shadow's PC rose at only +77-80/s,
+        so Shadow's AA left him out ("won't reach 1000 before the window
+        closes") and fired into his WS (23:45:22 Upheaval / Kasha, 23:45:32
+        Ukko's Fury / Shoha).
+        * Each AA learns per teammate how long after their own WS their next
+          one lands when they continue their own chain (gsc_selfint_note,
+          last 30, needs 6).
+        * gsc_continuers: the player who made the step stays in the plan when
+          that learned time (p50) fits the window, whatever their TP shows.
+        * Self-continue guard: with learned timing it holds from 3s before
+          their earliest (p20) landing until their latest (p80) + 0.5s.
+          selfcont_learn = false = v6.01 behaviour.
 
 ]]
 
