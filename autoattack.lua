@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.03'
+_addon.version  = '6.04'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -7019,8 +7019,15 @@ function gsc_tick()
                             -- v6.02: learned: their own next WS lands p20..p80 after this step;
                             -- hold from 3s before the earliest until the latest (+0.5s)
                             local si = gsc_selfint(la.name)
+                            local fits = untl < close_t - gsc_num('ws_lead')
                             if si then
-                                their, untl, tp_ok, lead = open_t + si.p20, open_t + si.p80 + 0.5, true, 3.0
+                                -- v6.04: hold to the end of the window -- the step is theirs. 12-12
+                                -- 01:24-01:35 (Sortie, v6.02): 4 of 25 steps lost, every one Shadow
+                                -- firing ~7.8-8.0s after Myth's WS (his learned p80 + 0.5s ran out)
+                                -- and Myth's own continue landing 0.3-0.8s later (~8.1-8.6s).
+                                -- Firing any later would still land on top of him, so his step is
+                                -- left to him; Shadow continues the step he makes.
+                                their, untl, tp_ok, lead, fits = open_t + si.p20, close_t, true, 3.0, true
                             end
                             local can = false
                             if tp_ok then
@@ -7028,7 +7035,7 @@ function gsc_tick()
                                     if gsc_result(c.props, ws) then can = true; break end
                                 end
                             end
-                            if can and now >= their - lead and now < untl and untl < close_t - gsc_num('ws_lead') then
+                            if can and now >= their - lead and now < untl and fits then
                                 if GSC.sc_hold_step ~= c then
                                     GSC.sc_hold_step = c
                                     GSC.sc_holds = (GSC.sc_holds or 0) + 1
@@ -15004,6 +15011,13 @@ v6.03 - aa buy from the conquest gate guards (Mark, 12-12). Guards (names
         them by hand once and AA learns the menu answers (as with Asrahd);
         then "aa buy instant warp 12" buys at the nearest guard. Learned
         items ship with the next release (aa_shops.lua).
+v6.04 - Self-continue: their step is theirs (Mark, 12-12 01:35 "check
+        again?"). Since v6.02 1 of 48 steps was lost, then 4 of 25 in short
+        Sortie fights (01:24-01:35): Shadow held until Myth's learned p80 +
+        0.5s (~8s after his WS), fired, and Myth's own continue landed
+        0.3-0.8s later. With learned timing the guard now holds to the end
+        of the window: a teammate who continues their own WS gets that step,
+        and Shadow continues the step they make.
 
 ]]
 
