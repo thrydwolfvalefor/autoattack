@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.04'
+_addon.version  = '6.05'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15018,6 +15018,10 @@ v6.04 - Self-continue: their step is theirs (Mark, 12-12 01:35 "check
         0.3-0.8s later. With learned timing the guard now holds to the end
         of the window: a teammate who continues their own WS gets that step,
         and Shadow continues the step they make.
+v6.05 - Cancel on move (Mark, 12-13: cancel Retaliation when moving more
+        than 5 yalms while AA is active). cancel_on_move = {[buff id] =
+        yalms} in aa_config.lua (default {[405] = 5}); the buff is cancelled
+        once you are that far from where AA first saw it. {} = off.
 
 ]]
 
@@ -15813,6 +15817,51 @@ function aa_polmem_read()
     end
     AA_POLMEM.asked = nil
 end
+-- v6.05: CANCEL ON MOVE. Mark, 12-13: "for Shadow and WAR, its really annoying
+-- to have Retaliation when I am running around ... cancel the Retaliation
+-- status if I move more than 5 yalms, while AA is active". cancel_on_move in
+-- aa_config.lua = {[buff id] = yalms} (default {[405] = 5}, Retaliation:
+-- -12% movement speed). While AA is on and you have that buff, the spot where
+-- it was first seen is kept; once you are that far from it the buff is
+-- cancelled (packet 0x0F1, as the Cancel addon does). AA uses it again in the
+-- next fight once its recast is up. {} turns it off.
+AA_COM = {pos = {}, next = 0, said = {}}
+function aa_cancel_buff(id)
+    windower.packets.inject_outgoing(0xF1, string.char(0xF1, 0x04, 0, 0, id % 256, math.floor(id / 256), 0, 0))
+end
+function aa_cancel_on_move()
+    local now = os.clock()
+    if now < AA_COM.next then return end
+    AA_COM.next = now + 0.5
+    local cfg = AA_CFG and AA_CFG.cancel_on_move
+    if cfg == nil then cfg = {[405] = 5} end
+    if type(cfg) ~= 'table' or next(cfg) == nil or not auto_attack then AA_COM.pos = {}; return end
+    local p = windower.ffxi.get_player()
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (p and me and me.x) or type(p.buffs) ~= 'table' then return end
+    local have = {}
+    for _, b in ipairs(p.buffs) do have[b] = true end
+    for id, yalms in pairs(cfg) do
+        id, yalms = tonumber(id), tonumber(yalms)
+        if id and yalms and yalms > 0 then
+            if not have[id] then AA_COM.pos[id] = nil
+            else
+                local at = AA_COM.pos[id]
+                if not at then AA_COM.pos[id] = {x = me.x, y = me.y}
+                else
+                    local d = math.sqrt((me.x - at.x) ^ 2 + (me.y - at.y) ^ 2)
+                    if d > yalms then
+                        aa_cancel_buff(id)
+                        AA_COM.pos[id] = nil
+                        AA_COM.next = now + 2
+                        local bn = res.buffs and res.buffs[id] and res.buffs[id].en or ('buff ' .. id)
+                        debug_msg(string.format('CANCEL-ON-MOVE: %s cancelled -- moved %.1fy (more than %gy).', bn, d, yalms))
+                    end
+                end
+            end
+        end
+    end
+end
 -- v5.92: data/logs keeps AA_LOG_KEEP_DAYS days of aa_<Character>_<date>.log (0 = keep all)
 AA_LOG_KEEP_DAYS = AA_LOG_KEEP_DAYS or 14
 function aa_log_cleanup()
@@ -15857,6 +15906,7 @@ windower.register_event('prerender', function()
         end
         aa_frame_last = now
     end
+    pcall(aa_cancel_on_move)   -- v6.05
     -- v5.92: pol.exe memory every AA_POLMEM_MINS
     if AA_POLMEM.read_at and now >= AA_POLMEM.read_at then pcall(aa_polmem_read)
     elseif AA_POLMEM_ON and now >= AA_POLMEM.next then

@@ -2074,6 +2074,13 @@ local nav = {enabled = true,
 local dev = {}
 
 -- ===========================================================================
+-- v6.05: CANCEL ON MOVE -- while AA is on, a buff listed here is cancelled
+-- once you move more than its yalms from where AA first saw it.
+-- [buff id] = yalms. 405 = Retaliation (-12% movement speed). {} = off.
+-- ===========================================================================
+local cancel_on_move = {[405] = 5}
+
+-- ===========================================================================
 -- Hand everything above to autoattack.lua. Leave this block as it is.
 -- ===========================================================================
 return {
@@ -2092,4 +2099,5 @@ return {
     party                    = party,
     nav                      = nav,
     dev                      = dev,
+    cancel_on_move           = cancel_on_move,   -- v6.05
 }
