@@ -320,6 +320,9 @@ local dread_spikes = {enabled = true,
 --   pool_max       most WS planned per player when the pool is "all you know"
 --   weapon_hold    s a new job / weapon must stay (while idle) before it is sent
 --   mb_weight      share of the fillers' learned magic burst added per skillchain
+--   chain_learn    v6.07: true = each opener's real chain results (damage per WS spent) adjust its plan value
+--   chain_min / chain_cap / chain_window  v6.07: chains needed per opener (12) / most it moves a plan value
+--                  either way (0.3 = 30%) / chains averaged (60)
 --   burst          v5.00: true = filler jobs (RDM, BLM ...) magic burst while GSC is active,
 --                  even when their weakness_spells.mb_enabled is false
 --   nuke_hold      v5.00: true = a filler holds weakness nukes while a skillchain step is
@@ -369,6 +372,10 @@ local group_skillchain = {enabled = true,
 	pool_max       = 6,
 	weapon_hold    = 3,
 	mb_weight      = 0.5,
+	chain_learn    = true,   -- v6.07: chain results adjust opener plan values
+	chain_min      = 12,
+	chain_cap      = 0.3,
+	chain_window   = 60,
 	pre_wait       = 6.0,    -- v4.87: s others hold their opener for a teammate's once-per-mob WS (Full Break)
 	tp_cap         = 2900,   -- v4.96: a player at this TP or more opens first (TP past 3000 is lost)
 	min_sc         = 5.0,    -- v5.28: skip a level-1 skillchain worth less than this (k), unless at tp_cap

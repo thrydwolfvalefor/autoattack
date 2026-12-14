@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.06'
+_addon.version  = '6.07'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4502,6 +4502,7 @@ windower.register_event('unload', function()
     if mv and mv.active then windower.ffxi.run(false) end
     if ds_leave then pcall(ds_leave, 'unloaded') end  -- v4.32: give GearSwap its slots back
     pcall(gsc_k_save)   -- v4.90: keep what this session learned
+    if gsc_cv_save then pcall(gsc_cv_save) end   -- v6.07: chain results
     aa_log_close()  -- v4.25
 end)
 
@@ -6257,6 +6258,10 @@ GSC_DEF = {
     -- party-wide toughness of that mob; odd_* skip a sample far under a settled average
     learn_window = 60, mob_k = 5, odd_min = 20, odd_ratio = 0.25, odd_repeat = 3,
     sync_min = 5, sync_cooldown = 300, pool_max = 6, weapon_hold = 3, mb_weight = 0.5,
+    -- v6.07: CHAIN RESULTS -- what each opener's chains actually dealt per WS spent
+    -- (WS + skillchain damage / the party's WS in the chain) adjusts its plan value
+    -- once it has chain_min chains, by at most chain_cap either way.
+    chain_learn = true, chain_min = 12, chain_cap = 0.3, chain_window = 60,
 }
 GSC = {on = nil, chain = nil, jobs = {}, began = {}, pre_done = {}, pre_n = 0, mob = 0, mob_since = 0,
        fired_at = 0, said = {}, ids = {}, ids_at = -10, act_at = -10, act_val = false, act_last = nil,
@@ -6837,9 +6842,14 @@ function gsc_openers(mem)
         -- v4.73: from block_tp (500) -- 56 same-second WS on v4.72, mostly two openers
         if m.engaged and not m.filler and (m.tp >= 1000 or (not m.me and m.tp >= gsc_num('block_tp'))) then
             local best
+            local cands = {}
             for _, ws in ipairs(m.pool) do
                 local key = gsc_follow(gsc_props(ws), gsc_num('plan_depth'), m.id, mem, 1) + gsc_power(ws, m.name)
-                if not best or key > best.key then best = {m = m, ws = ws, key = key} end
+                cands[#cands + 1] = {m = m, ws = ws, key = key}
+            end
+            pcall(gsc_cv_adjust, m.name, cands)   -- v6.07: chain results
+            for _, c in ipairs(cands) do
+                if not best or c.key > best.key then best = {m = m, ws = c.ws, key = c.key} end
             end
             -- v4.96: at the TP cap, every melee round's TP is lost -- that player
             -- opens first. On 11-21 Vayne (DRK, Cross Reaper only -- it can't
@@ -7255,6 +7265,7 @@ function gsc_on_action(act)
         local _, _, term = gsc_result((c and c.target == t1.id) and c.props or {}, name)
         local ends = term and (sc == 'Light' or sc == 'Darkness')
         if cat == 3 then pcall(gsc_learn_sc, act, name, a1, sc, ends) end   -- v4.90
+        pcall(gsc_ct_step, cat, a1, t1.id, ends)   -- v6.07: chain results
         GSC.chain = {target = t1.id, t = now, props = ends and {} or {sc}, step = step,
                      label = ends and (sc .. ' (end)') or sc, actor = act.actor_id}
         -- v4.76: one line per step, with who closed it (Mark: one line to spot the SC damage)
@@ -7262,7 +7273,148 @@ function gsc_on_action(act)
         debug_msg(string.format('GSC: step %d %s -- %s (%s)%s', step, sc, name,
             tostring(_am and _am.name or act.actor_id), ends and ', chain ends' or ''))
     else
+        pcall(gsc_ct_open, cat, act, name, a1, t1.id)   -- v6.07: chain results
         GSC.chain = {target = t1.id, t = now, props = props, step = 1, label = name, actor = act.actor_id}
+    end
+end
+-- =========================================================================
+-- v6.07: CHAIN RESULTS (Mark, 2026-12-14: "dmg seems less"). Solo THF, 12-14:
+-- GSC rated two openers almost the same (Evisceration 111, Shark Bite 112) and
+-- after the Skulker's Vest +2 raised Rudra's Storm / Shark Bite a little, the
+-- Shark Bite chain (Shark Bite > Rudra's > Evisceration > Rudra's) won 28 of 48
+-- ten-minute windows (13th: 3 of 49). Those windows killed 7.7 mobs vs 8.5 and
+-- did 783k vs 857k -- the plan never saw what its chains really dealt.
+-- * Each chain is followed from its opener (a player's WS that starts a new
+--   resonance) to its end: WS damage + skillchain damage, and the players' WS
+--   in it. Chains of 2+ steps teach "<player>|<opener>" and "...@<mob type>":
+--   damage per WS spent (k), averaged over the last chain_window chains.
+-- * gsc_openers: once 2+ of a player's openers have chain_min chains (mob type
+--   first, else overall), each plan value is scaled by its chain result against
+--   their average, at most chain_cap (30%) either way.
+-- * data/aa_chains_<Character>.lua keeps them across reloads (saved every 10).
+-- =========================================================================
+GSC_CV, GSC_CV_CHAR, GSC_CV_DIRTY = nil, nil, 0
+GSC_CT = nil   -- the chain being followed
+function gsc_cv_path(name) return (windower.addon_path or '') .. 'data/aa_chains_' .. tostring(name) .. '.lua' end
+function gsc_cv_load()
+    local pl = windower.ffxi.get_player()
+    local nm = pl and pl.name
+    if not nm then return nil end
+    if GSC_CV and GSC_CV_CHAR == nm then return GSC_CV end
+    if GSC_CV and GSC_CV_CHAR and GSC_CV_DIRTY > 0 then pcall(gsc_cv_save) end
+    GSC_CV, GSC_CV_CHAR, GSC_CV_DIRTY = {}, nm, 0
+    local t = gsc_k_read(gsc_cv_path(nm))
+    if type(t) == 'table' and type(t.v) == 'table' then
+        for k, e in pairs(t.v) do
+            if type(k) == 'string' and type(e) == 'table' and tonumber(e.n) and tonumber(e.a) then
+                GSC_CV[k] = {n = tonumber(e.n), a = tonumber(e.a)}
+            end
+        end
+    end
+    return GSC_CV
+end
+function gsc_cv_save()
+    if not GSC_CV or not GSC_CV_CHAR then return end
+    local keys = {}
+    for k in pairs(GSC_CV) do keys[#keys + 1] = k end
+    table.sort(keys)
+    local out = {'-- AutoAttack v6.07 chain results for ' .. GSC_CV_CHAR .. ': damage per WS spent (k) per opener',
+                 'return {format = 1, v = {'}
+    for _, k in ipairs(keys) do
+        local e = GSC_CV[k]
+        out[#out + 1] = string.format('  [%q] = {n = %d, a = %.3f},', k, e.n, e.a)
+    end
+    out[#out + 1] = '}}'
+    local fh = io.open(gsc_cv_path(GSC_CV_CHAR), 'wb')
+    if not fh then return end
+    fh:write(table.concat(out, '\n') .. '\n')
+    fh:close()
+    GSC_CV_DIRTY = 0
+end
+function gsc_cv_add(key, v)
+    local cv = gsc_cv_load()
+    if not cv then return end
+    local e = cv[key]
+    if not e then e = {n = 0, a = v}; cv[key] = e end
+    e.n = e.n + 1
+    e.a = e.a + (v - e.a) / math.min(e.n, math.max(gsc_num('chain_window'), 1))
+end
+-- the followed chain ended (or a new one began): learn it
+function gsc_ct_finish(why)
+    local ct = GSC_CT
+    GSC_CT = nil
+    if not ct or not ct.who or (ct.n or 0) < 1 or (ct.steps or 1) < 2 then return end
+    local v = (ct.dmg or 0) / 1000 / ct.n
+    if v <= 0 then return end
+    gsc_cv_add(ct.who .. '|' .. ct.ws, v)
+    if ct.mob then gsc_cv_add(ct.who .. '|' .. ct.ws .. '@' .. ct.mob, v) end
+    GSC_CV_DIRTY = GSC_CV_DIRTY + 1
+    if GSC_CV_DIRTY >= 10 then pcall(gsc_cv_save) end
+    if (debug_level or 0) >= 2 then
+        aa_log_file(aa_wall_clock(os.clock()) .. string.format(' L2 GSC-CHAIN: %s chain (%s): %d steps, %d WS, %.1fk -> %.1fk per WS (%s).',
+            ct.ws, ct.who, ct.steps or 1, ct.n, (ct.dmg or 0) / 1000, v, tostring(why)))
+    end
+end
+-- a WS / ability that starts a new resonance: a player's WS opens a chain
+function gsc_ct_open(cat, act, name, a1, target)
+    gsc_ct_finish('new opener')
+    if cat ~= 3 then return end
+    local who = gsc_player_name(act.actor_id)
+    if not who then return end
+    local mob = windower.ffxi.get_mob_by_id(target)
+    GSC_CT = {who = who, ws = name, target = target, n = 1, steps = 1, t = os.clock(),
+              dmg = tonumber(a1.param) or 0, mob = mob and mob.name or GSC_MOB}
+end
+-- a step that made a skillchain on the followed chain's mob
+function gsc_ct_step(cat, a1, target, ends)
+    local ct = GSC_CT
+    if not ct then return end
+    if ct.target ~= target then gsc_ct_finish('other mob'); return end
+    ct.steps = (ct.steps or 1) + 1
+    if cat == 3 then ct.n = ct.n + 1 end
+    ct.dmg = (ct.dmg or 0) + (tonumber(a1.param) or 0) + (tonumber(a1.add_effect_param) or 0)
+    if ends then gsc_ct_finish('chain ends') end
+end
+-- scale each opener's plan value by its chain result against the player's other openers
+function gsc_cv_adjust(who, cands)
+    if gsc_cfg('chain_learn') == false or not who or #cands < 2 then return end
+    local cv = gsc_cv_load()
+    if not cv then return end
+    local min, cap = math.max(gsc_num('chain_min'), 1), gsc_num('chain_cap')
+    local function pick(suffix)
+        local n, got = 0, {}
+        for i, c in ipairs(cands) do
+            local e = cv[who .. '|' .. c.ws .. suffix]
+            if e and e.n >= min then got[i] = e.a; n = n + 1 end
+        end
+        return n, got
+    end
+    local n, got = 0, {}
+    if GSC_MOB then n, got = pick('@' .. GSC_MOB) end
+    if n < 2 then n, got = pick('') end
+    if n < 2 then return end
+    local sum, cnt = 0, 0
+    for _, a in pairs(got) do sum = sum + a; cnt = cnt + 1 end
+    local mean = sum / cnt
+    if mean <= 0 then return end
+    local before, after, parts = nil, nil, {}
+    for i, c in ipairs(cands) do
+        if not before or c.key > cands[before].key then before = i end
+    end
+    for i, c in ipairs(cands) do
+        if got[i] then
+            local f = math.max(1 - cap, math.min(1 + cap, got[i] / mean))
+            c.key = c.key * f
+            parts[#parts + 1] = string.format('%s %.1fk/WS', c.ws, got[i])
+        end
+    end
+    for i, c in ipairs(cands) do
+        if not after or c.key > cands[after].key then after = i end
+    end
+    if before ~= after then
+        table.sort(parts)
+        gsc_dbg('cv' .. who, string.format('GSC: chain results (%s) -- %s: %s opener instead of %s.',
+            who, table.concat(parts, ', '), cands[after].ws, cands[before].ws))
     end
 end
 -- //aa gsc [on|off|auto]
@@ -8187,6 +8339,7 @@ function gsc_on_join(name)
 end
 function gsc_on_zone()
     gsc_k_save()
+    pcall(gsc_ct_finish, 'zoned'); if GSC_CV_DIRTY > 0 then pcall(gsc_cv_save) end   -- v6.07
     gsc_announce('zoned', 20 + gsc_slot() * 1.5, true)
 end
 -- //aa gsc k: what we have learned about the party's players
@@ -15031,6 +15184,29 @@ v6.06 - Gate guard Instant Warp without a hand purchase first (Mark, 12-13:
         "Gate Guard" (update answer + final answer with the stock number on
         the guard's live menu). No CP check before a buy; a refusal says
         "enough conquest points? a guard of your own nation?".
+v6.07 - Group skillchain learns what its chains really dealt; actions read
+        from the untouched packet (Mark, 12-14: "dmg seems less").
+        Solo THF 12-13 vs 12-14: per WS damage went up after the Skulker's
+        Vest +2 (Rudra's 10.8k -> 11.4k, Shark Bite 8.6k -> 9.4k), but GSC
+        rated the Evisceration and Shark Bite openers almost the same (111 vs
+        112) and the Shark Bite chain won 28 of 48 ten-minute windows (13th: 3
+        of 49). Those windows killed 7.7 mobs vs 8.5 (783k vs 857k).
+        * CHAIN RESULTS: each chain is followed from its opener to its end
+          (WS + skillchain damage, the players' WS in it); chains of 2+ steps
+          teach damage per WS spent per player / opener (and per mob type).
+          Once 2+ openers have chain_min (12) chains, each opener's plan value
+          is scaled by its result against the average, at most chain_cap
+          (30%) either way. data/aa_chains_<Character>.lua keeps them (saved
+          every 10 chains, on zoning and unload). A debug line says when it
+          changes the pick: "GSC: chain results (...) -- ...: X opener instead
+          of Y."; debug 2 logs each chain ("GSC-CHAIN: ...").
+          group_skillchain: chain_learn, chain_min, chain_cap, chain_window.
+        * ACTIONS FROM THE PACKET: the 'action' handler runs from the incoming
+          0x028 as the server sent it. battlemod (loaded by hand on 12-14 at
+          ~00:30) zeroes the message numbers of lines it prints, so magic
+          bursts (252) stopped reaching AA at 00:50: the party report showed 0
+          an hour and burst learning stopped. AA_ACTION_FROM_PACKET = false
+          goes back to the 'action' event.
 
 ]]
 
@@ -15101,6 +15277,15 @@ end
 windower.register_event('incoming chunk', function(id, data)
     if id == 0x076 then party_buffs_parse(data) end   -- v4.95: party members' buffs
     if not data then return end
+    -- v6.07: the action packet as the server sent it (data = the original, before
+    -- other addons such as battlemod change it) -- see aa_on_action
+    if id == 0x028 then
+        if AA_ACTION_FROM_PACKET and aa_on_action then
+            local okp, act = pcall(windower.packets.parse_action, data)
+            if okp and type(act) == 'table' then aa_on_action(act) end
+        end
+        return
+    end
     -- v3.98: only 4 packet IDs matter; return before creating the pcall closure
     -- (this handler runs for every incoming packet -- hundreds per second).
     if id == 0x0DD or id == 0x0DF then pcall(gsc_job_packet, id, data); return end  -- v4.70: party jobs
@@ -15965,7 +16150,14 @@ windower.register_event('prerender', function()
     start_main_loop()
 end)
 
-windower.register_event('action', function(action)
+-- v6.07: AA reads the action packet (0x028) as the server sent it. Addons that
+-- rewrite it -- battlemod zeroes the message numbers of lines it prints itself --
+-- changed what the 'action' event showed: on 12-14 with battlemod loaded, magic
+-- bursts (message 252) stopped arriving at 00:50 (party report: 0 an hour while
+-- Shantotto burst ~150 times an hour) and burst learning stopped with them.
+-- AA_ACTION_FROM_PACKET = false goes back to the 'action' event.
+AA_ACTION_FROM_PACKET = true
+function aa_on_action(action)
     local _ok2, _err2 = pcall(function()
     if not action or not action.targets then return end
 
@@ -16072,6 +16264,10 @@ windower.register_event('action', function(action)
     end
     end)
     if not _ok2 then info_msg('Action handler error: ' .. tostring(_err2)) end
+end
+windower.register_event('action', function(action)
+    if AA_ACTION_FROM_PACKET then return end
+    aa_on_action(action)
 end)
 
 end  -- AA_MAIN (v4.65)
