@@ -3712,10 +3712,47 @@ function aa_buy_command(ctx, words, reply)
     for _, x in ipairs(words or {}) do w[#w + 1] = x end
     local first = (w[1] or ''):lower()
     if first == '' then
-        return reply('aa buy <item or part of its name> [qty] | aa buy list [text] | aa buy scan (at a Curio Vendor Moogle) | Asrahd: buy an item from him by hand once')
+        return reply('aa buy <item or part of its name> [qty] | aa buy pots [n] (Prism Powder + Silent Oil up to n each) | aa buy list [text] | aa buy scan (at a Curio Vendor Moogle) | Asrahd: buy an item from him by hand once')
     end
     if B.run then return reply(my_name() .. ': a purchase is already running.') end
     if first == 'scan' then return coroutine.schedule(function() buy_scan(reply) end, 0) end
+    -- v6.08 (Mark, 2026-12-14: "aa buy pots 36 ... buy up silent oils and prism
+    -- powders until you have 36 of each. So if I have 0 powders and 10 oils, it
+    -- will buy 36 powders and then 26 oils"): tops both up to N in your
+    -- inventory, Prism Powder first, from the closest shop that sells each.
+    if first == 'pots' or first == 'pot' then
+        local want = math.max(1, math.floor(tonumber(w[2]) or 12))
+        return coroutine.schedule(function()
+            local done_any = false
+            for _, id in ipairs({4164, 4165}) do   -- Prism Powder, Silent Oil
+                local need = want - EV.inv_count(id)
+                if need <= 0 then
+                    reply(string.format('%s: %s -- already have %d.', my_name(), item_name(id), EV.inv_count(id)))
+                else
+                    local npc, near = nil, false
+                    for n, items in pairs(shop_cat()) do
+                        if type(items) == 'table' and items[id] then
+                            local here = shop_mob({[n] = true}) ~= nil
+                            if not npc or (here and not near) then npc, near = n, here end
+                        end
+                    end
+                    if not npc then
+                        reply(string.format('%s: no known shop sells %s.', my_name(), item_name(id)))
+                    elseif not near then
+                        reply(string.format('%s: %s is sold by the %s -- go there first (aa nav %s).', my_name(), item_name(id), npc, EV.hint[npc] or npc:lower()))
+                    else
+                        reply(string.format('%s: %s -- have %d, buying %d.', my_name(), item_name(id), want - need, need))
+                        buy_run(ctx, npc, id, need, reply)
+                        done_any = true
+                        coroutine.sleep(1.5)
+                    end
+                end
+            end
+            if done_any then
+                reply(string.format('%s: now %d Prism Powder, %d Silent Oil.', my_name(), EV.inv_count(4164), EV.inv_count(4165)))
+            end
+        end, 0)
+    end
     local qty = 1
     if #w > 1 and tonumber(w[#w]) then qty = math.max(1, math.floor(tonumber(w[#w]))); table.remove(w) end
     local listing = (first == 'list')

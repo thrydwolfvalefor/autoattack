@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.07'
+_addon.version  = '6.08'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15208,6 +15208,10 @@ v6.07 - Group skillchain learns what its chains really dealt; actions read
           an hour and burst learning stopped. AA_ACTION_FROM_PACKET = false
           goes back to the 'action' event.
 
+v6.08 - aa buy pots [n] (Mark, 12-14: "buy up silent oils and prism powders
+        until you have 36 of each"). Tops Prism Powder, then Silent Oil, up to
+        n in your inventory (default 12), each from the closest shop that
+        sells it (Curio Vendor Moogle); says what it had and what it bought.
 ]]
 
 

@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.06** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.08** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -742,6 +742,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.08:** `aa buy pots 36` tops up Prism Powder and Silent Oil to 36 each in your inventory (Prism Powder first; `aa buy pots` alone = 12).
 * **v6.07:** the group skillchain learns what each opener's chains actually dealt per WS spent and favours the better one (up to 30% either way, after 12 chains each; `chain_learn`, `chain_min`, `chain_cap`, `chain_window` in `group_skillchain`; kept in `data/aa_chains_<Character>.lua`). AA now reads fight actions from the packet as the server sent it, so addons such as battlemod no longer hide magic bursts from it.
 * **v6.06:** `aa buy instant warp` / `aa buy instant reraise` work at any conquest gate guard of your nation without buying one by hand first (10 / 7 conquest points each).
 * **v6.05:** while AA is on, Retaliation is cancelled once you move more than 5 yalms from where you had it (`cancel_on_move = {[405] = 5}` in aa_config.lua -- any buff ID and distance; `{}` turns it off). AA uses Retaliation again in the next fight when its recast is up.
