@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.08'
+_addon.version  = '6.09'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15212,6 +15212,11 @@ v6.08 - aa buy pots [n] (Mark, 12-14: "buy up silent oils and prism powders
         until you have 36 of each"). Tops Prism Powder, then Silent Oil, up to
         n in your inventory (default 12), each from the closest shop that
         sells it (Curio Vendor Moogle); says what it had and what it bought.
+v6.09 - GearSwap autoload (review of 12-14 16:22-16:44, Shadow THF + Myth DRG
+        at Dho Gates: GearSwap not loaded since the 15:56 restart -- Rudra's
+        Storm 5.5k, Evisceration 8.7k). When the character has a GearSwap
+        file, AA sends "lua load gearswap" once after loading and after each
+        login. gearswap_autoload = false = off.
 ]]
 
 
@@ -15854,6 +15859,8 @@ windower.register_event('zone change', function(new_id, old_id)
     trust_fails = {}; trust_skip = {}; trust_pending = {}     -- v4.34
 end)
 windower.register_event('login', function()
+    AA_GS.done_for = nil
+    coroutine.schedule(function() pcall(aa_gearswap_autoload) end, 8)   -- v6.09
     aa_log_char = nil; aa_log_close(); aa_dbg_file_key = nil   -- v4.59: new character -> its own log file
     auto_attack = false; purple_limbo_until = 0; purple_from_packet = false
     cant_see_flag = false; last_target_id = 0
@@ -16079,6 +16086,27 @@ function aa_log_cleanup()
     if n > 0 then aa_log(2, 'LOGS: removed ' .. n .. ' AA log files older than ' .. days .. ' days.') end
 end
 coroutine.schedule(function() pcall(aa_log_cleanup) end, 30)
+-- v6.09: GEARSWAP AUTOLOAD. 12-10 and again 12-14 (Dho Gates, after a 15:56
+-- client restart) the trimmed init.txt left GearSwap unloaded: Shadow fought
+-- hours with no WS / TP sets (Evisceration 8.7k, Rudra's Storm 5.5k -- about
+-- half). When this character has a GearSwap file (GearSwap/data/<Name>.lua or
+-- <Name>_<JOB>.lua), AA sends "lua load gearswap" once after it loads and
+-- after each login. If GearSwap is already running the console says "already
+-- loaded" -- harmless. gearswap_autoload = false in aa_config.lua = off.
+AA_GS = {done_for = nil}
+function aa_gearswap_autoload()
+    if AA_CFG and AA_CFG.gearswap_autoload == false then return end
+    local p = windower.ffxi.get_player()
+    if not p or not p.name or p.name == '' then return end
+    if AA_GS.done_for == p.name then return end
+    local dir = windower.addon_path .. '../GearSwap/data/'
+    local function has(f) local h = io.open(dir .. f, 'r'); if h then h:close(); return true end; return false end
+    if not (has(p.name .. '.lua') or has(p.name .. '_' .. tostring(p.main_job) .. '.lua')) then return end
+    AA_GS.done_for = p.name
+    windower.send_command('lua load gearswap')
+    debug_msg('GEARSWAP: "lua load gearswap" sent (' .. p.name .. ' has a GearSwap file).')
+end
+coroutine.schedule(function() pcall(aa_gearswap_autoload) end, 6)
 aa_hb_next       = os.clock() + 60
 aa_hb_start      = os.clock()
 aa_prune_next    = os.clock() + 60   -- v4.18

@@ -2087,6 +2087,10 @@ local dev = {}
 -- ===========================================================================
 local cancel_on_move = {[405] = 5}
 
+-- v6.09: load GearSwap when AA starts / you log in (only for characters that
+-- have a GearSwap file). false = never.
+local gearswap_autoload = true
+
 -- ===========================================================================
 -- Hand everything above to autoattack.lua. Leave this block as it is.
 -- ===========================================================================
@@ -2107,4 +2111,5 @@ return {
     nav                      = nav,
     dev                      = dev,
     cancel_on_move           = cancel_on_move,   -- v6.05
+    gearswap_autoload        = gearswap_autoload,   -- v6.09
 }
