@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.05'
+_addon.version  = '6.06'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15022,6 +15022,15 @@ v6.05 - Cancel on move (Mark, 12-13: cancel Retaliation when moving more
         than 5 yalms while AA is active). cancel_on_move = {[buff id] =
         yalms} in aa_config.lua (default {[405] = 5}); the buff is cancelled
         once you are that far from where AA first saw it. {} = off.
+v6.06 - Gate guard Instant Warp without a hand purchase first (Mark, 12-13:
+        "please double check and fix buying 'instant warp' from gate guards
+        such as Achantere, T.K."). v6.03 only knew items bought from a guard
+        by hand, so "aa buy instant warp" still pointed at the Curio Vendor
+        Moogle. nav.lua EV.guard_stock: Scroll of Instant Warp (stock 32929,
+        10 CP) and Scroll of Instant Reraise (32928, 7 CP) are built in for
+        "Gate Guard" (update answer + final answer with the stock number on
+        the guard's live menu). No CP check before a buy; a refusal says
+        "enough conquest points? a guard of your own nation?".
 
 ]]
 

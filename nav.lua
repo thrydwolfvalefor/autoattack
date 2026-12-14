@@ -3225,6 +3225,17 @@ function EV.is_guard(name)
     return type(name) == 'string' and (name:find(', T%.K%.$') or name:find(', I%.M%.$') or name:find(', W%.W%.$')) and true or false
 end
 function EV.canon(name) return EV.is_guard(name) and EV.GUARD or name end
+-- v6.06 (Mark, 12-13: "please double check and fix buying 'instant warp' from
+-- gate guards such as Achantere, T.K."): v6.03 only knew what you had bought
+-- from a guard by hand, so "aa buy instant warp" still sent him to the Curio
+-- Vendor Moogle. The guards' common stock is built in now: their menu answer
+-- for an item is its stock number (an "update" answer, then the final one, as
+-- the client sends when you pick it). No CP check before buying: the number
+-- in the guard's talk is not your CP.
+EV.guard_stock = {
+    [4181] = {opt = 32929, price = 10},   -- Scroll of Instant Warp
+    [4182] = {opt = 32928, price = 7},    -- Scroll of Instant Reraise
+}
 local SCAN_NPCS = {['Curio Vendor Moogle'] = true}   -- Green Thumb's menu also moves you out of the garden: learned by hand only
 local B = {char = nil, cat = nil, ses = nil, run = nil, menu = {}}
 local function shop_file() return data_file('shops_' .. my_name() .. '.lua') end
@@ -3268,6 +3279,14 @@ local function shop_cat()
             end
         end
         if fixed then B.fix_save = true end
+        -- v6.06: the gate guards' built-in stock (a learned entry wins)
+        B.cat[EV.GUARD] = B.cat[EV.GUARD] or {}
+        for id, g in pairs(EV.guard_stock) do
+            if B.cat[EV.GUARD][id] == nil then
+                B.cat[EV.GUARD][id] = {slot = 0, price = g.price, kind = 'event', per = 1,
+                    seq = string.format('0,%d,0,1;0,%d,0,0', g.opt, g.opt)}
+            end
+        end
     end
     return B.cat
 end
@@ -3567,6 +3586,7 @@ function EV.buy_run(ctx, npc, id, qty, reply, mob)
         local before = EV.inv_count(id)
         local r = EV.talk(mob, steps)
         if not r then why = npc .. ' did not answer'; break end
+        if npc == EV.GUARD then r.bal = nil end   -- v6.06: the guard's talk number is not your CP
         if prev_bal and r.bal and r.bal < prev_bal and (prev_bal - r.bal) % per == 0 and e.price ~= (prev_bal - r.bal) / per then
             e.price = (prev_bal - r.bal) / per; shop_save()
         end
@@ -3579,7 +3599,11 @@ function EV.buy_run(ctx, npc, id, qty, reply, mob)
         send_steps(r, steps)
         local got = wait_for(function() return EV.inv_count(id) > before end, 4)
         EV.close(r, steps)
-        if not got then why = 'nothing came (' .. (EV.npcs[npc] or 'points') .. ', rank, or not unlocked on this character?)'; break end
+        if not got then
+            why = (npc == EV.GUARD) and 'nothing came (enough conquest points? a guard of your own nation?)'
+                or ('nothing came (' .. (EV.npcs[npc] or 'points') .. ', rank, or not unlocked on this character?)')
+            break
+        end
         bought = bought + (EV.inv_count(id) - before)
         coroutine.sleep(1.0)
     end

@@ -1,5 +1,5 @@
--- AutoAttack aa buy: shops shipped with v6.05 -- built by make_release.py
--- from: aa_shops.lua (454), shops_Fishvf.lua (20), shops_Fishvfi.lua (20), shops_Shadowhammer.lua (0)
+-- AutoAttack aa buy: shops shipped with v6.06 -- built by make_release.py
+-- from: aa_shops.lua (454), shops_Fishvf.lua (20), shops_Fishvfi.lua (20), shops_Shadowhammer.lua (1)
 -- [npc] = {[item id] = {slot, price, seq = menu steps}}. Shipped by every release;
 -- aa update replaces it. What a character learns itself is in data/shops_<name>.lua.
 return {
@@ -353,6 +353,9 @@ return {
         [18472] = {slot = 34, price = 30000, seq = "9601,7,0,0"},   -- Psilomene
         [18821] = {slot = 35, price = 30000, seq = "9601,7,0,0"},   -- Potens Grip
         [26176] = {slot = 6, price = 115500, seq = "9601,5,0,0"},   -- Dim. Ring (Holla)
+    },
+    ["Gate Guard"] = {
+        [4181] = {slot = 0, price = 0, seq = "32762,32929,0,1;32762,32929,0,0", kind = "event", per = 1},   -- Instant Warp
     },
     ["Green Thumb Moogle"] = {
         [4] = {slot = 39, price = 80000, seq = "1016,255,4094,0"},   -- Mahogany Bed
