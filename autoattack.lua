@@ -35,6 +35,7 @@
         //aa trusts [group] | retr | retrust | rest | mount [name] | dismount | pass | lot
         //aa sneak | invis | sneak invis | warp (or 299)
         //aa nav <zone or place> | nav <n> | nav p<n> | nav party <name> | nav cancel   (v5.06, nav.lua)
+        //aa nav rec <name> | nav pt | nav rec done | nav <name>   (v6.11: your own routes, doors + menus too)
         //aa buy <item> [qty] | buy list [text] | buy scan   (v5.45: Curio Vendor / Green Thumb Moogle)
         //aa trade seals | crests | rems | trade list | trade swap <from> <to> [n] | trade rate 2|3|auto   (v5.49)
         //aa status | ping | party | reload [all] | update [all|force|check] | rollback [all]
@@ -150,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.10'
+_addon.version  = '6.11'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15238,6 +15239,22 @@ v6.09 - GearSwap autoload (review of 12-14 16:22-16:44, Shadow THF + Myth DRG
 v6.10 - Time per kill in the PARTY REPORT (Mark, 12-14): "12 kills (72/h --
         50s per kill, fight 31s avg / 29s median)". Per kill = report minutes
         / kills; fight = party's first hit on the mob to its death.
+v6.11 - Routes you record yourself (Mark, 12-15: "a special '//aa nav king1'
+        function that navigates me from the book in King Ranperre's tomb to
+        the 1st Master Level Farming spot ... this needs to include clicking
+        on doors, and accessing popup menus to select entry"). nav.lua:
+        aa nav rec <name> starts recording where you stand; AA keeps a trail
+        every 1.5y (corners kept, straight runs thinned when you finish);
+        aa nav pt forces a point; whatever you click on the way (door, ???,
+        NPC) is kept at the spot you clicked from, with every menu choice
+        you make; aa nav rec done saves (rec cancel throws away). aa nav
+        <name> walks it from the nearest point: clicks the doors itself and
+        answers their menus by packet, goes around things in the way, waits
+        while you fight, crosses zone lines (one leg per zone); from another
+        zone it aa navs to the route's first zone first. aa stop / nav
+        cancel stop it. Saved in data/nav_routes.lua (every character on
+        this PC; /p "aa nav king1" walks the party). aa nav routes lists
+        them, aa nav forget <name> drops one.
 ]]
 
 

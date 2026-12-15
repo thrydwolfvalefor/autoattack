@@ -3053,6 +3053,7 @@ function aa_nav_stop()
     N.pending, N.goal, N.seek = nil, nil, nil
     gui_close()
     if aa_trade_stop and aa_trade_stop() then busy = true end   -- v5.49
+    if N.rt_stop and N.rt_stop() then busy = true end   -- v6.11: a route walk
     if busy then windower.add_to_chat(207, '[AA] nav stopped.') end
     return busy and true or false
 end
@@ -3070,8 +3071,10 @@ function aa_nav_command(ctx, words, reply)
         N.armed = nil
         if N.cur then release_menu(N.cur); N.cur = nil end
         N.pending, N.goal, N.seek = nil, nil, nil
+        if N.rt_stop then N.rt_stop() end   -- v6.11
         return reply(my_name() .. ': nav cancelled.')
     end
+    if N.rt_cmd and N.rt_cmd(ctx, q, low, reply) then return end   -- v6.11: aa nav rec / pt / <your route>
     local is_code = q:match('^#[zl]%d+$') or q:match('^#n%d+:')
     if ctx.src == 'party' and not is_code and q ~= '' then
         -- v5.19: a name in party chat. The one who said it gets the list and
@@ -3101,7 +3104,7 @@ function aa_nav_command(ctx, words, reply)
         return run_option(o, ctx, label, code_for(q))
     end
     if low == '' or low == 'help' then
-        return reply('aa nav <name> | <n> | p<n> | party <name> | next | prev | close | cancel | unlocks | routes | forget <name> | pos <x> <y>')
+        return reply('aa nav <name> | <n> | p<n> | party <name> | next | prev | close | cancel | unlocks | routes | forget <name> | pos <x> <y> | rec <name> | pt | rec done | rec cancel | <your route>')
     end
     if low == 'close' then return gui_close() end
     if low == 'next' or low == 'prev' or low == 'previous' then   -- v5.20
@@ -4481,6 +4484,468 @@ function aa_trade_command(ctx, words, reply)
 end
 end   -- v5.49 aa trade
 
+
+-- ===========================================================================
+-- v6.11: routes you record yourself (Mark, 2026-12-15: "i want a special
+-- '//aa nav king1' function that navigates me from the book in King Ranperre's
+-- tomb to the 1st Master Level Farming spot. I will run along and do a command
+-- to specify navigation points to use").
+--   aa nav rec <name>    start recording where you stand (the book)
+--   aa nav pt            a point here (corners, doorways) -- AA also keeps a
+--                        trail every 1.5y and keeps its corners when you finish
+--   aa nav rec done      save (your spot now = the end); rec cancel = throw away
+--   aa nav <name>        walk it (from the nearest point on; from another zone:
+--                        aa nav to its first zone, then the walk)
+--   aa nav routes / forget <name>
+-- Doors and menus (Mark, 12-15: "this needs to include clicking on doors, and
+-- accessing popup menus to select entry"): whatever you click while recording
+-- (a door, a ??? , an NPC) is kept at the spot you clicked it from, with every
+-- menu choice you make in its popup. Walking the route, AA stops there, clicks
+-- it itself and answers its menu with the same choices (the menu is not shown),
+-- waits for the door to open, then walks on.
+-- Zone lines on the way are fine: each zone is a leg of the same route.
+-- Saved in data/nav_routes.lua (every character on this PC can walk it; a
+-- /p "aa nav king1" walks the whole party there).
+-- Everything here hangs off N (nav.lua is at Lua's 200-locals limit).
+-- ===========================================================================
+N.RT = {file = 'nav_routes.lua'}
+function N.rt_load()
+    local R = N.RT
+    if not R.all then R.all = read_table(data_file(R.file)) or {} end
+    return R.all
+end
+function N.rt_save()
+    local all = N.rt_load()
+    local f = io.open(data_file(N.RT.file), 'w')
+    if not f then return false end
+    f:write('-- AutoAttack aa nav: routes recorded by hand (aa nav rec <name> / aa nav pt / aa nav rec done)\n')
+    f:write('-- [name] = {by, made, legs = {{zone = <zone id>, pts = "x,y;x,y;..."}, ...}}\nreturn {\n')
+    local keys = {}
+    for k in pairs(all) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+        local r = all[k]
+        f:write(string.format('    [%q] = {by = %q, made = %q, legs = {\n', k, tostring(r.by or ''), tostring(r.made or '')))
+        for _, l in ipairs(r.legs or {}) do
+            local u = {}
+            for i, x in pairs(l.uses or {}) do
+                u[#u + 1] = string.format('[%d] = {name = %q, idx = %d, seq = %q}', i, tostring(x.name), tonumber(x.idx) or 0, tostring(x.seq or ''))
+            end
+            f:write(string.format('        {zone = %d, pts = %q%s},\n', l.zone, l.pts, #u > 0 and (', uses = {' .. table.concat(u, ', ') .. '}') or ''))
+        end
+        f:write('    }},\n')
+    end
+    f:write('}\n')
+    f:close()
+    return true
+end
+function N.rt_here()
+    local m = windower.ffxi.get_mob_by_target('me')
+    if m and tonumber(m.x) then return m end
+    return nil
+end
+-- Douglas-Peucker: keeps the corners of the trail, drops the points on a straight line
+function N.rt_simplify(raw, eps)
+    if #raw <= 2 then return raw end
+    local keep = {[1] = true, [#raw] = true}
+    for i, p in ipairs(raw) do if p.keep then keep[i] = true end end
+    local function seg(a, b)
+        local ax, ay, bx, by = raw[a].x, raw[a].y, raw[b].x, raw[b].y
+        local dx, dy = bx - ax, by - ay
+        local L = math.sqrt(dx * dx + dy * dy)
+        local bi, bd = nil, eps
+        for i = a + 1, b - 1 do
+            local d
+            if L < 0.01 then d = math.sqrt((raw[i].x - ax) ^ 2 + (raw[i].y - ay) ^ 2)
+            else d = math.abs(dy * raw[i].x - dx * raw[i].y + bx * ay - by * ax) / L end
+            if d > bd then bi, bd = i, d end
+        end
+        if bi then keep[bi] = true; seg(a, bi); seg(bi, b) end
+    end
+    local marks = {}
+    for i = 1, #raw do if keep[i] then marks[#marks + 1] = i end end
+    for j = 1, #marks - 1 do seg(marks[j], marks[j + 1]) end
+    local out = {}
+    for i, p in ipairs(raw) do if keep[i] then out[#out + 1] = p end end
+    return out
+end
+function N.rt_add(leg, m, keep)
+    local last = leg.raw[#leg.raw]
+    local x, y = math.floor(m.x * 10 + 0.5) / 10, math.floor(m.y * 10 + 0.5) / 10
+    if last and not keep and math.sqrt((x - last.x) ^ 2 + (y - last.y) ^ 2) < 1.5 then return end
+    if last and keep and math.sqrt((x - last.x) ^ 2 + (y - last.y) ^ 2) < 0.5 then last.keep = true; return end
+    leg.raw[#leg.raw + 1] = {x = x, y = y, keep = keep or nil}
+end
+function N.rt_pts(str)
+    local pts = {}
+    for x, y in tostring(str):gmatch('(%-?[%d%.]+),(%-?[%d%.]+)') do pts[#pts + 1] = {x = tonumber(x), y = tonumber(y)} end
+    return pts
+end
+function N.rt_nearest(pts, m)
+    local bi, bd = 1, nil
+    for i, p in ipairs(pts) do
+        local d = math.sqrt((m.x - p.x) ^ 2 + (m.y - p.y) ^ 2)
+        if not bd or d < bd then bi, bd = i, d end
+    end
+    -- already past it toward the next one: aim for the next one
+    local n = pts[bi + 1]
+    if n then
+        local seg = math.sqrt((pts[bi].x - n.x) ^ 2 + (pts[bi].y - n.y) ^ 2)
+        if math.sqrt((m.x - n.x) ^ 2 + (m.y - n.y) ^ 2) < seg then bi = bi + 1 end
+    end
+    return bi, bd
+end
+function N.rt_stop(quiet)
+    local R = N.RT
+    local busy = R.run or R.resume
+    if R.run and R.run.running then windower.ffxi.run(false) end
+    R.run, R.resume = nil, nil
+    return busy and true or false
+end
+function N.rt_begin(name, ctx)
+    local r = N.rt_load()[name]
+    local m = N.rt_here()
+    if not (r and m) then return end
+    local z = zone_id()
+    for li, l in ipairs(r.legs) do
+        if l.zone == z then
+            local pts = N.rt_pts(l.pts)
+            local pi = N.rt_nearest(pts, m)
+            if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
+            N.RT.run = {name = name, r = r, li = li, pts = pts, pi = pi, ctx = ctx, best = math.huge, best_t = os.clock(), tries = 0,
+                        uses = l.uses or {}, used = {}}
+            local total = 0
+            for _, l2 in ipairs(r.legs) do total = total + #N.rt_pts(l2.pts) end
+            return tell_ctx(ctx, string.format('%s: walking route %s -- %d points%s, from point %d of %d here (aa stop stops it).',
+                my_name(), name, total, #r.legs > 1 and (' in ' .. #r.legs .. ' zones') or '', pi, #pts))
+        end
+    end
+end
+function N.rt_go(name, ctx)
+    local r = N.rt_load()[name]
+    local z = zone_id()
+    for _, l in ipairs(r.legs) do
+        if l.zone == z then return N.rt_begin(name, ctx) end
+    end
+    -- not in any of its zones: aa nav to where it starts first
+    local z1 = r.legs[1] and r.legs[1].zone
+    if not z1 then return tell_ctx(ctx, 'route ' .. name .. ' has no points.') end
+    local o, label = best_for(zname(z1))
+    if not o then return tell_ctx(ctx, string.format('%s: route %s starts in %s -- no way there known from here.', my_name(), name, zname(z1))) end
+    N.RT.resume = {name = name, zone = z1, ctx = ctx, t = os.clock()}
+    tell_ctx(ctx, string.format('%s: route %s starts in %s -- going there first, then walking it.', my_name(), name, zname(z1)))
+    return run_option(o, ctx, label, code_for(zname(z1)))
+end
+-- the command words; true = handled here
+function N.rt_cmd(ctx, q, low, reply)
+    local R = N.RT
+    local w1, rest = low:match('^(%S+)%s*(.-)%s*$')
+    if w1 == 'rec' or w1 == 'record' then
+        if rest == 'cancel' then
+            if not R.rec then return true, reply('nav: not recording a route.') end
+            local n = R.rec.name
+            R.rec = nil
+            return true, reply('nav: recording of route ' .. n .. ' thrown away.')
+        end
+        if rest == 'done' or rest == 'stop' or rest == 'save' or rest == 'end' then
+            local rc = R.rec
+            if not rc then return true, reply('nav: not recording a route -- aa nav rec <name> to start one.') end
+            local m = N.rt_here()
+            local leg = rc.legs[#rc.legs]
+            if m and leg.zone == zone_id() then N.rt_add(leg, m, true) end
+            local out, total = {}, 0
+            for _, l in ipairs(rc.legs) do
+                if #l.raw >= 1 then
+                    local s = N.rt_simplify(l.raw, 1.0)
+                    local t, uses = {}, nil
+                    for i, p in ipairs(s) do
+                        t[#t + 1] = string.format('%g,%g', p.x, p.y)
+                        if p.use then
+                            uses = uses or {}
+                            local sq = {}
+                            for _, st in ipairs(p.use.seq) do sq[#sq + 1] = string.format('%d,%d,%d,%d', st.menu, st.opt, st.unk, st.auto and 1 or 0) end
+                            uses[i] = {name = p.use.name, idx = p.use.idx, seq = table.concat(sq, ';')}
+                            rc.nuse = (rc.nuse or 0) + 1
+                        end
+                    end
+                    out[#out + 1] = {zone = l.zone, pts = table.concat(t, ';'), uses = uses}
+                    total = total + #t
+                end
+            end
+            R.rec = nil
+            if total < 2 then return true, reply('nav: route ' .. rc.name .. ' has under 2 points -- not saved.') end
+            N.rt_load()[rc.name] = {by = my_name(), made = os.date('%Y-%m-%d'), legs = out}
+            N.rt_save()
+            local zs = {}
+            for _, l in ipairs(out) do zs[#zs + 1] = zname(l.zone) end
+            return true, reply(string.format('nav: route %s saved -- %d points%s (%s). Walk it: aa nav %s', rc.name, total,
+                rc.nuse and string.format(', %d door%s / NPC%s clicked', rc.nuse, rc.nuse == 1 and '' or 's', rc.nuse == 1 and '' or 's') or '',
+                table.concat(zs, ' > '), rc.name))
+        end
+        if rest == '' then
+            if R.rec then
+                local n = 0
+                for _, l in ipairs(R.rec.legs) do n = n + #l.raw end
+                return true, reply(string.format('nav: recording route %s -- %d trail points, %d set by you. aa nav pt | rec done | rec cancel', R.rec.name, n, R.rec.marks))
+            end
+            return true, reply('aa nav rec <name> -- then aa nav pt at each turn, aa nav rec done at the end.')
+        end
+        local name = rest:match('^([%w_%-]+)$')
+        if not name then return true, reply('nav: a route name is letters, numbers, - or _ (aa nav rec king1).') end
+        if name == 'done' or name == 'cancel' or name == 'routes' or name == 'pt' or name == 'help' then
+            return true, reply('nav: pick another route name.')
+        end
+        local m = N.rt_here()
+        if not m then return true, reply('nav: no position yet -- try again in a moment.') end
+        R.rec = {name = name, legs = {{zone = zone_id(), raw = {}}}, marks = 1}
+        N.rt_add(R.rec.legs[1], m, true)
+        local old = N.rt_load()[name] and ' (replaces the saved one when you finish)' or ''
+        return true, reply(string.format('nav: recording route %s from here (X %d, Y %d)%s -- run along; aa nav pt at turns, aa nav rec done at the end.',
+            name, math.floor(m.x + 0.5), math.floor(m.y + 0.5), old))
+    end
+    if low == 'pt' or low == 'point' then
+        local rc = R.rec
+        if not rc then return true, reply('nav: not recording -- aa nav rec <name> first.') end
+        local m = N.rt_here()
+        if not m then return true end
+        local leg = rc.legs[#rc.legs]
+        if leg.zone ~= zone_id() then leg = {zone = zone_id(), raw = {}}; rc.legs[#rc.legs + 1] = leg end
+        N.rt_add(leg, m, true)
+        rc.marks = rc.marks + 1
+        return true, reply(string.format('nav: point %d (X %d, Y %d).', rc.marks, math.floor(m.x + 0.5), math.floor(m.y + 0.5)))
+    end
+    if low == 'routes' then
+        local all, n = N.rt_load(), 0
+        local keys = {}
+        for k in pairs(all) do keys[#keys + 1] = k end
+        table.sort(keys)
+        for _, k in ipairs(keys) do
+            local r, zs, pts = all[k], {}, 0
+            for _, l in ipairs(r.legs or {}) do zs[#zs + 1] = zname(l.zone); pts = pts + #N.rt_pts(l.pts) end
+            reply(string.format('route %s: %s, %d points (by %s, %s)', k, table.concat(zs, ' > '), pts, tostring(r.by), tostring(r.made)))
+            n = n + 1
+        end
+        return false   -- the learned NPC routes list carries on
+    end
+    local fq = low:match('^forget%s+([%w_%-]+)$')
+    if fq and N.rt_load()[fq] then
+        N.rt_load()[fq] = nil
+        N.rt_save()
+        return true, reply('nav: route ' .. fq .. ' forgotten.')
+    end
+    if low ~= '' and N.rt_load()[low] then
+        if R.rec then return true, reply('nav: recording route ' .. R.rec.name .. ' -- aa nav rec done first.') end
+        N.rt_go(low, ctx)
+        return true
+    end
+    return false
+end
+-- recording and walking, 10x a second
+N.RT.next_t, N.RT.zone = 0, 0
+windower.register_event('prerender', function()
+    local R = N.RT
+    if not (R.rec or R.run or R.resume) then return end
+    local now = os.clock()
+    if now < R.next_t then return end
+    R.next_t = now + 0.1
+    local z = zone_id()
+    local m = N.rt_here()
+    if z ~= R.zone then R.zone, R.zone_t = z, now end
+    -- recording: a trail point every 1.5y; a new zone = a new leg
+    local rc = R.rec
+    if rc and m then
+        local leg = rc.legs[#rc.legs]
+        if leg.zone ~= z then leg = {zone = z, raw = {}}; rc.legs[#rc.legs + 1] = leg end
+        N.rt_add(leg, m, #leg.raw == 0)
+    end
+    -- from another zone: walk once aa nav has landed in the first one
+    local rs = R.resume
+    if rs then
+        if now - rs.t > 300 then R.resume = nil
+        elseif z == rs.zone and m and not (N.armed or N.cur or N.pending or N.seek) and now - (R.zone_t or now) > 3 then
+            R.resume = nil
+            pcall(N.rt_begin, rs.name, rs.ctx)
+        end
+    end
+    local a = R.run
+    if not a then return end
+    if not m then
+        if a.running then windower.ffxi.run(false); a.running = false end
+        return
+    end
+    local p = me()
+    local st = p and p.status or 0
+    if st == 2 or st == 3 then N.rt_stop(); return tell_ctx(a.ctx, my_name() .. ': route ' .. a.name .. ' stopped (KO).') end
+    if st == 1 then   -- fighting: wait, carry on after
+        if a.running then windower.ffxi.run(false); a.running = false end
+        a.best_t = now
+        return
+    end
+    local leg = a.r.legs[a.li]
+    if leg.zone ~= z then
+        -- crossed a zone line: the next leg in this zone
+        local nl = a.r.legs[a.li + 1]
+        if nl and nl.zone == z then
+            if now - (R.zone_t or now) < 2 then return end
+            a.li, a.pts, a.uses, a.used = a.li + 1, N.rt_pts(nl.pts), nl.uses or {}, {}
+            a.pi = N.rt_nearest(a.pts, m)
+            a.exit, a.best, a.best_t, a.tries, a.det = nil, math.huge, now, 0, nil
+            leg = nl
+        else
+            N.rt_stop()
+            return tell_ctx(a.ctx, string.format('%s: route %s stopped -- %s is not on it.', my_name(), a.name, zname(z)))
+        end
+    end
+    if a.busy then return end   -- clicking a door / answering its menu
+    local pt = a.pts[a.pi]
+    local last = (a.pi >= #a.pts)
+    while pt and math.sqrt((m.x - pt.x) ^ 2 + (m.y - pt.y) ^ 2) <= (last and 1.0 or a.uses[a.pi] and 1.5 or 2.0) do
+        if a.uses[a.pi] and not a.used[a.pi] then
+            a.used[a.pi] = true
+            if a.running then windower.ffxi.run(false); a.running = false end
+            a.busy = true
+            coroutine.schedule(function() pcall(N.rt_use, a, a.uses[a.pi]); a.busy = false; a.best, a.best_t, a.tries = math.huge, os.clock(), 0 end, 0)
+            return
+        end
+        a.pi = a.pi + 1; pt = a.pts[a.pi]; last = (a.pi >= #a.pts)
+        a.best, a.best_t, a.tries = math.huge, now, 0
+    end
+    if not pt then
+        if a.r.legs[a.li + 1] then
+            -- end of this zone's leg: keep running the same way through the zone line
+            if not a.exit then
+                local p1, p2 = a.pts[#a.pts - 1] or {x = m.x, y = m.y}, a.pts[#a.pts]
+                a.exit = {dx = p2.x - p1.x, dy = p2.y - p1.y, t = now}
+            end
+            if now - a.exit.t > 8 then
+                N.rt_stop()
+                return tell_ctx(a.ctx, string.format('%s: route %s -- no zone change at the end of the %s part; walk on and aa nav %s again.', my_name(), a.name, zname(z), a.name))
+            end
+            windower.ffxi.run(a.exit.dx, a.exit.dy)
+            a.running = true
+            return
+        end
+        N.rt_stop()
+        return tell_ctx(a.ctx, string.format('%s: route %s done -- at the end spot (X %d, Y %d).', my_name(), a.name, math.floor(m.x + 0.5), math.floor(m.y + 0.5)))
+    end
+    local gd = math.sqrt((m.x - pt.x) ^ 2 + (m.y - pt.y) ^ 2)
+    local dx, dy = pt.x - m.x, pt.y - m.y
+    if a.det and now < a.det.t_end then   -- going around something
+        local th = math.rad(a.det.deg)
+        windower.ffxi.run(dx * math.cos(th) + dy * math.sin(th), -dx * math.sin(th) + dy * math.cos(th))
+        a.running = true
+        return
+    end
+    if a.det then a.det = nil; a.best, a.best_t = gd, now end
+    if gd < a.best - 1 then a.best, a.best_t = gd, now end
+    if now - a.best_t > 2 then
+        a.tries = a.tries + 1
+        local dt = ({{70, 1.5}, {-70, 2}, {90, 3}, {-90, 3}})[a.tries]
+        if not dt then
+            N.rt_stop()
+            return tell_ctx(a.ctx, string.format('%s: route %s stopped -- stuck %dy from point %d. Walk past it and aa nav %s again.',
+                my_name(), a.name, math.floor(gd + 0.5), a.pi, a.name))
+        end
+        a.det = {deg = dt[1], t_end = now + dt[2]}
+        dbg(string.format('route %s: stuck %dy from point %d -- going around (%d deg)', a.name, math.floor(gd + 0.5), a.pi, dt[1]))
+        return
+    end
+    windower.ffxi.run(dx, dy)
+    a.running = true
+end)
+
+
+-- v6.11: a door / NPC on a route: click it, answer its menu with the recorded choices
+function N.rt_use(a, u)
+    local mob = windower.ffxi.get_mob_by_index(tonumber(u.idx) or 0)
+    if not (mob and mob.name == u.name) then
+        mob = nil
+        local bd = nil
+        for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
+            if name == u.name then
+                local m2 = windower.ffxi.get_mob_by_index(idx)
+                if m2 and (m2.id or 0) > 0 and m2.distance and (not bd or m2.distance < bd) then mob, bd = m2, m2.distance end
+            end
+        end
+    end
+    if not mob then
+        return tell_ctx(a.ctx, string.format('%s: route %s -- no %s here to click, walking on.', my_name(), a.name, tostring(u.name)))
+    end
+    local steps = {}
+    for mn, op, uk, au in tostring(u.seq or ''):gmatch('(%d+),(%d+),(%d+),(%d)') do
+        steps[#steps + 1] = {menu = tonumber(mn), opt = tonumber(op), unk = tonumber(uk), auto = au == '1'}
+    end
+    local w = {npc = mob.id, steps = steps, t = os.clock()}
+    N.RT.wait_menu = w
+    windower.ffxi.turn(-math.atan2(mob.y - (N.rt_here() or mob).y, mob.x - (N.rt_here() or mob).x))
+    for try = 1, 2 do
+        if w.got or N.RT.run ~= a then break end
+        dbg(string.format('route %s: clicking %s (try %d)', a.name, mob.name, try))
+        set_target(mob.index)
+        coroutine.sleep(0.2)
+        packets.inject(packets.new('outgoing', 0x01A, {
+            ['Target'] = mob.id, ['Target Index'] = mob.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
+        local t0 = os.clock()
+        while os.clock() - t0 < 2.5 and not w.got do coroutine.sleep(0.1) end
+        if w.got or #steps == 0 then break end   -- a door with no menu: one click
+    end
+    N.RT.wait_menu = nil
+    if w.got and #steps > 0 then
+        for i, st in ipairs(steps) do
+            local pk = packets.new('outgoing', 0x05B)
+            pk['Target'] = w.got.npc
+            pk['Option Index'] = st.opt
+            pk['_unknown1'] = st.unk or 0
+            pk['Target Index'] = w.got.idx
+            pk['Automated Message'] = st.auto and true or false
+            pk['_unknown2'] = 0
+            pk['Zone'] = zone_id()
+            pk['Menu ID'] = (i == 1) and w.got.menu or (st.menu or w.got.menu)
+            coroutine.sleep(i == 1 and 0.3 or 0.6)
+            packets.inject(pk)
+        end
+        dbg(string.format('route %s: %s menu %d -- %d choice%s sent', a.name, mob.name, w.got.menu, #steps, #steps == 1 and '' or 's'))
+    elseif #steps > 0 then
+        tell_ctx(a.ctx, string.format('%s: route %s -- %s did not open its menu; walking on.', my_name(), a.name, mob.name))
+    end
+    coroutine.sleep(2.5)   -- the door opens
+end
+-- menus: recording keeps what you click and pick; walking answers it
+windower.register_event('incoming chunk', function(id, data, modified, injected, blocked)
+    if injected or (id ~= 0x034 and id ~= 0x032) then return end
+    local w = N.RT.wait_menu
+    if not w or w.got then return end
+    local p = packets.parse('incoming', data)
+    if p['NPC'] ~= w.npc then return end
+    w.got = {npc = p['NPC'], idx = p['NPC Index'], menu = p['Menu ID']}
+    if #w.steps > 0 then return true end   -- answered by packets: the menu is not drawn
+end)
+windower.register_event('outgoing chunk', function(id, data, modified, injected, blocked)
+    local rc = N.RT.rec
+    if injected or not rc or (id ~= 0x01A and id ~= 0x05B) then return end
+    local p = packets.parse('outgoing', data)
+    local leg = rc.legs[#rc.legs]
+    if id == 0x01A then
+        if p['Category'] ~= 0 then return end
+        local mob = p['Target Index'] and windower.ffxi.get_mob_by_index(p['Target Index'])
+        local m = N.rt_here()
+        if not (mob and m and type(mob.name) == 'string' and mob.name ~= '') then return end
+        if leg.zone ~= zone_id() then leg = {zone = zone_id(), raw = {}}; rc.legs[#rc.legs + 1] = leg end
+        N.rt_add(leg, m, true)
+        local pt = leg.raw[#leg.raw]
+        pt.use = {name = mob.name, idx = mob.index, seq = {}, t = os.clock()}
+        rc.last_use = pt.use
+        rc.marks = rc.marks + 1
+        windower.add_to_chat(207, string.format('[AA] nav: point %d -- clicking %s (kept, with any menu choice you make).', rc.marks, mob.name))
+    else
+        local u = rc.last_use
+        if not (u and os.clock() - u.t < 120 and p['Target Index'] == u.idx) then return end
+        u.seq[#u.seq + 1] = {menu = p['Menu ID'], opt = p['Option Index'], unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false}
+        if not p['Automated Message'] then
+            windower.add_to_chat(207, string.format('[AA] nav: %s menu choice %d kept.', u.name, p['Option Index'] or 0))
+        end
+    end
+end)
 
 N._test = {search = search, route = route, best_for = best_for, opt_how = opt_how, devices_here = devices_here,
            BY_MAP = function() return BY_MAP end, LANDMARKS = function() return LANDMARKS end,

@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.10** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.11** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -742,6 +742,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.11:** your own routes: `aa nav rec king1` where you start, run along (`aa nav pt` at turns if you like; doors, ??? and NPCs you click are kept with the menu choices you pick), `aa nav rec done` at the end. `aa nav king1` walks it from the nearest point, clicking the doors and answering their menus itself, through zone lines too; from another zone it travels to the route's first zone first. `aa nav routes` lists them, `aa nav forget king1` drops one, `aa nav rec cancel` throws a recording away. Saved in `data/nav_routes.lua`.
 * **v6.10:** the PARTY REPORT shows time per kill (report time / kills) and fight length (first hit to death, average and median), e.g. `12 kills (72/h -- 50s per kill, fight 31s avg / 29s median)`.
 * **v6.09:** AA loads GearSwap itself when it starts and after each login, for characters that have a GearSwap file (`gearswap_autoload = false` in aa_config.lua turns it off) -- no more fighting without weapon skill gear after a client restart.
 * **v6.08:** `aa buy pots 36` tops up Prism Powder and Silent Oil to 36 each in your inventory (Prism Powder first; `aa buy pots` alone = 12).
