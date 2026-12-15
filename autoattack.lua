@@ -150,7 +150,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.09'
+_addon.version  = '6.10'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4953,7 +4953,7 @@ function pstat_reset()
              lags = {}, never = 0, why = {}, S = old and old.S or nil, cast_at = old and old.cast_at or -100}
 end
 function rep_reset()
-    REP = {t0 = os.clock(), kills = 0, hit = {}, ws = {}, sc = {}, mb = 0, closed = 0, wsn = 0}
+    REP = {t0 = os.clock(), kills = 0, hit = {}, ws = {}, sc = {}, mb = 0, closed = 0, wsn = 0, fights = {}}
 end
 pstat_reset(); rep_reset()
 -- an error from a pcall ("X error: ..." / "X failed: ...") -> counted + one event per 5 min
@@ -4978,7 +4978,8 @@ function pstat_on_action(act)
     if cat == 7 and gsc_tp_track then pcall(gsc_tp_track) end   -- v5.00: TP before the WS
     if not t1 or not a1 or not gsc_party_ids()[act.actor_id] then return end
     if party_act_note then party_act_note(act) end   -- v5.00
-    if (cat == 1 or cat == 3 or cat == 4) and t1.id and t1.id ~= act.actor_id then REP.hit[t1.id] = true end
+    -- v6.10: the time of the party's first hit on it (fight length at the kill)
+    if (cat == 1 or cat == 3 or cat == 4) and t1.id and t1.id ~= act.actor_id and not REP.hit[t1.id] then REP.hit[t1.id] = os.clock() end
     if cat == 3 and GSC_WS_MSG[a1.message] then
         if me then
             if a1.message == 188 then PSTAT.miss = PSTAT.miss + 1 else PSTAT.land = PSTAT.land + 1 end
@@ -5004,7 +5005,12 @@ function pstat_on_action(act)
     end
 end
 function pstat_kill(dead_id)
-    if REP and dead_id and REP.hit[dead_id] then REP.kills = REP.kills + 1; REP.hit[dead_id] = nil end
+    if REP and dead_id and REP.hit[dead_id] then
+        REP.kills = REP.kills + 1
+        local t = REP.hit[dead_id]
+        if type(t) == 'number' then REP.fights[#REP.fights + 1] = os.clock() - t end   -- v6.10
+        REP.hit[dead_id] = nil
+    end
 end
 -- the party leader's mob (nil when we are the leader / no party)
 function pstat_leader()
@@ -5153,8 +5159,20 @@ function rep_print(asked)
     local now = os.clock()
     local mins = math.max((now - REP.t0) / 60, 0.1)
     local L = {}
-    L[#L + 1] = string.format('PARTY REPORT (last %.0f min): %d kills (%.0f/h); %d WS, %d closed a skillchain (%d%%); %d magic bursts.',
-        mins, REP.kills, REP.kills * 60 / mins, REP.wsn, REP.closed,
+    -- v6.10 (Mark, 12-14: "please add time per kill to the stat sheet"): time per
+    -- kill = the report's minutes / kills (fighting + pulling + moving); fight =
+    -- from the party's first hit on a mob to its death (average and median)
+    local per_kill = REP.kills > 0 and string.format(' -- %.0fs per kill', mins * 60 / REP.kills) or ''
+    local fights = ''
+    local fl = REP.fights or {}
+    if #fl > 0 then
+        local sum, srt = 0, {}
+        for i, v in ipairs(fl) do sum = sum + v; srt[i] = v end
+        table.sort(srt)
+        fights = string.format(', fight %.0fs avg / %.0fs median', sum / #fl, srt[math.ceil(#srt / 2)])
+    end
+    L[#L + 1] = string.format('PARTY REPORT (last %.0f min): %d kills (%.0f/h%s%s); %d WS, %d closed a skillchain (%d%%); %d magic bursts.',
+        mins, REP.kills, REP.kills * 60 / mins, per_kill, fights, REP.wsn, REP.closed,
         REP.wsn > 0 and math.floor(REP.closed * 100 / REP.wsn + 0.5) or 0, REP.mb)
     local by, names = {}, {}
     for _, e in pairs(REP.ws) do
@@ -15217,6 +15235,9 @@ v6.09 - GearSwap autoload (review of 12-14 16:22-16:44, Shadow THF + Myth DRG
         Storm 5.5k, Evisceration 8.7k). When the character has a GearSwap
         file, AA sends "lua load gearswap" once after loading and after each
         login. gearswap_autoload = false = off.
+v6.10 - Time per kill in the PARTY REPORT (Mark, 12-14): "12 kills (72/h --
+        50s per kill, fight 31s avg / 29s median)". Per kill = report minutes
+        / kills; fight = party's first hit on the mob to its death.
 ]]
 
 
