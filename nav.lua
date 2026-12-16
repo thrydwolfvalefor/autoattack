@@ -4945,6 +4945,7 @@ windower.register_event('prerender', function()
                 -- Scracheebrat 02:17). A click that hangs is let go after 40s.
                 a.busy_t = os.clock()
                 local ok, err = true, N.rt_use(a, a.uses[a.pi])
+                if a.skip_to and N.RT.run == a then a.pi, a.skip_to = a.skip_to, nil end   -- v6.23
                 if ok and err == 'nomove' and N.RT.run == a then   -- v6.17: don't run on past the ???
                     -- v6.18 (Mark: "try to access the ??? a 2nd and 3rd time, moving
                     -- back to the ??? location and stopping"): back to its spot, click again
@@ -5103,6 +5104,20 @@ function N.rt_use(a, u)
                 if not (h and math.sqrt((h.x - st.x) ^ 2 + (h.y - st.y) ^ 2) <= 6) then return 'nomove' end
                 tell_ctx(a.ctx, string.format('%s: route %s -- the %s moved you (X %d, Y %d), walking on.', my_name(), a.name, mob.name,
                     math.floor(h.x + 0.5), math.floor(h.y + 0.5)))   -- v6.21
+                -- v6.23 (Mark: "the king1 nav goes backwards a bit [after the ???]"):
+                -- carry on from the nearest point ahead of where the move put you
+                local bi, bd = nil, nil
+                for i = a.pi + 1, math.min(#a.pts, a.pi + 8) do
+                    if a.uses[i] then break end
+                    local d = math.sqrt((h.x - a.pts[i].x) ^ 2 + (h.y - a.pts[i].y) ^ 2)
+                    if not bd or d < bd then bi, bd = i, d end
+                end
+                if bi then
+                    local n = a.pts[bi + 1]
+                    if n and not a.uses[bi] and math.sqrt((h.x - n.x) ^ 2 + (h.y - n.y) ^ 2) <
+                       math.sqrt((a.pts[bi].x - n.x) ^ 2 + (a.pts[bi].y - n.y) ^ 2) then bi = bi + 1 end
+                    a.skip_to = bi
+                end
                 return
             end
         end

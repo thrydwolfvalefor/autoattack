@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.22'
+_addon.version  = '6.23'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15360,7 +15360,12 @@ v6.20 - Nav progress every 5s to whoever sent the command (Mark, 12-16: "when
         after 40s). Start point: a ??? that moves you splits the route into
         floors (the move's landing height); AA starts at the nearest point
         on the floor you stand on and says which part ("past the ??? (point
-        123) -- its floor").
+        123) -- its floor").v6.23 - king1: the first point after the ??? (-81.5,-127.9, where the move
+        lands) is dropped -- the walk went back to it (Mark, 12-16: "drop
+        the 1st NAV point after the ???, as the king1 nav goes backwards a
+        bit and messes up"). Every route: after a ??? moves you, the walk
+        carries on from the nearest point ahead of where you landed (up to
+        8 points on), never back.
 ]]
 
 
