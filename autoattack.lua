@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.11'
+_addon.version  = '6.12'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4883,8 +4883,18 @@ function gsc_tp_track()
                     local inst = (tp - r.tp) / dt
                     r.rate = r.rate and (0.7 * r.rate + 0.3 * inst) or inst
                 end
+                -- v6.12: the real WS-to-WS rate: from a WS back up to 1000 TP
+                if r.sp_t and r.tp < 1000 and tp >= 1000 then
+                    local secs = now - r.sp_t
+                    if secs >= 1 and secs <= 30 then
+                        local eff = (1000 - r.sp_tp) / secs
+                        r.eff = r.eff and (0.6 * r.eff + 0.4 * eff) or eff
+                    end
+                    r.sp_t = nil
+                end
                 r.tp, r.t = tp, now
             elseif tp < r.tp then
+                if r.tp - tp >= 500 then r.sp_t, r.sp_tp = now, tp end   -- v6.12: a WS (not TP decay)
                 r.tp, r.t = tp, now   -- spent on a WS: new baseline
             end
         end
@@ -6671,13 +6681,24 @@ function gsc_solo_regain(m)
     -- flipped ~1,480 times a day: the learned rate swings +107 .. +171 TP/s
     -- around each WS (threshold ~+126), so the plan switched between "self-
     -- skillchains" (opener value ~97) and "best WS only" (~16) every few WS.
+    -- v6.12 (Mark, 12-16: "why is it using steel cyclone so much when solo
+    -- against [Obdella]"): after 3.5 min with AA off, the 60s average was
+    -- replaced by one sample (dt 210s >= 60s) -- a +231 TP/s spike from a
+    -- multi-attack round right after Full Break -- so it planned Steel Cyclone
+    -- > Upheaval self-skillchains; the real WS-to-WS rate was ~90 TP/s (next WS
+    -- 9-16s later) and 4 of 6 openers got no close. Now: time away does not
+    -- count (dt at most 2s), the first 20s of samples are not trusted, and the
+    -- rate is never above the real WS-to-WS rate (GSC_TPR.eff) once known.
     if rate and rate > 0 then
         local now = os.clock()
-        local dt = now - (GSC.solo_avg_t or now)
+        local dt = math.min(2, now - (GSC.solo_avg_t or now))
         GSC.solo_avg_t = now
+        GSC.solo_seen = (GSC.solo_seen or 0) + dt
         if not GSC.solo_avg then GSC.solo_avg = rate
         else GSC.solo_avg = GSC.solo_avg + (rate - GSC.solo_avg) * math.min(1, dt / 60) end
         rate = GSC.solo_avg
+        if r.eff and r.eff > 0 then rate = math.min(rate, r.eff) end
+        if GSC.solo_seen < 20 and not r.eff then rate = 0 end
     end
     -- v5.96: 5% either way before it changes (12-04: it flipped 1,860 times a day at ~+125 TP/s)
     local need = (GSC.solo_can == true) and 950 or ((GSC.solo_can == false) and 1050 or 1000)
@@ -7017,10 +7038,10 @@ function gsc_tick()
                     end
                     -- v5.75: SELF-CONTINUE GUARD. 11-29 KRT (v5.74, Shadow WAR/THF + Myth
                     -- SAM, 15h): 805 GSC-STOMPs (10-17% of steps), 576 on step 2, ~520
-                    -- of them one race: Myth opens, then Myth (continuing her own WS --
+                    -- of them one race: Myth opens, then Myth (continuing his own WS --
                     -- SAM gets 1000 TP back in ~7s) and Shadow (turn 1, ready late) both
                     -- send. Myth sees Shadow's TP late and Shadow sees Myth's late, and
-                    -- Myth's WS lands 1-3s after she sends. Turn 1 now holds once the
+                    -- Myth's WS lands 1-3s after he sends. Turn 1 now holds once the
                     -- last WS's player's own-continue turn (open + handoff_wait) is
                     -- 0.7s from starting, until it has run its learned length, when that
                     -- player is engaged, can continue, and has / will have 1000 TP.
@@ -7034,7 +7055,7 @@ function gsc_tick()
                             -- 12-03 (v5.93, Shadow THF + Myth SAM, 22h): ~700 of 1,011 GSC-STOMPs
                             -- were this race -- Shadow held the old guard (open + 1.5s + learned
                             -- turn, ~5s), then fired at 7-8s just as Myth's own continue (TP
-                            -- back ~7s after her WS, lands 1-2s after she sends) arrived. Now
+                            -- back ~7s after his WS, lands 1-2s after he sends) arrived. Now
                             -- their turn starts when their (caught-up) TP reaches 1000, and the
                             -- hold starts selfcont_lead s before it.
                             local tpn = gsc_tp_now(la.name, la.tp)
@@ -14776,7 +14797,7 @@ v5.75 - Group skillchain: self-continue guard (Mark, 2026-11-29: "review the
         closed a skillchain (same as before v5.74). GSC-STOMP 805 = 9.8-17.5%
         of steps per hour (v5.58 baseline 12-17%): v5.74 did not move it.
         576 of the 805 were on step 2. The common case (~520): Myth opens,
-        Myth continues her own WS (SAM is back to 1000 TP in ~7s) while
+        Myth continues his own WS (SAM is back to 1000 TP in ~7s) while
         Shadow, turn 1 and ready late, sends too.
         * gsc_tick(): turn 1 holds while the player who made the last WS may be
           sending their own-continue turn: from 0.7s before open + handoff_wait
@@ -14829,7 +14850,7 @@ v5.78 - Member engage: engage packet before /assist; ENGAGE-STUCK timing
         nobody could continue (harmless) -> 19 real = 8.2% (11-29: 11.4%).
         Self-continue guard (v5.75) held 25 times: Myth took the step 13x,
         Shadow went after the hold 12x, 0 stomps after a hold. No alliance.
-        Myth engage median 5-7s; her ENGAGE-STUCK reports (first ones ever
+        Myth engage median 5-7s; his ENGAGE-STUCK reports (first ones ever
         seen): "f4/3/1/3/0 assist:on Locus Dire Bat" / "assist:no cursor".
         * aa_party.lua fast_engage(): after the target packet misses the
           leader's mob, the engage packet (0x01A, the mob by ID, needs no
@@ -15111,7 +15132,7 @@ v5.96 - Review 12-01..12-05 (Mark, 12-06). Damage is up: party days 13.4M/h
         (12-01) -> 15.3M/h (12-03, 68 kills/h, 59% of WS closing a skillchain,
         Darkness 3,748 x 28.1k); solo days 17.4k -> 22.7k per WS. But party
         GSC-STOMPs went back to 12.5% of steps (v5.89 period 7.6%), and ~700
-        of 12-03's 1,011 were one race: Myth continuing her own WS while
+        of 12-03's 1,011 were one race: Myth continuing his own WS while
         Shadow's self-continue hold (open + 1.5s + learned turn) had run out.
         * Self-continue guard: their turn starts when their caught-up TP
           reaches 1000 (learned rate); hold from selfcont_lead (1.5s) before
@@ -15255,6 +15276,15 @@ v6.11 - Routes you record yourself (Mark, 12-15: "a special '//aa nav king1'
         cancel stop it. Saved in data/nav_routes.lua (every character on
         this PC; /p "aa nav king1" walks the party). aa nav routes lists
         them, aa nav forget <name> drops one.
+v6.12 - Solo: no self-skillchains on a TP spike (Mark, 12-16: "why is it
+        using steel cyclone so much when solo against [Abject Obdella]").
+        WAR, 3.5 min after the last fight: the solo TP-rate average was reset
+        by the long gap to one +231 TP/s sample, so AA planned Steel Cyclone
+        > Upheaval (Fusion) at a real ~90 TP/s; 4 of 6 Steel Cyclones had no
+        close (one missed, one 4.5k). gsc_solo_regain: time away does not
+        count, the first 20s are not trusted, and the rate is capped by the
+        measured WS-to-WS rate (gsc_tp_track: TP from a WS back to 1000).
+        Myth's comments now say he / his.
 ]]
 
 
