@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.25'
+_addon.version  = '6.26'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -6258,6 +6258,7 @@ GSC_DEF = {
     -- your learned TP gain counted when deciding whether you can continue your own WS in time.
     solo = true, solo_pool_max = 8, solo_tp_margin = 0.9, solo_pools = {},
     own_close = true, own_close_ratio = 1.3,   -- v6.25
+    opener_save = 8,   -- v6.26: s a clearly better opener may take to reach 1000 TP (false = off)
     once_per_mob = {['Great Axe'] = 'Full Break'},
     filler_jobs = {'RDM', 'BLM', 'WHM', 'SCH', 'GEO', 'BRD', 'SMN'},
     fillers = {},
@@ -7225,6 +7226,26 @@ function gsc_tick()
                         gsc_dbg('yieldo', string.format('GSC: %s opens (%s, about even with my %s) -- waiting.',
                             o.m.name, o.ws, op.ws))
                         break
+                    end
+                end
+            end
+            -- v6.26 (12-16 King Ranperre's Tomb, 09:42-13:05): Vayne (DRK, Power
+            -- Slash ~2.5k) opened 74 times while Shadow climbed to 1000; Shadow then
+            -- closed Distortion (~7k) with Exenterator / Rudra's Storm instead of
+            -- opening Evisceration > Darkness (~22k). A clearly better opener
+            -- (own_close_ratio x my plan) that gets to 1000 TP within
+            -- opener_save s keeps the opener; I wait (not at the TP cap).
+            if k > 1 and not op.capped and gsc_cfg('opener_save') ~= false then
+                local ratio = gsc_num('own_close_ratio'); if ratio <= 0 then ratio = 1.3 end
+                for j = 1, k - 1 do
+                    local o = ops[j]
+                    if not o.m.me and o.m.tp < 1000 and o.key >= ratio * math.max(op.key, 0.01) then
+                        local at = now + math.max(1, gsc_num('opener_save'))
+                        if (gsc_tp_by(o.m.name, o.m.tp, at) or 0) >= 1000 then
+                            gsc_dbg('osave' .. o.m.name, string.format('GSC: %s opens next with %s (plan %.0f vs my %s %.0f) -- saving the opener for them.',
+                                o.m.name, o.ws, o.key, op.ws, op.key))
+                            return 'wait'
+                        end
                     end
                 end
             end
@@ -15420,6 +15441,15 @@ v6.25 - Own close first when it is clearly better (12-16 King Ranperre's Tomb
         the best other close (everyone's AA agrees, so teammates hold); my
         own close also counts when my TP gain gets me to 1000 before the
         window closes. group_skillchain.own_close = false = old behaviour.
+v6.26 - Save the opener for the better opener (Mark, 12-16 13:04 "check now";
+        King Ranperre's Tomb 09:42-13:05: Darkness 442 x 21.9k but still
+        Distortion 230 x 7.1k -- 82 of them Vayne's Power Slash / Spinning
+        Slash opener closed by Shadow's Exenterator / Rudra's Storm, while
+        Shadow's own Evisceration > Rudra's Storm makes Darkness). A ready
+        player waits with their opener when a teammate's opener plan is worth
+        own_close_ratio (1.3) x theirs and that teammate reaches 1000 TP
+        within opener_save (8) s; never at the TP cap. opener_save = false
+        in group_skillchain turns it off.
 ]]
 
 

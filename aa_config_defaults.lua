@@ -390,6 +390,7 @@ local group_skillchain = {enabled = true,
 	solo_pool_max  = 8,      -- v5.79: most WS planned solo when solo_pools has nothing for your weapon
 	own_close      = true,   -- v6.25: the player who made the step closes it first when that is clearly better
 	own_close_ratio = 1.3,   -- v6.25: ... worth at least this many times the best teammate's close
+	opener_save    = 8,      -- v6.26: wait with my opener when a clearly better opener reaches 1000 TP within this many s (false = off)
 	solo_tp_margin = 0.9,    -- v5.79: share of your TP gain counted for continuing your own WS in time
 	solo_pools     = {},     -- v5.79: [weapon] = {'WS', ...} hand-picked solo WS, e.g. ['Great Axe'] = {'Full Break', 'Upheaval', "Ukko's Fury", "King's Justice", 'Steel Cyclone'}
 	once_per_mob   = {['Great Axe'] = 'Full Break'},
