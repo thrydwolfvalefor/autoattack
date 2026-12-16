@@ -4709,7 +4709,13 @@ function N.rt_cmd(ctx, q, low, reply)
                         if p.use then
                             uses = uses or {}
                             local sq = {}
-                            for _, st in ipairs(p.use.seq) do sq[#sq + 1] = string.format('%d,%d,%d,%d', st.menu, st.opt, st.unk, st.auto and 1 or 0) end
+                            for _, st in ipairs(p.use.seq) do
+                                if st.c then   -- v6.15: a same-zone move (0x05C: where the ??? puts you)
+                                    sq[#sq + 1] = string.format('c:%.3f,%.3f,%.3f,%d,%d', st.x, st.y, st.z, st.unk, st.rot)
+                                else
+                                    sq[#sq + 1] = string.format('%d,%d,%d,%d', st.menu, st.opt, st.unk, st.auto and 1 or 0)
+                                end
+                            end
                             uses[i] = {name = p.use.name, idx = p.use.idx, seq = table.concat(sq, ';')}
                             rc.nuse = (rc.nuse or 0) + 1
                         end
@@ -4850,7 +4856,11 @@ windower.register_event('prerender', function()
             a.used[a.pi] = true
             if a.running then windower.ffxi.run(false); a.running = false end
             a.busy = true
-            coroutine.schedule(function() pcall(N.rt_use, a, a.uses[a.pi]); a.busy = false; a.best, a.best_t, a.tries = math.huge, os.clock(), 0 end, 0)
+            coroutine.schedule(function()
+                local ok, err = pcall(N.rt_use, a, a.uses[a.pi])
+                if not ok then dbg('route ' .. a.name .. ': click error ' .. tostring(err)) end
+                a.busy = false; a.best, a.best_t, a.tries = math.huge, os.clock(), 0
+            end, 0)
             return
         end
         a.pi = a.pi + 1; pt = a.pts[a.pi]; last = (a.pi >= #a.pts)
@@ -4918,8 +4928,11 @@ function N.rt_use(a, u)
         return tell_ctx(a.ctx, string.format('%s: route %s -- no %s here to click, walking on.', my_name(), a.name, tostring(u.name)))
     end
     local steps = {}
-    for mn, op, uk, au in tostring(u.seq or ''):gmatch('(%d+),(%d+),(%d+),(%d)') do
-        steps[#steps + 1] = {menu = tonumber(mn), opt = tonumber(op), unk = tonumber(uk), auto = au == '1'}
+    for tok in tostring(u.seq or ''):gmatch('[^;]+') do
+        local cx, cy, cz, cu, cr = tok:match('^c:(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+),(%-?%d+),(%-?%d+)$')
+        local mn, op, uk, au = tok:match('^(%d+),(%d+),(%d+),(%d)$')
+        if cx then steps[#steps + 1] = {c = true, x = tonumber(cx), y = tonumber(cy), z = tonumber(cz), unk = tonumber(cu), rot = tonumber(cr)}
+        elseif mn then steps[#steps + 1] = {menu = tonumber(mn), opt = tonumber(op), unk = tonumber(uk), auto = au == '1'} end
     end
     local w = {npc = mob.id, steps = steps, t = os.clock()}
     N.RT.wait_menu = w
@@ -4937,20 +4950,43 @@ function N.rt_use(a, u)
     end
     N.RT.wait_menu = nil
     if w.got and #steps > 0 then
+        local here0 = N.rt_here()
         for i, st in ipairs(steps) do
-            local pk = packets.new('outgoing', 0x05B)
-            pk['Target'] = w.got.npc
-            pk['Option Index'] = st.opt
-            pk['_unknown1'] = st.unk or 0
-            pk['Target Index'] = w.got.idx
-            pk['Automated Message'] = st.auto and true or false
-            pk['_unknown2'] = 0
-            pk['Zone'] = zone_id()
-            pk['Menu ID'] = (i == 1) and w.got.menu or (st.menu or w.got.menu)
             coroutine.sleep(i == 1 and 0.3 or 0.6)
-            packets.inject(pk)
+            if st.c then   -- v6.15: the same-zone move the ??? does (downstairs)
+                local pk = packets.new('outgoing', 0x05C)
+                pk['Target ID'] = w.got.npc
+                pk['Target Index'] = w.got.idx
+                pk['Zone'] = zone_id()
+                pk['Menu ID'] = w.got.menu
+                pk['X'], pk['Y'], pk['Z'] = st.x, st.y, st.z
+                pk['_unknown1'] = st.unk or 0
+                pk['Rotation'] = st.rot or 0
+                N.RT.ack = nil
+                packets.inject(pk)
+                local t1 = os.clock()
+                while os.clock() - t1 < 2 and not N.RT.ack do coroutine.sleep(0.1) end
+                dbg(string.format('route %s: %s move to %.1f, %.1f, %.1f sent (%s)', a.name, mob.name, st.x, st.y, st.z, N.RT.ack and 'answered' or 'no answer'))
+            else
+                local pk = packets.new('outgoing', 0x05B)
+                pk['Target'] = w.got.npc
+                pk['Option Index'] = st.opt
+                pk['_unknown1'] = st.unk or 0
+                pk['Target Index'] = w.got.idx
+                pk['Automated Message'] = st.auto and true or false
+                pk['_unknown2'] = 0
+                pk['Zone'] = zone_id()
+                pk['Menu ID'] = w.got.menu
+                packets.inject(pk)
+                dbg(string.format('route %s: %s menu %s option %s%s', a.name, mob.name, tostring(w.got.menu), tostring(st.opt), st.auto and ' (step)' or ''))
+            end
         end
-        dbg(string.format('route %s: %s menu %d -- %d choice%s sent', a.name, mob.name, w.got.menu, #steps, #steps == 1 and '' or 's'))
+        coroutine.sleep(1.5)
+        local here1 = N.rt_here()
+        if here0 and here1 then
+            dbg(string.format('route %s: after %s you are %.1fy from where you clicked', a.name, mob.name,
+                math.sqrt((here1.x - here0.x) ^ 2 + (here1.y - here0.y) ^ 2)))
+        end
     elseif #steps > 0 then
         tell_ctx(a.ctx, string.format('%s: route %s -- %s did not open its menu; walking on.', my_name(), a.name, mob.name))
     end
@@ -4958,6 +4994,7 @@ function N.rt_use(a, u)
 end
 -- menus: recording keeps what you click and pick; walking answers it
 windower.register_event('incoming chunk', function(id, data, modified, injected, blocked)
+    if not injected and id == 0x05C then N.RT.ack = os.clock() end   -- v6.15: a same-zone move answered
     if injected or (id ~= 0x034 and id ~= 0x032) then return end
     local w = N.RT.wait_menu
     if not w or w.got then return end
@@ -4968,7 +5005,7 @@ windower.register_event('incoming chunk', function(id, data, modified, injected,
 end)
 windower.register_event('outgoing chunk', function(id, data, modified, injected, blocked)
     local rc = N.RT.rec
-    if injected or not rc or (id ~= 0x01A and id ~= 0x05B) then return end
+    if injected or not rc or (id ~= 0x01A and id ~= 0x05B and id ~= 0x05C) then return end
     local p = packets.parse('outgoing', data)
     local leg = rc.legs[#rc.legs]
     if id == 0x01A then
@@ -4983,6 +5020,11 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
         rc.last_use = pt.use
         rc.marks = rc.marks + 1
         windower.add_to_chat(207, string.format('[AA] nav: point %d -- clicking %s (kept, with any menu choice you make).', rc.marks, mob.name))
+    elseif id == 0x05C then   -- v6.15: the ??? moves you (downstairs): keep where to
+        local u = rc.last_use
+        if not (u and os.clock() - u.t < 120 and p['Target Index'] == u.idx) then return end
+        u.seq[#u.seq + 1] = {c = true, x = p['X'] or 0, y = p['Y'] or 0, z = p['Z'] or 0, unk = p['_unknown1'] or 0, rot = p['Rotation'] or 0}
+        windower.add_to_chat(207, string.format('[AA] nav: %s move kept (%.1f, %.1f).', u.name, p['X'] or 0, p['Y'] or 0))
     else
         local u = rc.last_use
         if not (u and os.clock() - u.t < 120 and p['Target Index'] == u.idx) then return end

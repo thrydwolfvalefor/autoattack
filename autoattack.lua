@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.15'
+_addon.version  = '6.16'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15305,6 +15305,15 @@ v6.15 - aa nav <your route> from anywhere (Mark, 12-16: "when using '//aa nav
         lands nearest it wins and every leg runs (Home Point / Waypoint ->
         Northern San d'Oria, walk to the Survival Guide, book -> the tomb);
         the walk starts by itself on arrival (waits up to 15 min).
+v6.16 - Recorded routes: a ??? that moves you (Mark, 12-16: "my character
+        ran RIGHT past the ??? mark to go downstairs at King Ranperre's tomb
+        using 'aa nav king1'"). The ??? answered its menu but never moved
+        you: its move is a same-zone warp request (0x05C, where to go) that
+        the recording didn't keep, so AA walked on toward the downstairs
+        points. Recording now keeps 0x05C with the menu choices and the walk
+        sends it in order (waits for the game's answer); every step and
+        where you end up is logged. Routes recorded before v6.16 with a ???
+        that moves you need recording again.
 ]]
 
 
