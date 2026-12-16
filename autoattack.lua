@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.19'
+_addon.version  = '6.20'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15338,6 +15338,13 @@ v6.19 - Recorded routes go to everyone (Mark, 12-16: "please save the routes
         then the shipped list; aa nav routes marks shipped ones [shipped];
         aa nav rec <name> records your own over a shipped one. First shipped:
         king1 (King Ranperre's Tomb book -> ??? -> 1st Master Level spot).
+v6.20 - Nav progress every 5s to whoever sent the command (Mark, 12-16: "when
+        navigating, please provide updates every 5 seconds back to the
+        person that sent the command"). Route walks (point n of N, yalms to
+        go, clicking a ???, waiting while fighting), getting to a route's
+        start, warp menus, waiting for a zone change, walking to a warp
+        NPC, trips of several legs. Answers go where the command came from
+        (your chat, /p or /tell). nav.update_every = 5 (0 = off).
 ]]
 
 

@@ -64,6 +64,7 @@ local D = {
     run_speed     = 5,      -- yalms/s when your speed can't be read
     zone_seconds  = 10,     -- s of zoning per warp to another zone
     hop_seconds   = 90,     -- s guessed for walking through one zone
+    update_every  = 5,      -- v6.20: s between progress lines to whoever sent the nav (0 = off)
     max_hops      = 3,      -- zones away AA looks for a warp when the zone itself has none
     use_tabs      = false,  -- Survival Guides: tabs first (false = gil first, tabs only when short)
     hide_locked   = false,  -- true = locked warps aren't listed at all
@@ -5087,6 +5088,78 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
         if not p['Automated Message'] then
             windower.add_to_chat(207, string.format('[AA] nav: %s menu choice %d kept.', u.name, p['Option Index'] or 0))
         end
+    end
+end)
+
+-- ===========================================================================
+-- v6.20: progress every 5s to whoever sent the nav (Mark, 12-16: "when
+-- navigating, please provide updates every 5 seconds back to the person that
+-- sent the command"). A route walk, getting to a route's start, a warp menu,
+-- waiting for the zone change, walking to a warp NPC, a trip of several legs.
+-- (Looking for an NPC already says where it is every seek_every s.)
+-- nav.update_every in aa_config.lua: seconds (0 = off).
+-- ===========================================================================
+N.UPD = {next = 0, key = nil}
+function N.upd_status(now)
+    local R = N.RT
+    local me_m = windower.ffxi.get_mob_by_target('me')
+    local a = R and R.run
+    if a and a.pts then
+        local togo, pt = 0, a.pts[a.pi]
+        if pt and me_m and tonumber(me_m.x) then
+            togo = math.sqrt((me_m.x - pt.x) ^ 2 + (me_m.y - pt.y) ^ 2)
+            for i = a.pi + 1, #a.pts do
+                togo = togo + math.sqrt((a.pts[i].x - a.pts[i - 1].x) ^ 2 + (a.pts[i].y - a.pts[i - 1].y) ^ 2)
+            end
+        end
+        local legs = #(a.r.legs or {})
+        local st = a.busy and ('at the ' .. tostring(a.uses[a.pi] and a.uses[a.pi].name or 'door') .. ', clicking')
+                   or (me() and me().status == 1) and 'fighting, walk waits' or 'walking'
+        return 'rt:' .. a.name, a.ctx, string.format('%s: route %s -- %s, point %d of %d%s, %dy to go.', my_name(), a.name, st,
+            math.min(a.pi, #a.pts), #a.pts, legs > 1 and string.format(' (part %d of %d, %s)', a.li, legs, zname(zone_id())) or '',
+            math.floor(togo + 0.5))
+    end
+    local rs = R and R.resume
+    if rs then
+        return 'rs:' .. rs.name, rs.ctx, string.format('%s: route %s -- getting to %s first (%ds so far, now in %s).',
+            my_name(), rs.name, zname(rs.zone), math.floor(now - rs.t), zname(zone_id()))
+    end
+    if N.cur then
+        return 'cur', N.cur.ctx, string.format('%s: warping -- %s menu (%s).', my_name(), tostring(N.cur.npc and N.cur.npc.name or 'warp'), tostring(N.cur.label))
+    end
+    local pd = N.pending
+    if pd then
+        return 'pd', pd.ctx, string.format('%s: waiting for the zone change to %s (%ds).', my_name(), tostring(pd.label), math.floor(now - pd.t))
+    end
+    local ar = N.armed
+    if ar and ar.o then
+        local dv, d = ar.o.dev, nil
+        local mob = dv and dv.mob and windower.ffxi.get_mob_by_index(dv.mob.index)
+        if mob and mob.distance then d = math.sqrt(mob.distance)
+        elseif dv and dv.x and me_m and tonumber(me_m.x) then d = math.sqrt((me_m.x - dv.x) ^ 2 + (me_m.y - dv.y) ^ 2) end
+        return 'ar', ar.ctx, string.format('%s: %s the %s%s, then %s.', my_name(), ar.walk and 'walking to' or 'walk to', dev_name(ar.o),
+            d and string.format(' (%dy)', math.floor(d + 0.5)) or '', tostring(ar.label))
+    end
+    local g = N.goal
+    if g and not N.seek then
+        return 'g:' .. tostring(g.code), g.ctx, string.format('%s: on the way to %s (now in %s, %ds).', my_name(), tostring(g.label), zname(zone_id()),
+            math.floor(now - (g.t or now)))
+    end
+    return nil
+end
+windower.register_event('prerender', function()
+    local U = N.UPD
+    local now = os.clock()
+    if now < (U.chk or 0) then return end
+    U.chk = now + 0.5
+    local every = tonumber(opt('update_every')) or 5
+    if every <= 0 then return end
+    local ok, key, ctx, text = pcall(N.upd_status, now)
+    if not ok or not key then U.key = nil; return end
+    if key ~= U.key then U.key, U.next = key, now + every; return end   -- new task: its own start line was just sent
+    if now >= U.next and text then
+        U.next = now + every
+        tell_ctx(ctx, text)
     end
 end)
 
