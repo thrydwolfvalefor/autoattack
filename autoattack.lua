@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.23'
+_addon.version  = '6.24'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -8267,7 +8267,17 @@ function gsc_sync_eval()
     if #others == 0 then return {} end
     local gap = math.max(gsc_num('sync_min'), 1)
     local send = {}
+    -- v6.24: only players in the party now (12-16 02:32, Vayne joined: Shadow
+    -- sent all of Mythrandiir's entries -- not there -- 155+ party lines in 5
+    -- min, in the same party queue as the skillchain lines)
+    local here = {}
+    local pty = windower.ffxi.get_party() or {}
+    for i = 0, 5 do
+        local mm = pty['p' .. i]
+        if type(mm) == 'table' and mm.name then here[mm.name] = true end
+    end
     for who, n in pairs(mine) do
+      if here[who] then
         local best, low, tie_lose = 0, math.huge, false
         for _, d in ipairs(others) do
             local x = d.tot[who] or 0
@@ -8276,6 +8286,7 @@ function gsc_sync_eval()
             if x == n and d.name:lower() < myname then tie_lose = true end
         end
         if (n > best or (n == best and not tie_lose)) and n - low >= gap then send[#send + 1] = who end
+      end
     end
     table.sort(send)
     for _, who in ipairs(send) do gsc_send_entries(who) end
@@ -15366,6 +15377,10 @@ v6.20 - Nav progress every 5s to whoever sent the command (Mark, 12-16: "when
         bit and messes up"). Every route: after a ??? moves you, the walk
         carries on from the nearest point ahead of where you landed (up to
         8 points on), never back.
+v6.24 - GSC learned-data sync only for players in the party (12-16 02:32,
+        King Ranperre's Tomb: Vayne joined, Shadow sent every entry it had
+        for Mythrandiir -- not in the party -- 155+ "aa~g k" party lines in
+        5 min, in the same party queue as the skillchain lines).
 ]]
 
 
