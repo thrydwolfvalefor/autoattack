@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.14** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.15** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -742,6 +742,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.15:** `aa nav king1` (a route you recorded) from anywhere: AA first travels to where the route starts -- Home Point / Waypoint / Survival Guide legs, landing as close to the route's first point as it can -- then walks the route by itself.
 * **v6.14:** `aa nav` with one place found (e.g. `aa nav port san m`) lists every way there, fastest first -- a Waypoint then a Home Point, rings, NPCs -- not only the Home Point of the same kind. Menus your own character opens (Sortie gadget, cutscene exits) are no longer learned as "talk to <you>" routes.
 * **v6.13:** `cancel_on_move` (Retaliation off after moving 5 yalms) also works in `aa quiet`.
 * **v6.12:** solo: AA plans skillchains with your own two WS only when your real WS-to-WS TP gain gets you back to 1000 in time -- one fast multi-attack round after a break no longer switches a WAR from Upheaval to Steel Cyclone openers that never get closed.

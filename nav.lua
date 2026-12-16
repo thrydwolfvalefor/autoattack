@@ -4666,11 +4666,21 @@ function N.rt_go(name, ctx)
     -- not in any of its zones: aa nav to where it starts first
     local z1 = r.legs[1] and r.legs[1].zone
     if not z1 then return tell_ctx(ctx, 'route ' .. name .. ' has no points.') end
-    local o, label = best_for(zname(z1))
-    if not o then return tell_ctx(ctx, string.format('%s: route %s starts in %s -- no way there known from here.', my_name(), name, zname(z1))) end
+    -- v6.15 (Mark, 12-16: "when using '//aa nav king1' please also add in
+    -- steps to HP/Waypoint/Book to King Ranperre's tomb if not already
+    -- there"): aim for the route's first point, so the warp that lands
+    -- closest to it (the tomb's Survival Guide) wins, with every leg of the
+    -- trip (Home Point -> Northern San d'Oria, walk to the book, book -> tomb)
+    -- (Mark: "the BOOK is the place to go to in King Ranperre's tomb"): the
+    -- route starts by the book, so its Survival Guide is where the trip lands
+    local p1 = N.rt_pts(r.legs[1].pts)[1]
+    local code = p1 and string.format('#n%d:%d:%d:', z1, math.floor(p1.x + 0.5), math.floor(p1.y + 0.5)) or code_for(zname(z1))
+    local o, label = best_for(code)
+    if not o then o, label = best_for(zname(z1)); code = code_for(zname(z1)) end
+    if not o or o.kind == 'none' then return tell_ctx(ctx, string.format('%s: route %s starts in %s -- no way there known from here.', my_name(), name, zname(z1))) end
     N.RT.resume = {name = name, zone = z1, ctx = ctx, t = os.clock()}
-    tell_ctx(ctx, string.format('%s: route %s starts in %s -- going there first, then walking it.', my_name(), name, zname(z1)))
-    return run_option(o, ctx, label, code_for(zname(z1)))
+    tell_ctx(ctx, string.format('%s: route %s starts in %s -- getting there first (%s), then walking it.', my_name(), name, zname(z1), opt_how(o)))
+    return run_option(o, ctx, zname(z1), code)
 end
 -- the command words; true = handled here
 function N.rt_cmd(ctx, q, low, reply)
@@ -4797,7 +4807,7 @@ windower.register_event('prerender', function()
     -- from another zone: walk once aa nav has landed in the first one
     local rs = R.resume
     if rs then
-        if now - rs.t > 300 then R.resume = nil
+        if now - rs.t > 900 then R.resume = nil   -- v6.15: 15 min for a trip of several legs
         elseif z == rs.zone and m and not (N.armed or N.cur or N.pending or N.seek) and now - (R.zone_t or now) > 3 then
             R.resume = nil
             pcall(N.rt_begin, rs.name, rs.ctx)

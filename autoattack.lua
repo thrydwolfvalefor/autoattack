@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.14'
+_addon.version  = '6.15'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15298,6 +15298,13 @@ v6.14 - aa nav lists every way to a place (Mark, 12-16, Kamihr Drifts 12y
         one line each, fastest first. Also: menus opened from your own
         character (Sortie gadget, cutscene exits) are no longer learned as
         "talk to Shadowhammer" NPC routes (old ones are ignored).
+v6.15 - aa nav <your route> from anywhere (Mark, 12-16: "when using '//aa nav
+        king1' please also add in steps to HP/Waypoint/Book to King
+        Ranperre's tomb if not already there"). Outside the route's zones,
+        nav aims for the route's first point (a #n code), so the warp that
+        lands nearest it wins and every leg runs (Home Point / Waypoint ->
+        Northern San d'Oria, walk to the Survival Guide, book -> the tomb);
+        the walk starts by itself on arrival (waits up to 15 min).
 ]]
 
 
