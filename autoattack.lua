@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.12'
+_addon.version  = '6.13'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15285,6 +15285,9 @@ v6.12 - Solo: no self-skillchains on a TP spike (Mark, 12-16: "why is it
         count, the first 20s are not trusted, and the rate is capped by the
         measured WS-to-WS rate (gsc_tp_track: TP from a WS back to 1000).
         Myth's comments now say he / his.
+v6.13 - Cancel on move in aa quiet too (Mark, 12-16: "even with AA is in
+        QUIET mode, I want it to cancel Retaliation when I move more than 5
+        yalms"). aa_cancel_on_move runs while auto_attack or AA_QUIET.
 ]]
 
 
@@ -16108,7 +16111,7 @@ function aa_cancel_on_move()
     AA_COM.next = now + 0.5
     local cfg = AA_CFG and AA_CFG.cancel_on_move
     if cfg == nil then cfg = {[405] = 5} end
-    if type(cfg) ~= 'table' or next(cfg) == nil or not auto_attack then AA_COM.pos = {}; return end
+    if type(cfg) ~= 'table' or next(cfg) == nil or not (auto_attack or AA_QUIET) then AA_COM.pos = {}; return end   -- v6.13: + aa quiet
     local p = windower.ffxi.get_player()
     local me = windower.ffxi.get_mob_by_target('me')
     if not (p and me and me.x) or type(p.buffs) ~= 'table' then return end
