@@ -3089,7 +3089,10 @@ function aa_nav_stop()
     N.pending, N.goal, N.seek = nil, nil, nil
     gui_close()
     if aa_trade_stop and aa_trade_stop() then busy = true end   -- v5.49
-    if N.rt_stop and N.rt_stop() then busy = true end   -- v6.11: a route walk
+    -- v6.17: not the "aa stop" nav sent before its warp, held up by the zoning
+    -- (12-16: it arrived 12s later and stopped king1 3s after it began)
+    local rt_fresh = N.RT and N.RT.t0 and os.clock() - N.RT.t0 < 10 and N.stop_guard and os.clock() - N.stop_guard < 90
+    if N.rt_stop and not rt_fresh and N.rt_stop() then busy = true end   -- v6.11: a route walk
     if busy then windower.add_to_chat(207, '[AA] nav stopped.') end
     return busy and true or false
 end
@@ -4648,6 +4651,7 @@ function N.rt_begin(name, ctx)
             local pts = N.rt_pts(l.pts)
             local pi = N.rt_nearest(pts, m)
             if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
+            N.RT.t0 = os.clock()   -- v6.17
             N.RT.run = {name = name, r = r, li = li, pts = pts, pi = pi, ctx = ctx, best = math.huge, best_t = os.clock(), tries = 0,
                         uses = l.uses or {}, used = {}}
             local total = 0
@@ -4859,6 +4863,11 @@ windower.register_event('prerender', function()
             coroutine.schedule(function()
                 local ok, err = pcall(N.rt_use, a, a.uses[a.pi])
                 if not ok then dbg('route ' .. a.name .. ': click error ' .. tostring(err)) end
+                if ok and err == 'nomove' and N.RT.run == a then   -- v6.17: don't run on past the ???
+                    N.rt_stop()
+                    tell_ctx(a.ctx, string.format('%s: route %s stopped at the %s -- it did not move you. Click it yourself, then aa nav %s carries on from there.',
+                        my_name(), a.name, tostring(a.uses[a.pi] and a.uses[a.pi].name), a.name))
+                end
                 a.busy = false; a.best, a.best_t, a.tries = math.huge, os.clock(), 0
             end, 0)
             return
@@ -4986,6 +4995,17 @@ function N.rt_use(a, u)
         if here0 and here1 then
             dbg(string.format('route %s: after %s you are %.1fy from where you clicked', a.name, mob.name,
                 math.sqrt((here1.x - here0.x) ^ 2 + (here1.y - here0.y) ^ 2)))
+        end
+        -- v6.17: a move that didn't happen: stop here (not run on toward the next floor)
+        for _, st in ipairs(steps) do
+            if st.c then
+                local t2 = os.clock()
+                local h = N.rt_here()
+                while os.clock() - t2 < 4 and not (h and math.sqrt((h.x - st.x) ^ 2 + (h.y - st.y) ^ 2) <= 6) do
+                    coroutine.sleep(0.25); h = N.rt_here()
+                end
+                if not (h and math.sqrt((h.x - st.x) ^ 2 + (h.y - st.y) ^ 2) <= 6) then return 'nomove' end
+            end
         end
     elseif #steps > 0 then
         tell_ctx(a.ctx, string.format('%s: route %s -- %s did not open its menu; walking on.', my_name(), a.name, mob.name))

@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.16'
+_addon.version  = '6.17'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15314,6 +15314,14 @@ v6.16 - Recorded routes: a ??? that moves you (Mark, 12-16: "my character
         sends it in order (waits for the game's answer); every step and
         where you end up is logged. Routes recorded before v6.16 with a ???
         that moves you need recording again.
+v6.17 - Route review (king1 re-recorded 12-16 01:48-01:52; Mark's tell "stop
+        here for ???" at (-81,-98)): the ??? is point 123 (-81.2,-98.4), its
+        move lands at point 124 (-81.5,-127.9) -- as recorded. Two fixes:
+        * if the ??? doesn't move you within 4s of its menu, the walk stops
+          there and says so (it no longer runs on toward the next floor);
+        * the "aa stop" nav sends before a warp arrived 12s late (zoning)
+          and stopped king1 3s after it started; a route that started in
+          the last 10s, right after a nav warp, now ignores that stop.
 ]]
 
 
