@@ -4981,6 +4981,8 @@ function N.rt_use(a, u)
     end
     local w = {npc = mob.id, steps = steps, t = os.clock()}
     N.RT.wait_menu = w
+    tell_ctx(a.ctx, string.format('%s: route %s -- at the %s (point %d), clicking it%s.', my_name(), a.name, mob.name, a.pi,
+        #steps > 0 and ' and answering its menu' or ''))   -- v6.21
     windower.ffxi.turn(-math.atan2(mob.y - (N.rt_here() or mob).y, mob.x - (N.rt_here() or mob).x))
     for try = 1, 2 do
         if w.got or N.RT.run ~= a then break end
@@ -5041,8 +5043,12 @@ function N.rt_use(a, u)
                     coroutine.sleep(0.25); h = N.rt_here()
                 end
                 if not (h and math.sqrt((h.x - st.x) ^ 2 + (h.y - st.y) ^ 2) <= 6) then return 'nomove' end
+                tell_ctx(a.ctx, string.format('%s: route %s -- the %s moved you (X %d, Y %d), walking on.', my_name(), a.name, mob.name,
+                    math.floor(h.x + 0.5), math.floor(h.y + 0.5)))   -- v6.21
+                return
             end
         end
+        tell_ctx(a.ctx, string.format('%s: route %s -- %s done, walking on.', my_name(), a.name, mob.name))   -- v6.21
     elseif #steps > 0 then
         tell_ctx(a.ctx, string.format('%s: route %s -- %s did not open its menu; walking on.', my_name(), a.name, mob.name))
     end
@@ -5112,12 +5118,31 @@ function N.upd_status(now)
                 togo = togo + math.sqrt((a.pts[i].x - a.pts[i - 1].x) ^ 2 + (a.pts[i].y - a.pts[i - 1].y) ^ 2)
             end
         end
+        -- v6.21 (Mark: "Nav updates should include key points like ??? and
+        -- doors"): the next thing to click on the way, and how far along the path
+        local nk = ''
+        if pt and me_m and tonumber(me_m.x) then
+            local d = math.sqrt((me_m.x - pt.x) ^ 2 + (me_m.y - pt.y) ^ 2)
+            for i = a.pi, #a.pts do
+                if i > a.pi then d = d + math.sqrt((a.pts[i].x - a.pts[i - 1].x) ^ 2 + (a.pts[i].y - a.pts[i - 1].y) ^ 2) end
+                local u = a.uses[i]
+                if u and not a.used[i] then
+                    nk = string.format(' Next: %s in %dy (point %d).', tostring(u.name), math.floor(d + 0.5), i)
+                    break
+                end
+            end
+            if nk == '' then
+                local more = 0
+                for li = a.li + 1, #(a.r.legs or {}) do for _ in pairs(a.r.legs[li].uses or {}) do more = more + 1 end end
+                nk = more > 0 and string.format(' Next: zone line, then %d more to click.', more) or ' Next: the end spot.'
+            end
+        end
         local legs = #(a.r.legs or {})
         local st = a.busy and ('at the ' .. tostring(a.uses[a.pi] and a.uses[a.pi].name or 'door') .. ', clicking')
                    or (me() and me().status == 1) and 'fighting, walk waits' or 'walking'
-        return 'rt:' .. a.name, a.ctx, string.format('%s: route %s -- %s, point %d of %d%s, %dy to go.', my_name(), a.name, st,
+        return 'rt:' .. a.name, a.ctx, string.format('%s: route %s -- %s, point %d of %d%s, %dy to go.%s', my_name(), a.name, st,
             math.min(a.pi, #a.pts), #a.pts, legs > 1 and string.format(' (part %d of %d, %s)', a.li, legs, zname(zone_id())) or '',
-            math.floor(togo + 0.5))
+            math.floor(togo + 0.5), nk)
     end
     local rs = R and R.resume
     if rs then

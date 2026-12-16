@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.20'
+_addon.version  = '6.21'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15344,7 +15344,12 @@ v6.20 - Nav progress every 5s to whoever sent the command (Mark, 12-16: "when
         go, clicking a ???, waiting while fighting), getting to a route's
         start, warp menus, waiting for a zone change, walking to a warp
         NPC, trips of several legs. Answers go where the command came from
-        (your chat, /p or /tell). nav.update_every = 5 (0 = off).
+        (your chat, /p or /tell). nav.update_every = 5 (0 = off).v6.21 - Route updates name the key points (Mark, 12-16: "Nav updates should
+        include key points like ??? and doors"): every 5s line ends with
+        "Next: ??? in 34y (point 123)" (or the zone line / the end spot),
+        and the sender is told at once when AA reaches a ??? / door
+        ("at the ??? (point 123), clicking it and answering its menu") and
+        when it is done ("the ??? moved you (X -82, Y -128), walking on").
 ]]
 
 
