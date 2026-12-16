@@ -388,6 +388,8 @@ local group_skillchain = {enabled = true,
 	handoff_max    = 3.0,    -- v5.53: longest learned turn (s)
 	solo           = true,   -- v5.79: just you + Trusts: GSC plans your best skillchains (false = job_config ws_list)
 	solo_pool_max  = 8,      -- v5.79: most WS planned solo when solo_pools has nothing for your weapon
+	own_close      = true,   -- v6.25: the player who made the step closes it first when that is clearly better
+	own_close_ratio = 1.3,   -- v6.25: ... worth at least this many times the best teammate's close
 	solo_tp_margin = 0.9,    -- v5.79: share of your TP gain counted for continuing your own WS in time
 	solo_pools     = {},     -- v5.79: [weapon] = {'WS', ...} hand-picked solo WS, e.g. ['Great Axe'] = {'Full Break', 'Upheaval', "Ukko's Fury", "King's Justice", 'Steel Cyclone'}
 	once_per_mob   = {['Great Axe'] = 'Full Break'},

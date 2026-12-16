@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.24'
+_addon.version  = '6.25'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -6257,6 +6257,7 @@ GSC_DEF = {
     -- everything you know for the weapon, strongest solo_pool_max); solo_tp_margin = share of
     -- your learned TP gain counted when deciding whether you can continue your own WS in time.
     solo = true, solo_pool_max = 8, solo_tp_margin = 0.9, solo_pools = {},
+    own_close = true, own_close_ratio = 1.3,   -- v6.25
     once_per_mob = {['Great Axe'] = 'Full Break'},
     filler_jobs = {'RDM', 'BLM', 'WHM', 'SCH', 'GEO', 'BRD', 'SMN'},
     fillers = {},
@@ -6832,6 +6833,12 @@ function gsc_continuers(mem, props, last_actor)
         if m.solo and m.engaged and not ok_tp and GSC_CLOSE_AT then
             ok_tp = (gsc_tp_by(m.name, m.tp, GSC_CLOSE_AT - gsc_num('ws_lead')) or 0) >= 1000
         end
+        -- v6.25: I made this step and my TP gain gets me back to 1000 in time:
+        -- in line too (kept below only when my close clearly beats the others')
+        local proj_me = false
+        if m.me and m.engaged and not ok_tp and m.id == last_actor and GSC_CLOSE_AT and gsc_cfg('own_close') ~= false then
+            if (gsc_tp_by(m.name, m.tp, GSC_CLOSE_AT - gsc_num('ws_lead')) or 0) >= 1000 then ok_tp, proj_me = true, true end
+        end
         -- v5.04: a teammate under 1000 TP only keeps a place when their TP gain gets
         -- them to 1000 before the window closes (11-22: Shadow held for Vayne -- DRK,
         -- great sword, slow TP -- 141 times; Vayne came 33 times)
@@ -6864,11 +6871,34 @@ function gsc_continuers(mem, props, last_actor)
                         + (term and 0 or 0.8 * gsc_follow({r}, gsc_num('plan_depth') - 1, m.id, mem, 2))
                     -- v4.71: the player who made the last WS goes after everyone else: the
                     -- others see their TP a moment late and would go at the same time
+                    local raw = key
                     if last_actor and m.id == last_actor then key = key - 100 end
-                    if not best or key > best.key then best = {m = m, ws = ws, res = r, key = key} end
+                    if not best or key > best.key then best = {m = m, ws = ws, res = r, key = key, raw = raw} end
                 end
             end
-            if best then out[#out + 1] = best end
+            if best then best.proj = proj_me; out[#out + 1] = best end
+        end
+    end
+    -- v6.25 (12-16 King Ranperre's Tomb, Shadow THF + Vayne DRK + Scrach):
+    -- the player who made the step went last (v4.71), so after Shadow's
+    -- Evisceration Vayne's Spinning Slash closed Distortion (~6k) ~100 times
+    -- in 1.5h where Shadow's own Rudra's Storm closes Darkness (~20k). Now the
+    -- step's maker keeps the first turn when their close is worth at least
+    -- own_close_ratio (1.3) times the best of the others; otherwise as before.
+    local own, other = nil, 0
+    for _, c in ipairs(out) do
+        if last_actor and c.m.id == last_actor then own = c
+        elseif (c.raw or c.key) > other then other = c.raw or c.key end
+    end
+    if own then
+        local ratio = gsc_num('own_close_ratio')
+        if ratio <= 0 then ratio = 1.3 end
+        if gsc_cfg('own_close') ~= false and other > 0 and own.raw and own.raw >= ratio * other then
+            own.key = own.raw + 50
+            gsc_dbg('ownclose', string.format('GSC: %s closes their own %s (%s, %.0f vs %.0f) -- the others hold.',
+                own.m.name, own.ws, tostring(own.res), own.raw, other))
+        elseif own.proj then
+            for i, c in ipairs(out) do if c == own then table.remove(out, i); break end end
         end
     end
     return gsc_sort(out)
@@ -15381,6 +15411,15 @@ v6.24 - GSC learned-data sync only for players in the party (12-16 02:32,
         King Ranperre's Tomb: Vayne joined, Shadow sent every entry it had
         for Mythrandiir -- not in the party -- 155+ "aa~g k" party lines in
         5 min, in the same party queue as the skillchain lines).
+v6.25 - Own close first when it is clearly better (12-16 King Ranperre's Tomb
+        review, Mark: "yes, publish"). After a WS, the player who made it went
+        last (v4.71), so Vayne's Spinning Slash closed Distortion (~6k) ~100
+        times in 1.5h after Shadow's Evisceration, where Shadow's own Rudra's
+        Storm closes Darkness (~20k). gsc_continuers: the step's maker keeps
+        the first turn when their close is worth >= own_close_ratio (1.3) x
+        the best other close (everyone's AA agrees, so teammates hold); my
+        own close also counts when my TP gain gets me to 1000 before the
+        window closes. group_skillchain.own_close = false = old behaviour.
 ]]
 
 
