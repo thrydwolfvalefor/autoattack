@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.18** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.19** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -742,6 +742,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.19:** recorded routes are shipped to everyone with `aa update` (`aa_routes.lua`, like the `aa buy` shop list): `aa nav king1` works on any PC. Your own recordings (`data/nav_routes.lua`) win by name; `aa nav routes` marks shipped ones.
 * **v6.18:** a ??? on a route that doesn't move you is tried up to 3 times (AA walks back to its spot, stops, clicks again) before the route stops there. `aa stop` stops a route right away again.
 * **v6.17:** a route stops at a ??? that didn't move you (instead of running on), and `aa nav <route>` from another zone is no longer stopped right after landing by nav's own delayed `aa stop`.
 * **v6.16:** recorded routes keep the move a ??? makes (like the stairs down in King Ranperre's Tomb) and do it when walking. Record such a route again (`aa nav rec king1` ...) after updating.

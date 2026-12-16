@@ -4550,6 +4550,28 @@ function N.rt_load()
     if not R.all then R.all = read_table(data_file(R.file)) or {} end
     return R.all
 end
+-- v6.19 (Mark, 12-16: "please save the routes for other players on other
+-- computers... save with shop data for aa buy ... Please update the
+-- github"): aa_routes.lua = every route recorded on the release PC, shipped
+-- by aa update like aa_shops.lua. Your own data/nav_routes.lua wins by name.
+function N.rt_base()
+    local R = N.RT
+    if not R.base then
+        R.base = read_table(windower.addon_path .. 'aa_routes.lua')
+        if not R.base and not R.fetching and aa_routes_fetch then   -- updated from v6.18 or older
+            R.fetching = true
+            coroutine.schedule(function()
+                local ok, got = pcall(aa_routes_fetch)
+                if ok and got then R.base = nil end   -- read again next time
+            end, 0)
+        end
+        R.base = R.base or {}
+    end
+    return R.base
+end
+function N.rt_get(name)
+    return N.rt_load()[name] or N.rt_base()[name]
+end
 function N.rt_save()
     local all = N.rt_load()
     local f = io.open(data_file(N.RT.file), 'w')
@@ -4639,7 +4661,7 @@ function N.rt_stop(quiet)
     return busy and true or false
 end
 function N.rt_begin(name, ctx)
-    local r = N.rt_load()[name]
+    local r = N.rt_get(name)
     local m = N.rt_here()
     if not (r and m) then return end
     local z = zone_id()
@@ -4658,7 +4680,7 @@ function N.rt_begin(name, ctx)
     end
 end
 function N.rt_go(name, ctx)
-    local r = N.rt_load()[name]
+    local r = N.rt_get(name)
     local z = zone_id()
     for _, l in ipairs(r.legs) do
         if l.zone == z then return N.rt_begin(name, ctx) end
@@ -4767,14 +4789,16 @@ function N.rt_cmd(ctx, q, low, reply)
         return true, reply(string.format('nav: point %d (X %d, Y %d).', rc.marks, math.floor(m.x + 0.5), math.floor(m.y + 0.5)))
     end
     if low == 'routes' then
-        local all, n = N.rt_load(), 0
-        local keys = {}
-        for k in pairs(all) do keys[#keys + 1] = k end
+        local all, base, n = N.rt_load(), N.rt_base(), 0
+        local keys, seen = {}, {}
+        for k in pairs(all) do keys[#keys + 1] = k; seen[k] = true end
+        for k in pairs(base) do if not seen[k] then keys[#keys + 1] = k end end
         table.sort(keys)
         for _, k in ipairs(keys) do
-            local r, zs, pts = all[k], {}, 0
+            local r, zs, pts = N.rt_get(k), {}, 0
             for _, l in ipairs(r.legs or {}) do zs[#zs + 1] = zname(l.zone); pts = pts + #N.rt_pts(l.pts) end
-            reply(string.format('route %s: %s, %d points (by %s, %s)', k, table.concat(zs, ' > '), pts, tostring(r.by), tostring(r.made)))
+            reply(string.format('route %s: %s, %d points (by %s, %s)%s', k, table.concat(zs, ' > '), pts, tostring(r.by), tostring(r.made),
+                all[k] and '' or ' [shipped]'))
             n = n + 1
         end
         return false   -- the learned NPC routes list carries on
@@ -4783,9 +4807,12 @@ function N.rt_cmd(ctx, q, low, reply)
     if fq and N.rt_load()[fq] then
         N.rt_load()[fq] = nil
         N.rt_save()
-        return true, reply('nav: route ' .. fq .. ' forgotten.')
+        return true, reply('nav: route ' .. fq .. ' forgotten.' .. (N.rt_base()[fq] and ' (the shipped one is used again)' or ''))
     end
-    if low ~= '' and N.rt_load()[low] then
+    if fq and N.rt_base()[fq] then
+        return true, reply('nav: ' .. fq .. ' is a shipped route (aa_routes.lua) -- aa nav rec ' .. fq .. ' records your own over it.')
+    end
+    if low ~= '' and N.rt_get(low) then
         if R.rec then return true, reply('nav: recording route ' .. R.rec.name .. ' -- aa nav rec done first.') end
         N.rt_go(low, ctx)
         return true

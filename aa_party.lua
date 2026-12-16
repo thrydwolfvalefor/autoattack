@@ -2097,6 +2097,7 @@ local UPDATE_URL   = 'https://raw.githubusercontent.com/thrydwolfvalefor/autoatt
 local UPDATE_FILES = {['autoattack.lua'] = true, ['aa_party.lua'] = true,
                       ['aa_config_defaults.lua'] = true, ['README.md'] = true,
                       ['aa_knowledge.lua'] = true,   -- v4.90
+                      ['aa_routes.lua'] = true,   -- v6.19: recorded routes (aa nav <route>)
                       ['nav.lua'] = true, ['nav_maps.lua'] = true, ['nav_zones.lua'] = true,   -- v5.06
                       ['nav_npcs.lua'] = true, ['nav_transports.lua'] = true,   -- v5.11
                       ['aa_shops.lua'] = true}   -- v5.87: aa buy shop list
@@ -2222,6 +2223,12 @@ local function do_update(ctx, force, ref)
         if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
         files[#files + 1] = {name = name, size = tonumber(size)}
     end
+    -- v6.19: "routes=" (aa_routes.lua) -- v6.18 and older skip these lines;
+    -- v6.19 then fetches it on its own (aa_routes_fetch)
+    for name, size in man:gmatch('routes%s*=%s*([%w_%.%-]+)%s+(%d+)') do
+        if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
+        files[#files + 1] = {name = name, size = tonumber(size)}
+    end
     if not ver or #files == 0 then return bad('manifest.txt has no version / files.') end
     local have = tostring(_addon.version)
     local c = ver_cmp(ver, have)
@@ -2312,22 +2319,25 @@ end
 
 -- v5.87: aa_shops.lua missing (updated from v5.86 or older, which skips the
 -- "shops=" line): get it from the release on GitHub. true when written.
-function aa_shops_fetch()
+-- v6.19: the same for aa_routes.lua ("routes=" lines)
+function aa_routes_fetch() return aa_shops_fetch('routes', 'ROUTES', 'recorded routes') end
+function aa_shops_fetch(key, tag, what)
+    key, tag, what = key or 'shops', tag or 'SHOPS', what or 'aa buy shop list'
     local base = update_base()
     local man, e = http_get(base .. 'manifest.txt')
-    if not man then say('SHOPS: could not read GitHub (' .. tostring(e) .. ').'); return false end
-    for name, size in man:gmatch('shops%s*=%s*([%w_%.%-]+)%s+(%d+)') do
+    if not man then say(tag .. ': could not read GitHub (' .. tostring(e) .. ').'); return false end
+    for name, size in man:gmatch(key .. '%s*=%s*([%w_%.%-]+)%s+(%d+)') do
         if UPDATE_FILES[name] then
             local body, e2 = http_get(base .. name)
             if not body or #body ~= tonumber(size) then
-                say('SHOPS: ' .. name .. ' did not download (' .. tostring(e2 or (#body .. ' bytes')) .. ').')
+                say(tag .. ': ' .. name .. ' did not download (' .. tostring(e2 or (#body .. ' bytes')) .. ').')
                 return false
             end
-            if not (loadstring or load)(body, '=' .. name) then say('SHOPS: ' .. name .. ' does not load.'); return false end
+            if not (loadstring or load)(body, '=' .. name) then say(tag .. ': ' .. name .. ' does not load.'); return false end
             local fh = io.open(windower.addon_path .. name, 'wb')
-            if not fh then say('SHOPS: could not write ' .. name .. '.'); return false end
+            if not fh then say(tag .. ': could not write ' .. name .. '.'); return false end
             fh:write(body); fh:close()
-            say('SHOPS: downloaded ' .. name .. ' (aa buy shop list).')
+            say(tag .. ': downloaded ' .. name .. ' (' .. what .. ').')
             return true
         end
     end

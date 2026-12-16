@@ -67,7 +67,7 @@
 -- ===========================================================================
 AA_UPDATE_FILES = {'autoattack.lua', 'aa_party.lua', 'aa_config_defaults.lua', 'README.md',
                    'nav.lua', 'nav_maps.lua', 'nav_zones.lua', 'nav_npcs.lua',
-                   'nav_transports.lua', 'aa_shops.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops)
+                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
 -- newest set of files an "aa update" backed up (backups/<file>_v<ver>_pre-update_<stamp>)
 -- whose version isn't skip_ver; nil if none
 function aa_rollback_find(skip_ver)
@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.18'
+_addon.version  = '6.19'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15328,6 +15328,16 @@ v6.18 - Mark, 12-16: the 01:48 stop was his own (to re-record) -- the
         stops and clicks it again, up to 3 tries, then stops the route
         there ("try to access the ??? a 2nd and 3rd time, moving back to
         the ??? location and stopping").
+v6.19 - Recorded routes go to everyone (Mark, 12-16: "please save the routes
+        for other players on other computers... save with shop data for aa
+        buy ... Please update the github"). make_release.py builds
+        aa_routes.lua from the last aa_routes.lua + data/nav_routes.lua
+        (newest wins by name) and ships it like aa_shops.lua ("routes=" in
+        manifest.txt; v6.18 and older skip that line, then v6.19 fetches the
+        file itself). aa nav <route> uses your own data/nav_routes.lua first,
+        then the shipped list; aa nav routes marks shipped ones [shipped];
+        aa nav rec <name> records your own over a shipped one. First shipped:
+        king1 (King Ranperre's Tomb book -> ??? -> 1st Master Level spot).
 ]]
 
 
