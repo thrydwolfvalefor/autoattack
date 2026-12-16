@@ -4661,6 +4661,54 @@ function N.rt_stop(quiet)
     R.run, R.resume = nil, nil
     return busy and true or false
 end
+-- v6.22 (Mark, 12-16: "detect ... where the character is so that the
+-- command can start at a reasonable nav point"): a ??? that moves you splits
+-- the route into floors -- the part after it is at the height the move
+-- lands you (z); the nearest point is looked for only on your own floor, so
+-- standing upstairs never starts you on a downstairs point right below.
+function N.rt_start(pts, uses, m)
+    local parts = {{a = 1, b = #pts, z = nil}}
+    local cuts = {}
+    for i, u in pairs(uses or {}) do
+        local cz = tostring(u.seq or ''):match('c:%-?[%d%.]+,%-?[%d%.]+,(%-?[%d%.]+)')
+        if cz and tonumber(i) then cuts[#cuts + 1] = {i = tonumber(i), z = tonumber(cz), name = u.name} end
+    end
+    table.sort(cuts, function(x, y) return x.i < y.i end)
+    for _, c in ipairs(cuts) do
+        local last = parts[#parts]
+        if c.i < last.b then
+            last.b = c.i   -- up to and with the ??? itself
+            parts[#parts + 1] = {a = c.i + 1, b = #pts, z = c.z, after = c.name, at = c.i}
+        end
+    end
+    local my_z = tonumber(m.z)
+    local pick = nil
+    if my_z and #parts > 1 then
+        for k = #parts, 2, -1 do
+            if parts[k].z and math.abs(my_z - parts[k].z) <= 4 then pick = k; break end
+        end
+        pick = pick or 1
+    end
+    local lo, hi = 1, #pts
+    if pick then lo, hi = parts[pick].a, parts[pick].b end
+    local bi, bd = lo, nil
+    for i = lo, hi do
+        local d = math.sqrt((m.x - pts[i].x) ^ 2 + (m.y - pts[i].y) ^ 2)
+        if not bd or d < bd then bi, bd = i, d end
+    end
+    -- already past it toward the next one (same floor): aim for the next one
+    local n = pts[bi + 1]
+    if n and bi + 1 <= hi and not (uses and uses[bi]) then
+        local seg = math.sqrt((pts[bi].x - n.x) ^ 2 + (pts[bi].y - n.y) ^ 2)
+        if math.sqrt((m.x - n.x) ^ 2 + (m.y - n.y) ^ 2) < seg then bi = bi + 1 end
+    end
+    local part = nil
+    if pick then
+        part = (pick == 1) and string.format('before the %s (point %d)', tostring(cuts[1] and cuts[1].name or '???'), parts[1].b)
+               or string.format('past the %s (point %d) -- its floor', tostring(parts[pick].after), parts[pick].at)
+    end
+    return bi, part
+end
 function N.rt_begin(name, ctx)
     local r = N.rt_get(name)
     local m = N.rt_here()
@@ -4669,12 +4717,13 @@ function N.rt_begin(name, ctx)
     for li, l in ipairs(r.legs) do
         if l.zone == z then
             local pts = N.rt_pts(l.pts)
-            local pi = N.rt_nearest(pts, m)
+            local pi, part = N.rt_start(pts, l.uses or {}, m)
             if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
             N.RT.run = {name = name, r = r, li = li, pts = pts, pi = pi, ctx = ctx, best = math.huge, best_t = os.clock(), tries = 0,
                         uses = l.uses or {}, used = {}}
             local total = 0
             for _, l2 in ipairs(r.legs) do total = total + #N.rt_pts(l2.pts) end
+            if part then tell_ctx(ctx, string.format('%s: route %s -- you are %s, so it starts there.', my_name(), name, part)) end
             return tell_ctx(ctx, string.format('%s: walking route %s -- %d points%s, from point %d of %d here (aa stop stops it).',
                 my_name(), name, total, #r.legs > 1 and (' in ' .. #r.legs .. ' zones') or '', pi, #pts))
         end
@@ -4876,7 +4925,11 @@ windower.register_event('prerender', function()
             return tell_ctx(a.ctx, string.format('%s: route %s stopped -- %s is not on it.', my_name(), a.name, zname(z)))
         end
     end
-    if a.busy then return end   -- clicking a door / answering its menu
+    if a.busy then   -- clicking a door / answering its menu
+        if os.clock() - (a.busy_t or os.clock()) < 40 then return end
+        a.busy = false
+        dbg('route ' .. a.name .. ': click on point ' .. a.pi .. ' took over 40s -- walking on')
+    end
     local pt = a.pts[a.pi]
     local last = (a.pi >= #a.pts)
     while pt and math.sqrt((m.x - pt.x) ^ 2 + (m.y - pt.y) ^ 2) <= (last and 1.0 or a.uses[a.pi] and 1.5 or 2.0) do
@@ -4885,8 +4938,13 @@ windower.register_event('prerender', function()
             if a.running then windower.ffxi.run(false); a.running = false end
             a.busy = true
             coroutine.schedule(function()
-                local ok, err = pcall(N.rt_use, a, a.uses[a.pi])
-                if not ok then dbg('route ' .. a.name .. ': click error ' .. tostring(err)) end
+                -- v6.22: no pcall around rt_use -- it sleeps (coroutine.sleep), and a
+                -- yield inside pcall fails on Windower ("attempt to yield across a
+                -- C-call boundary"): the click died right after "clicking ??? (try 1)"
+                -- and the walk ran on toward the downstairs points (12-16 01:40 and
+                -- Scracheebrat 02:17). A click that hangs is let go after 40s.
+                a.busy_t = os.clock()
+                local ok, err = true, N.rt_use(a, a.uses[a.pi])
                 if ok and err == 'nomove' and N.RT.run == a then   -- v6.17: don't run on past the ???
                     -- v6.18 (Mark: "try to access the ??? a 2nd and 3rd time, moving
                     -- back to the ??? location and stopping"): back to its spot, click again

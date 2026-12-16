@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.21'
+_addon.version  = '6.22'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15349,7 +15349,18 @@ v6.20 - Nav progress every 5s to whoever sent the command (Mark, 12-16: "when
         "Next: ??? in 34y (point 123)" (or the zone line / the end spot),
         and the sender is told at once when AA reaches a ??? / door
         ("at the ??? (point 123), clicking it and answering its menu") and
-        when it is done ("the ??? moved you (X -82, Y -128), walking on").
+        when it is done ("the ??? moved you (X -82, Y -128), walking on").v6.22 - Route ??? fix + start where you are (Mark, 12-16: "its getting stuck
+        on the ??? again to teleport downstairs ... detect ... where the
+        character is so that the command can start at a reasonable nav
+        point"). The ??? click ran inside pcall and sleeps (coroutine.sleep)
+        in it; a yield inside pcall fails on Windower, so the click died right
+        after "clicking ??? (try 1)" with nothing said, the point was marked
+        done and the walk ran on toward the downstairs points (Shadowhammer
+        01:40, Scracheebrat 02:17). Now no pcall (a hung click is let go
+        after 40s). Start point: a ??? that moves you splits the route into
+        floors (the move's landing height); AA starts at the nearest point
+        on the floor you stand on and says which part ("past the ??? (point
+        123) -- its floor").
 ]]
 
 
