@@ -3089,10 +3089,7 @@ function aa_nav_stop()
     N.pending, N.goal, N.seek = nil, nil, nil
     gui_close()
     if aa_trade_stop and aa_trade_stop() then busy = true end   -- v5.49
-    -- v6.17: not the "aa stop" nav sent before its warp, held up by the zoning
-    -- (12-16: it arrived 12s later and stopped king1 3s after it began)
-    local rt_fresh = N.RT and N.RT.t0 and os.clock() - N.RT.t0 < 10 and N.stop_guard and os.clock() - N.stop_guard < 90
-    if N.rt_stop and not rt_fresh and N.rt_stop() then busy = true end   -- v6.11: a route walk
+    if N.rt_stop and N.rt_stop() then busy = true end   -- v6.11: a route walk
     if busy then windower.add_to_chat(207, '[AA] nav stopped.') end
     return busy and true or false
 end
@@ -4651,7 +4648,6 @@ function N.rt_begin(name, ctx)
             local pts = N.rt_pts(l.pts)
             local pi = N.rt_nearest(pts, m)
             if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
-            N.RT.t0 = os.clock()   -- v6.17
             N.RT.run = {name = name, r = r, li = li, pts = pts, pi = pi, ctx = ctx, best = math.huge, best_t = os.clock(), tries = 0,
                         uses = l.uses or {}, used = {}}
             local total = 0
@@ -4864,9 +4860,21 @@ windower.register_event('prerender', function()
                 local ok, err = pcall(N.rt_use, a, a.uses[a.pi])
                 if not ok then dbg('route ' .. a.name .. ': click error ' .. tostring(err)) end
                 if ok and err == 'nomove' and N.RT.run == a then   -- v6.17: don't run on past the ???
-                    N.rt_stop()
-                    tell_ctx(a.ctx, string.format('%s: route %s stopped at the %s -- it did not move you. Click it yourself, then aa nav %s carries on from there.',
-                        my_name(), a.name, tostring(a.uses[a.pi] and a.uses[a.pi].name), a.name))
+                    -- v6.18 (Mark: "try to access the ??? a 2nd and 3rd time, moving
+                    -- back to the ??? location and stopping"): back to its spot, click again
+                    a.use_tries = a.use_tries or {}
+                    local n = (a.use_tries[a.pi] or 1) + 1
+                    a.use_tries[a.pi] = n
+                    local nm = tostring(a.uses[a.pi] and a.uses[a.pi].name)
+                    if n <= 3 then
+                        a.used[a.pi] = nil   -- walks back to the spot, stops, clicks again
+                        dbg(string.format('route %s: %s did not move you -- try %d of 3', a.name, nm, n))
+                        tell_ctx(a.ctx, string.format('%s: route %s -- the %s did not move you, trying again (%d of 3).', my_name(), a.name, nm, n))
+                    else
+                        N.rt_stop()
+                        tell_ctx(a.ctx, string.format('%s: route %s stopped at the %s -- it did not move you after 3 tries. Click it yourself, then aa nav %s carries on from there.',
+                            my_name(), a.name, nm, a.name))
+                    end
                 end
                 a.busy = false; a.best, a.best_t, a.tries = math.huge, os.clock(), 0
             end, 0)

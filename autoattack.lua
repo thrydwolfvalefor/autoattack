@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.17'
+_addon.version  = '6.18'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15322,6 +15322,12 @@ v6.17 - Route review (king1 re-recorded 12-16 01:48-01:52; Mark's tell "stop
         * the "aa stop" nav sends before a warp arrived 12s late (zoning)
           and stopped king1 3s after it started; a route that started in
           the last 10s, right after a nav warp, now ignores that stop.
+v6.18 - Mark, 12-16: the 01:48 stop was his own (to re-record) -- the
+        v6.17 delayed-stop guard is taken out again; aa stop stops a route
+        at once. A ??? that doesn't move you: AA walks back to its spot,
+        stops and clicks it again, up to 3 tries, then stops the route
+        there ("try to access the ??? a 2nd and 3rd time, moving back to
+        the ??? location and stopping").
 ]]
 
 
