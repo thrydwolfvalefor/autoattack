@@ -235,6 +235,7 @@ end
 local function add_route(key, L)
     local z, name, to = tostring(key):match('^npc:(%d+):(.-):(%d+)$')
     if not z or type(L) ~= 'table' then return end
+    if N.pcs and N.pcs[name] then return end   -- v6.14: a menu your own character opened (Sortie gadget...) is no NPC
     z, to = tonumber(z), tonumber(to)
     for _, tr in ipairs(TR_FROM[z] or {}) do
         if tr.name == name and tr.to == to then
@@ -532,6 +533,14 @@ local function load_char()
     local name = my_name()
     if name == '' then return end
     N.char, N.params, N.locked, N.home = name, {}, {}, nil
+    -- v6.14: characters on this PC (data/nav_<name>.lua) -- never "talk to Shadowhammer"
+    N.pcs = {[name] = true}
+    if windower.get_dir then
+        for _, f in pairs(windower.get_dir(windower.addon_path .. 'data/') or {}) do
+            local c = tostring(f):match('^nav_(%u%l+)%.lua$')
+            if c then N.pcs[c] = true end
+        end
+    end
     local t = read_table(data_file('nav_' .. name .. '.lua'))
     if t then
         N.home = tonumber(t.home)
@@ -1042,8 +1051,14 @@ local function gate_zone(o, T)
 end
 
 -- every way to zone T (or to a landmark lm), fastest first
-local function route(T, lm, devs, tgt)
+-- v6.14: full = a place with its own warp here gets every other way too
+-- (Mark, 12-16, Kamihr Drifts by Waypoint #4: "'aa nav port san m' is not
+-- giving ... 'waypoint' option, but only HP option" -- the Home Point 443y
+-- away was the only way listed; Waypoint #4 (12y) -> Western Adoulin -> Home
+-- Point is faster). Used for a search with one place, and for its code.
+local function route(T, lm, devs, tgt, full)
     local here = zone_id()
+    local lm_direct = false
     -- v5.46: inside your Mog House every trip starts by leaving it through the
     -- door ("area you entered from"); where you come out a Home Point /
     -- Survival Guide is close by and AA works out the rest there (Mark,
@@ -1080,7 +1095,8 @@ local function route(T, lm, devs, tgt)
         end
         local usable = false
         for _, o in ipairs(out) do if not o.locked then usable = true end end
-        if usable or not lm.zone_id then return sort_opts(out) end
+        if (usable and not full) or not lm.zone_id then return sort_opts(out) end
+        lm_direct = usable
         T = lm.zone_id
         -- v5.63: the walk from where you land to the place counts
         if not tgt and lm.data and tonumber(lm.data.x) then tgt = {x = lm.data.x, y = lm.data.y} end
@@ -1265,6 +1281,15 @@ local function route(T, lm, devs, tgt)
             o.entry = {map = 'transport', zone_name = 'out of ' .. zname(here), label = 'out of ' .. zname(here), zone_id = nil, data = {}}
             out[#out + 1] = o
         end
+    end
+    if lm_direct then   -- v6.14: the same warp into the zone (not the place) is the place's own warp again
+        local keep = {}
+        for _, o in ipairs(out) do
+            if not (o.kind == 'device' and o.entry ~= lm and o.map == lm.map and not (o.via or o.then_warp or o.then_npc or o.home or o.next)) then
+                keep[#keep + 1] = o
+            end
+        end
+        out = keep
     end
     sort_opts(out)
     -- v5.33: your preferred way in (nav.via) first
@@ -1600,6 +1625,16 @@ local function search_with(q, hit)
     end
     others = kept
     local rows = {}
+    -- v6.14: one place found: every way to it, one line each
+    if #zones == 0 and #others == 1 and #npcs == 0 then
+        local lm = LANDMARKS[tonumber(others[1].code:match('^#l(%d+)$'))]
+        local all = lm and route(nil, lm, devs, nil, true) or others[1].opts
+        if #all == 0 then all = others[1].opts end
+        for _, o in ipairs(all) do
+            rows[#rows + 1] = {label = others[1].label, section = 'other', opt = o, code = others[1].code}
+        end
+        return rows
+    end
     if #zones == 1 and #others == 0 and #npcs == 0 then
         for _, o in ipairs(zones[1].opts) do
             rows[#rows + 1] = {label = zones[1].label, section = 'zone', opt = o, code = zones[1].code}
@@ -1642,7 +1677,7 @@ local function best_for(q)
     if l then
         local lm = LANDMARKS[tonumber(l)]
         if not lm then return nil, q end
-        return route(nil, lm)[1], lm.label
+        return route(nil, lm, nil, nil, true)[1], lm.label   -- v6.14: every way
     end
     local rows = search(q)
     if #rows == 0 then return nil, q end
@@ -2150,6 +2185,7 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
     local p = packets.parse('outgoing', data)
     local mob = p['Target Index'] and windower.ffxi.get_mob_by_index(p['Target Index'])
     if not (mob and type(mob.name) == 'string' and mob.name ~= '') then return end
+    if mob.spawn_type == 13 or mob.name == my_name() or (N.pcs and N.pcs[mob.name]) then return end   -- v6.14: a player, not an NPC
     -- v5.22: any NPC / object (Mog House moogle, Mog Dinghy, Adoulin NPCs ...),
     -- except the warp systems nav already drives with their own packets
     local z = zone_id()

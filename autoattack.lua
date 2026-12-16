@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.13'
+_addon.version  = '6.14'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15288,6 +15288,16 @@ v6.12 - Solo: no self-skillchains on a TP spike (Mark, 12-16: "why is it
 v6.13 - Cancel on move in aa quiet too (Mark, 12-16: "even with AA is in
         QUIET mode, I want it to cancel Retaliation when I move more than 5
         yalms"). aa_cancel_on_move runs while auto_attack or AA_QUIET.
+v6.14 - aa nav lists every way to a place (Mark, 12-16, Kamihr Drifts 12y
+        from Waypoint #4: "'aa nav port san m' is not giving ... 'waypoint'
+        option, but only HP option"). nav.lua route(): a place (Port San
+        d'Oria - Mog House) with its own kind of warp in this zone returned
+        only that warp (Home Point 443y away). Now, for a search that finds
+        one place (and for its party / tell code), every way is worked out:
+        Waypoint -> Western / Eastern Adoulin -> Home Point, rings, NPCs ...,
+        one line each, fastest first. Also: menus opened from your own
+        character (Sortie gadget, cutscene exits) are no longer learned as
+        "talk to Shadowhammer" NPC routes (old ones are ignored).
 ]]
 
 
