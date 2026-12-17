@@ -1015,20 +1015,27 @@ local function run_invite(g, ctx, inv, sync, lead, fight)
     local requester = ctx.sender or my_name()
     local myz = zone_id()
 
-    -- 1. same zone (requester, and the invitee when it's someone else)
+    -- 1. same zone (the invitee; v6.27: the requester only for "aa invite me" --
+    -- Mark, 12-16: "'aa invite vayne' should be like 'aa invite me' ... instead
+    -- it invites vayne": the sender may be anywhere)
     P.step = 'zone check'
     local checked = {}
-    for _, who in ipairs({requester, inv}) do
+    -- v6.27: a player who isn't a friend (no AutoAttack to ask): just invite
+    local noaa = (inv ~= requester) and not friend_map()[inv:lower()]
+    local wherei = noaa and function() return nil end or where
+    for _, who in ipairs({inv}) do
         if who ~= my_name() and not checked[who] then
             checked[who] = true
-            local w = where(g, who)
-            if not alive(g) then return end
-            if not w then return fail(g, ctx, 'No answer from ' .. who .. "'s AutoAttack -- invite cancelled.") end
-            if w.zone ~= myz then return fail(g, ctx, who .. ' is not in my zone -- invite cancelled.') end
-            if who == inv then checked.inv = w end
+            if not noaa then
+                local w = where(g, who)
+                if not alive(g) then return end
+                if not w then return fail(g, ctx, 'No answer from ' .. who .. "'s AutoAttack -- invite cancelled.") end
+                if w.zone ~= myz then return fail(g, ctx, who .. ' is not in my zone -- invite cancelled.') end
+                if who == inv then checked.inv = w end
+            end
         end
     end
-    local wi = checked.inv or where(g, inv)
+    local wi = checked.inv or wherei(g, inv)
     local already = member(inv) ~= nil
 
     -- 2. the invitee's own party
@@ -1086,7 +1093,7 @@ local function run_invite(g, ctx, inv, sync, lead, fight)
             if st.on then return fail(g, ctx, 'My party is in an alliance that would not break up -- invite cancelled (/acmd breakup by hand).') end
         end
         if inv ~= my_name() then
-            local w2 = where(g, inv)
+            local w2 = wherei(g, inv)
             if not alive(g) then return end
             if w2 and not w2.mine then
                 if w2.a == 1 then
@@ -1131,7 +1138,7 @@ local function run_invite(g, ctx, inv, sync, lead, fight)
             end
             if now >= next_check and inv ~= my_name() then
                 next_check = now + every
-                local w3 = where(g, inv)
+                local w3 = wherei(g, inv)
                 if not alive(g) then return end
                 if member(inv) then break end
                 if w3 and w3.a == 1 then
@@ -1203,7 +1210,9 @@ end
 local function cmd_invite(ctx, w)
     if not w[2] then return reply(ctx, 'Use: aa invite me|<name> [sync <name>] [leader <name>] [fight]') end
     local inv = resolve(w[2], ctx.sender)
-    if not inv then return reply(ctx, '"' .. w[2] .. '" is not on my friend list.') end
+    -- v6.27: any player name (not only friends): invited without AutoAttack checks
+    if not inv and w[2]:match('^%a+$') and #w[2] >= 3 then inv = w[2]:sub(1, 1):upper() .. w[2]:sub(2):lower() end
+    if not inv then return reply(ctx, '"' .. w[2] .. '" is not a player name.') end
     if inv == my_name() then return reply(ctx, "I can't invite myself.") end
     local sync, lead, fight = nil, nil, false
     local i = 3
@@ -1224,8 +1233,82 @@ local function cmd_invite(ctx, w)
         return reply(ctx, 'Not party leader -- send this to ' .. tostring(leader_name()) .. '.')
     end
     local g = begin(ctx, 'invite ' .. inv)
-    if g then run_invite(g, ctx, inv, sync, lead, fight) end
+    if g then
+        run_invite(g, ctx, inv, sync, lead, fight)
+    end
 end
+
+-- ---------------------------------------------------------------------------
+-- v6.27: aa raise me | aa raise <name> (Mark, 12-16: "the receiver will use
+-- that highest level raise they have, such as Raise II instead of Raise, on
+-- the character of mention"). Arise > Raise III > Raise II > Raise: known,
+-- castable by main or sub job, MP and recast ready. If the cast doesn't
+-- start (job points, silence ...) the next one down is tried.
+-- ---------------------------------------------------------------------------
+P.RAISES = {{id = 494, en = 'Arise'}, {id = 140, en = 'Raise III'}, {id = 13, en = 'Raise II'}, {id = 12, en = 'Raise'}}
+function P.raise_list()
+    local p = me()
+    if not p then return {} end
+    local known = windower.ffxi.get_spells() or {}
+    local rc = windower.ffxi.get_spell_recasts() or {}
+    local mp = (p.vitals and p.vitals.mp) or 0
+    local out = {}
+    for _, r in ipairs(P.RAISES) do
+        local sp = res.spells[r.id]
+        if sp and known[r.id] then
+            local lv = sp.levels or {}
+            local ml, sl = lv[p.main_job_id], lv[p.sub_job_id]
+            local job_ok = (ml and (ml <= (p.main_job_level or 0) or (ml > 99 and (p.main_job_level or 0) >= 99)))
+                or (sl and sl <= (p.sub_job_level or 0))
+            if job_ok and mp >= (sp.mp_cost or 0) and (rc[sp.recast_id] or 0) == 0 then out[#out + 1] = r.en end
+        end
+    end
+    return out
+end
+function P.cmd_raise(ctx, w)
+    if not w[2] then return reply(ctx, 'Use: aa raise me|<name>') end
+    local who = resolve(w[2], ctx.sender)
+    if not who and w[2]:match('^%a+$') and #w[2] >= 3 then who = w[2]:sub(1, 1):upper() .. w[2]:sub(2):lower() end
+    if not who then return reply(ctx, '"' .. w[2] .. '" is not a player name.') end
+    local mob = windower.ffxi.get_mob_by_name(who)
+    if not mob then
+        if ctx.src == 'party' then return end
+        return reply(ctx, my_name() .. ': ' .. who .. ' is not near me (same zone, in sight).')
+    end
+    local ko = (mob.status == 2 or mob.status == 3) or (mob.hpp or 1) == 0
+    if not ko then
+        if ctx.src == 'party' then return end
+        return reply(ctx, my_name() .. ': ' .. who .. ' is not KO\'d.')
+    end
+    local list = P.raise_list()
+    if #list == 0 then
+        if ctx.src == 'party' then return end   -- in party chat only those who can raise answer
+        return reply(ctx, my_name() .. ': no Raise spell ready (not known / job / MP / recast).')
+    end
+    local d = math.sqrt(mob.distance or 0)
+    if d > 21 then return reply(ctx, string.format('%s: %s is %dy away -- I raise from within 20y (bring me closer or come to me).', my_name(), who, math.floor(d + 0.5))) end
+    coroutine.schedule(function()
+        for _, sp in ipairs(list) do
+            P.raise_cast = {t = os.clock(), started = false}
+            send('input /ma "' .. sp .. '" ' .. who)
+            local t0 = os.clock()
+            while os.clock() - t0 < 3 and not P.raise_cast.started do coroutine.sleep(0.2) end
+            if P.raise_cast.started then
+                P.raise_cast = nil
+                return reply(ctx, my_name() .. ': casting ' .. sp .. ' on ' .. who .. '.')
+            end
+            say('raise: ' .. sp .. ' did not start -- trying the next one.')
+        end
+        P.raise_cast = nil
+        reply(ctx, my_name() .. ': could not cast a Raise on ' .. who .. ' (' .. table.concat(list, ', ') .. ' tried).')
+    end, 0)
+end
+windower.register_event('action', function(act)   -- v6.27: my spell started (category 8)
+    local rcz = P.raise_cast
+    if not rcz or not act or act.category ~= 8 then return end
+    local p = me()
+    if p and act.actor_id == p.id and act.param ~= 28787 then rcz.started = true end
+end)
 
 -- ---------------------------------------------------------------------------
 -- the other commands
@@ -1244,7 +1327,7 @@ local function status_line()
 end
 
 local HELP = {
-    'aa invite me|<name> [sync <name>] [leader <name>] [fight]',
+    'aa invite me|<name> [sync <name>] [leader <name>] [fight] | raise me|<name>',
     'aa fight | stop | stack (on leader) | follow [name] | unfollow | cancel | status | ping',
     'aa disband | leave | leader <name> | sync <name> | unsync | trusts [grp] | retr | retrust',
     'aa rest | mount [name] | dismount | pass | lot | pull [dir] | assist | ws on|off',
@@ -2431,6 +2514,7 @@ handle_command = function(ctx, text)
     dbg('command from ' .. tostring(ctx.sender) .. ' (' .. ctx.src .. '): ' .. text)
 
     if c == 'invite' then cmd_invite(ctx, w)
+    elseif c == 'raise' then P.cmd_raise(ctx, w)   -- v6.27
     elseif c == 'fight' then do_fight(ctx)
     elseif c == 'stop' then do_stop(ctx)
     elseif c == 'stack' then cmd_stack(ctx, w)

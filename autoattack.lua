@@ -29,7 +29,7 @@
 
     Party commands (v4.44, aa_party.lua) -- also sent by friends as
     "/tell <you> aa <command>" or "/p aa <command>" (party.friends in aa_config.lua):
-        //aa invite me|<name> [sync <name>] [leader <name>] [fight]
+        //aa invite me|<name> [sync <name>] [leader <name>] [fight] | raise me|<name>
         //aa fight | stop | stack (on the leader) | follow [name] | unfollow | cancel
         //aa disband | leave | leader <name> | sync <name> | unsync
         //aa trusts [group] | retr | retrust | rest | mount [name] | dismount | pass | lot
@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.26'
+_addon.version  = '6.27'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15449,7 +15449,17 @@ v6.26 - Save the opener for the better opener (Mark, 12-16 13:04 "check now";
         player waits with their opener when a teammate's opener plan is worth
         own_close_ratio (1.3) x theirs and that teammate reaches 1000 TP
         within opener_save (8) s; never at the TP cap. opener_save = false
-        in group_skillchain turns it off.
+        in group_skillchain turns it off.v6.27 - aa raise me|<name> and aa invite <anyone> (Mark, 12-16: "lets build
+        an 'aa raise me' command and 'aa raise vayne' command, where the
+        receiver will use that highest level raise they have ... also 'aa
+        invite vayne' should be like 'aa invite me' with instead it invites
+        vayne"). aa_party.lua: raise -- Arise > Raise III > Raise II > Raise,
+        known + main/sub job level + MP + recast; KO'd target within 20y; if
+        the cast doesn't start in 3s the next one down is tried; answers
+        "casting Raise II on Vayne". In party chat only an AA that can raise
+        answers. Invite: only the invitee must be in my zone (the sender can
+        be anywhere); any player name works -- someone who isn't on the
+        friend list (no AutoAttack) is invited without the AA checks.
 ]]
 
 
