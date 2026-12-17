@@ -274,18 +274,38 @@ local function tell(name, text) send('input /tell ' .. name .. ' ' .. chat_safe(
 -- coroutine.sleep here (reply runs inside do_update's pcall, see v4.64).
 local PARTY_GAP = 2
 P.party_last = P.party_last or -99
+-- v6.28 (Mark, 12-17 00:33: "I think its hiding/intercepting aa commands/
+-- messages that I or other clients are sending that I want to read/see"):
+-- 00:26-00:32 Myth's AA sent ~30 "aa~g k" learned-data lines a minute after
+-- the group formed; its answer to Shadow's party "aa update" (00:32:04 and
+-- 00:32:36) waited behind them and never showed while Vayne's and Scrach's
+-- did. Party lines now wait in one queue, still PARTY_GAP s apart, and go
+-- out by priority: lines people read ("[AA] ...", "aa ...") first, then the
+-- skillchain lines (aa~g), then the bulk learned-data sync (aa~g k).
+P.pq = P.pq or {}
+function P.pq_run()
+    if P.pq_busy and os.clock() - (P.pq_busy_t or 0) < 120 then return end
+    P.pq_busy, P.pq_busy_t = true, os.clock()
+    coroutine.schedule(function()
+        while #P.pq > 0 do
+            local wait = P.party_last + PARTY_GAP - os.clock()
+            if wait > 0 then coroutine.sleep(wait) end
+            local bi = 1
+            for i, q in ipairs(P.pq) do if q.pri < P.pq[bi].pri then bi = i end end
+            local q = table.remove(P.pq, bi)
+            P.party_last, P.pq_busy_t = os.clock(), os.clock()
+            if os.clock() - q.t > 1 then dbg(string.format('party line held %.1fs: %s', os.clock() - q.t, q.line)) end
+            send('input /p ' .. q.line)
+        end
+        P.pq_busy = false
+    end, 0)
+end
 local function party_say(line)
     line = chat_safe(line)   -- v5.59
-    local now = os.clock()
-    local wait = P.party_last + PARTY_GAP - now
-    if wait > 0 then
-        P.party_last = now + wait
-        dbg(string.format('party line held %.1fs: %s', wait, line))
-        coroutine.schedule(function() send('input /p ' .. line) end, wait)
-    else
-        P.party_last = now
-        send('input /p ' .. line)
-    end
+    local low = line:lower()
+    local pri = low:find('^aa~g k ') and 3 or (low:find('^aa~') and 2 or 1)
+    P.pq[#P.pq + 1] = {line = line, pri = pri, t = os.clock()}
+    P.pq_run()
 end
 function aa_party_say(line) party_say(line) end   -- v4.90: autoattack.lua's GSC lines
 local function party_sent_now()   -- a party line of ours just went out (typed or macro)

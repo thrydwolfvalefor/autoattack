@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.27'
+_addon.version  = '6.28'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15459,7 +15459,14 @@ v6.26 - Save the opener for the better opener (Mark, 12-16 13:04 "check now";
         "casting Raise II on Vayne". In party chat only an AA that can raise
         answers. Invite: only the invitee must be in my zone (the sender can
         be anywhere); any player name works -- someone who isn't on the
-        friend list (no AutoAttack) is invited without the AA checks.
+        friend list (no AutoAttack) is invited without the AA checks.v6.28 - Party replies no longer wait behind skillchain data (Mark, 12-17
+        00:33: "I think its hiding/intercepting aa commands/messages that I
+        or other clients are sending that I want to read/see"). After the
+        group formed, Myth's AA sent ~30 "aa~g k" learned-data party lines a
+        minute (00:26-00:32); its answers to party "aa update" sat behind
+        them. aa_party.lua party_say: one queue, PARTY_GAP (2s) apart, by
+        priority -- lines people read ("[AA] ...", "aa ...") first, then
+        aa~g skillchain lines, then aa~g k bulk sync.
 ]]
 
 
