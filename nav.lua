@@ -4839,7 +4839,8 @@ end)
 T.CU_NPCS = {'Rolandienne', 'Isakoth', 'Fhelm Jobeizat', 'Eternal Flame'}
 T.CU_ID = 8711
 T.CU_MAX = 999
-T.CU_SPEND = 100   -- about this many vouchers per exchange click
+T.CU_SPEND = 100   -- about this many vouchers per exchange click (currencies)
+T.CU_PROV_MAX = 30   -- v6.38 (Mark, 12-19: "30 plutons (thats the max you can do at a time)"): one provisions click = 30 items, 60 vouchers
 T.CU_ALLBAGS = {0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
 T.CUR = {}
 -- the exchange rows: provisions (2 vouchers an item), currencies (1 voucher = 1000), endgame order
@@ -5040,9 +5041,9 @@ function T.cu_menu(reply, ctx)
         tostring(stored or '?'), T.CU_MAX, T.CU_SPEND)
     rows[#rows + 1] = {info = true, head = true, text = ' Provisions: 2 vouchers an item (reforge materials, tradeable)'}
     for i, o in ipairs(prov) do
-        local n = math.floor(math.min(T.CU_SPEND, stored or T.CU_SPEND) / 2)
+        local n = math.floor(math.min(T.CU_PROV_MAX * 2, stored or T.CU_PROV_MAX * 2) / 2)   -- v6.38: 30 a time (60 vouchers), the game's max
         rows[#rows + 1] = {
-            text = string.format('  ~%3d %-17s for ~%3d vouchers   you have %d%s%s', n, o.e.name, n * 2, o.have,
+            text = string.format('   %3d %-17s for %3d vouchers   you have %d%s%s', n, o.e.name, n * 2, o.have,
                 i == 1 and '  << best' or '', d.learned['cuex:' .. o.e.key] and '' or '  (pick once)'),
             hot = (i == 1),
             trade = function() coroutine.schedule(function() T.cu_ex_run(o, n * 2, reply, ctx) end, 0) end,
@@ -5070,8 +5071,8 @@ function T.cu_menu(reply, ctx)
     end
     N.rows_dirty = true
     reply(string.format('%s: Copper Vouchers: %s stored -- exchange popup open (best now: %d %s for %d vouchers; you have %d).',
-        my_name(), tostring(stored or '?'), math.floor(math.min(T.CU_SPEND, stored or T.CU_SPEND) / 2), prov[1].e.name,
-        math.floor(math.min(T.CU_SPEND, stored or T.CU_SPEND) / 2) * 2, prov[1].have))
+        my_name(), tostring(stored or '?'), math.floor(math.min(T.CU_PROV_MAX * 2, stored or 60) / 2), prov[1].e.name,
+        math.floor(math.min(T.CU_PROV_MAX * 2, stored or 60) / 2) * 2, prov[1].have))
 end
 
 -- the NPC's menu: answered with what you picked (learned), or watched while you pick
@@ -5129,7 +5130,7 @@ function T.cu_ex_run(o, want, reply, ctx)
         poke(mob)
         if not L then
             reply(string.format('%s: in %s\'s menu pick the Copper Voucher exchange -> %s%s -- AA remembers it and does the rest itself.',
-                my_name(), mob.name, o.e.name, o.e.id and ' (the biggest amount it offers)' or ''))
+                my_name(), mob.name, o.e.name, o.e.id and ' (30 -- the most at a time)' or ''))
             wait_for(function() return T.cux and T.cux.menu end, 8)
             coroutine.sleep(1)
             local t1 = os.clock()

@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.37'
+_addon.version  = '6.38'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15567,8 +15567,11 @@ v6.37 - aa trade copper: room first, the NPC's words, the exchange popup
         (trade learned "cuex:<row>", shipped in aa_navdata.lua), after that
         AA answers the menu itself; then the vouchers still with you are
         stored. aa trade copper menu | aa trade copper forget <row>.
-]]
--- v2.64: Detect 'Unable to see' / 'You cannot see' game messages.
+v6.38 - Copper Voucher popup: a Provisions click is one exchange of 30
+        (Mark, 12-19: "I choose plutons, 60 vouchers worth, = 30 plutons
+        (thats the max you can do at a time)") -- 30 items for 60 vouchers,
+        not ~100 vouchers in two passes. Currencies stay ~100 vouchers.
+]]-- v2.64: Detect 'Unable to see' / 'You cannot see' game messages.
 -- Uses 'incoming chunk' packet 0x017. FFXI packets contain color/formatting
 -- escape bytes (\x1e, \x1f, etc.) interspersed in the text, so we strip all
 -- non-printable bytes before matching. We also scan the whole packet (not
