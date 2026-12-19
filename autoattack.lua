@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.28'
+_addon.version  = '6.29'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15467,6 +15467,17 @@ v6.26 - Save the opener for the better opener (Mark, 12-16 13:04 "check now";
         them. aa_party.lua party_say: one queue, PARTY_GAP (2s) apart, by
         priority -- lines people read ("[AA] ...", "aa ...") first, then
         aa~g skillchain lines, then aa~g k bulk sync.
+v6.29 - aa buy from the Greeter Moogle (Mark, 12-18 21:48: "I just bought a
+        savory shank from greeter moogle with FishVF. Can you please add that
+        to the //aa buy shank or //aa buy savory commands/logic?"). nav.lua:
+        "Greeter Moogle" is a talk-menu shop like Asrahd (currency login
+        points): buy a prize from it by hand once and AA learns the menu
+        answers (then "aa buy shank 3" talks to the nearest Greeter Moogle,
+        menu hidden, once per prize). Prizes change every login campaign, so
+        a learned prize is tied to the campaign named in the moogle's
+        greeting (kind = "event:December 2026") and is not replayed in
+        another campaign. Price from its "Savory shank costs 1000 points."
+        line. "aa buy shank" before it is learned says to buy one by hand.
 ]]
 
 

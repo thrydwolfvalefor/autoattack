@@ -3234,7 +3234,8 @@ end
 -- open that menu with packets (nothing shows), buy (0x083, a stack at a time),
 -- close the menu.
 -- ===========================================================================
-local SHOP_NPCS = {['Curio Vendor Moogle'] = true, ['Green Thumb Moogle'] = true, ['Asrahd'] = true, ['Gate Guard'] = true}   -- v6.03: + Gate Guard
+local SHOP_NPCS = {['Curio Vendor Moogle'] = true, ['Green Thumb Moogle'] = true, ['Asrahd'] = true, ['Gate Guard'] = true,   -- v6.03: + Gate Guard
+    ['Greeter Moogle'] = true}   -- v6.29: login campaign prizes
 -- v5.61 (Mark, 2026-11-25: "for aa buy, lets include the items such as
 -- reraise III scroll from Asrahd"): Asrahd (Aht Urhgan Whitegate I-8, the
 -- Sanction guard) sells for Imperial Standing through his talk menu -- no shop
@@ -3265,6 +3266,39 @@ function EV.is_guard(name)
     return type(name) == 'string' and (name:find(', T%.K%.$') or name:find(', I%.M%.$') or name:find(', W%.W%.$')) and true or false
 end
 function EV.canon(name) return EV.is_guard(name) and EV.GUARD or name end
+-- v6.29 (Mark, 2026-12-18: "I just bought a savory shank from greeter moogle
+-- with FishVF. Can you please add that to the //aa buy shank or //aa buy
+-- savory commands"): the Greeter Moogle (Windurst Walls, Port Jeuno, ...)
+-- trades login campaign points for prizes through its talk menu, like
+-- Asrahd: buy a prize by hand once and AA learns the menu answers. The
+-- prizes change with each campaign, so a learned answer is tied to the
+-- campaign it was learned in (kind = "event:December 2026", from the
+-- moogle's greeting "... for the December 2026 login campaign ..."), and
+-- AA won't replay it in another campaign (it could pick a different prize).
+-- The price comes from its line "Savory shank costs 1000 points."
+EV.GREETER = 'Greeter Moogle'
+EV.npcs[EV.GREETER] = 'login points'
+EV.hint[EV.GREETER] = 'greeter moogle'
+EV.greeter_wares = {'savory shank', 'shank', 'savory'}
+EV.camp = nil      -- {name = 'December 2026', t = os.clock()}: the campaign the moogle last named
+EV.gprice = nil    -- {item = 'savory shank', price = 1000, t = os.clock()}
+EV.GMON = {january = 1, february = 2, march = 3, april = 4, may = 5, june = 6, july = 7, august = 8,
+    september = 9, october = 10, november = 11, december = 12}
+function EV.is_event(e) return type(e) == 'table' and type(e.kind) == 'string' and e.kind:sub(1, 5) == 'event' end
+function EV.camp_of(e) return type(e) == 'table' and type(e.kind) == 'string' and e.kind:match('^event:(.+)$') or nil end
+-- the campaign now: what the moogle said last (this session), else this month
+function EV.camp_now()
+    if EV.camp then return EV.camp.name, true end
+    return os.date('%B %Y'), false
+end
+windower.register_event('incoming text', function(original)
+    if type(original) ~= 'string' or not original:find('Greeter Moogle', 1, true) then return end
+    local t = original:gsub('[%c\127-\255]', ' ')
+    local camp = t:match('for the (%a+ %d%d%d%d) login campaign')
+    if camp and EV.GMON[camp:match('^(%a+)'):lower()] then EV.camp = {name = camp, t = os.clock()} end
+    local item, price = t:match('Greeter Moogle : (.-) costs (%d+) points')
+    if item then EV.gprice = {item = item:gsub('%s+', ' '):gsub('^ ', ''):gsub(' $', ''):lower(), price = tonumber(price), t = os.clock()} end
+end)
 -- v6.06 (Mark, 12-13: "please double check and fix buying 'instant warp' from
 -- gate guards such as Achantere, T.K."): v6.03 only knew what you had bought
 -- from a guard by hand, so "aa buy instant warp" still sent him to the Curio
@@ -3413,7 +3447,15 @@ function EV.check(s, upto)
                 local cat = shop_cat()
                 cat[s.npc] = cat[s.npc] or {}
                 local old = cat[s.npc][id]
-                cat[s.npc][id] = {slot = 0, price = old and old.price or 0, seq = seq_str(steps), kind = 'event', per = d}
+                local kind, price = 'event', old and old.price or 0
+                if s.npc == EV.GREETER then   -- v6.29: tied to this campaign; price from "X costs N points."
+                    kind = 'event:' .. (EV.camp_now())
+                    local g, nm = EV.gprice, (res.items[id] and res.items[id].en or ''):lower()
+                    if g and os.clock() - g.t < 120 and (g.item == nm or g.item == (res.items[id] and res.items[id].enl or ''):lower()) then
+                        price = g.price
+                    end
+                end
+                cat[s.npc][id] = {slot = 0, price = price, seq = seq_str(steps), kind = kind, per = d}
                 shop_save()
                 local pp = B.pend
                 if pp and pp.npc == s.npc and pp.id == id and pp.bal == s.bal then pp.n = pp.n + d
@@ -3443,7 +3485,7 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
     s.t = os.clock()
     if EV.npcs[sname] and not B.run then   -- v5.61
         local upto = #s.seq
-        coroutine.schedule(function() EV.check(s, upto) end, 2.5)
+        coroutine.schedule(function() EV.check(s, upto) end, sname == EV.GREETER and 4 or 2.5)   -- v6.29
     end
 end)
 windower.register_event('incoming chunk', function(id, data, modified, injected, blocked)
@@ -3459,6 +3501,7 @@ windower.register_event('incoming chunk', function(id, data, modified, injected,
                 B.ses = {npc = sname, idx = p['NPC Index'], seq = {}, t = os.clock()}   -- a new talk: new steps
                 if EV.npcs[sname] then   -- v5.61: what you have now + your IS (his menu's first number)
                     local bal = id == 0x034 and data:unpack('I', 9) or nil
+                    if sname == EV.GREETER then bal = nil end   -- v6.29: price comes from its chat line
                     B.ses.inv, B.ses.last, B.ses.bal = EV.inv_counts(), 0, bal
                     local pp = B.pend   -- bought by hand last talk: the IS it took
                     if pp and pp.npc == sname and pp.bal and bal and bal < pp.bal and (pp.bal - bal) % pp.n == 0 then
@@ -3610,6 +3653,17 @@ function EV.buy_run(ctx, npc, id, qty, reply, mob)
     local e = shop_cat()[npc][id]
     local steps = seq_parse(e.seq)
     if #steps == 0 then return reply(my_name() .. ': AA has no menu answers for ' .. item_name(id) .. ' -- buy one from ' .. npc .. ' by hand once.') end
+    if npc == EV.GREETER then   -- v6.29: only in the campaign it was learned in
+        local was, now, heard = EV.camp_of(e), EV.camp_now()
+        if was and was ~= now then
+            if heard then
+                return reply(string.format('%s: %s was learned in the %s login campaign; this is the %s one -- buy one from the Greeter Moogle by hand once so AA relearns it.',
+                    my_name(), item_name(id), was, now))
+            end
+            return reply(string.format('%s: %s was learned in the %s login campaign -- talk to the Greeter Moogle once (open its menu and close it) so AA hears which campaign is on, then aa buy again.',
+                my_name(), item_name(id), was))
+        end
+    end
     local it = res.items[id]
     local stack = (it and tonumber(it.stack)) or 1
     local per = math.max(1, e.per or 1)
@@ -3626,7 +3680,7 @@ function EV.buy_run(ctx, npc, id, qty, reply, mob)
         local before = EV.inv_count(id)
         local r = EV.talk(mob, steps)
         if not r then why = npc .. ' did not answer'; break end
-        if npc == EV.GUARD then r.bal = nil end   -- v6.06: the guard's talk number is not your CP
+        if npc == EV.GUARD or npc == EV.GREETER then r.bal = nil end   -- v6.06: the guard's talk number is not your CP (v6.29: nor the Greeter's points)
         if prev_bal and r.bal and r.bal < prev_bal and (prev_bal - r.bal) % per == 0 and e.price ~= (prev_bal - r.bal) / per then
             e.price = (prev_bal - r.bal) / per; shop_save()
         end
@@ -3637,10 +3691,11 @@ function EV.buy_run(ctx, npc, id, qty, reply, mob)
         end
         prev_bal = r.bal
         send_steps(r, steps)
-        local got = wait_for(function() return EV.inv_count(id) > before end, 4)
+        local got = wait_for(function() return EV.inv_count(id) > before end, npc == EV.GREETER and 6 or 4)
         EV.close(r, steps)
         if not got then
             why = (npc == EV.GUARD) and 'nothing came (enough conquest points? a guard of your own nation?)'
+                or (npc == EV.GREETER) and 'nothing came (enough login points? already took your limit this campaign?)'
                 or ('nothing came (' .. (EV.npcs[npc] or 'points') .. ', rank, or not unlocked on this character?)')
             break
         end
@@ -3675,7 +3730,7 @@ local function buy_run(ctx, npc, id, qty, reply)
         end
         if not walk_to(mob, reply) then return reply(my_name() .. ': could not get to ' .. npc .. '.') end
     end
-    if e.kind == 'event' then return EV.buy_run(ctx, npc, id, qty, reply, mob) end   -- v5.61 (Asrahd)
+    if EV.is_event(e) then return EV.buy_run(ctx, npc, id, qty, reply, mob) end   -- v5.61 (Asrahd), v6.29 event:<campaign>
     local it = res.items[id]
     local stack = (it and tonumber(it.stack)) or 1
     local cost = (e.price or 0) * qty
@@ -3846,12 +3901,17 @@ function aa_buy_command(ctx, words, reply)
                 return reply(my_name() .. ': "' .. q .. '" -- AA has not learned it from a gate guard yet (conquest points): buy one by hand once from a gate guard of your nation (", T.K." / ", I.M." / ", W.W."); then aa buy does the rest at any of them.')
             end
         end
+        for _, wname in ipairs(EV.greeter_wares) do   -- v6.29: a login campaign prize, not learned yet
+            if q ~= '' and (wname:find(q, 1, true) or q:find(wname, 1, true)) then
+                return reply(my_name() .. ': "' .. q .. '" -- AA has not learned it from the Greeter Moogle yet (login points): buy one from it by hand once; then aa buy does the rest at any Greeter Moogle this campaign.')
+            end
+        end
         for _, wname in ipairs(EV.wares) do   -- v5.61: one of Asrahd's, not learned yet
             if q ~= '' and (wname:find(q, 1, true) or q:find(wname, 1, true)) then
                 return reply(my_name() .. ': "' .. q .. '" sounds like Asrahd\'s (Imperial Standing, Aht Urhgan Whitegate I-8) -- AA learns it when you buy one from him by hand once; then aa buy does the rest.')
             end
         end
-        return reply(my_name() .. ': no shop item matches "' .. q .. '" (aa buy list shows them all).')
+        return reply(my_name() .. ': no shop item matches "' .. q .. '" (aa buy list shows them all; a login campaign prize: buy one from the Greeter Moogle by hand once).')
     end
     if listing then
         for i, h in ipairs(hits) do
