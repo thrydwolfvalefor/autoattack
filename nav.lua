@@ -4008,6 +4008,11 @@ local KINDS = {
     -- (with trade both seals and crests)")
     seals  = {npcs = {'Shami', 'Shemo'}, ids = {1126, 1127, 2955, 2956, 2957}, cap = 9999, label = 'seals & crests'},
     rems   = {npcs = {'Monisette'}, ids = {4064, 4065, 4066, 4067, 4068, 4069, 4070, 4071, 4072, 4073}, cap = 255, label = "Rem's Tales"},
+    -- v6.34 (Mark, 12-19: "is there an //aa trade copper, for trading copper
+    -- vouchers? If not, please create one trading them to the closest sparks
+    -- NPC that recieves the copper vouchers"): the Records of Eminence (Sparks)
+    -- NPCs keep up to 999 Copper Vouchers for the A.M.A.N. exchange
+    copper = {npcs = {'Rolandienne', 'Isakoth', 'Fhelm Jobeizat', 'Eternal Flame'}, ids = {8711}, cap = 999, label = 'Copper Vouchers'},
 }
 local FROM_BAGS = {5, 6, 7}   -- satchel, sack, case (wherever you are)
 local SEAL_NPC = {Shami = true, Shemo = true}
@@ -4205,7 +4210,7 @@ local function store_run(kind, reply)
     -- the same ("rems tales traded over 255 are not lost") -- no cap for either
     local function room(id) return nil end
     local function counts_fresh()
-        if kind == 'rems' then return true end
+        if kind == 'rems' or kind == 'copper' then return true end
         if os.time() - (d.counts_t or 0) > 86400 then return false end
         for _, id in ipairs(K.ids) do if (all[id] or 0) > 0 and not d.counts[id] then return false end end
         return true
@@ -4784,11 +4789,13 @@ function aa_trade_command(ctx, words, reply)
     if T.pt_try and T.pt_try(ctx, w, reply) then return end   -- v6.33: aa trade <item> <n> <player>
     local first = (w[1] or ''):lower():gsub("'", '')
     if first == '' or first == 'help' then
-        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
+        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | copper (Copper Vouchers to the nearest Sparks NPC) | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
     end
-    if (first == 'seals' or first == 'seal' or first == 'crests' or first == 'crest' or first == 'rem' or first == 'rems' or first == 'tales') then
+    if (first == 'seals' or first == 'seal' or first == 'crests' or first == 'crest' or first == 'rem' or first == 'rems' or first == 'tales'
+        or first == 'copper' or first == 'coppers' or first == 'voucher' or first == 'vouchers') then
         if T.run or T.ex then return reply(my_name() .. ': a trade is already running (aa stop stops it).') end
-        local kind = (first:sub(1, 4) == 'seal' or first:sub(1, 5) == 'crest') and 'seals' or 'rems'
+        local kind = (first:sub(1, 4) == 'seal' or first:sub(1, 5) == 'crest') and 'seals'
+            or ((first:sub(1, 6) == 'copper' or first:sub(1, 7) == 'voucher') and 'copper') or 'rems'
         return coroutine.schedule(function() store_run(kind, reply) end, 0)
     end
     if first == 'list' or first == 'status' or first == 'counts' then

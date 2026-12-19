@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.33'
+_addon.version  = '6.34'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15512,6 +15512,15 @@ v6.33 - aa trade <item|pots> <how many> <player> (Mark, 12-19: "an automated
         receiver's AA accepts a trade from a friend and confirms once the
         sender confirms (party.auto_trade = false = off). Several items
         match: AA lists them and asks for another word.
+v6.34 - aa trade copper (Mark, 12-19: "is there an //aa trade copper, for
+        trading copper vouchers? If not, please create one trading them to
+        the closest sparks NPC that recieves the copper vouchers"). nav.lua
+        KINDS.copper: every Copper Voucher (8711) in inventory, satchel, sack
+        and case to the nearest Records of Eminence NPC -- Rolandienne
+        (Southern San d'Oria), Isakoth (Bastok Markets), Fhelm Jobeizat
+        (Windurst Woods), Eternal Flame (Western Adoulin) -- going there with
+        aa nav first, 8 stacks a trade, talk clicked through; same runner as
+        aa trade seals / rems. Also "aa trade vouchers".
 ]]
 
 
