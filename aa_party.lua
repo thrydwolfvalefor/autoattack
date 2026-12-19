@@ -2235,6 +2235,7 @@ local UPDATE_FILES = {['autoattack.lua'] = true, ['aa_party.lua'] = true,
                       ['aa_config_defaults.lua'] = true, ['README.md'] = true,
                       ['aa_knowledge.lua'] = true,   -- v4.90
                       ['aa_routes.lua'] = true,   -- v6.19: recorded routes (aa nav <route>)
+                      ['aa_navdata.lua'] = true,   -- v6.36: learned nav / trade data
                       ['nav.lua'] = true, ['nav_maps.lua'] = true, ['nav_zones.lua'] = true,   -- v5.06
                       ['nav_npcs.lua'] = true, ['nav_transports.lua'] = true,   -- v5.11
                       ['aa_shops.lua'] = true}   -- v5.87: aa buy shop list
@@ -2363,6 +2364,12 @@ local function do_update(ctx, force, ref)
     -- v6.19: "routes=" (aa_routes.lua) -- v6.18 and older skip these lines;
     -- v6.19 then fetches it on its own (aa_routes_fetch)
     for name, size in man:gmatch('routes%s*=%s*([%w_%.%-]+)%s+(%d+)') do
+        if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
+        files[#files + 1] = {name = name, size = tonumber(size)}
+    end
+    -- v6.36: "navdata=" (aa_navdata.lua: learned NPC menus / doors / paths /
+    -- Shemo exchanges) -- v6.35 and older skip it; v6.36 fetches it on its own
+    for name, size in man:gmatch('navdata%s*=%s*([%w_%.%-]+)%s+(%d+)') do
         if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
         files[#files + 1] = {name = name, size = tonumber(size)}
     end

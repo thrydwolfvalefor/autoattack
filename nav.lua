@@ -513,7 +513,9 @@ local function save_learned()
     f:write('-- AutoAttack aa nav: where Escha / Abyssea entrances and exits lead ([map:kind:from zone] = to zone),\n')
     f:write('-- and the menu choice that makes a zone-moving NPC take you somewhere ([npc:zone:name:to zone])\nreturn {\n')
     local keys = {}
-    for k in pairs(N.learned) do keys[#keys + 1] = k end
+    for k, v in pairs(N.learned) do
+        if not (N.lbase and N.lbase[k] ~= nil and N.lbase[k] == v) then keys[#keys + 1] = k end   -- v6.36: shipped ones stay shipped
+    end
     table.sort(keys)
     for _, k in ipairs(keys) do
         local v = N.learned[k]
@@ -530,6 +532,30 @@ local function save_learned()
     end
     f:write('}\n')
     f:close()
+end
+-- v6.36 (Mark, 12-19: "I want the full functionality shipping with AA ...
+-- All of it ships so the other clients don't need to relearn"): what the AA
+-- PCs learned -- NPC menu choices, doors, paths, Escha / Abyssea, the aa buy
+-- menus (nav_learned) and the Shemo exchanges (aa trade) -- ships in
+-- aa_navdata.lua, like aa_shops.lua / aa_routes.lua. What you learn here
+-- wins over it and only that is saved in your data/ files.
+function N.nd_base()
+    if N.nd and not (N.nd_none and not N.nd_fetching and aa_shops_fetch) then return N.nd end
+    N.nd = read_table(windower.addon_path .. 'aa_navdata.lua')
+    N.nd_none = not N.nd
+    if N.nd_none and not N.nd_fetching and aa_shops_fetch then   -- updated from v6.35 or older
+        N.nd_fetching = true
+        coroutine.schedule(function()
+            local ok, got = pcall(aa_shops_fetch, 'navdata', 'NAVDATA', 'learned nav / trade data')
+            if ok and got then
+                N.nd, N.nd_none = nil, nil
+                if N.reload_char then N.reload_char() end
+                if AA_TRADE then AA_TRADE.char = nil end
+            end
+        end, 1)
+    end
+    N.nd = N.nd or {}
+    return N.nd
 end
 local function load_char()
     local name = my_name()
@@ -554,8 +580,16 @@ local function load_char()
         for k in pairs(N.params) do compute_locked(k) end
     end
     N.learned = read_table(data_file('nav_learned.lua')) or {}
+    N.lbase = {}   -- v6.36: the shipped ones (aa_navdata.lua), yours win
+    for k, v in pairs(N.nd_base().learned or {}) do
+        local who = type(k) == 'string' and k:match('^npc:%d+:(.-):%d+$')
+        if N.learned[k] == nil and not (who and (N.pcs[who] or (aa_is_friend and aa_is_friend(who)))) then
+            N.learned[k], N.lbase[k] = v, v
+        end
+    end
     for k, v in pairs(N.learned) do if type(v) == 'table' then add_route(k, v) end end   -- v5.22
 end
+N.reload_char = load_char
 local function locked(e)
     local set = N.locked[e.map]
     if not set then return nil end   -- never seen this kind of menu: unknown
@@ -4027,6 +4061,11 @@ local function tdata()
         T.d = read_table(tfile()) or {}
         T.d.counts = T.d.counts or {}
         T.d.learned = T.d.learned or {}
+        T.d.learned.copper = nil   -- v6.35's learned voucher menu: not used (v6.36)
+        T.lbase = {}   -- v6.36: the shipped Shemo exchanges (aa_navdata.lua), yours win
+        for k, v in pairs(N.nd_base().trade or {}) do
+            if T.d.learned[k] == nil then T.d.learned[k], T.lbase[k] = v, v end
+        end
     end
     return T.d
 end
@@ -4045,7 +4084,7 @@ local function tsave()
     if d.rate_set then f:write(string.format('    rate_set = %d,   -- aa trade rate\n', d.rate_set)) end
     f:write('    learned = {\n')
     for k, l in pairs(d.learned) do
-        f:write(string.format('        [%q] = {menu = %d, qty = %d, seq = %q},\n', k, l.menu or 0, l.qty or 0, l.seq or ''))
+        if not (T.lbase and T.lbase[k] == l) then f:write(string.format('        [%q] = {menu = %d, qty = %d, seq = %q},\n', k, l.menu or 0, l.qty or 0, l.seq or '')) end
     end
     f:write('    },\n}\n')
     f:close()
@@ -4776,17 +4815,13 @@ windower.register_event('incoming chunk', function(id, data)
 end)
 
 -- ===========================================================================
--- v6.35: aa trade copper, its own runner (Mark, 12-19: "that failed, told me
--- he was full, when he was not, and then brought up the SHAMI full popup to
--- trading seals into other seals. Please fix, and if popup is needed, should
--- be Copper Voucher trades that are presented"). v6.34 ran the seals runner:
--- it pressed Enter through the Sparks NPC's window (the vouchers came back),
--- called that "FULL" and opened Shami's seal list. Now: the vouchers are
--- traded, the NPC's own menu is the popup -- the first time you pick in it
--- (AA keeps your choices: data/trade_<name>.lua learned "copper"), after that
--- AA answers it the same way by itself, hidden. Nothing is called full; what
--- stays with you is said as it is. Not near a Sparks NPC: aa nav to the
--- nearest one first, then the trade.
+-- v6.36: aa trade copper is a plain trade (Mark, 12-19: "You dont need to
+-- bring open a menu. You just trade the copper vouchers"). The vouchers go
+-- to the nearest Sparks NPC (Rolandienne, Isakoth, Fhelm Jobeizat, Eternal
+-- Flame; aa nav there first when none is close), 8 stacks a trade, until
+-- none are left. No menu is opened, answered, learned or hidden and no key
+-- is pressed: if the NPC opens a window, it is left to you. Nothing is
+-- called full; what stays with you is said as it is.
 -- ===========================================================================
 T.CU_NPCS = {'Rolandienne', 'Isakoth', 'Fhelm Jobeizat', 'Eternal Flame'}
 T.CU_ID = 8711
@@ -4800,20 +4835,18 @@ function T.cu_run(ctx, reply)
     T.run, T.stop = r, false
     local function done(msg)
         if T.run == r then T.run = nil end
-        T.cu = nil
         if msg then reply(my_name() .. ': ' .. msg) end
     end
     local p = me()
     if not p then return done() end
     if p.status ~= 0 then return done('stand still first (not fighting, resting or in a menu).') end
-    local all = carried({T.CU_ID}, {0, 5, 6, 7})
-    local total = all[T.CU_ID] or 0
+    local total = carried({T.CU_ID}, {0, 5, 6, 7})[T.CU_ID] or 0
     local far = (carried({T.CU_ID}, {1, 2, 4, 9})[T.CU_ID]) or 0
     if total == 0 then
         return done('no Copper Vouchers in your inventory, satchel, sack or case' ..
             (far > 0 and string.format(' (%d in your Mog Safe / Storage / Locker -- move them out first)', far) or '') .. '.')
     end
-    -- 1. a Sparks NPC: here, or aa nav to the nearest one
+    -- a Sparks NPC: here, or aa nav to the nearest one
     local mob = T.cu_near()
     if not mob then
         local best, bl, bc = nil, nil, nil
@@ -4841,8 +4874,6 @@ function T.cu_run(ctx, reply)
     local m2, why = get_there({mob.name}, reply)
     if not m2 then return done(why) end
     mob = m2
-    local d = tdata()
-    local L = d.learned.copper
     local stored = 0
     for round = 1, 12 do
         if T.stop then return done('trade stopped.') end
@@ -4868,41 +4899,20 @@ function T.cu_run(ctx, reply)
         local before = carried({T.CU_ID}, {0})[T.CU_ID] or 0
         mob = windower.ffxi.get_mob_by_index(mob.index) or mob
         if math.sqrt(mob.distance or 0) > 6 then return done(mob.name .. ' is too far away now -- trade stopped.') end
-        T.cu = {npc = mob.id, idx = mob.index, menu = nil, seq = {}, L = L, t = os.clock()}
         trade_npc(mob, ready)
-        -- 2. its window: answered by AA (learned) or by you (AA learns it)
-        local gone = wait_for(function() return T.cu.menu or (carried({T.CU_ID}, {0})[T.CU_ID] or 0) < before end, 5)
-        if T.cu.menu and not T.cu.auto then
-            reply(string.format('%s: pick what you want for the Copper Vouchers in %s\'s menu -- AA remembers your choice for next time.', my_name(), mob.name))
-        end
-        -- wait for the window to close (you: up to 3 min; AA: 30s); plain talk is clicked through
+        wait_for(function() return (carried({T.CU_ID}, {0})[T.CU_ID] or 0) < before or in_event() end, 6)
+        -- a window of its own: yours (nothing pressed) -- wait up to a minute for it to close
         local t1 = os.clock()
-        local presses, last = 0, 0
-        while in_event() and os.clock() - t1 < ((T.cu.menu and not T.cu.auto) and 180 or 30) do
-            if T.stop then break end
-            if not T.cu.menu and os.clock() - t1 > 1.5 and presses < 20 and os.clock() - last > 0.7 and opt('trade_auto_talk') ~= false then
-                presses, last = presses + 1, os.clock()
-                windower.send_command('setkey enter down; wait 0.1; setkey enter up')
-            end
-            coroutine.sleep(0.1)
-        end
+        while in_event() and os.clock() - t1 < 60 and not T.stop do coroutine.sleep(0.2) end
         coroutine.sleep(1)
         local now = carried({T.CU_ID}, {0})[T.CU_ID] or 0
         local took = before - now
         stored = stored + math.max(0, took)
-        -- learned from your own picks (only when the vouchers went)
-        if T.cu.menu and not T.cu.auto and #T.cu.seq > 0 and took > 0 then
-            local t = {}
-            for _, st in ipairs(T.cu.seq) do t[#t + 1] = string.format('%d,%d,%d,%d', st.opt, st.unk, st.auto and 1 or 0, st.menu) end
-            d.learned.copper = {menu = T.cu.menu, qty = 0, seq = table.concat(t, ';')}
-            L = d.learned.copper
-            tsave()
-            reply(my_name() .. ': learned your Copper Voucher choice -- AA picks it by itself next time ("aa trade copper ask" to pick again).')
-        end
-        if in_event() then return done(mob.name .. '\'s window is still open -- finish it and "aa trade copper" again.') end
+        dbg(string.format('copper: round %d, %d traded, %d taken', round, #ready, took))
+        if in_event() then return done(mob.name .. '\'s window is still open -- close it and "aa trade copper" again.') end
         if took <= 0 then
-            return done(string.format('%s did not take the Copper Vouchers%s (%d still with you).', mob.name,
-                T.cu.menu and ' (nothing picked in the menu?)' or '', now + ((carried({T.CU_ID}, FROM_BAGS)[T.CU_ID]) or 0)))
+            return done(string.format('%s did not take the Copper Vouchers (%d still with you).', mob.name,
+                now + ((carried({T.CU_ID}, FROM_BAGS)[T.CU_ID]) or 0)))
         end
         if (carried({T.CU_ID}, {0, 5, 6, 7})[T.CU_ID] or 0) == 0 then break end
         coroutine.sleep(1.5)
@@ -4911,48 +4921,6 @@ function T.cu_run(ctx, reply)
     done(string.format('gave %d Copper Voucher%s to %s%s.', stored, stored == 1 and '' or 's', mob.name,
         left > 0 and string.format(' (%d still with you)', left) or ''))
 end
--- its menu: AA answers with what you picked last time, or watches you pick
-windower.register_event('incoming chunk', function(id, data)
-    if id ~= 0x032 and id ~= 0x034 then return end
-    local c = T.cu
-    if not c or c.menu then return end
-    local p = packets.parse('incoming', data)
-    if p['NPC'] ~= c.npc then return end
-    c.menu = p['Menu ID']
-    local L = c.L
-    if L and L.menu == c.menu and L.seq and L.seq ~= '' then
-        c.auto = true
-        local steps = {}
-        for o, u, a, mn in L.seq:gmatch('(%d+),(%d+),(%d),(%d+)') do
-            steps[#steps + 1] = {opt = tonumber(o), unk = tonumber(u), auto = a == '1', menu = tonumber(mn)}
-        end
-        coroutine.schedule(function()
-            for i, st in ipairs(steps) do
-                local pk = packets.new('outgoing', 0x05B)
-                pk['Target'] = p['NPC']
-                pk['Option Index'] = st.opt
-                pk['_unknown1'] = st.unk
-                pk['Target Index'] = p['NPC Index']
-                pk['Automated Message'] = st.auto
-                pk['_unknown2'] = 0
-                pk['Zone'] = zone_id()
-                pk['Menu ID'] = c.menu
-                packets.inject(pk)
-                coroutine.sleep(0.6)
-            end
-            dbg(string.format('copper: %d learned menu steps sent', #steps))
-        end, 0.5)
-        return true   -- answered by AA: not drawn
-    end
-end)
-windower.register_event('outgoing chunk', function(id, data, modified, injected)
-    if id ~= 0x05B or injected then return end
-    local c = T.cu
-    if not (c and c.menu and not c.auto) then return end
-    local p = packets.parse('outgoing', data)
-    if p['Target Index'] ~= c.idx then return end
-    c.seq[#c.seq + 1] = {opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false, menu = p['Menu ID'] or 0}
-end)
 
 function aa_trade_stop()
     local busy = T.run or T.ex
@@ -4968,15 +4936,10 @@ function aa_trade_command(ctx, words, reply)
     if T.pt_try and T.pt_try(ctx, w, reply) then return end   -- v6.33: aa trade <item> <n> <player>
     local first = (w[1] or ''):lower():gsub("'", '')
     if first == '' or first == 'help' then
-        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | copper [ask] (Copper Vouchers to the nearest Sparks NPC; its menu: your pick, learned) | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
+        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | copper (Copper Vouchers to the nearest Sparks NPC: a plain trade) | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
     end
-    if first == 'copper' or first == 'coppers' or first == 'voucher' or first == 'vouchers' then   -- v6.35: its own runner
+    if first == 'copper' or first == 'coppers' or first == 'voucher' or first == 'vouchers' then   -- v6.35: its own runner (v6.36: plain trade)
         if T.run or T.ex then return reply(my_name() .. ': a trade is already running (aa stop stops it).') end
-        if (w[2] or ''):lower() == 'ask' then
-            tdata().learned.copper = nil
-            tsave()
-            reply(my_name() .. ': Copper Voucher choice forgotten -- pick in the menu this time.')
-        end
         return coroutine.schedule(function() T.cu_run(ctx, reply) end, 0)
     end
     if (first == 'seals' or first == 'seal' or first == 'crests' or first == 'crest' or first == 'rem' or first == 'rems' or first == 'tales') then

@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.35** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.36** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.36:** `aa trade copper` is a plain trade -- Copper Vouchers go to the nearest Sparks NPC (aa nav there first), 8 stacks a trade, no menu handling. Everything AA learns now ships: new `aa_navdata.lua` carries the learned NPC menus, doors, paths, Escha/Abyssea entrances, aa buy menus and Shemo exchanges, alongside `aa_shops.lua` (aa buy shop lists) and `aa_routes.lua` (aa nav routes), so other PCs don't relearn.
 * **v6.35:** `aa trade copper` fixed: no more false "FULL" or Shami's seal list. The Sparks NPC's own menu comes up after the trade -- pick once and AA repeats that choice by itself after that (`aa trade copper ask` to pick again).
 * **v6.34:** `aa trade copper` -- every Copper Voucher you carry (inventory, satchel, sack, case) to the nearest Sparks / Records of Eminence NPC (Rolandienne, Isakoth, Fhelm Jobeizat, Eternal Flame); AA travels there first.
 * **v6.33:** `aa trade <item> <how many> <player>` -- e.g. `aa trade pots 24 vayne` (24 Silent Oil + 24 Prism Powder), `aa trade imperial br 5 myth`. Items come from inventory, satchel, sack and case; the other player's AA accepts and confirms by itself for friends (`auto_trade = false` in `party` turns that off).

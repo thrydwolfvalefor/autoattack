@@ -67,7 +67,7 @@
 -- ===========================================================================
 AA_UPDATE_FILES = {'autoattack.lua', 'aa_party.lua', 'aa_config_defaults.lua', 'README.md',
                    'nav.lua', 'nav_maps.lua', 'nav_zones.lua', 'nav_npcs.lua',
-                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
+                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua', 'aa_navdata.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
 -- newest set of files an "aa update" backed up (backups/<file>_v<ver>_pre-update_<stamp>)
 -- whose version isn't skip_ver; nil if none
 function aa_rollback_find(skip_ver)
@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.35'
+_addon.version  = '6.36'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15533,8 +15533,22 @@ v6.35 - aa trade copper fixed (Mark, 12-19: "that failed, told me he was
         those choices (data/trade_<name>.lua learned "copper"); after that AA
         answers the menu the same way by itself (not drawn). Nothing is
         called full; "aa trade copper ask" forgets the choice.
+v6.36 - aa trade copper is a plain trade (Mark, 12-19: "You dont need to
+        bring open a menu. You just trade the copper vouchers"): vouchers to
+        the nearest Sparks NPC, 8 stacks a trade until none are left; no
+        menu is answered, learned or hidden and no key is pressed (a window
+        the NPC opens is yours). "aa trade copper ask" is gone.
+        Learned data ships with AA (Mark: "I want the full functionality
+        shipping with AA ... aa buy, aa trade, and aa nav ... All of it ships
+        so the other clients don't need to relearn"): new aa_navdata.lua
+        (manifest "navdata=") = every NPC menu choice, door, path, Escha /
+        Abyssea entrance and aa buy menu (data/nav_learned.lua) plus the
+        Shemo exchanges (data/trade_<name>.lua) learned on the release PC,
+        merged with the last release's; player-named entries are left out.
+        Your own learning wins and only it is saved in data/. aa_shops.lua
+        and aa_routes.lua already ship. Updating from v6.35 or older: the
+        file is fetched by itself the first time.
 ]]
-
 
 -- v2.64: Detect 'Unable to see' / 'You cannot see' game messages.
 -- Uses 'incoming chunk' packet 0x017. FFXI packets contain color/formatting
