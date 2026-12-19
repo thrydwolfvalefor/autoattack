@@ -4775,6 +4775,185 @@ windower.register_event('incoming chunk', function(id, data)
     end
 end)
 
+-- ===========================================================================
+-- v6.35: aa trade copper, its own runner (Mark, 12-19: "that failed, told me
+-- he was full, when he was not, and then brought up the SHAMI full popup to
+-- trading seals into other seals. Please fix, and if popup is needed, should
+-- be Copper Voucher trades that are presented"). v6.34 ran the seals runner:
+-- it pressed Enter through the Sparks NPC's window (the vouchers came back),
+-- called that "FULL" and opened Shami's seal list. Now: the vouchers are
+-- traded, the NPC's own menu is the popup -- the first time you pick in it
+-- (AA keeps your choices: data/trade_<name>.lua learned "copper"), after that
+-- AA answers it the same way by itself, hidden. Nothing is called full; what
+-- stays with you is said as it is. Not near a Sparks NPC: aa nav to the
+-- nearest one first, then the trade.
+-- ===========================================================================
+T.CU_NPCS = {'Rolandienne', 'Isakoth', 'Fhelm Jobeizat', 'Eternal Flame'}
+T.CU_ID = 8711
+function T.cu_near()
+    local mob, d = find_npc(T.CU_NPCS)
+    if mob and d <= (tonumber(opt('walk_range')) or 50) then return mob, d end
+    return nil, d
+end
+function T.cu_run(ctx, reply)
+    local r = {kind = 'copper', t0 = os.clock()}
+    T.run, T.stop = r, false
+    local function done(msg)
+        if T.run == r then T.run = nil end
+        T.cu = nil
+        if msg then reply(my_name() .. ': ' .. msg) end
+    end
+    local p = me()
+    if not p then return done() end
+    if p.status ~= 0 then return done('stand still first (not fighting, resting or in a menu).') end
+    local all = carried({T.CU_ID}, {0, 5, 6, 7})
+    local total = all[T.CU_ID] or 0
+    local far = (carried({T.CU_ID}, {1, 2, 4, 9})[T.CU_ID]) or 0
+    if total == 0 then
+        return done('no Copper Vouchers in your inventory, satchel, sack or case' ..
+            (far > 0 and string.format(' (%d in your Mog Safe / Storage / Locker -- move them out first)', far) or '') .. '.')
+    end
+    -- 1. a Sparks NPC: here, or aa nav to the nearest one
+    local mob = T.cu_near()
+    if not mob then
+        local best, bl, bc = nil, nil, nil
+        for _, nm in ipairs(T.CU_NPCS) do
+            local o, label = best_for(nm)
+            if o and o.kind ~= 'none' and not o.locked and (not best or (o.time or 1e9) < (best.time or 1e9)) then
+                best, bl, bc = o, label, code_for(nm)
+            end
+        end
+        if not best then return done('no way to a Sparks NPC (Rolandienne, Isakoth, Fhelm Jobeizat, Eternal Flame) known from here.') end
+        reply(string.format('%s: going to %s for the Copper Vouchers...', my_name(), tostring(bl)))
+        run_option(best, ctx, bl, bc)
+        local t0 = os.clock()
+        while os.clock() - t0 < 300 do
+            coroutine.sleep(2)
+            if T.stop then return done('trade stopped.') end
+            if not (N.cur or N.pending or N.armed) then
+                mob = T.cu_near()
+                if mob then break end
+            end
+        end
+        if not mob then return done('did not get to a Sparks NPC -- "aa trade copper" again when you are there.') end
+        coroutine.sleep(1)
+    end
+    local m2, why = get_there({mob.name}, reply)
+    if not m2 then return done(why) end
+    mob = m2
+    local d = tdata()
+    local L = d.learned.copper
+    local stored = 0
+    for round = 1, 12 do
+        if T.stop then return done('trade stopped.') end
+        -- into the inventory (8 stacks a trade)
+        local _, inv = carried({T.CU_ID}, {0})
+        if #inv < 8 then
+            local _, other = carried({T.CU_ID}, FROM_BAGS)
+            local moved = 0
+            for _, st in ipairs(other) do
+                if #inv + moved >= 8 or free_slots() - moved < 1 then break end
+                windower.ffxi.get_item(st.bag, st.slot, st.count)
+                moved = moved + 1
+                coroutine.sleep(0.4)
+            end
+            if moved > 0 then
+                wait_for(function() return #select(2, carried({T.CU_ID}, {0})) >= #inv + moved end, 5)
+                _, inv = carried({T.CU_ID}, {0})
+            end
+        end
+        local ready = {}
+        for _, st in ipairs(inv) do if st.status == 0 and #ready < 8 then ready[#ready + 1] = st end end
+        if #ready == 0 then break end
+        local before = carried({T.CU_ID}, {0})[T.CU_ID] or 0
+        mob = windower.ffxi.get_mob_by_index(mob.index) or mob
+        if math.sqrt(mob.distance or 0) > 6 then return done(mob.name .. ' is too far away now -- trade stopped.') end
+        T.cu = {npc = mob.id, idx = mob.index, menu = nil, seq = {}, L = L, t = os.clock()}
+        trade_npc(mob, ready)
+        -- 2. its window: answered by AA (learned) or by you (AA learns it)
+        local gone = wait_for(function() return T.cu.menu or (carried({T.CU_ID}, {0})[T.CU_ID] or 0) < before end, 5)
+        if T.cu.menu and not T.cu.auto then
+            reply(string.format('%s: pick what you want for the Copper Vouchers in %s\'s menu -- AA remembers your choice for next time.', my_name(), mob.name))
+        end
+        -- wait for the window to close (you: up to 3 min; AA: 30s); plain talk is clicked through
+        local t1 = os.clock()
+        local presses, last = 0, 0
+        while in_event() and os.clock() - t1 < ((T.cu.menu and not T.cu.auto) and 180 or 30) do
+            if T.stop then break end
+            if not T.cu.menu and os.clock() - t1 > 1.5 and presses < 20 and os.clock() - last > 0.7 and opt('trade_auto_talk') ~= false then
+                presses, last = presses + 1, os.clock()
+                windower.send_command('setkey enter down; wait 0.1; setkey enter up')
+            end
+            coroutine.sleep(0.1)
+        end
+        coroutine.sleep(1)
+        local now = carried({T.CU_ID}, {0})[T.CU_ID] or 0
+        local took = before - now
+        stored = stored + math.max(0, took)
+        -- learned from your own picks (only when the vouchers went)
+        if T.cu.menu and not T.cu.auto and #T.cu.seq > 0 and took > 0 then
+            local t = {}
+            for _, st in ipairs(T.cu.seq) do t[#t + 1] = string.format('%d,%d,%d,%d', st.opt, st.unk, st.auto and 1 or 0, st.menu) end
+            d.learned.copper = {menu = T.cu.menu, qty = 0, seq = table.concat(t, ';')}
+            L = d.learned.copper
+            tsave()
+            reply(my_name() .. ': learned your Copper Voucher choice -- AA picks it by itself next time ("aa trade copper ask" to pick again).')
+        end
+        if in_event() then return done(mob.name .. '\'s window is still open -- finish it and "aa trade copper" again.') end
+        if took <= 0 then
+            return done(string.format('%s did not take the Copper Vouchers%s (%d still with you).', mob.name,
+                T.cu.menu and ' (nothing picked in the menu?)' or '', now + ((carried({T.CU_ID}, FROM_BAGS)[T.CU_ID]) or 0)))
+        end
+        if (carried({T.CU_ID}, {0, 5, 6, 7})[T.CU_ID] or 0) == 0 then break end
+        coroutine.sleep(1.5)
+    end
+    local left = carried({T.CU_ID}, {0, 5, 6, 7})[T.CU_ID] or 0
+    done(string.format('gave %d Copper Voucher%s to %s%s.', stored, stored == 1 and '' or 's', mob.name,
+        left > 0 and string.format(' (%d still with you)', left) or ''))
+end
+-- its menu: AA answers with what you picked last time, or watches you pick
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x032 and id ~= 0x034 then return end
+    local c = T.cu
+    if not c or c.menu then return end
+    local p = packets.parse('incoming', data)
+    if p['NPC'] ~= c.npc then return end
+    c.menu = p['Menu ID']
+    local L = c.L
+    if L and L.menu == c.menu and L.seq and L.seq ~= '' then
+        c.auto = true
+        local steps = {}
+        for o, u, a, mn in L.seq:gmatch('(%d+),(%d+),(%d),(%d+)') do
+            steps[#steps + 1] = {opt = tonumber(o), unk = tonumber(u), auto = a == '1', menu = tonumber(mn)}
+        end
+        coroutine.schedule(function()
+            for i, st in ipairs(steps) do
+                local pk = packets.new('outgoing', 0x05B)
+                pk['Target'] = p['NPC']
+                pk['Option Index'] = st.opt
+                pk['_unknown1'] = st.unk
+                pk['Target Index'] = p['NPC Index']
+                pk['Automated Message'] = st.auto
+                pk['_unknown2'] = 0
+                pk['Zone'] = zone_id()
+                pk['Menu ID'] = c.menu
+                packets.inject(pk)
+                coroutine.sleep(0.6)
+            end
+            dbg(string.format('copper: %d learned menu steps sent', #steps))
+        end, 0.5)
+        return true   -- answered by AA: not drawn
+    end
+end)
+windower.register_event('outgoing chunk', function(id, data, modified, injected)
+    if id ~= 0x05B or injected then return end
+    local c = T.cu
+    if not (c and c.menu and not c.auto) then return end
+    local p = packets.parse('outgoing', data)
+    if p['Target Index'] ~= c.idx then return end
+    c.seq[#c.seq + 1] = {opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false, menu = p['Menu ID'] or 0}
+end)
+
 function aa_trade_stop()
     local busy = T.run or T.ex
     T.stop = true
@@ -4789,10 +4968,18 @@ function aa_trade_command(ctx, words, reply)
     if T.pt_try and T.pt_try(ctx, w, reply) then return end   -- v6.33: aa trade <item> <n> <player>
     local first = (w[1] or ''):lower():gsub("'", '')
     if first == '' or first == 'help' then
-        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | copper (Copper Vouchers to the nearest Sparks NPC) | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
+        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | copper [ask] (Copper Vouchers to the nearest Sparks NPC; its menu: your pick, learned) | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
     end
-    if (first == 'seals' or first == 'seal' or first == 'crests' or first == 'crest' or first == 'rem' or first == 'rems' or first == 'tales'
-        or first == 'copper' or first == 'coppers' or first == 'voucher' or first == 'vouchers') then
+    if first == 'copper' or first == 'coppers' or first == 'voucher' or first == 'vouchers' then   -- v6.35: its own runner
+        if T.run or T.ex then return reply(my_name() .. ': a trade is already running (aa stop stops it).') end
+        if (w[2] or ''):lower() == 'ask' then
+            tdata().learned.copper = nil
+            tsave()
+            reply(my_name() .. ': Copper Voucher choice forgotten -- pick in the menu this time.')
+        end
+        return coroutine.schedule(function() T.cu_run(ctx, reply) end, 0)
+    end
+    if (first == 'seals' or first == 'seal' or first == 'crests' or first == 'crest' or first == 'rem' or first == 'rems' or first == 'tales') then
         if T.run or T.ex then return reply(my_name() .. ': a trade is already running (aa stop stops it).') end
         local kind = (first:sub(1, 4) == 'seal' or first:sub(1, 5) == 'crest') and 'seals'
             or ((first:sub(1, 6) == 'copper' or first:sub(1, 7) == 'voucher') and 'copper') or 'rems'

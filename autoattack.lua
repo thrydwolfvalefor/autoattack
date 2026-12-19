@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.34'
+_addon.version  = '6.35'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15521,6 +15521,18 @@ v6.34 - aa trade copper (Mark, 12-19: "is there an //aa trade copper, for
         (Windurst Woods), Eternal Flame (Western Adoulin) -- going there with
         aa nav first, 8 stacks a trade, talk clicked through; same runner as
         aa trade seals / rems. Also "aa trade vouchers".
+v6.35 - aa trade copper fixed (Mark, 12-19: "that failed, told me he was
+        full, when he was not, and then brought up the SHAMI full popup to
+        trading seals into other seals ... if popup is needed, should be
+        Copper Voucher trades that are presented"). v6.34 used the seals
+        runner: Enter was pressed through the Sparks NPC's window (vouchers
+        came back), that was called "FULL" and Shami's seal list opened.
+        Now its own runner (nav.lua T.cu_run): vouchers to inventory, aa nav
+        to the nearest Sparks NPC if none is near, trade (8 stacks), and the
+        NPC's own menu is the popup: you pick the first time and AA keeps
+        those choices (data/trade_<name>.lua learned "copper"); after that AA
+        answers the menu the same way by itself (not drawn). Nothing is
+        called full; "aa trade copper ask" forgets the choice.
 ]]
 
 
