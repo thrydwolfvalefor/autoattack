@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.31'
+_addon.version  = '6.32'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -5102,18 +5102,7 @@ function pstat_line()
     return string.format('aa~g s %s e%s/%d/%d r%s w%d/%d/%d o%d c%d d%d x%d n%d m%d/%d/%d t%d/%d', tostring(_addon and _addon.version or '?'),
         med and string.format('%.1f', med) or '-', #l, PSTAT.never, (#why > 0) and table.concat(why, ',') or '-',
         PSTAT.land, PSTAT.miss, PSTAT.intr, PSTAT.oor, PSTAT.cant, PSTAT.deaths, PSTAT.errs, pstat_news(),
-        PSTAT.oorm or 0, PSTAT.oorw or 0, omed, PSTAT.tgu or 0, PSTAT.tgl or 0) .. pstat_mem()
-end
--- v6.31 (Mark, 12-19: "FFXI memory is getting full after running for just a
--- few hours ... other clients are [getting the error]. I believe it is still
--- AA, but could be GH also"): every AA tells the party its game's memory in
--- PARTY-STATS -- " p<pol.exe MB>/<limit MB>/<MB per hour>/<hours>/<AA lua KB>"
--- -- so the leader's PARTY REPORT shows each client (their logs are off).
-function pstat_mem()
-    local L = AA_POLMEM and AA_POLMEM.last
-    local kb = math.floor(collectgarbage('count'))
-    if not L then return string.format(' p-/-/-/-/%d', kb) end
-    return string.format(' p%d/%d/%d/%.1f/%d', math.floor(L.virt), L.limit, math.floor(L.rate + 0.5), L.hrs, kb)
+        PSTAT.oorm or 0, PSTAT.oorw or 0, omed, PSTAT.tgu or 0, PSTAT.tgl or 0)
 end
 function pstat_human(rest)
     local v, e, r, w, o, c, d, x, n = tostring(rest):match('^(%S+) e(%S+) r(%S+) w(%S+) o(%d+) c(%d+) d(%d+) x(%d+) n(%d+)')
@@ -5128,13 +5117,7 @@ function pstat_human(rest)
     local out = string.format('v%s, engage %s (%s mobs, never %s)', v, (med == '-' or not med) and '-' or (med .. 's'), cnt or '?', nev or '?')
     if r ~= '-' then out = out .. ', slow: ' .. r:gsub('_', ' '):gsub(':', ' x'):gsub(',', ', ') end
     local tg, tl = tostring(rest):match(' t(%d+)/(%d+)')   -- v5.47
-    local pv, pl, pr, ph, pk = tostring(rest):match(' p(%S+)/(%S+)/(%S+)/(%S+)/(%d+)')   -- v6.31
-    local mem = ''
-    if pk then
-        mem = (pv ~= '-') and string.format(', memory pol.exe %s of %s MB (%s MB/h over %sh), AA lua %d KB', pv, pl, pr, ph, tonumber(pk))
-              or string.format(', memory pol.exe not read yet, AA lua %d KB', tonumber(pk))
-    end
-    return out .. mem .. string.format(', WS %s landed / %s missed / %s interrupted, out of range %s, can\'t see %s, deaths %s, errors %s, %s learned not in the master yet',
+    return out .. string.format(', WS %s landed / %s missed / %s interrupted, out of range %s, can\'t see %s, deaths %s, errors %s, %s learned not in the master yet',
         tostring(wl), tostring(wm), tostring(wi), o, c, d, x, n) ..
         (tg and string.format(', target give-ups %s (leader\'s mob %s)', tg, tl) or '')
 end
@@ -5156,12 +5139,6 @@ function pstat_event(kind, text)
 end
 function pstat_on_stats(sender, rest)
     PSTAT_PEER[sender] = {t = os.clock(), line = rest}
-    -- v6.31: a teammate's game close to full memory -- say so here (always shown)
-    local pv, pl = tostring(rest):match(' p(%d+)/(%d+)/')
-    pv, pl = tonumber(pv), tonumber(pl)
-    if pv and pl and pv >= pl - 300 then
-        info_msg(string.format('PARTY-EVENT %s: WARNING -- game memory %d of %d MB, restart that client soon.', sender, pv, pl))
-    end
     debug_msg('PARTY-STATS ' .. sender .. ': ' .. pstat_human(rest) .. '.')
 end
 function pstat_on_event(sender, rest)
@@ -15519,16 +15496,11 @@ v6.30 - FOLLOW MIRROR (Mark, 12-18: "//aa follow, where it will follow the
         where they were last seen and on the same way for up to 10s.
         aa~f lines are hidden like aa~g and go out ahead of them.
         nav.follow_mirror = false / party.follow_zone = false turn it off.
-v6.31 - Every client's memory in the PARTY REPORT (Mark, 12-19: "we need to
-        run AutoAttack leaner still.. FFXI memory is getting full after
-        running for just a few hours ... other clients are [getting the
-        error]. I believe it is still AA, but could be GH also"). Other
-        clients have the log file off, so nothing showed what grows where.
-        PARTY-STATS (aa~g s, every 10 min) now ends with " p<pol.exe MB>/
-        <limit>/<MB per h>/<hours>/<AA lua KB>"; the leader's PARTY REPORT
-        line for each player shows "memory pol.exe X of Y MB (R MB/h over
-        Hh), AA lua K KB", and a teammate within 300 MB of the limit gives
-        a PARTY-EVENT WARNING on the leader's screen.
+v6.31 - (party memory report -- taken back out in v6.32)
+v6.32 - v6.31 reverted (Mark, 12-19: "no, please revert this change. I want
+        to only review files on my clients for memory issues"): PARTY-STATS
+        no longer carry the game's memory; the PARTY REPORT and the memory
+        warning about teammates are as in v6.30.
 ]]
 
 
@@ -16321,7 +16293,6 @@ function aa_polmem_read()
     if not AA_POLMEM.first then AA_POLMEM.first = {t = now, virt = pick.virt} end
     local hrs = (now - AA_POLMEM.first.t) / 3600
     local rate = hrs >= 0.5 and (pick.virt - AA_POLMEM.first.virt) / hrs or 0
-    AA_POLMEM.last = {virt = pick.virt, limit = limit, rate = rate, hrs = hrs}   -- v6.31: for PARTY-STATS
     local line = string.format('POL-MEM: pol.exe %.0f MB of %d MB (private %.0f MB), %+.0f MB/h over %.1fh, AA lua %.0f KB',
         pick.virt, limit, pick.priv, rate, hrs, collectgarbage('count'))
     if AA_POLMEM.asked then AA_CHAT_FORCE = now + 0.5 end
