@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.36'
+_addon.version  = '6.37'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15548,8 +15548,26 @@ v6.36 - aa trade copper is a plain trade (Mark, 12-19: "You dont need to
         Your own learning wins and only it is saved in data/. aa_shops.lua
         and aa_routes.lua already ship. Updating from v6.35 or older: the
         file is fetched by itself the first time.
+v6.37 - aa trade copper: room first, the NPC's words, the exchange popup
+        (Mark, 12-19: "I have 947 stored, and so the amount I am trying to
+        trade would put me over the max. We need to see that message that
+        comes back from the NPC, and then open a options menu on trading 100
+        or so copper vouchers to another currency ... most usefull for
+        endgame, and based on how much of those other currencies the player
+        has"). AA reads the stored count from the game (currency packets,
+        "A.M.A.N. Vouchers Stored") and trades only what fits under 999 (a
+        part stack when needed); what the NPC says is sent back to you.
+        Vouchers left over / storage full: the exchange popup -- Provisions
+        (Beitetsu / Pluton / Riftborn Boulder, 2 vouchers each, the one you
+        hold least marked best) then currencies by endgame use (Unity
+        Accolades, Escha Silt, Sparks, Mweya Plasm, Kinetic Units, Cruor,
+        Bayld, Allied Notes, Imperial Standing, Conquest) with what you have;
+        capped ones show FULL. A click spends ~100 stored vouchers: the first
+        time you pick that line in the NPC's menu and AA keeps the answers
+        (trade learned "cuex:<row>", shipped in aa_navdata.lua), after that
+        AA answers the menu itself; then the vouchers still with you are
+        stored. aa trade copper menu | aa trade copper forget <row>.
 ]]
-
 -- v2.64: Detect 'Unable to see' / 'You cannot see' game messages.
 -- Uses 'incoming chunk' packet 0x017. FFXI packets contain color/formatting
 -- escape bytes (\x1e, \x1f, etc.) interspersed in the text, so we strip all

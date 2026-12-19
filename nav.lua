@@ -4815,22 +4815,125 @@ windower.register_event('incoming chunk', function(id, data)
 end)
 
 -- ===========================================================================
--- v6.36: aa trade copper is a plain trade (Mark, 12-19: "You dont need to
--- bring open a menu. You just trade the copper vouchers"). The vouchers go
--- to the nearest Sparks NPC (Rolandienne, Isakoth, Fhelm Jobeizat, Eternal
--- Flame; aa nav there first when none is close), 8 stacks a trade, until
--- none are left. No menu is opened, answered, learned or hidden and no key
--- is pressed: if the NPC opens a window, it is left to you. Nothing is
--- called full; what stays with you is said as it is.
+-- v6.37: aa trade copper -- room first, the NPC's words, the exchange popup
+-- (Mark, 12-19: "I think its not working because I have 947 stored, and so
+-- the amount I am trying to trade would put me over the max. We need to see
+-- that message that comes back from the NPC, and then open a options menu on
+-- trading 100 or so copper vouchers to another currency, thinking about what
+-- is most usefull for endgame, and based on how much of those other
+-- currencies the player has").
+-- * The Sparks NPC keeps at most 999 vouchers. AA asks the game how many are
+--   stored (the currency packets 0x113 / 0x118, "A.M.A.N. Vouchers Stored")
+--   and trades only what fits (a part stack when needed).
+-- * Everything the NPC says while AA trades is sent back to you.
+-- * Vouchers left over (or storage full): the Copper Voucher exchange popup.
+--   Provisions first (Pluton / Beitetsu / Riftborn Boulder, 2 vouchers
+--   each -- the reforge materials; the one you hold least is marked), then
+--   the currencies (1 voucher = 1000) by endgame use, each with how much you
+--   have. Click a row: AA talks to the NPC; the first time, you pick that
+--   line in its menu and AA keeps your answers (data/trade_<name>.lua
+--   "cuex:<row>", shipped to the other PCs in aa_navdata.lua); after that AA
+--   answers the menu by itself until about 100 vouchers are spent, then
+--   stores the vouchers still with you. aa trade copper menu opens it.
 -- ===========================================================================
 T.CU_NPCS = {'Rolandienne', 'Isakoth', 'Fhelm Jobeizat', 'Eternal Flame'}
 T.CU_ID = 8711
+T.CU_MAX = 999
+T.CU_SPEND = 100   -- about this many vouchers per exchange click
+T.CU_ALLBAGS = {0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
+T.CUR = {}
+-- the exchange rows: provisions (2 vouchers an item), currencies (1 voucher = 1000), endgame order
+T.CU_PROV = {{key = 'beitetsu', id = 4060, name = 'Beitetsu'}, {key = 'pluton', id = 4059, name = 'Pluton'},
+             {key = 'boulder', id = 4061, name = 'Riftborn Boulder'}}
+T.CU_CURR = {
+    {key = 'accolades', f = 'Unity Accolades', name = 'Unity Accolades', cap = 99999},
+    {key = 'silt', f = 'Escha Silt', name = 'Escha Silt'},
+    {key = 'sparks', f = 'Sparks of Eminence', name = 'Sparks of Eminence', cap = 99999},
+    {key = 'plasm', f = 'Mweya Plasm Corpuscles', name = 'Mweya Plasm'},
+    {key = 'kinetic', f = 'Kinetic Units', name = 'Kinetic Units', cap = 65535},
+    {key = 'cruor', f = 'Cruor', name = 'Cruor'},
+    {key = 'bayld', f = 'Bayld', name = 'Bayld'},
+    {key = 'notes', f = 'Allied Notes', name = 'Allied Notes'},
+    {key = 'imperial', f = 'Imperial Standing', name = 'Imperial Standing'},
+    {key = 'conquest', f = 'conquest', name = 'Conquest Points'},
+}
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x113 and id ~= 0x118 then return end
+    local ok, p = pcall(packets.parse, 'incoming', data)
+    if not ok or type(p) ~= 'table' then return end
+    for k, v in pairs(p) do
+        if type(k) == 'string' and type(v) == 'number' and k:sub(1, 1) ~= '_' then T.CUR[k] = v end
+    end
+    T.CUR['t' .. id] = os.clock()
+end)
+-- ask the game for both currency lists; true when they came
+function T.cur_get()
+    T.CUR.t275, T.CUR.t280 = nil, nil   -- 0x113, 0x118
+    packets.inject(packets.new('outgoing', 0x10F))
+    packets.inject(packets.new('outgoing', 0x115))
+    wait_for(function() return T.CUR.t275 and T.CUR.t280 end, 4)
+    return T.CUR.t275 ~= nil
+end
+function T.cu_stored() return T.CUR['A.M.A.N. Vouchers Stored'] end
+function T.cur_have(c)
+    if c.f == 'conquest' then
+        local pl = windower.ffxi.get_player() or {}
+        local nat = pl.nation or 0
+        return T.CUR[({[0] = "Conquest Points (San d'Oria)", "Conquest Points (Bastok)", "Conquest Points (Windurst)"})[nat] or "Conquest Points (San d'Oria)"]
+    end
+    return T.CUR[c.f]
+end
 function T.cu_near()
     local mob, d = find_npc(T.CU_NPCS)
     if mob and d <= (tonumber(opt('walk_range')) or 50) then return mob, d end
     return nil, d
 end
-function T.cu_run(ctx, reply)
+-- to a Sparks NPC (aa nav to the nearest one first when none is close); mob or nil, why
+function T.cu_goto(ctx, reply)
+    local mob = T.cu_near()
+    if not mob then
+        local best, bl, bc = nil, nil, nil
+        for _, nm in ipairs(T.CU_NPCS) do
+            local o, label = best_for(nm)
+            if o and o.kind ~= 'none' and not o.locked and (not best or (o.time or 1e9) < (best.time or 1e9)) then
+                best, bl, bc = o, label, code_for(nm)
+            end
+        end
+        if not best then return nil, 'no way to a Sparks NPC (Rolandienne, Isakoth, Fhelm Jobeizat, Eternal Flame) known from here.' end
+        reply(string.format('%s: going to %s for the Copper Vouchers...', my_name(), tostring(bl)))
+        run_option(best, ctx, bl, bc)
+        local t0 = os.clock()
+        while os.clock() - t0 < 300 do
+            coroutine.sleep(2)
+            if T.stop then return nil, 'trade stopped.' end
+            if not (N.cur or N.pending or N.armed) then
+                mob = T.cu_near()
+                if mob then break end
+            end
+        end
+        if not mob then return nil, 'did not get to a Sparks NPC -- "aa trade copper" again when you are there.' end
+        coroutine.sleep(1)
+    end
+    return get_there({mob.name}, reply)
+end
+-- what the NPC says while AA trades / exchanges: sent back to you
+windower.register_event('incoming text', function(original)
+    local s = T.cu_say
+    if not s or type(original) ~= 'string' then return end
+    if os.clock() > s.till then T.cu_say = nil; return end
+    local t = original:gsub('[%c\127-\255]', ''):gsub('^%s+', ''):gsub('%s+$', '')
+    if t == '' or s.n >= 10 then return end
+    local who, msg = t:match('^(.-) : (.+)$')
+    if (who and who == s.npc) or (not who and t:lower():find('voucher', 1, true)) then
+        s.n = s.n + 1
+        s.reply(string.format('%s: [%s] %s', my_name(), s.npc, who and msg or t))
+    end
+end)
+function T.cu_listen(mob, reply, secs)
+    T.cu_say = {npc = mob.name, reply = reply, till = os.clock() + (secs or 15), n = 0}
+end
+
+function T.cu_run(ctx, reply, quiet)
     local r = {kind = 'copper', t0 = os.clock()}
     T.run, T.stop = r, false
     local function done(msg)
@@ -4843,40 +4946,21 @@ function T.cu_run(ctx, reply)
     local total = carried({T.CU_ID}, {0, 5, 6, 7})[T.CU_ID] or 0
     local far = (carried({T.CU_ID}, {1, 2, 4, 9})[T.CU_ID]) or 0
     if total == 0 then
+        if quiet then return done() end
         return done('no Copper Vouchers in your inventory, satchel, sack or case' ..
-            (far > 0 and string.format(' (%d in your Mog Safe / Storage / Locker -- move them out first)', far) or '') .. '.')
+            (far > 0 and string.format(' (%d in your Mog Safe / Storage / Locker -- move them out first)', far) or '') ..
+            ' -- "aa trade copper menu" spends the stored ones.')
     end
-    -- a Sparks NPC: here, or aa nav to the nearest one
-    local mob = T.cu_near()
-    if not mob then
-        local best, bl, bc = nil, nil, nil
-        for _, nm in ipairs(T.CU_NPCS) do
-            local o, label = best_for(nm)
-            if o and o.kind ~= 'none' and not o.locked and (not best or (o.time or 1e9) < (best.time or 1e9)) then
-                best, bl, bc = o, label, code_for(nm)
-            end
-        end
-        if not best then return done('no way to a Sparks NPC (Rolandienne, Isakoth, Fhelm Jobeizat, Eternal Flame) known from here.') end
-        reply(string.format('%s: going to %s for the Copper Vouchers...', my_name(), tostring(bl)))
-        run_option(best, ctx, bl, bc)
-        local t0 = os.clock()
-        while os.clock() - t0 < 300 do
-            coroutine.sleep(2)
-            if T.stop then return done('trade stopped.') end
-            if not (N.cur or N.pending or N.armed) then
-                mob = T.cu_near()
-                if mob then break end
-            end
-        end
-        if not mob then return done('did not get to a Sparks NPC -- "aa trade copper" again when you are there.') end
-        coroutine.sleep(1)
-    end
-    local m2, why = get_there({mob.name}, reply)
-    if not m2 then return done(why) end
-    mob = m2
-    local stored = 0
+    local mob, why = T.cu_goto(ctx, reply)
+    if not mob then return done(why) end
+    T.cur_get()
+    local stored = T.cu_stored()
+    local room = stored and math.max(0, T.CU_MAX - stored) or T.CU_MAX
+    dbg(string.format('copper: %d carried, %s stored, room %d', total, tostring(stored), room))
+    local gave = 0
     for round = 1, 12 do
         if T.stop then return done('trade stopped.') end
+        if room <= 0 then break end
         -- into the inventory (8 stacks a trade)
         local _, inv = carried({T.CU_ID}, {0})
         if #inv < 8 then
@@ -4893,12 +4977,20 @@ function T.cu_run(ctx, reply)
                 _, inv = carried({T.CU_ID}, {0})
             end
         end
-        local ready = {}
-        for _, st in ipairs(inv) do if st.status == 0 and #ready < 8 then ready[#ready + 1] = st end end
+        -- only what fits: the last stack can go in part
+        local ready, n = {}, 0
+        for _, st in ipairs(inv) do
+            if st.status == 0 and #ready < 8 and n < room then
+                local c = math.min(st.count, room - n)
+                ready[#ready + 1] = {slot = st.slot, count = c}
+                n = n + c
+            end
+        end
         if #ready == 0 then break end
         local before = carried({T.CU_ID}, {0})[T.CU_ID] or 0
         mob = windower.ffxi.get_mob_by_index(mob.index) or mob
         if math.sqrt(mob.distance or 0) > 6 then return done(mob.name .. ' is too far away now -- trade stopped.') end
+        T.cu_listen(mob, reply, 12)
         trade_npc(mob, ready)
         wait_for(function() return (carried({T.CU_ID}, {0})[T.CU_ID] or 0) < before or in_event() end, 6)
         -- a window of its own: yours (nothing pressed) -- wait up to a minute for it to close
@@ -4907,19 +4999,177 @@ function T.cu_run(ctx, reply)
         coroutine.sleep(1)
         local now = carried({T.CU_ID}, {0})[T.CU_ID] or 0
         local took = before - now
-        stored = stored + math.max(0, took)
-        dbg(string.format('copper: round %d, %d traded, %d taken', round, #ready, took))
+        gave = gave + math.max(0, took)
+        room = room - math.max(0, took)
+        dbg(string.format('copper: round %d, %d offered, %d taken', round, n, took))
         if in_event() then return done(mob.name .. '\'s window is still open -- close it and "aa trade copper" again.') end
         if took <= 0 then
-            return done(string.format('%s did not take the Copper Vouchers (%d still with you).', mob.name,
-                now + ((carried({T.CU_ID}, FROM_BAGS)[T.CU_ID]) or 0)))
+            done(string.format('%s did not take the Copper Vouchers (%d still with you; %s stored).', mob.name,
+                now + ((carried({T.CU_ID}, FROM_BAGS)[T.CU_ID]) or 0), tostring(stored or '?')))
+            return T.cu_menu(reply, ctx)
         end
         if (carried({T.CU_ID}, {0, 5, 6, 7})[T.CU_ID] or 0) == 0 then break end
         coroutine.sleep(1.5)
     end
+    T.cur_get()
     local left = carried({T.CU_ID}, {0, 5, 6, 7})[T.CU_ID] or 0
-    done(string.format('gave %d Copper Voucher%s to %s%s.', stored, stored == 1 and '' or 's', mob.name,
-        left > 0 and string.format(' (%d still with you)', left) or ''))
+    done(string.format('gave %d Copper Voucher%s to %s -- %s stored (max %d)%s.', gave, gave == 1 and '' or 's', mob.name,
+        tostring(T.cu_stored() or '?'), T.CU_MAX, left > 0 and string.format('; %d still with you: storage is full', left) or ''))
+    if left > 0 then T.cu_menu(reply, ctx) end
+end
+
+-- the Copper Voucher exchange popup
+function T.cu_rows()
+    local held = carried({4059, 4060, 4061}, T.CU_ALLBAGS)
+    local prov, curr = {}, {}
+    for _, e in ipairs(T.CU_PROV) do prov[#prov + 1] = {e = e, have = held[e.id] or 0, cost = 2} end
+    table.sort(prov, function(a, b) return a.have < b.have end)   -- the one you hold least first
+    for i, c in ipairs(T.CU_CURR) do
+        local have = T.cur_have(c)
+        curr[#curr + 1] = {e = c, have = have, cost = 1, full = c.cap and have and have + 1000 > c.cap, rank = i}
+    end
+    return prov, curr
+end
+function T.cu_menu(reply, ctx)
+    if not T.CUR.t275 then T.cur_get() end
+    local stored = T.cu_stored()
+    local prov, curr = T.cu_rows()
+    local d = tdata()
+    local rows = {}
+    rows.title = string.format(' AA trade -- Copper Vouchers: %s stored (max %d)   left-click: exchange ~%d   [X] close ',
+        tostring(stored or '?'), T.CU_MAX, T.CU_SPEND)
+    rows[#rows + 1] = {info = true, head = true, text = ' Provisions: 2 vouchers an item (reforge materials, tradeable)'}
+    for i, o in ipairs(prov) do
+        local n = math.floor(math.min(T.CU_SPEND, stored or T.CU_SPEND) / 2)
+        rows[#rows + 1] = {
+            text = string.format('  ~%3d %-17s for ~%3d vouchers   you have %d%s%s', n, o.e.name, n * 2, o.have,
+                i == 1 and '  << best' or '', d.learned['cuex:' .. o.e.key] and '' or '  (pick once)'),
+            hot = (i == 1),
+            trade = function() coroutine.schedule(function() T.cu_ex_run(o, n * 2, reply, ctx) end, 0) end,
+        }
+    end
+    rows[#rows + 1] = {info = true, head = true, text = ' Currencies: 1 voucher = 1000 (endgame use first)'}
+    for _, o in ipairs(curr) do
+        local n = math.min(T.CU_SPEND, stored or T.CU_SPEND)
+        if o.e.cap and o.have then n = math.min(n, math.floor((o.e.cap - o.have) / 1000)) end
+        if o.full or n <= 0 then
+            rows[#rows + 1] = {info = true, text = string.format('   %-19s you have %s  FULL', o.e.name, count_str(o.have))}
+        else
+            rows[#rows + 1] = {
+                text = string.format('   %7d %-19s for %3d vouchers   you have %s%s', n * 1000, o.e.name, n, count_str(o.have),
+                    d.learned['cuex:' .. o.e.key] and '' or '  (pick once)'),
+                trade = function() coroutine.schedule(function() T.cu_ex_run(o, n, reply, ctx) end, 0) end,
+            }
+        end
+    end
+    if not stored then rows[#rows + 1] = {info = true, text = '   (stored count unknown -- the game did not answer)'} end
+    gui_show('trade', rows)
+    N.gui_party = false
+    for li, r in pairs(N.gui_lines or {}) do
+        if r and r.hot then N.hover_li = li end
+    end
+    N.rows_dirty = true
+    reply(string.format('%s: Copper Vouchers: %s stored -- exchange popup open (best now: %d %s for %d vouchers; you have %d).',
+        my_name(), tostring(stored or '?'), math.floor(math.min(T.CU_SPEND, stored or T.CU_SPEND) / 2), prov[1].e.name,
+        math.floor(math.min(T.CU_SPEND, stored or T.CU_SPEND) / 2) * 2, prov[1].have))
+end
+
+-- the NPC's menu: answered with what you picked (learned), or watched while you pick
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x032 and id ~= 0x034 then return end
+    local c = T.cux
+    if not c or c.menu then return end
+    local p = packets.parse('incoming', data)
+    if p['NPC'] ~= c.npc_id then return end
+    c.menu = p['Menu ID']
+    if c.L then
+        local steps = seq_parse(c.L.seq)
+        coroutine.schedule(function()
+            send_steps({npc_id = c.npc_id, npc_index = c.npc_index, menu = c.menu}, steps)
+            c.sent = os.clock()
+        end, 0.5)
+        return true   -- answered by AA: not drawn
+    end
+end)
+windower.register_event('outgoing chunk', function(id, data, modified, injected)
+    if id ~= 0x05B or injected then return end
+    local c = T.cux
+    if not (c and c.menu and not c.L) then return end
+    local p = packets.parse('outgoing', data)
+    if p['Target Index'] ~= c.npc_index then return end
+    c.seq[#c.seq + 1] = {menu = p['Menu ID'] or 0, opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false}
+end)
+-- one exchange row: spend about <want> stored vouchers on o
+function T.cu_ex_run(o, want, reply, ctx)
+    if T.run or T.ex then return reply(my_name() .. ': a trade is already running (aa stop stops it).') end
+    local r = {kind = 'copper-ex', t0 = os.clock()}
+    T.run, T.stop = r, false
+    local function done(msg)
+        if T.run == r then T.run = nil end
+        T.cux = nil
+        if msg then reply(my_name() .. ': ' .. msg) end
+    end
+    local mob, why = T.cu_goto(ctx, reply)
+    if not mob then return done(why) end
+    local key = 'cuex:' .. o.e.key
+    local d = tdata()
+    local function have_now()
+        if o.e.id then return carried({o.e.id}, T.CU_ALLBAGS)[o.e.id] or 0 end
+        return T.cur_have(o.e) or 0
+    end
+    T.cur_get()
+    local spent, got0 = 0, have_now()
+    for pass = 1, 60 do
+        if T.stop then return done('exchange stopped.') end
+        local s0 = T.cu_stored()
+        if s0 and s0 < (o.cost or 1) then break end
+        local L = d.learned[key]
+        T.cux = {npc_id = mob.id, npc_index = mob.index, seq = {}, L = L}
+        T.cu_listen(mob, reply, L and 8 or 200)
+        poke(mob)
+        if not L then
+            reply(string.format('%s: in %s\'s menu pick the Copper Voucher exchange -> %s%s -- AA remembers it and does the rest itself.',
+                my_name(), mob.name, o.e.name, o.e.id and ' (the biggest amount it offers)' or ''))
+            wait_for(function() return T.cux and T.cux.menu end, 8)
+            coroutine.sleep(1)
+            local t1 = os.clock()
+            while in_event() and os.clock() - t1 < 180 and not T.stop do coroutine.sleep(0.2) end
+        else
+            wait_for(function() return T.cux and T.cux.sent end, 8)
+            coroutine.sleep(1.5)
+            local t1 = os.clock()
+            while in_event() and os.clock() - t1 < 10 do coroutine.sleep(0.2) end
+        end
+        coroutine.sleep(1)
+        T.cur_get()
+        local s1 = T.cu_stored()
+        local used = (s0 and s1) and (s0 - s1) or 0
+        if used <= 0 then
+            return done(string.format('no vouchers were spent that time (%s stored)%s.', tostring(s1 or '?'),
+                L and ' -- the remembered answers did not work; "aa trade copper forget ' .. o.e.key .. '" and pick it again' or ''))
+        end
+        spent = spent + used
+        if not L then
+            local c = T.cux
+            if c and #c.seq > 0 then
+                d.learned[key] = {menu = c.menu or 0, qty = used, seq = seq_str(c.seq)}
+                tsave()
+                reply(string.format('%s: remembered the %s exchange (%d vouchers a time) -- AA does it by itself from now on.', my_name(), o.e.name, used))
+            else
+                return done(string.format('spent %d vouchers, but AA did not see your menu answers -- nothing remembered.', used))
+            end
+        end
+        if spent >= want - (used / 2) then break end
+        coroutine.sleep(1)
+    end
+    local got = have_now() - got0
+    T.cu_say = nil
+    done(string.format('spent %d Copper Vouchers: +%d %s (you have %d) -- %s stored.', spent, got, o.e.name, have_now(), tostring(T.cu_stored() or '?')))
+    -- the vouchers still with you go into the room just made
+    if (carried({T.CU_ID}, {0, 5, 6, 7})[T.CU_ID] or 0) > 0 then
+        coroutine.sleep(1.5)
+        T.cu_run(ctx, reply, true)
+    end
 end
 
 function aa_trade_stop()
@@ -4936,10 +5186,25 @@ function aa_trade_command(ctx, words, reply)
     if T.pt_try and T.pt_try(ctx, w, reply) then return end   -- v6.33: aa trade <item> <n> <player>
     local first = (w[1] or ''):lower():gsub("'", '')
     if first == '' or first == 'help' then
-        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | copper (Copper Vouchers to the nearest Sparks NPC: a plain trade) | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
+        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | copper (Copper Vouchers to the nearest Sparks NPC, only what fits under 999 stored; then the exchange popup) | copper menu (the exchange popup) | copper forget <row> | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
     end
-    if first == 'copper' or first == 'coppers' or first == 'voucher' or first == 'vouchers' then   -- v6.35: its own runner (v6.36: plain trade)
+    if first == 'copper' or first == 'coppers' or first == 'voucher' or first == 'vouchers' then   -- v6.35: its own runner (v6.37: room + exchange popup)
         if T.run or T.ex then return reply(my_name() .. ': a trade is already running (aa stop stops it).') end
+        local sub = (w[2] or ''):lower()
+        if sub == 'menu' or sub == 'ex' or sub == 'exchange' or sub == 'list' then
+            return coroutine.schedule(function() T.cu_menu(reply, ctx) end, 0)
+        end
+        if sub == 'forget' then
+            local k = (w[3] or ''):lower()
+            local d = tdata()
+            if d.learned['cuex:' .. k] then
+                d.learned['cuex:' .. k] = nil
+                if T.lbase then T.lbase['cuex:' .. k] = nil end
+                tsave()
+                return reply(my_name() .. ': forgot the ' .. k .. ' voucher exchange -- pick it in the menu next time.')
+            end
+            return reply(my_name() .. ': no remembered voucher exchange "' .. k .. '" (beitetsu pluton boulder accolades silt sparks plasm kinetic cruor bayld notes imperial conquest).')
+        end
         return coroutine.schedule(function() T.cu_run(ctx, reply) end, 0)
     end
     if (first == 'seals' or first == 'seal' or first == 'crests' or first == 'crest' or first == 'rem' or first == 'rems' or first == 'tales') then
