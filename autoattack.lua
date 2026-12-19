@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.29'
+_addon.version  = '6.30'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15478,6 +15478,24 @@ v6.29 - aa buy from the Greeter Moogle (Mark, 12-18 21:48: "I just bought a
         greeting (kind = "event:December 2026") and is not replayed in
         another campaign. Price from its "Savory shank costs 1000 points."
         line. "aa buy shank" before it is learned says to buy one by hand.
+v6.30 - FOLLOW MIRROR (Mark, 12-18: "//aa follow, where it will follow the
+        commands of the person they are following as well. If the person
+        being followed clicks on an object, the follower will also click on
+        that object and choose the same options ... going through a door,
+        through a teleport ... same with sneak / invis, ... summons a mount,
+        or releases a mount, or goes into a door or a cave, those following
+        should do the same"). Leader side: an NPC / object you click by hand
+        and the menu answers you give (0x05B, 0x05C) go to the party as a
+        hidden "aa~f u" line when the menu is done (2.5s after a click with
+        no menu); shops are left out. Gaining Sneak / Invisible / Mounted and
+        losing Mounted send "aa~f b sneak|invis|sneak invis|mount|dismount".
+        Follower side (aa follow <them>): walks to that NPC if it is over
+        4.5y away, clicks it and answers its menu with the same steps (menu
+        not drawn); runs aa sneak / invis / mount / dismount. When the leader
+        walks out of the zone (door, cave, zone line), the follower runs to
+        where they were last seen and on the same way for up to 10s.
+        aa~f lines are hidden like aa~g and go out ahead of them.
+        nav.follow_mirror = false / party.follow_zone = false turn it off.
 ]]
 
 

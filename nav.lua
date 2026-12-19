@@ -65,6 +65,7 @@ local D = {
     zone_seconds  = 10,     -- s of zoning per warp to another zone
     hop_seconds   = 90,     -- s guessed for walking through one zone
     update_every  = 5,      -- v6.20: s between progress lines to whoever sent the nav (0 = off)
+    follow_mirror = true,   -- v6.30: aa follow -- followers click / answer menus / sneak / mount like the player they follow
     max_hops      = 3,      -- zones away AA looks for a warp when the zone itself has none
     use_tabs      = false,  -- Survival Guides: tabs first (false = gil first, tabs only when short)
     hide_locked   = false,  -- true = locked warps aren't listed at all
@@ -5320,6 +5321,205 @@ windower.register_event('prerender', function()
         tell_ctx(ctx, text)
     end
 end)
+
+-- ===========================================================================
+-- v6.30: FOLLOW MIRROR (Mark, 12-18: "//aa follow, where it will follow the
+-- commands of the person they are following as well. If the person being
+-- followed clicks on an object, the follower will also click on that object
+-- and choose the same options the leader choose ... if the leader is going
+-- through a door, through a teleport, etc.. the followers will choose the
+-- same options as well and stay with the leader").
+-- Leader side: every NPC / object you click by hand (0x01A talk) and the menu
+-- answers you give it (0x05B, and 0x05C same-zone moves) go to the party as
+-- one hidden line "aa~f u <index> <name> <steps>" (long ones in "aa~f p"
+-- parts first) once the menu is done (or 2.5s after a click with no menu --
+-- a door). Follower side (aa_party.lua: only from the player you aa follow):
+-- walk to that NPC if it is farther than 5y, click it, answer its menu with
+-- the same steps (the menu is not drawn), like a recorded route's ???.
+-- nav.follow_mirror = false turns both sides off.
+-- ===========================================================================
+N.FM = {cur = nil, parts = {}, q = {}, busy = false}
+function N.fm_on() return opt('follow_mirror') ~= false end
+function N.fm_flush(cur)
+    local F = N.FM
+    if F.cur ~= cur then return end
+    F.cur = nil
+    if cur.shop or not N.fm_on() or not aa_party_say then return end   -- a shop window: not mirrored
+    local pty = windower.ffxi.get_party() or {}
+    local others = false
+    for i = 1, 5 do
+        local m = pty['p' .. i]
+        if type(m) == 'table' and m.mob and (m.mob.id or 0) < 0x1000000 then others = true end
+        if type(m) == 'table' and not m.mob and m.name then others = true end   -- out of range: a player
+    end
+    if not others then return end
+    local sq = {}
+    for _, st in ipairs(cur.seq) do
+        if st.c then sq[#sq + 1] = string.format('c:%.3f,%.3f,%.3f,%d,%d', st.x, st.y, st.z, st.unk, st.rot)
+        else sq[#sq + 1] = string.format('%d,%d,%d,%d', st.menu, st.opt, st.unk, st.auto and 1 or 0) end
+    end
+    local seq = (#sq > 0) and table.concat(sq, ';') or '-'
+    local head = string.format('aa~f u %d %s ', cur.idx, (cur.name:gsub('%s', '_')))
+    if #head + #seq <= 110 then
+        aa_party_say(head .. seq)
+    else
+        local chunk = ''
+        for _, t in ipairs(sq) do
+            if #chunk + #t + 1 > 96 then aa_party_say('aa~f p ' .. chunk); chunk = '' end
+            chunk = (chunk == '') and t or (chunk .. ';' .. t)
+        end
+        if chunk ~= '' then aa_party_say('aa~f p ' .. chunk) end
+        aa_party_say(head .. '*')
+    end
+    dbg(string.format('follow mirror: sent %s (%d steps)', cur.name, #cur.seq))
+end
+windower.register_event('outgoing chunk', function(id, data, modified, injected, blocked)
+    if injected or (id ~= 0x01A and id ~= 0x05B and id ~= 0x05C) then return end
+    if not N.fm_on() then return end
+    local F = N.FM
+    local p = packets.parse('outgoing', data)
+    if id == 0x01A then
+        if p['Category'] ~= 0 then return end
+        local mob = p['Target Index'] and windower.ffxi.get_mob_by_index(p['Target Index'])
+        if not (mob and type(mob.name) == 'string' and mob.name ~= '') then return end
+        if mob.spawn_type == 13 or (mob.id or 0) < 0x1000000 then return end   -- a player
+        if F.cur then N.fm_flush(F.cur) end
+        local cur = {idx = mob.index, name = mob.name, seq = {}, t = os.clock()}
+        F.cur = cur
+        coroutine.schedule(function() if F.cur == cur and #cur.seq == 0 then N.fm_flush(cur) end end, 2.5)
+        coroutine.schedule(function() if F.cur == cur then N.fm_flush(cur) end end, 30)
+    elseif id == 0x05C then
+        local cur = F.cur
+        if not (cur and p['Target Index'] == cur.idx) then return end
+        cur.seq[#cur.seq + 1] = {c = true, x = p['X'] or 0, y = p['Y'] or 0, z = p['Z'] or 0, unk = p['_unknown1'] or 0, rot = p['Rotation'] or 0}
+    else
+        local cur = F.cur
+        if not (cur and p['Target Index'] == cur.idx) then return end
+        cur.seq[#cur.seq + 1] = {menu = p['Menu ID'] or 0, opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0,
+                                 auto = p['Automated Message'] and true or false}
+        if not p['Automated Message'] then
+            coroutine.schedule(function() if F.cur == cur then N.fm_flush(cur) end end, 0.3)
+        end
+    end
+end)
+windower.register_event('incoming chunk', function(id)
+    if id == 0x03C and N.FM.cur then N.FM.cur.shop = true end   -- shop item list: it's a shop
+end)
+-- follower: a line from the player I follow (aa_party.lua checks that)
+function aa_follow_mirror(sender, text)
+    if not N.fm_on() then return end
+    local F = N.FM
+    local part = text:match('^aa~f p (.+)$')
+    if part then
+        F.parts[sender] = F.parts[sender] or {}
+        table.insert(F.parts[sender], part)
+        return
+    end
+    local idx, name, seq = text:match('^aa~f u (%d+) (%S+) (%S+)$')
+    if not idx then return end
+    if seq == '*' then seq = table.concat(F.parts[sender] or {}, ';') end
+    F.parts[sender] = nil
+    if seq == '-' then seq = '' end
+    F.q[#F.q + 1] = {idx = tonumber(idx), name = (name:gsub('_', ' ')), seq = seq, from = sender, t = os.clock()}
+    if not F.busy then
+        F.busy = true
+        coroutine.schedule(function()
+            while #F.q > 0 do
+                local u = table.remove(F.q, 1)
+                if os.clock() - u.t < 60 then N.fm_use(u) end
+            end
+            F.busy = false
+            AA_FOLLOW_BUSY = nil
+        end, 0.8)
+    end
+end
+function N.fm_use(u)
+    local function say1(t) windower.add_to_chat(207, '[AA] follow: ' .. t) end
+    local mob = windower.ffxi.get_mob_by_index(u.idx)
+    if not (mob and mob.name == u.name) then
+        mob = nil
+        local bd = nil
+        for i, nm in pairs(windower.ffxi.get_mob_list() or {}) do
+            if nm == u.name then
+                local m2 = windower.ffxi.get_mob_by_index(i)
+                if m2 and (m2.id or 0) > 0 and m2.distance and (not bd or m2.distance < bd) then mob, bd = m2, m2.distance end
+            end
+        end
+    end
+    if not mob then return say1(u.from .. ' used ' .. u.name .. ' -- not here for me.') end
+    AA_FOLLOW_BUSY = os.clock()   -- aa_party.lua: follow movement waits
+    -- walk to it (up to 15s)
+    local t0 = os.clock()
+    while os.clock() - t0 < 15 do
+        local m = windower.ffxi.get_mob_by_index(mob.index)
+        local me_m = windower.ffxi.get_mob_by_target('me')
+        if not (m and me_m and tonumber(me_m.x)) then break end
+        local d = math.sqrt(m.distance or 0)
+        if d <= 4.5 then break end
+        windower.ffxi.run(m.x - me_m.x, m.y - me_m.y)
+        AA_FOLLOW_BUSY = os.clock()
+        coroutine.sleep(0.2)
+    end
+    windower.ffxi.run(false)
+    local steps = {}
+    for tok in tostring(u.seq or ''):gmatch('[^;]+') do
+        local cx, cy, cz, cu, cr = tok:match('^c:(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+),(%-?%d+),(%-?%d+)$')
+        local mn, op, uk, au = tok:match('^(%d+),(%d+),(%d+),(%d)$')
+        if cx then steps[#steps + 1] = {c = true, x = tonumber(cx), y = tonumber(cy), z = tonumber(cz), unk = tonumber(cu), rot = tonumber(cr)}
+        elseif mn then steps[#steps + 1] = {menu = tonumber(mn), opt = tonumber(op), unk = tonumber(uk), auto = au == '1'} end
+    end
+    say1(string.format('%s used %s -- doing the same%s.', u.from, mob.name, #steps > 0 and (' (' .. #steps .. ' menu steps)') or ''))
+    local w = {npc = mob.id, steps = steps, t = os.clock()}
+    N.RT.wait_menu = w   -- the route ??? handler catches its menu (and hides it when there are steps)
+    for try = 1, 2 do
+        if w.got then break end
+        set_target(mob.index)
+        coroutine.sleep(0.2)
+        packets.inject(packets.new('outgoing', 0x01A, {
+            ['Target'] = mob.id, ['Target Index'] = mob.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
+        AA_FOLLOW_BUSY = os.clock()
+        local t1 = os.clock()
+        while os.clock() - t1 < 2.5 and not w.got do coroutine.sleep(0.1) end
+        if w.got or #steps == 0 then break end
+    end
+    N.RT.wait_menu = nil
+    if w.got and #steps > 0 then
+        for i, st in ipairs(steps) do
+            coroutine.sleep(i == 1 and 0.3 or 0.6)
+            AA_FOLLOW_BUSY = os.clock()
+            if st.c then
+                local pk = packets.new('outgoing', 0x05C)
+                pk['Target ID'] = w.got.npc
+                pk['Target Index'] = w.got.idx
+                pk['Zone'] = zone_id()
+                pk['Menu ID'] = w.got.menu
+                pk['X'], pk['Y'], pk['Z'] = st.x, st.y, st.z
+                pk['_unknown1'] = st.unk or 0
+                pk['Rotation'] = st.rot or 0
+                N.RT.ack = nil
+                packets.inject(pk)
+                local t2 = os.clock()
+                while os.clock() - t2 < 2 and not N.RT.ack do coroutine.sleep(0.1) end
+            else
+                local pk = packets.new('outgoing', 0x05B)
+                pk['Target'] = w.got.npc
+                pk['Option Index'] = st.opt
+                pk['_unknown1'] = st.unk or 0
+                pk['Target Index'] = w.got.idx
+                pk['Automated Message'] = st.auto and true or false
+                pk['_unknown2'] = 0
+                pk['Zone'] = zone_id()
+                pk['Menu ID'] = w.got.menu
+                packets.inject(pk)
+            end
+        end
+        dbg(string.format('follow mirror: %s menu %s, %d steps sent', mob.name, tostring(w.got.menu), #steps))
+    elseif #steps > 0 then
+        say1(mob.name .. ' did not open its menu for me -- do it by hand.')
+    end
+    coroutine.sleep(2)
+    AA_FOLLOW_BUSY = nil
+end
 
 N._test = {search = search, route = route, best_for = best_for, opt_how = opt_how, devices_here = devices_here,
            BY_MAP = function() return BY_MAP end, LANDMARKS = function() return LANDMARKS end,

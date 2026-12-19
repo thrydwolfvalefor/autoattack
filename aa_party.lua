@@ -303,7 +303,7 @@ end
 local function party_say(line)
     line = chat_safe(line)   -- v5.59
     local low = line:lower()
-    local pri = low:find('^aa~g k ') and 3 or (low:find('^aa~') and 2 or 1)
+    local pri = low:find('^aa~g k ') and 3 or ((low:find('^aa~') and not low:find('^aa~f ')) and 2 or 1)
     P.pq[#P.pq + 1] = {line = line, pri = pri, t = os.clock()}
     P.pq_run()
 end
@@ -479,6 +479,8 @@ local function move_tick()
         name, range = P.stack.name, opt('stack_precision')
     elseif P.follow and not P.follow_fight then   -- v5.05: aa follow only; aa fight doesn't follow
         name, range = P.follow, opt('follow_range')
+        -- v6.30: a mirrored click (nav.lua) is walking / talking: leave it be
+        if AA_FOLLOW_BUSY and now - AA_FOLLOW_BUSY < 5 then return end
     else
         run_stop()
         return
@@ -492,6 +494,38 @@ local function move_tick()
         return
     end
     local d, t = dist_to_name(name)
+    -- v6.30 (Mark, 12-18: "if the leader ... goes into a door or a cave,
+    -- those following should do the same"): keep where the leader was and
+    -- which way they went; when they vanish into another zone, run to that
+    -- spot and on the same way for up to 10s, through the zone line.
+    if not P.stack and P.follow then
+        if d and t then
+            local fl = P.fl_last
+            if not fl or math.sqrt((t.x - fl.x) ^ 2 + (t.y - fl.y) ^ 2) > 0.5 then
+                P.fl_last = {x = t.x, y = t.y, px = fl and fl.x or t.x, py = fl and fl.y or t.y, t = now, z = zone_id()}
+            else
+                fl.t = now
+            end
+            P.fl_chase = nil
+        else
+            local fl, lm = P.fl_last, member(name)
+            if fl and fl.z == zone_id() and now - fl.t < 8 and lm and lm.zone and lm.zone ~= zone_id()
+               and opt('follow_zone') ~= false then
+                P.fl_chase = P.fl_chase or {t = now}
+                local a = my_mob()
+                if a and a.x and now - P.fl_chase.t < 10 then
+                    if not P.fl_chase.said then
+                        P.fl_chase.said = true
+                        say('FOLLOW: ' .. name .. ' left the zone -- following through.')
+                    end
+                    local dx, dy = fl.x - a.x, fl.y - a.y
+                    if math.sqrt(dx * dx + dy * dy) < 1.5 then dx, dy = fl.x - fl.px, fl.y - fl.py end
+                    if dx ~= 0 or dy ~= 0 then windower.ffxi.run(dx, dy); P.running = true end
+                    return
+                end
+            end
+        end
+    end
     if not d then run_stop(); return end
     local start_at = P.stack and range or (range + 0.5)   -- follow: a little slack so it doesn't stutter
     if d <= range or (not P.running and d <= start_at) then
@@ -3909,6 +3943,7 @@ windower.register_event('zone change', function()
     aa_warp_restore(true)   -- v4.53: old right ring back on after loading
     run_stop()
     P.zone_quiet = os.clock() + 15   -- v4.80: the party list reloads after a zone
+    P.fl_last, P.fl_chase = nil, nil   -- v6.30
     if gsc_on_zone then pcall(gsc_on_zone) end   -- v4.90
 end)
 
@@ -4625,6 +4660,14 @@ P.gsc_took = P.gsc_took or {}
 windower.register_event('incoming chunk', function(id, data)
     if id ~= 0x017 or not data or #data < 0x18 or data:byte(5) ~= 4 then return end   -- 4 = party
     local msg = data:sub(0x18):match('^[^%z]*') or ''
+    if msg:lower():find('^aa~f%s') then   -- v6.30: follow mirror lines
+        local fname = data:sub(9, 0x17):match('^[%w]+')
+        if fname and P.follow == fname and is_friend(fname) and member(fname) then
+            local text = clean(msg)
+            coroutine.schedule(function() P.fm_line(fname, text) end, 0)
+        end
+        return true   -- never shown
+    end
     if not msg:lower():find('^aa~g%s') then return end
     local name = data:sub(9, 0x17):match('^[%w]+')
     if name and is_friend(name) and member(name) and gsc_proto then
@@ -4645,7 +4688,50 @@ end)
 windower.register_event('incoming text', function(original, modified, mode)
     if mode ~= 13 and mode ~= 5 then return end
     local s = clean(original)
-    if s:find('^%([%a]+%)%s*[Aa][Aa]~[Gg]%s') then return true end
+    if s:find('^%([%a]+%)%s*[Aa][Aa]~[GgFf]%s') then return true end
+end)
+
+-- v6.30: FOLLOW MIRROR, follower side (lines from the player I follow).
+-- "aa~f u/p" = a click + menu (nav.lua aa_follow_mirror); "aa~f b <what>" =
+-- sneak / invis / mount / dismount (Mark, 12-18: "same with sneak / invis, if
+-- the leader puts that one, summons a mount, or releases a mount").
+function P.fm_line(sender, text)
+    local what = text:match('^aa~f b (.+)$')
+    if what then
+        local cmd = ({sneak = 'aa sneak', invis = 'aa invis', ['sneak invis'] = 'aa sneak invis',
+                      mount = 'aa mount', dismount = 'aa dismount'})[what]
+        if not cmd then return end
+        say('FOLLOW: ' .. sender .. ' -- ' .. what .. ' too.')
+        handle_command({src = 'local', sender = my_name(), self = true}, cmd)
+        return
+    end
+    if aa_follow_mirror then aa_follow_mirror(sender, text) end
+end
+-- leader side: my own sneak / invisible / mount, told to whoever follows me
+P.fm_buf = {}
+function P.fm_buff(what)
+    if P.follow or not has_players() then return end
+    local cfg = AA_CFG and AA_CFG.nav
+    if type(cfg) == 'table' and cfg.follow_mirror == false then return end
+    if what == 'sneak' or what == 'invis' then
+        P.fm_buf[what] = true
+        if P.fm_buf.pending then return end
+        P.fm_buf.pending = true
+        coroutine.schedule(function()
+            local w = (P.fm_buf.sneak and P.fm_buf.invis) and 'sneak invis' or (P.fm_buf.sneak and 'sneak' or 'invis')
+            P.fm_buf = {}
+            party_say('aa~f b ' .. w)
+        end, 2.5)
+    else
+        party_say('aa~f b ' .. what)
+    end
+end
+windower.register_event('gain buff', function(id)
+    if id == 71 then P.fm_buff('sneak') elseif id == 69 then P.fm_buff('invis')
+    elseif id == 252 then P.fm_buff('mount') end
+end)
+windower.register_event('lose buff', function(id)
+    if id == 252 then P.fm_buff('dismount') end
 end)
 
 return P

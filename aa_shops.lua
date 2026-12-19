@@ -1,5 +1,5 @@
--- AutoAttack aa buy: shops shipped with v6.29 -- built by make_release.py
--- from: aa_shops.lua (456), shops_Fishvf.lua (20), shops_Fishvfi.lua (20), shops_Shadowhammer.lua (0), shops_Fishvfi.lua (1: Greeter Moogle)
+-- AutoAttack aa buy: shops shipped with v6.30 -- built by make_release.py
+-- from: aa_shops.lua (457), shops_Fishvf.lua (20), shops_Fishvfi.lua (20), shops_Shadowhammer.lua (0)
 -- [npc] = {[item id] = {slot, price, seq = menu steps}}. Shipped by every release;
 -- aa update replaces it. What a character learns itself is in data/shops_<name>.lua.
 return {
@@ -354,9 +354,6 @@ return {
         [18821] = {slot = 35, price = 30000, seq = "9601,7,0,0"},   -- Potens Grip
         [26176] = {slot = 6, price = 115500, seq = "9601,5,0,0"},   -- Dim. Ring (Holla)
     },
-    ["Greeter Moogle"] = {
-        [3342] = {slot = 0, price = 1000, seq = "528,2107,0,1;528,0,16384,0", kind = "event:December 2026", per = 1},   -- Savory Shank
-    },
     ["Gate Guard"] = {
         [4181] = {slot = 0, price = 0, seq = "32762,32929,0,1;32762,32929,0,0", kind = "event", per = 1},   -- Instant Warp
         [4182] = {slot = 0, price = 7, seq = "0,32928,0,1;0,32928,0,0", kind = "event", per = 1},   -- Instant Reraise
@@ -469,5 +466,8 @@ return {
         [17399] = {slot = 29, price = 3830, seq = "1016,255,4094,0"},   -- Sabiki Rig
         [17876] = {slot = 10, price = 108, seq = "1016,255,4090,0"},   -- Fish Broth
         [18729] = {slot = 12, price = 1300, seq = "1016,255,4089,0"},   -- Djinn Arm
+    },
+    ["Greeter Moogle"] = {
+        [3342] = {slot = 0, price = 1000, seq = "528,2107,0,1;528,0,16384,0", kind = "event:December 2026", per = 1},   -- Savory Shank
     },
 }
