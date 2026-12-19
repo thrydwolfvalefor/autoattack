@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.32'
+_addon.version  = '6.33'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15501,6 +15501,17 @@ v6.32 - v6.31 reverted (Mark, 12-19: "no, please revert this change. I want
         to only review files on my clients for memory issues"): PARTY-STATS
         no longer carry the game's memory; the PARTY REPORT and the memory
         warning about teammates are as in v6.30.
+v6.33 - aa trade <item|pots> <how many> <player> (Mark, 12-19: "an automated
+        trade command so that I can trade pots and other items to another
+        client, and they will click receive ... //aa trade pots 24 vayne ...
+        pull from other bags as needed ... //aa trade imperial br 5 myth").
+        nav.lua: the item from inventory, satchel, sack and case (moved to
+        the inventory first; "pots" = Silent Oil + Prism Powder, that many of
+        each), up to 8 slots a trade, more trades when needed; walks to
+        within 5y; trade request 0x032, offers 0x034, confirm 0x033. The
+        receiver's AA accepts a trade from a friend and confirms once the
+        sender confirms (party.auto_trade = false = off). Several items
+        match: AA lists them and asks for another word.
 ]]
 
 

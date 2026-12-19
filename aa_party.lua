@@ -4734,4 +4734,7 @@ windower.register_event('lose buff', function(id)
     if id == 252 then P.fm_buff('dismount') end
 end)
 
+-- v6.33: nav.lua aa trade to a player: the receiver accepts trades from friends
+function aa_is_friend(name) return is_friend(name) end
+
 return P

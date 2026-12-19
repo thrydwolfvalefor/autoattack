@@ -4524,6 +4524,252 @@ local function seal_arg(w)
     end
 end
 
+-- ===========================================================================
+-- v6.33: TRADE TO A PLAYER (Mark, 12-19: "I need an automated trade command
+-- so that I can trade pots and other items to another client, and they will
+-- click receive. Something like //aa trade pots 24 vayne, and it will trade 2
+-- stacks of silent oils and prism powders. It should pull from other bags as
+-- needed ... //aa trade imperial br 5 myth"). aa trade <item words|pots>
+-- <how many> <player>: items from inventory, satchel, sack and case (moved
+-- to the inventory first), 8 slots a trade (more trades when needed).
+-- The other side: an AA that gets a trade from a friend accepts it and
+-- confirms once the sender has confirmed (party.auto_trade = false = off).
+-- Everything here hangs off T (nav.lua is at the 200-locals limit).
+-- ===========================================================================
+T.PT_BAGS = {0, 5, 6, 7}
+T.POTS = {4165, 4164}   -- Silent Oil, Prism Powder
+function T.pt_player(word)
+    local w = (word or ''):lower()
+    if w == '' then return nil end
+    local pty = windower.ffxi.get_party() or {}
+    for i = 1, 5 do
+        local m = pty['p' .. i]
+        if type(m) == 'table' and m.name and m.name:lower():sub(1, #w) == w and not (m.mob and (m.mob.id or 0) >= 0x1000000) then return m.name end
+    end
+    local pc = AA_CFG and AA_CFG.party
+    for _, f in ipairs(type(pc) == 'table' and type(pc.friends) == 'table' and pc.friends or {}) do
+        local name = type(f) == 'table' and f.name or f
+        local nick = type(f) == 'table' and f.nick or nil
+        if type(name) == 'string' and (name:lower() == w or (type(nick) == 'string' and nick:lower() == w) or name:lower():sub(1, #w) == w) then
+            return name
+        end
+    end
+    -- a player in sight with that name
+    for _, nm in pairs(windower.ffxi.get_mob_list() or {}) do
+        if type(nm) == 'string' and nm:lower() == w then return nm end
+    end
+    return nil
+end
+-- item ids you carry (inventory, satchel, sack, case) whose name matches every word
+function T.pt_items(words)
+    local have = {}
+    for _, bag in ipairs(T.PT_BAGS) do
+        local b = windower.ffxi.get_items(bag)
+        if type(b) == 'table' and b.enabled ~= false then
+            for _, it in ipairs(b) do
+                if type(it) == 'table' and (it.id or 0) > 0 and (it.count or 0) > 0 then have[it.id] = (have[it.id] or 0) + it.count end
+            end
+        end
+    end
+    local out = {}
+    for id, n in pairs(have) do
+        local r = res.items[id]
+        local nm = r and (r.en or ''):lower()
+        local lg = r and (r.enl or ''):lower()
+        if nm then
+            local ok = true
+            for _, wd in ipairs(words) do
+                local hit = false
+                for part in (nm .. ' ' .. lg):gmatch("[%w']+") do
+                    if part:sub(1, #wd) == wd then hit = true; break end
+                end
+                if not hit then ok = false; break end
+            end
+            if ok then out[#out + 1] = {id = id, have = n, name = r.en} end
+        end
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    return out
+end
+-- one trade: up to 8 stacks {id, count}; true when done
+function T.pt_one(target, offer, reply)
+    local tm = windower.ffxi.get_mob_by_name(target)
+    if not tm then return false, target .. ' is not in sight.' end
+    -- close enough (6y): walk up to 15s
+    local t0 = os.clock()
+    while math.sqrt(tm.distance or 0) > 5 and os.clock() - t0 < 15 do
+        local me_m = windower.ffxi.get_mob_by_target('me')
+        if not (me_m and tonumber(me_m.x)) then break end
+        windower.ffxi.run(tm.x - me_m.x, tm.y - me_m.y)
+        coroutine.sleep(0.2)
+        tm = windower.ffxi.get_mob_by_name(target)
+        if not tm then windower.ffxi.run(false); return false, target .. ' went out of sight.' end
+    end
+    windower.ffxi.run(false)
+    if math.sqrt(tm.distance or 0) > 6 then return false, string.format('%s is %dy away -- come closer.', target, math.floor(math.sqrt(tm.distance or 0))) end
+    T.ptx = {target = tm.id, state = 'asked', t = os.clock()}
+    packets.inject(packets.new('outgoing', 0x032, {['Target'] = tm.id, ['Target Index'] = tm.index}))
+    if not wait_for(function() return T.ptx and T.ptx.state ~= 'asked' end, 20) or T.ptx.state ~= 'open' then
+        local st = T.ptx and T.ptx.state
+        T.ptx = nil
+        return false, target .. (st == 'cancel' and ' cancelled the trade.' or ' did not accept the trade (20s) -- is their AA v6.33+, or did they click accept?')
+    end
+    -- offer: inventory stacks, slot 1..8
+    local inv = windower.ffxi.get_items(0) or {}
+    local slot = 0
+    for _, o in ipairs(offer) do
+        local left = o.count
+        for idx, it in ipairs(inv) do
+            if left <= 0 or slot >= 8 then break end
+            if type(it) == 'table' and it.id == o.id and (it.status or 0) == 0 and (it.count or 0) > 0 then
+                local n = math.min(left, it.count)
+                slot = slot + 1
+                packets.inject(packets.new('outgoing', 0x034, {['Count'] = n, ['Item'] = o.id, ['Inventory Index'] = idx, ['Slot'] = slot}))
+                left = left - n
+                coroutine.sleep(0.6)
+            end
+        end
+    end
+    coroutine.sleep(1)
+    T.ptx.state = 'offered'
+    packets.inject(packets.new('outgoing', 0x033, {['Type'] = 2, ['Trade Count'] = 0}))   -- confirm
+    local done = wait_for(function() return T.ptx and (T.ptx.state == 'ok' or T.ptx.state == 'cancel') end, 30)
+    local st = T.ptx and T.ptx.state
+    T.ptx = nil
+    if st == 'ok' then return true end
+    if not done then packets.inject(packets.new('outgoing', 0x033, {['Type'] = 1, ['Trade Count'] = 0})) end
+    return false, target .. (st == 'cancel' and ' cancelled the trade.' or ' did not confirm the trade (30s) -- cancelled.')
+end
+function T.pt_run(ids, want, target, reply)
+    T.run = 'player'
+    local sent = {}
+    local function fin(text) T.run = nil; reply(my_name() .. ': ' .. text) end
+    for round = 1, 20 do
+        if T.stop then return fin('trade stopped.') end
+        -- what is still to give, and what we carry
+        local all, stacks = carried(ids, T.PT_BAGS)
+        local offer, slots = {}, 0
+        for _, id in ipairs(ids) do
+            local need = math.min(want - (sent[id] or 0), all[id] or 0)
+            if need > 0 then
+                local per = (res.items[id] and res.items[id].stack) or 1
+                local can = math.min(need, (8 - slots) * per)
+                if can > 0 then
+                    offer[#offer + 1] = {id = id, count = can}
+                    slots = slots + math.ceil(can / per)
+                end
+            end
+        end
+        if #offer == 0 then break end
+        -- into the inventory from satchel / sack / case
+        for _, o in ipairs(offer) do
+            local inv = carried({o.id}, {0})
+            local missing = o.count - (inv[o.id] or 0)
+            for _, st in ipairs(stacks) do
+                if missing <= 0 then break end
+                if st.id == o.id and st.bag ~= 0 then
+                    if free_slots() < 1 then return fin('inventory full -- make room to move ' .. tname(o.id) .. ' out of your bags.') end
+                    local n = math.min(missing, st.count)
+                    windower.ffxi.get_item(st.bag, st.slot, n)
+                    missing = missing - n
+                    coroutine.sleep(0.5)
+                end
+            end
+            wait_for(function() return (carried({o.id}, {0})[o.id] or 0) >= o.count end, 5)
+        end
+        local parts = {}
+        for _, o in ipairs(offer) do parts[#parts + 1] = o.count .. ' ' .. tname(o.id) end
+        reply(string.format('%s: trading %s to %s...', my_name(), table.concat(parts, ' + '), target))
+        local ok, why = T.pt_one(target, offer, reply)
+        if not ok then return fin(why) end
+        for _, o in ipairs(offer) do sent[o.id] = (sent[o.id] or 0) + o.count end
+        coroutine.sleep(2)
+    end
+    local parts = {}
+    for _, id in ipairs(ids) do parts[#parts + 1] = (sent[id] or 0) .. ' ' .. tname(id) end
+    fin('traded ' .. table.concat(parts, ' + ') .. ' to ' .. target .. '.')
+end
+-- true when the words are "<items> <how many> <player>"
+function T.pt_try(ctx, w, reply)
+    if #w < 3 then return false end
+    -- a party line: only the one who typed it trades (everyone else ignores it)
+    if ctx and ctx.src == 'party' and not ctx.self then
+        local tw = T.pt_player(w[#w])
+        if tw and tonumber(w[#w - 1]) then return true end
+        return false
+    end
+    local n = tonumber(w[#w - 1])
+    local target = T.pt_player(w[#w])
+    if not n or not target then return false end
+    if target == my_name() then reply(my_name() .. ': that is me.'); return true end
+    n = math.floor(n)
+    if n < 1 then reply('aa trade <item> <how many> <player>'); return true end
+    if T.run or T.ex then reply(my_name() .. ': a trade is already running (aa stop stops it).'); return true end
+    local words = {}
+    for i = 1, #w - 2 do words[#words + 1] = w[i]:lower():gsub('[^%w\']', '') end
+    local ids
+    if #words == 1 and (words[1] == 'pots' or words[1] == 'pot') then
+        ids = T.POTS
+    else
+        local hits = T.pt_items(words)
+        if #hits == 0 then reply(my_name() .. ': no item matching "' .. table.concat(words, ' ') .. '" in your inventory, satchel, sack or case.'); return true end
+        if #hits > 1 then
+            local exact = nil
+            for _, h in ipairs(hits) do if h.name:lower() == table.concat(words, ' ') then exact = h end end
+            if not exact then
+                local names = {}
+                for i, h in ipairs(hits) do if i <= 6 then names[#names + 1] = h.name .. ' (' .. h.have .. ')' end end
+                reply(my_name() .. ': which one? ' .. table.concat(names, ', ') .. (#hits > 6 and ' ...' or '') .. ' -- add a word.')
+                return true
+            end
+            hits = {exact}
+        end
+        ids = {hits[1].id}
+    end
+    T.stop = false
+    coroutine.schedule(function() T.pt_run(ids, n, target, reply) end, 0)
+    return true
+end
+-- both sides: the trade window's packets
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x021 and id ~= 0x022 and id ~= 0x023 then return end
+    local p = packets.parse('incoming', data)
+    if id == 0x022 then
+        local ty = p['Type']
+        local x = T.ptx
+        if x then   -- I am sending
+            if ty == 0 then x.state = 'open'
+            elseif ty == 1 then x.state = 'cancel'
+            elseif ty == 9 then x.state = 'ok' end
+        end
+        local r = T.rx
+        if r then   -- I am receiving
+            if ty == 2 and not r.confirmed then   -- the sender confirmed: confirm too
+                r.confirmed = true
+                coroutine.schedule(function()
+                    packets.inject(packets.new('outgoing', 0x033, {['Type'] = 2, ['Trade Count'] = r.tc or 0}))
+                end, 1)
+            elseif ty == 9 or ty == 1 then
+                windower.add_to_chat(207, '[AA] trade from ' .. tostring(r.name) .. (ty == 9 and ' received.' or ' cancelled.'))
+                T.rx = nil
+            end
+        end
+    elseif id == 0x023 then
+        if T.rx then T.rx.tc = p['Trade Count'] or T.rx.tc end
+    else   -- 0x021: someone asks to trade with me
+        local pc = AA_CFG and AA_CFG.party
+        if type(pc) == 'table' and pc.auto_trade == false then return end
+        local mob = windower.ffxi.get_mob_by_id(p['Player'] or 0)
+        local name = mob and mob.name
+        if not (name and aa_is_friend and aa_is_friend(name)) then return end
+        T.rx = {name = name, tc = 0, t = os.clock()}
+        coroutine.schedule(function()
+            packets.inject(packets.new('outgoing', 0x033, {['Type'] = 0, ['Trade Count'] = 0}))   -- accept
+            windower.add_to_chat(207, '[AA] trade from ' .. name .. ' -- accepted, confirming when they do.')
+        end, 1)
+    end
+end)
+
 function aa_trade_stop()
     local busy = T.run or T.ex
     T.stop = true
@@ -4535,9 +4781,10 @@ end
 function aa_trade_command(ctx, words, reply)
     local w = {}
     for _, x in ipairs(words or {}) do w[#w + 1] = x end
+    if T.pt_try and T.pt_try(ctx, w, reply) then return end   -- v6.33: aa trade <item> <n> <player>
     local first = (w[1] or ''):lower():gsub("'", '')
     if first == '' or first == 'help' then
-        return reply("aa trade seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
+        return reply("aa trade <item words|pots> <how many> <player> (v6.33) | seals (or crests: every seal and crest to Shami) | rem / rems (Rem's Tales to Monisette) | aa trade list | aa trade swap <from> <to> [how many you get] | aa trade rate 2|3|auto")
     end
     if (first == 'seals' or first == 'seal' or first == 'crests' or first == 'crest' or first == 'rem' or first == 'rems' or first == 'tales') then
         if T.run or T.ex then return reply(my_name() .. ': a trade is already running (aa stop stops it).') end
