@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.39'
+_addon.version  = '6.40'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15740,6 +15740,16 @@ v6.39 - aa gsc no <element|skillchain> (Mark, 12-20: "lets build some new
         waits for the window to close. Every AA in the party gets the same
         list (hidden "aa~g x" line) so the plans agree. aa gsc no (show) |
         aa gsc no clear | aa gsc yes <...>. Works from /p aa gsc no water too.
+v6.40 - aa leader / aa sync from your own party line (Mark, 12-21: "i just
+        ran '/p aa leader shadow sync myth' on myths client, and it didn't
+        change leader or sync. same thing happened a few days ago"). Myth had
+        just invited Shadow (12-19 12:26, 12-21 08:29) -- so Myth was leader
+        -- and no AA answered: the leader check (party1_leader vs the party
+        list) said "not leader" and a party command stays silent then. Now:
+        when the leader id matches nobody, the party list packet's own leader
+        flag (0x0DD bit 0x04) decides; and a leader-only command you typed
+        yourself says in your chat window why it didn't run (with the ids, to
+        find the rest if it happens again).
 ]]
 
 

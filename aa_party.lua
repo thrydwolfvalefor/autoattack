@@ -217,7 +217,11 @@ local function leader_name()
 end
 local function i_lead()
     if not has_players() then return true end
-    return leader_name() == my_name()
+    -- v6.40: when the party leader id matches nobody (or isn't set yet), the
+    -- party list packet's own leader flag decides (P.my_lead_flag, 0x0DD)
+    local ln = leader_name()
+    if ln then return ln == my_name() end
+    return P.my_lead_flag == true
 end
 local function engaged() local p = me(); return p and p.status == 1 end
 
@@ -807,6 +811,9 @@ windower.register_event('incoming chunk', function(id, data)
     if id ~= 0x0DD or not data or #data < 0x16 then return end
     local pid = data:byte(5) + data:byte(6) * 256 + data:byte(7) * 65536 + data:byte(8) * 16777216
     local flags = data:byte(0x15) + data:byte(0x16) * 256
+    -- v6.40: our own entry's party leader flag (bit 0x04), i_lead's fallback
+    local _pl = windower.ffxi.get_player()
+    if _pl and _pl.id == pid then P.my_lead_flag = (math.floor(flags / 4) % 2 == 1) end
     local name
     for _, m in ipairs(members()) do
         if m.id == pid then name = m.name; break end
@@ -1525,6 +1532,16 @@ end
 local function need_lead(ctx)
     if i_lead() then return true end
     if ctx.src ~= 'party' then reply(ctx, my_name() .. ' is not party leader (' .. tostring(leader_name()) .. ' is).') end
+    -- v6.40 (Mark, 12-21: "/p aa leader shadow sync myth on myths client ... didn't
+    -- change leader or sync. same thing happened a few days ago"): a party
+    -- command you typed yourself that needs the leader says why it didn't run
+    local pt = windower.ffxi.get_party()
+    dbg(string.format('need leader: leader_name=%s party1_leader=%s my 0x0DD leader flag=%s', tostring(leader_name()),
+        tostring(pt and pt.party1_leader), tostring(P.my_lead_flag)))
+    if ctx.src == 'party' and ctx.self then
+        windower.add_to_chat(207, '[AA] ' .. my_name() .. ' is not the party leader here (' .. tostring(leader_name() or 'leader unknown') ..
+            ') -- only the leader runs that. (debug: party1_leader ' .. tostring(pt and pt.party1_leader) .. ', flag ' .. tostring(P.my_lead_flag) .. ')')
+    end
     return false
 end
 
