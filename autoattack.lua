@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.38'
+_addon.version  = '6.39'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -6479,7 +6479,7 @@ end
 -- term. v4.72: term = true when it is Light on Light (or Darkness on Darkness):
 -- the 11-18 logs show a Light made that way is never continued (1 of 156),
 -- while a Light made from Fusion + Fragmentation continues ~80% of the time.
-function gsc_result(props, ws)
+function gsc_result(props, ws, raw)   -- v6.39: raw = what the game makes (exclusions not applied)
     local wp = gsc_props(ws)
     if not wp or type(props) ~= 'table' then return nil, 0, false end
     local best, bl, term = nil, 0, false
@@ -6490,7 +6490,7 @@ function gsc_result(props, ws)
                 local r = row[b]
                 local lv = r and (GSC_LEVEL[r] or 0) or 0
                 local t = (a == 'Light' or a == 'Darkness')
-                if r and (lv > bl or (lv == bl and term and not t)) then best, bl, term = r, lv, t end
+                if r and (raw or not GSC_NO_ANY or not gsc_sc_blocked(r)) and (lv > bl or (lv == bl and term and not t)) then best, bl, term = r, lv, t end
             end
         end
     end
@@ -6961,6 +6961,19 @@ function gsc_fire(t, ws, why, quiet)
     end
     local cur = windower.ffxi.get_mob_by_target('t')
     if not cur or cur.id ~= t.id or not cur.hpp or cur.hpp <= 0 then return 'wait' end
+    -- v6.39: a WS that would close an excluded skillchain on a live step waits for the window to close
+    if GSC_NO_ANY then
+        local c = GSC.chain
+        if c and c.target == t.id and #(c.props or {}) > 0 then
+            local _, close_t = gsc_window(c)
+            local r = gsc_result(c.props, ws, true)
+            if r and gsc_sc_blocked(r) and os.clock() < close_t then
+                gsc_dbg('nosc' .. tostring(ws), string.format('GSC: %s would make %s (excluded: aa gsc no) -- waiting %.1fs for the window to close.',
+                    tostring(ws), r, close_t - os.clock()))
+                return 'wait'
+            end
+        end
+    end
     face_mob_direct(cur)   -- v4.70: turn first ("You cannot see" right after a switch)
     -- v4.76: a chain step's "sending" line goes to the log file only at debug 2;
     -- the "GSC: step N <SC> -- <WS> (<who>)" line when it lands is the one chat line
@@ -7353,7 +7366,7 @@ function gsc_on_action(act)
     if sc then
         local step = ((c and c.target == t1.id) and (c.step or 1) or 1) + 1
         -- v4.72: Light made on Light (Darkness on Darkness) can't be continued
-        local _, _, term = gsc_result((c and c.target == t1.id) and c.props or {}, name)
+        local _, _, term = gsc_result((c and c.target == t1.id) and c.props or {}, name, true)
         local ends = term and (sc == 'Light' or sc == 'Darkness')
         if cat == 3 then pcall(gsc_learn_sc, act, name, a1, sc, ends) end   -- v4.90
         pcall(gsc_ct_step, cat, a1, t1.id, ends)   -- v6.07: chain results
@@ -7509,8 +7522,143 @@ function gsc_cv_adjust(who, cands)
     end
 end
 -- //aa gsc [on|off|auto]
-function gsc_command(arg)
+-- =========================================================================
+-- v6.39: EXCLUSIONS -- //aa gsc no <element|skillchain> ... (Mark, 12-20:
+-- "lets build some new aa commands to limit SC, GSC, and Casting to exclude
+-- water based ones... such as '//aa gsc no water', but build it for all
+-- possible element types").
+--   * an element (fire ice wind earth lightning/thunder water light dark):
+--     no skillchain that carries it is planned or closed (water: Reverberation,
+--     Distortion), and no spell of it is cast (magic bursts, weakness nukes,
+--     damage / debuff spells in the magic list, Dread Spikes nukes).
+--     Light / Darkness carry four elements each, so they are kept unless you
+--     add "strict" (no water strict: Darkness goes too) or name them.
+--   * a skillchain by name (liquefaction ... darkness): that one only.
+--   * the GSC plans around them, and a WS that would close one on a live
+--     step waits until the window has closed.
+--   * every AA in the party gets the same list (hidden "aa~g x" line), so the
+--     plans agree. //aa gsc no = show, //aa gsc no clear, //aa gsc yes <x>.
+-- Globals on purpose (main chunk is at the local / upvalue limit).
+-- =========================================================================
+GSC_NO = {el = {}, sc = {}, strict = false}
+GSC_NO_ANY = false
+GSC_EL_WORD = {fire = 'fire', ice = 'ice', wind = 'wind', earth = 'earth', lightning = 'lightning', thunder = 'lightning',
+               water = 'water', light = 'light', dark = 'dark'}
+GSC_EL_ID = {[0] = 'fire', [1] = 'ice', [2] = 'wind', [3] = 'earth', [4] = 'lightning', [5] = 'water', [6] = 'light', [7] = 'dark'}
+GSC_SC_ORDER = {'Liquefaction', 'Impaction', 'Detonation', 'Scission', 'Reverberation', 'Induration', 'Compression',
+                'Transfixion', 'Fusion', 'Fragmentation', 'Gravitation', 'Distortion', 'Light', 'Darkness'}
+function gsc_no_refresh()
+    GSC_NO_ANY = (next(GSC_NO.el) ~= nil) or (next(GSC_NO.sc) ~= nil)
+end
+-- true when this skillchain is excluded
+function gsc_sc_blocked(sc)
+    if not GSC_NO_ANY or not sc then return false end
+    if GSC_NO.sc[sc] then return true end
+    if (GSC_LEVEL[sc] or 0) >= 3 and not GSC_NO.strict then return false end
+    for _, e in ipairs((SC_BURST and SC_BURST[sc]) or {}) do
+        if GSC_NO.el[e] then return true end
+    end
+    return false
+end
+-- true when this spell (res entry or name) may be cast
+function aa_cast_el_ok(sp)
+    if not GSC_NO_ANY or not next(GSC_NO.el) then return true end
+    if type(sp) == 'string' then sp = res_with('spells', 'english', sp) end
+    local el = type(sp) == 'table' and GSC_EL_ID[tonumber(sp.element) or -1]
+    return not (el and GSC_NO.el[el])
+end
+function gsc_no_spec()
+    local e, s = {}, {}
+    for k in pairs(GSC_NO.el) do e[#e + 1] = k end
+    for k in pairs(GSC_NO.sc) do s[#s + 1] = k:lower() end
+    table.sort(e); table.sort(s)
+    if #e == 0 and #s == 0 then return '-' end
+    return (#e > 0 and table.concat(e, ',') or '-') .. ' ' .. (#s > 0 and table.concat(s, ',') or '-') .. (GSC_NO.strict and ' strict' or '')
+end
+function gsc_no_text()
+    if not GSC_NO_ANY then return 'nothing excluded.' end
+    local e, s, blk = {}, {}, {}
+    for k in pairs(GSC_NO.el) do e[#e + 1] = k end
+    for k in pairs(GSC_NO.sc) do s[#s + 1] = k end
+    table.sort(e); table.sort(s)
+    for _, sc in ipairs(GSC_SC_ORDER) do if gsc_sc_blocked(sc) then blk[#blk + 1] = sc end end
+    local kept = {}
+    if not GSC_NO.strict then
+        for _, sc in ipairs({'Light', 'Darkness'}) do
+            if not GSC_NO.sc[sc] then
+                for _, x in ipairs(SC_BURST[sc] or {}) do if GSC_NO.el[x] then kept[#kept + 1] = sc; break end end
+            end
+        end
+    end
+    return string.format('no %s -- skillchains not used: %s%s%s.',
+        table.concat(e, ', ') .. ((#e > 0 and #s > 0) and ', ' or '') .. table.concat(s, ', '),
+        (#blk > 0) and table.concat(blk, ', ') or 'none',
+        (#kept > 0) and ('; ' .. table.concat(kept, ' / ') .. ' kept (they carry four elements -- add "strict" to drop them)') or '',
+        (#e > 0) and ('; no ' .. table.concat(e, ' / ') .. ' spells cast') or '')
+end
+-- words -> changes; on = true adds, false removes. returns an error text or nil
+function gsc_no_apply(words, on)
+    for _, w in ipairs(words) do
+        local x = tostring(w):lower():gsub('[^%a]', '')
+        if x == 'strict' then GSC_NO.strict = on
+        elseif GSC_EL_WORD[x] then GSC_NO.el[GSC_EL_WORD[x]] = on or nil
+        elseif x ~= '' then
+            local hit = nil
+            for _, sc in ipairs(GSC_SC_ORDER) do if sc:lower() == x then hit = sc end end
+            if not hit then return '"' .. tostring(w) .. '" is not an element (fire ice wind earth lightning water light dark) or a skillchain (liquefaction ... darkness).' end
+            GSC_NO.sc[hit] = on or nil
+        end
+    end
+    gsc_no_refresh()
+    return nil
+end
+function gsc_no_send()
+    if gsc_party_line then pcall(gsc_party_line, 'aa~g x ' .. gsc_no_spec()) end
+end
+-- //aa gsc no|yes ...
+function gsc_no_command(on, words)
+    if #words == 0 and on then
+        windower.add_to_chat(8, '[AutoAttack] GSC exclusions: ' .. gsc_no_text() ..
+            ' (//aa gsc no <element|skillchain> [strict] | //aa gsc yes <...> | //aa gsc no clear)')
+        return
+    end
+    local first = tostring(words[1] or ''):lower()
+    if first == 'clear' or first == 'none' or first == 'off' or first == 'all' or (not on and #words == 0) then
+        GSC_NO = {el = {}, sc = {}, strict = false}
+        gsc_no_refresh()
+    else
+        local err = gsc_no_apply(words, on)
+        if err then windower.add_to_chat(8, '[AutoAttack] GSC: ' .. err); return end
+        if not next(GSC_NO.el) and not next(GSC_NO.sc) then GSC_NO.strict = false end
+    end
+    windower.add_to_chat(8, '[AutoAttack] GSC exclusions: ' .. gsc_no_text())
+    gsc_no_send()
+end
+-- "aa~g x <elements|-> <skillchains|-> [strict]" from a teammate: the same list here
+function gsc_on_exclude(sender, rest)
+    local before = gsc_no_spec()
+    local e, s, st = tostring(rest or ''):match('^(%S+)%s*(%S*)%s*(%S*)')
+    local new = {el = {}, sc = {}, strict = (st == 'strict')}
+    if e and e ~= '-' then for x in e:gmatch('[^,]+') do if GSC_EL_WORD[x] then new.el[GSC_EL_WORD[x]] = true end end end
+    if s and s ~= '' and s ~= '-' then
+        for x in s:gmatch('[^,]+') do
+            for _, sc in ipairs(GSC_SC_ORDER) do if sc:lower() == x then new.sc[sc] = true end end
+        end
+    end
+    GSC_NO = new
+    gsc_no_refresh()
+    if gsc_no_spec() ~= before then
+        windower.add_to_chat(8, '[AutoAttack] GSC exclusions from ' .. tostring(sender) .. ': ' .. gsc_no_text())
+    end
+end
+
+function gsc_command(arg, args)
     local a = arg and arg:lower()
+    if a == 'no' or a == 'yes' or a == 'allow' then   -- v6.39
+        local words = {}
+        for i = 2, #(args or {}) do words[#words + 1] = args[i] end
+        return gsc_no_command(a == 'no', words)
+    end
     if a == 'on' then GSC.on = true; GSC.act_at = -10
     elseif a == 'off' then GSC.on = false; GSC.act_at = -10
     elseif a == 'auto' or a == 'config' then GSC.on = nil; GSC.act_at = -10
@@ -7531,7 +7679,7 @@ function gsc_command(arg)
         windower.add_to_chat(8, '[AutoAttack] Group skillchain: learning saved to ' .. gsc_k_path(GSC_KS.char or '?'))
         return
     elseif a then
-        windower.add_to_chat(8, '[AutoAttack] Usage: //aa gsc [on|off|auto|?|k|sync|save|report]')
+        windower.add_to_chat(8, '[AutoAttack] Usage: //aa gsc [on|off|auto|?|k|sync|save|report] | no [<element|skillchain> ... [strict] | clear] | yes <...>')
         return
     end
     local mem, n = gsc_members()
@@ -8426,7 +8574,8 @@ function gsc_proto(sender, text)
     elseif verb == 'k' then gsc_on_entries(sender, rest)
     elseif verb == 's' then pstat_on_stats(sender, rest)   -- v4.99
     elseif verb == 'e' then pstat_on_event(sender, rest)
-    elseif verb == 'q' then pstat_on_query(sender) end
+    elseif verb == 'q' then pstat_on_query(sender)
+    elseif verb == 'x' then gsc_on_exclude(sender, rest) end   -- v6.39
 end
 -- aa_party.lua calls these (each AA waits by its place in the party: 1.5s apart)
 function gsc_on_fight()
@@ -8524,7 +8673,7 @@ function use_magic_burst()
     local fc = (current_config.magic and current_config.magic.fast_cast_pct) or 0
     local best, best_data, best_score
     for _, el in ipairs(elems) do
-        for _, e in ipairs(type(w[el]) == 'table' and w[el] or {}) do
+        for _, e in ipairs((type(w[el]) == 'table' and not (GSC_NO_ANY and GSC_NO.el[el])) and w[el] or {}) do   -- v6.39: aa gsc no <element>
             if type(e) == 'table' and e.name then
                 local sd = res_with('spells', 'english', e.name)
                 if sd and sd.id and (recasts[sd.id] or -1) == 0 and (player.vitals.mp or 0) >= (sd.mp_cost or 0)
@@ -9123,6 +9272,11 @@ function use_magic(buff_only)
 				end
 			end
 
+            -- v6.39: aa gsc no <element> -- no offensive spell of it
+            if not skip_spell and GSC_NO_ANY and (entry.type == 'damage' or entry.type == 'debuff') and not aa_cast_el_ok(spell_data) then
+                skip_spell = true
+            end
+
             -- v3.20: Ninja tool check runs here (after buff/distance checks) so we
             -- only scan inventory when we're actually about to cast, not every tick.
             if not skip_spell and not check_ninja_tools(entry.name) then
@@ -9243,6 +9397,7 @@ function use_weakness_magic()
     end
 
     -- Get spell list for this element
+    if GSC_NO_ANY and GSC_NO.el[element] then return false end   -- v6.39: aa gsc no <element>
     local spell_list = current_config.weakness_spells[element]
     if not spell_list or #spell_list == 0 then
         debug_msg('WEAKNESS: No spells configured for element: ' .. element)
@@ -10259,6 +10414,7 @@ function ds_tick()
         for _, name in ipairs(ds_list(jc.nukes, ds_auto_nukes())) do
             if (ds_state.next_try[name] or 0) <= now then
                 local sp = ds_spell_ready(name, p, recasts, dist)
+                if sp and not aa_cast_el_ok(sp) then sp = nil end   -- v6.39: aa gsc no <element>
                 if sp then
                     ds_acted(name)
                     ds_cast(sp, 'nuke')
@@ -15571,7 +15727,23 @@ v6.38 - Copper Voucher popup: a Provisions click is one exchange of 30
         (Mark, 12-19: "I choose plutons, 60 vouchers worth, = 30 plutons
         (thats the max you can do at a time)") -- 30 items for 60 vouchers,
         not ~100 vouchers in two passes. Currencies stay ~100 vouchers.
-]]-- v2.64: Detect 'Unable to see' / 'You cannot see' game messages.
+v6.39 - aa gsc no <element|skillchain> (Mark, 12-20: "lets build some new
+        aa commands to limit SC, GSC, and Casting to exclude water based
+        ones... such as '//aa gsc no water', but build it for all possible
+        element types"). Elements: fire ice wind earth lightning (thunder)
+        water light dark -- no skillchain carrying it is planned or closed
+        (water: Reverberation, Distortion) and no spell of it is cast (magic
+        bursts, weakness nukes, damage / debuff spells, Dread Spikes nukes).
+        Light / Darkness carry four elements each: kept unless "strict" or
+        named. Skillchains by name (liquefaction ... darkness) exclude just
+        that one. A WS that would close an excluded skillchain on a live step
+        waits for the window to close. Every AA in the party gets the same
+        list (hidden "aa~g x" line) so the plans agree. aa gsc no (show) |
+        aa gsc no clear | aa gsc yes <...>. Works from /p aa gsc no water too.
+]]
+
+
+-- v2.64: Detect 'Unable to see' / 'You cannot see' game messages.
 -- Uses 'incoming chunk' packet 0x017. FFXI packets contain color/formatting
 -- escape bytes (\x1e, \x1f, etc.) interspersed in the text, so we strip all
 -- non-printable bytes before matching. We also scan the whole packet (not
@@ -16145,7 +16317,7 @@ function aa_addon_command(command, ...)
             FULL_PARTY_PULL and 'ON' or 'OFF (this session)', _n, _w, _t, _f and '' or ' (NOT full)',
             _m == 'fix' and ' Ghost slot fix (/retr all + call Trusts) on the next idle tick.' or ''))
     elseif command == 'gsc' then
-        gsc_command(subcmd)   -- v4.70: //aa gsc [on|off|auto]
+        gsc_command(subcmd, args)   -- v4.70: //aa gsc [on|off|auto] (v6.39: no / yes ...)
     elseif command == 'report' then
         pstat_report()        -- v4.99: party report now
     elseif command == 'ws' then

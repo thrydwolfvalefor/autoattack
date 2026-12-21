@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.38** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.39** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.39:** `aa gsc no <element|skillchain> [strict]` -- leave out skillchains and spells of an element (e.g. `aa gsc no water`: no Reverberation / Distortion, no water spells or bursts; `strict` drops Light / Darkness too). Shared with the whole party; `aa gsc no` shows it, `aa gsc no clear` / `aa gsc yes <x>` undo.
 * **v6.38:** Copper Voucher popup: one Provisions click = 30 items for 60 vouchers (the game's max per exchange).
 * **v6.37:** `aa trade copper` checks how many vouchers are stored (max 999) and trades only what fits, relays what the NPC says, and opens a Copper Voucher exchange popup (provisions first, then currencies by endgame use, each with what you have). Each exchange is picked by hand once, then AA repeats it; `aa trade copper menu` opens the popup.
 * **v6.36:** `aa trade copper` is a plain trade -- Copper Vouchers go to the nearest Sparks NPC (aa nav there first), 8 stacks a trade, no menu handling. Everything AA learns now ships: new `aa_navdata.lua` carries the learned NPC menus, doors, paths, Escha/Abyssea entrances, aa buy menus and Shemo exchanges, alongside `aa_shops.lua` (aa buy shop lists) and `aa_routes.lua` (aa nav routes), so other PCs don't relearn.
