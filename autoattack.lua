@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.40'
+_addon.version  = '6.41'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -7540,7 +7540,13 @@ end
 --     plans agree. //aa gsc no = show, //aa gsc no clear, //aa gsc yes <x>.
 -- Globals on purpose (main chunk is at the local / upvalue limit).
 -- =========================================================================
-GSC_NO = {el = {}, sc = {}, strict = false}
+-- v6.41: aa gsc only <element|skillchain> ... (Mark, 12-21: "lets do '//aa gsc
+-- only <skillchain>' and let it take elements ,and skillchain names or partial
+-- names such as frag for fragmentation"). Only the skillchains named (or
+-- carrying an element named, Light / Darkness included; "light" / "dark"
+-- here mean those two skillchains) are planned or closed; every other one is treated like "aa gsc no". Names can be cut
+-- short (frag, dist, grav, lique ...) for "no" and "yes" too.
+GSC_NO = {el = {}, sc = {}, strict = false, only = {}, onlyw = {}}
 GSC_NO_ANY = false
 GSC_EL_WORD = {fire = 'fire', ice = 'ice', wind = 'wind', earth = 'earth', lightning = 'lightning', thunder = 'lightning',
                water = 'water', light = 'light', dark = 'dark'}
@@ -7548,11 +7554,31 @@ GSC_EL_ID = {[0] = 'fire', [1] = 'ice', [2] = 'wind', [3] = 'earth', [4] = 'ligh
 GSC_SC_ORDER = {'Liquefaction', 'Impaction', 'Detonation', 'Scission', 'Reverberation', 'Induration', 'Compression',
                 'Transfixion', 'Fusion', 'Fragmentation', 'Gravitation', 'Distortion', 'Light', 'Darkness'}
 function gsc_no_refresh()
-    GSC_NO_ANY = (next(GSC_NO.el) ~= nil) or (next(GSC_NO.sc) ~= nil)
+    GSC_NO_ANY = (next(GSC_NO.el) ~= nil) or (next(GSC_NO.sc) ~= nil) or (next(GSC_NO.only) ~= nil)
+end
+-- a word -> 'el', element | 'sc', skillchain | nil, why. Exact element words
+-- first (light / dark are elements; darkness is the skillchain), then a
+-- skillchain by its start (3+ letters), then an element by its start.
+function gsc_word(w)
+    local x = tostring(w or ''):lower():gsub('[^%a]', '')
+    if x == '' then return nil, 'empty word' end
+    if GSC_EL_WORD[x] then return 'el', GSC_EL_WORD[x] end
+    local hits = {}
+    for _, sc in ipairs(GSC_SC_ORDER) do
+        if sc:lower() == x then return 'sc', sc end
+        if #x >= 3 and sc:lower():sub(1, #x) == x then hits[#hits + 1] = sc end
+    end
+    if #hits == 1 then return 'sc', hits[1] end
+    if #hits > 1 then return nil, '"' .. tostring(w) .. '" could be ' .. table.concat(hits, ' or ') .. ' -- a few more letters.' end
+    if #x >= 3 then
+        for k, v in pairs(GSC_EL_WORD) do if k:sub(1, #x) == x then return 'el', v end end
+    end
+    return nil, '"' .. tostring(w) .. '" is not an element (fire ice wind earth lightning water light dark) or a skillchain (liquefaction ... darkness, or the start of one: frag, dist, grav ...).'
 end
 -- true when this skillchain is excluded
 function gsc_sc_blocked(sc)
     if not GSC_NO_ANY or not sc then return false end
+    if next(GSC_NO.only) and not GSC_NO.only[sc] then return true end
     if GSC_NO.sc[sc] then return true end
     if (GSC_LEVEL[sc] or 0) >= 3 and not GSC_NO.strict then return false end
     for _, e in ipairs((SC_BURST and SC_BURST[sc]) or {}) do
@@ -7568,87 +7594,157 @@ function aa_cast_el_ok(sp)
     return not (el and GSC_NO.el[el])
 end
 function gsc_no_spec()
-    local e, s = {}, {}
+    local e, s, o = {}, {}, {}
     for k in pairs(GSC_NO.el) do e[#e + 1] = k end
     for k in pairs(GSC_NO.sc) do s[#s + 1] = k:lower() end
-    table.sort(e); table.sort(s)
-    if #e == 0 and #s == 0 then return '-' end
-    return (#e > 0 and table.concat(e, ',') or '-') .. ' ' .. (#s > 0 and table.concat(s, ',') or '-') .. (GSC_NO.strict and ' strict' or '')
+    for k in pairs(GSC_NO.only) do o[#o + 1] = k:lower() end
+    table.sort(e); table.sort(s); table.sort(o)
+    if #e == 0 and #s == 0 and #o == 0 then return '-' end
+    return (#e > 0 and table.concat(e, ',') or '-') .. ' ' .. (#s > 0 and table.concat(s, ',') or '-') ..
+        ' ' .. (GSC_NO.strict and 'strict' or '-') .. ' ' .. (#o > 0 and table.concat(o, ',') or '-')
 end
 function gsc_no_text()
-    if not GSC_NO_ANY then return 'nothing excluded.' end
-    local e, s, blk = {}, {}, {}
+    if not GSC_NO_ANY then return 'nothing excluded, every skillchain allowed.' end
+    local parts = {}
+    if next(GSC_NO.only) then
+        local o = {}
+        for _, sc in ipairs(GSC_SC_ORDER) do if GSC_NO.only[sc] then o[#o + 1] = sc end end
+        parts[#parts + 1] = 'only ' .. table.concat(o, ', ') ..
+            ((#GSC_NO.onlyw > 0) and (' (from: ' .. table.concat(GSC_NO.onlyw, ' ') .. ')') or '')
+    end
+    local e, s = {}, {}
     for k in pairs(GSC_NO.el) do e[#e + 1] = k end
     for k in pairs(GSC_NO.sc) do s[#s + 1] = k end
     table.sort(e); table.sort(s)
-    for _, sc in ipairs(GSC_SC_ORDER) do if gsc_sc_blocked(sc) then blk[#blk + 1] = sc end end
+    if #e > 0 or #s > 0 then
+        parts[#parts + 1] = 'no ' .. table.concat(e, ', ') .. ((#e > 0 and #s > 0) and ', ' or '') .. table.concat(s, ', ')
+    end
+    local blk, ok = {}, {}
+    for _, sc in ipairs(GSC_SC_ORDER) do
+        if gsc_sc_blocked(sc) then blk[#blk + 1] = sc else ok[#ok + 1] = sc end
+    end
     local kept = {}
-    if not GSC_NO.strict then
+    if not GSC_NO.strict and next(GSC_NO.el) then
         for _, sc in ipairs({'Light', 'Darkness'}) do
-            if not GSC_NO.sc[sc] then
+            if not GSC_NO.sc[sc] and not gsc_sc_blocked(sc) then
                 for _, x in ipairs(SC_BURST[sc] or {}) do if GSC_NO.el[x] then kept[#kept + 1] = sc; break end end
             end
         end
     end
-    return string.format('no %s -- skillchains not used: %s%s%s.',
-        table.concat(e, ', ') .. ((#e > 0 and #s > 0) and ', ' or '') .. table.concat(s, ', '),
-        (#blk > 0) and table.concat(blk, ', ') or 'none',
-        (#kept > 0) and ('; ' .. table.concat(kept, ' / ') .. ' kept (they carry four elements -- add "strict" to drop them)') or '',
-        (#e > 0) and ('; no ' .. table.concat(e, ' / ') .. ' spells cast') or '')
+    local txt = table.concat(parts, '; ')
+    if next(GSC_NO.only) then
+        txt = txt .. ' -- skillchains used: ' .. ((#ok > 0) and table.concat(ok, ', ') or 'none')
+    else
+        txt = txt .. ' -- skillchains not used: ' .. ((#blk > 0) and table.concat(blk, ', ') or 'none')
+    end
+    if #kept > 0 then txt = txt .. '; ' .. table.concat(kept, ' / ') .. ' kept (they carry four elements -- add "strict" to drop them)' end
+    if #e > 0 then txt = txt .. '; no ' .. table.concat(e, ' / ') .. ' spells cast' end
+    return txt .. '.'
 end
 -- words -> changes; on = true adds, false removes. returns an error text or nil
 function gsc_no_apply(words, on)
+    local todo = {}
     for _, w in ipairs(words) do
         local x = tostring(w):lower():gsub('[^%a]', '')
-        if x == 'strict' then GSC_NO.strict = on
-        elseif GSC_EL_WORD[x] then GSC_NO.el[GSC_EL_WORD[x]] = on or nil
+        if x == 'strict' then todo[#todo + 1] = {'strict'}
         elseif x ~= '' then
-            local hit = nil
-            for _, sc in ipairs(GSC_SC_ORDER) do if sc:lower() == x then hit = sc end end
-            if not hit then return '"' .. tostring(w) .. '" is not an element (fire ice wind earth lightning water light dark) or a skillchain (liquefaction ... darkness).' end
-            GSC_NO.sc[hit] = on or nil
+            local kind, v = gsc_word(w)
+            if not kind then return v end
+            todo[#todo + 1] = {kind, v}
         end
     end
+    for _, t in ipairs(todo) do
+        if t[1] == 'strict' then GSC_NO.strict = on
+        elseif t[1] == 'el' then GSC_NO.el[t[2]] = on or nil
+        else GSC_NO.sc[t[2]] = on or nil end
+    end
+    gsc_no_refresh()
+    return nil
+end
+-- aa gsc only <words>: the allowed set (a skillchain, or every skillchain carrying an element)
+function gsc_only_apply(words)
+    local set, ws = {}, {}
+    for _, w in ipairs(words) do
+        local kind, v = gsc_word(w)
+        -- "only light" / "only dark" mean the Light / Darkness skillchains
+        local lx = tostring(w):lower():gsub('[^%a]', '')
+        if lx == 'light' or lx == 'dark' then kind, v = 'sc', (lx == 'light') and 'Light' or 'Darkness' end
+        if not kind then return v end
+        ws[#ws + 1] = tostring(w):lower()
+        if kind == 'sc' then set[v] = true
+        else
+            for _, sc in ipairs(GSC_SC_ORDER) do
+                for _, x in ipairs(SC_BURST[sc] or {}) do if x == v then set[sc] = true end end
+            end
+        end
+    end
+    GSC_NO.only, GSC_NO.onlyw = set, ws
     gsc_no_refresh()
     return nil
 end
 function gsc_no_send()
     if gsc_party_line then pcall(gsc_party_line, 'aa~g x ' .. gsc_no_spec()) end
 end
+function gsc_no_show()
+    windower.add_to_chat(8, '[AutoAttack] GSC skillchains: ' .. gsc_no_text())
+end
 -- //aa gsc no|yes ...
 function gsc_no_command(on, words)
     if #words == 0 and on then
-        windower.add_to_chat(8, '[AutoAttack] GSC exclusions: ' .. gsc_no_text() ..
-            ' (//aa gsc no <element|skillchain> [strict] | //aa gsc yes <...> | //aa gsc no clear)')
+        gsc_no_show()
+        windower.add_to_chat(8, '[AutoAttack]  //aa gsc no <element|skillchain> [strict] | yes <...> | no clear | only <element|skillchain> ... | only clear')
         return
     end
     local first = tostring(words[1] or ''):lower()
     if first == 'clear' or first == 'none' or first == 'off' or first == 'all' or (not on and #words == 0) then
-        GSC_NO = {el = {}, sc = {}, strict = false}
+        GSC_NO = {el = {}, sc = {}, strict = false, only = GSC_NO.only, onlyw = GSC_NO.onlyw}   -- "no clear" keeps "only"
         gsc_no_refresh()
     else
         local err = gsc_no_apply(words, on)
         if err then windower.add_to_chat(8, '[AutoAttack] GSC: ' .. err); return end
         if not next(GSC_NO.el) and not next(GSC_NO.sc) then GSC_NO.strict = false end
     end
-    windower.add_to_chat(8, '[AutoAttack] GSC exclusions: ' .. gsc_no_text())
+    gsc_no_show()
     gsc_no_send()
 end
--- "aa~g x <elements|-> <skillchains|-> [strict]" from a teammate: the same list here
+-- //aa gsc only ...
+function gsc_only_command(words)
+    if #words == 0 then
+        gsc_no_show()
+        windower.add_to_chat(8, '[AutoAttack]  //aa gsc only <element|skillchain> ... (frag, dist, grav ... work) | only clear')
+        return
+    end
+    local first = tostring(words[1] or ''):lower()
+    if first == 'clear' or first == 'none' or first == 'off' or first == 'all' then
+        GSC_NO.only, GSC_NO.onlyw = {}, {}
+        gsc_no_refresh()
+    else
+        local err = gsc_only_apply(words)
+        if err then windower.add_to_chat(8, '[AutoAttack] GSC: ' .. err); return end
+    end
+    gsc_no_show()
+    gsc_no_send()
+end
+-- "aa~g x <elements|-> <skillchains|-> [strict|-] [only|-]" from a teammate: the same here
+-- (v6.39 sent three fields; v6.41 adds the "only" list)
 function gsc_on_exclude(sender, rest)
     local before = gsc_no_spec()
-    local e, s, st = tostring(rest or ''):match('^(%S+)%s*(%S*)%s*(%S*)')
-    local new = {el = {}, sc = {}, strict = (st == 'strict')}
+    local e, s, st, o = tostring(rest or ''):match('^(%S+)%s*(%S*)%s*(%S*)%s*(%S*)')
+    local new = {el = {}, sc = {}, strict = (st == 'strict'), only = {}, onlyw = {}}
     if e and e ~= '-' then for x in e:gmatch('[^,]+') do if GSC_EL_WORD[x] then new.el[GSC_EL_WORD[x]] = true end end end
-    if s and s ~= '' and s ~= '-' then
-        for x in s:gmatch('[^,]+') do
-            for _, sc in ipairs(GSC_SC_ORDER) do if sc:lower() == x then new.sc[sc] = true end end
+    local function scs(list, into)
+        if list and list ~= '' and list ~= '-' then
+            for x in list:gmatch('[^,]+') do
+                for _, sc in ipairs(GSC_SC_ORDER) do if sc:lower() == x then into[sc] = true end end
+            end
         end
     end
+    scs(s, new.sc)
+    scs(o, new.only)
     GSC_NO = new
     gsc_no_refresh()
     if gsc_no_spec() ~= before then
-        windower.add_to_chat(8, '[AutoAttack] GSC exclusions from ' .. tostring(sender) .. ': ' .. gsc_no_text())
+        windower.add_to_chat(8, '[AutoAttack] GSC skillchains from ' .. tostring(sender) .. ': ' .. gsc_no_text())
     end
 end
 
@@ -7658,6 +7754,11 @@ function gsc_command(arg, args)
         local words = {}
         for i = 2, #(args or {}) do words[#words + 1] = args[i] end
         return gsc_no_command(a == 'no', words)
+    end
+    if a == 'only' then   -- v6.41
+        local words = {}
+        for i = 2, #(args or {}) do words[#words + 1] = args[i] end
+        return gsc_only_command(words)
     end
     if a == 'on' then GSC.on = true; GSC.act_at = -10
     elseif a == 'off' then GSC.on = false; GSC.act_at = -10
@@ -7679,7 +7780,7 @@ function gsc_command(arg, args)
         windower.add_to_chat(8, '[AutoAttack] Group skillchain: learning saved to ' .. gsc_k_path(GSC_KS.char or '?'))
         return
     elseif a then
-        windower.add_to_chat(8, '[AutoAttack] Usage: //aa gsc [on|off|auto|?|k|sync|save|report] | no [<element|skillchain> ... [strict] | clear] | yes <...>')
+        windower.add_to_chat(8, '[AutoAttack] Usage: //aa gsc [on|off|auto|?|k|sync|save|report] | no [<element|skillchain> ... [strict] | clear] | yes <...> | only [<element|skillchain> ... | clear]')
         return
     end
     local mem, n = gsc_members()
@@ -15750,6 +15851,18 @@ v6.40 - aa leader / aa sync from your own party line (Mark, 12-21: "i just
         flag (0x0DD bit 0x04) decides; and a leader-only command you typed
         yourself says in your chat window why it didn't run (with the ids, to
         find the rest if it happens again).
+v6.41 - aa gsc only <element|skillchain> ... (Mark, 12-21: "lets do '//aa
+        gsc only <skillchain>' and let it take elements ,and skillchain names
+        or partial names such as frag for fragmentation"). Only the
+        skillchains named -- or every skillchain carrying an element named,
+        Light / Darkness included -- are planned or closed; a WS that would
+        close any other on a live step waits for the window. Names can be
+        cut short (3+ letters: frag, dist, grav, lique, det ...) for no / yes
+        too. In "only", light / dark mean the Light / Darkness skillchains
+        (in "no" they stay elements).
+        aa gsc only (show) | aa gsc only clear. The party line (aa~g x)
+        carries the only list as a 4th field: every AA in the party needs
+        v6.41 for the plans to agree.
 ]]
 
 
