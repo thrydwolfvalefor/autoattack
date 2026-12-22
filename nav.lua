@@ -6530,22 +6530,62 @@ function N.fb_elvorseal(z)
     end
     return false
 end
+-- v6.45 (Mark, 12-22: "to exit a DI, use should use Warp Ring, but Bugzi can
+-- use Warp. Then use HP to go to next DI"): out of a Domain Invasion zone by
+-- Warp when your main job casts it, else the Warp Ring (else Warp from your
+-- sub job), then a Home Point to the next zone when there is one.
+function N.fb_warp_out()
+    local p = me()
+    local sp = res.spells:with('en', 'Warp')
+    local main_warp = sp and p and p.main_job_id and (sp.levels or {})[p.main_job_id] ~= nil
+    if main_warp and spell_ok('Warp') then return {kind = 'spell', name = 'Warp', home = true, to = N.home, time = 0} end
+    if have_item('Warp Ring', RING_BAGS) and item_ready('Warp Ring') then
+        return {kind = 'ring', name = 'Warp Ring', home = true, to = N.home, time = 0}
+    end
+    if spell_ok('Warp') then return {kind = 'spell', name = 'Warp', home = true, to = N.home, time = 0} end
+    return nil
+end
+-- the way to zone z: a Home Point there first
+function N.fb_way(z)
+    local list = route(z) or {}
+    local o = list[1]
+    for _, x in ipairs(list) do
+        if x.kind == 'device' and x.map == 'homepoints' and not x.locked then o = x; break end
+    end
+    return o, zname(z)
+end
 -- get to zone z
 function N.fb_travel(z)
     if zone_id() == z then return true end
-    local o, label = best_for(zname(z))
+    local here = zone_id()
+    if N.FB_BOSS[here] then
+        local w = N.fb_warp_out()
+        if w then
+            N.fb_say(string.format('leaving %s by %s, then a Home Point to %s.', zname(here), w.name, zname(z)))
+            run_option(w, N.FB.ctx, 'your Home Point', nil)
+            local t0 = os.clock()
+            while N.FB.on and zone_id() == here and os.clock() - t0 < 60 do coroutine.sleep(1) end
+            if zone_id() == here then
+                N.fb_say(w.name .. ' did not take you out -- trying the other ways.')
+            else
+                coroutine.sleep(4)
+            end
+        end
+    end
+    if zone_id() == z then return true end
+    local o, label = N.fb_way(z)
     if not o or o.kind == 'none' then N.fb_say('no way to ' .. zname(z) .. ' known from here.'); return false end
     N.fb_say('going to ' .. zname(z) .. ' for ' .. tostring(N.FB_BOSS[z]) .. '...')
-    run_option(o, N.FB.ctx, label, code_for(zname(z)))
+    run_option(o, N.FB.ctx, label, '#z' .. z)
     local t0 = os.clock()
     while N.FB.on and os.clock() - t0 < 600 do
         coroutine.sleep(2)
         if zone_id() == z and not (N.cur or N.pending or N.armed) then coroutine.sleep(3); return true end
         if not (N.cur or N.pending or N.armed or N.goal or N.seek) and zone_id() ~= z and os.clock() - t0 > 20 then
             -- the trip ended somewhere else (a step on the way): plan the rest
-            local o2, l2 = best_for(zname(z))
+            local o2, l2 = N.fb_way(z)
             if not o2 or o2.kind == 'none' then break end
-            run_option(o2, N.FB.ctx, l2, code_for(zname(z)))
+            run_option(o2, N.FB.ctx, l2, '#z' .. z)
             t0 = os.clock() - 20
         end
     end

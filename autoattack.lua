@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.44'
+_addon.version  = '6.45'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15899,6 +15899,11 @@ v6.44 - aa farm beads (Mark, 12-22: "build a loop with proper gear and
         (RDM: Slow II, Paralyze II, Frazzle III, Addle II when known), aa
         pull. "... is no more": beads counted, fight stopped, next dragon.
         aa farm beads | aa farm stop | aa farm (status); aa stop stops it.
+v6.45 - aa farm beads: leaving a Domain Invasion zone (Mark, 12-22: "to exit
+        a DI, use should use Warp Ring, but Bugzi can use Warp. Then use HP to
+        go to next DI"). Out by Warp when your main job casts it (Bugzi),
+        else the Warp Ring (else Warp from the sub job); then a Home Point to
+        the next zone when one is unlocked, else the fastest way.
 ]]
 
 
