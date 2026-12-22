@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.50'
+_addon.version  = '6.51'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15940,6 +15940,19 @@ v6.50 - aa farm beads remembers the last kill (Mark, 12-22: "//aa farm beads
         then -- not back to Escha - Zi'Tah. aa farm beads next works (starts
         the farm, goes for the next zone); aa farm next without a target
         uses the saved kill too.
+v6.51 - warp rings, safely (Mark, 12-22: "Risenjima ring failed to go off.
+        Please look at the timing.. it may have tried to equip too soon after
+        zoning"). aa nav / aa warp / aa farm beads (P.ring_go): wait
+        party.warp_zone_wait (8s) after a zone-in (gear can't change while the
+        zone loads -- the /equip was lost, so the /item failed); gs disable
+        ring2, then /equip, checked and sent again up to 4 times;
+        warp_ring_delay from when it is really on; /item, and when it hasn't
+        gone off in 15s: back on if needed, its delay, once more.
+        aa farm beads: Reisenjima only by a Dim. Ring (Mark: "that is the ONLY
+        way we want to try to get to Reisen.. the Dim Ring") -- Holla / Dem /
+        Mea, whichever is ready, to its crag, then the Dimensional Portal
+        (no Home Point / Warp); none ready: tries again in a minute.
+        farm.reisen_dim_ring = false: any way.
 ]]
 
 

@@ -6562,16 +6562,52 @@ end
 function N.fb_way(z)
     local list = route(z) or {}
     local o = list[1]
+    if z == 291 and N.fb_cfg('reisen_dim_ring', true) ~= false then
+        -- v6.51: into Reisenjima only by the crag's Dimensional Portal (Dim. Ring first)
+        o = nil
+        for _, x in ipairs(list) do
+            if not (x.kind == 'device' and x.map == 'homepoints') and x.kind ~= 'spell' and x.kind ~= 'item'
+               and not (x.kind == 'ring' and x.name == 'Warp Ring') then o = x; break end
+        end
+        return o, zname(z)
+    end
     for _, x in ipairs(list) do
         if x.kind == 'device' and x.map == 'homepoints' and not x.locked then o = x; break end
     end
     return o, zname(z)
 end
+-- v6.51 (Mark, 12-22: "that is the ONLY way we want to try to get to Reisen..
+-- the Dim Ring"): Reisenjima = a Dim. Ring (Holla / Dem / Mea, whichever is
+-- ready) to its crag, then the Dimensional Portal there. true = at a crag.
+N.FB_DIM = {{'Dim. Ring (Holla)', 102}, {'Dim. Ring (Dem)', 108}, {'Dim. Ring (Mea)', 117}}
+function N.fb_dim_ring()
+    local here = zone_id()
+    for _, d in ipairs(N.FB_DIM) do if d[2] == here then return true end end
+    local ring, dest
+    for _, d in ipairs(N.FB_DIM) do
+        if have_item(d[1], RING_BAGS) and item_ready(d[1]) then ring, dest = d[1], d[2]; break end
+    end
+    if not ring then
+        N.fb_say('no Dim. Ring ready -- Reisenjima is only by Dim. Ring; trying again in a minute.')
+        return false
+    end
+    N.fb_say(string.format('to Reisenjima: %s to %s, then the Dimensional Portal.', ring, zname(dest)))
+    run_option({kind = 'ring', name = ring, to = dest, time = 0}, N.FB.ctx, zname(dest), nil)
+    local t0 = os.clock()
+    while N.FB.on and zone_id() == here and os.clock() - t0 < 90 and not N.fb_moved(291) and not AA_NAV_REC do coroutine.sleep(1) end
+    if zone_id() == here then N.fb_say(ring .. ' did not take you out.'); return false end
+    coroutine.sleep(4)
+    return true
+end
 -- get to zone z
 function N.fb_travel(z)
     if zone_id() == z then return true end
     local here = zone_id()
-    if N.FB_BOSS[here] then
+    if z == 291 and N.fb_cfg('reisen_dim_ring', true) ~= false then   -- v6.51: Dim. Ring only
+        if not N.fb_dim_ring() then coroutine.sleep(50); return false end
+        here = zone_id()
+    end
+    if N.FB_BOSS[here] and z ~= 291 then
         local w = N.fb_warp_out()
         if w then
             N.fb_say(string.format('leaving %s by %s, then a Home Point to %s.', zname(here), w.name, zname(z)))

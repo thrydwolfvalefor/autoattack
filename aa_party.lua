@@ -105,6 +105,7 @@ local D = {
     mount          = 'Raptor',
     warp_ring      = 'Warp Ring',  -- aa warp without a Warp II mage
     warp_ring_delay = 11,    -- s between equipping the Warp Ring and using it
+    warp_zone_wait = 8,      -- v6.51: s after a zone-in before a warp ring is put on
     warp_claim_wait = 3,     -- s for the party's Warp II mages to speak up
     warp_wait      = 90,     -- s to wait for the mage's Warp II before using the ring
     retr_command   = '/retr all',
@@ -1881,23 +1882,78 @@ function aa_warp_restore(wait_load)
     end, wait_load and 2 or 0)
 end
 
+-- v6.51 (Mark, 12-22: "Risenjima ring failed to go off. Please look at the
+-- timing.. it may have tried to equip too soon after zoning"): using a warp
+-- ring, the way aa warp / aa nav do it, safely --
+--   1. warp_zone_wait (8s) after a zone-in first (gear can't change while the
+--      zone loads, so the /equip was lost and the /item then failed);
+--   2. gs disable ring2, then /equip -- checked, sent again up to 4 times;
+--   3. warp_ring_delay counted from when it is really on;
+--   4. /item; not gone in 15s: on again if it came off, its delay, once more.
+-- true = zoned, false = it did not go off, nil = cancelled.
+function P.ring_go(ring, wg, zone0, tag)
+    local zoned_at = (P.zone_quiet or -100) - 15
+    local settle = tonumber(opt('warp_zone_wait')) or 8
+    if os.clock() - zoned_at < settle then
+        say(string.format('%s: just zoned -- %s in %ds.', tag, ring, math.ceil(settle - (os.clock() - zoned_at))))
+    end
+    while os.clock() - zoned_at < settle do
+        coroutine.sleep(0.5)
+        if P.warp_gen ~= wg then return nil end
+    end
+    local function put_on()
+        send('gs disable ring2')
+        for _ = 1, 4 do
+            if right_ring_name() == ring then return true end
+            send('input /equip ring2 "' .. ring .. '"')
+            local t0 = os.clock()
+            while os.clock() - t0 < 2.5 do
+                coroutine.sleep(0.5)
+                if P.warp_gen ~= wg then return nil end
+                if right_ring_name() == ring then return true end
+            end
+        end
+        return right_ring_name() == ring
+    end
+    local function ring_delay()
+        local t_end = os.clock() + opt('warp_ring_delay')
+        while os.clock() < t_end do
+            coroutine.sleep(0.5)
+            if P.warp_gen ~= wg then return false end
+        end
+        return true
+    end
+    local on = put_on()
+    if on == nil then return nil end
+    if not on then say(tag .. ': ' .. ring .. ' would not go on the right ring.'); return false end
+    say(string.format('%s: %s on the right ring (was %s) -- using it in %ds.', tag, ring, tostring(P.warp_old_ring or 'empty'), opt('warp_ring_delay')))
+    if not ring_delay() then return nil end
+    for try = 1, 2 do
+        send('input /item "' .. ring .. '" <me>')
+        if wait_zoned(zone0, wg, 15) then return P.warp_gen == wg or nil end
+        if P.warp_gen ~= wg then return nil end
+        if try == 2 then break end
+        say(tag .. ': ' .. ring .. ' did not go off -- trying once more.')
+        if right_ring_name() ~= ring then
+            local on2 = put_on()
+            if not on2 then return on2 == nil and nil or false end
+            if not ring_delay() then return nil end
+        else
+            coroutine.sleep(2)
+        end
+    end
+    return false
+end
+
 local function warp_ring(ctx, wg, zone0)
     local ring = opt('warp_ring')
     if not have_item_any(ring) then
         return reply(ctx, my_name() .. ': no ' .. ring .. ' -- not warping.')
     end
     P.warp_old_ring = right_ring_name()
-    send('input /equip ring2 "' .. ring .. '"')
-    send('gs disable ring2')
     P.warp_ring_on = true
-    say(string.format('WARP: %s on the right ring (was %s) -- using it in %ds.', ring, tostring(P.warp_old_ring or 'empty'), opt('warp_ring_delay')))
-    local t_end = os.clock() + opt('warp_ring_delay')
-    while os.clock() < t_end do
-        coroutine.sleep(0.5)
-        if P.warp_gen ~= wg then return end
-    end
-    send('input /item "' .. ring .. '" <me>')
-    if not wait_zoned(zone0, wg, 20) then
+    local r = P.ring_go(ring, wg, zone0, 'WARP')   -- v6.51
+    if r == false then
         aa_warp_restore(false)
         reply(ctx, my_name() .. ': ' .. ring .. ' did not go off (still on its reuse timer?).')
     end
@@ -1913,18 +1969,10 @@ function aa_nav_ring(ring, note)
     P.warp_gen = P.warp_gen + 1
     local wg, zone0 = P.warp_gen, zone_id()
     P.warp_old_ring = right_ring_name()
-    send('input /equip ring2 "' .. ring .. '"')
-    send('gs disable ring2')
     P.warp_ring_on = true
-    say(string.format('NAV: %s on the right ring (was %s) -- using it in %ds.', ring, tostring(P.warp_old_ring or 'empty'), opt('warp_ring_delay')))
     coroutine.schedule(function()
-        local t_end = os.clock() + opt('warp_ring_delay')
-        while os.clock() < t_end do
-            coroutine.sleep(0.5)
-            if P.warp_gen ~= wg then return end
-        end
-        send('input /item "' .. ring .. '" <me>')
-        if not wait_zoned(zone0, wg, 20) then
+        local r = P.ring_go(ring, wg, zone0, 'NAV')   -- v6.51
+        if r == false then
             aa_warp_restore(false)
             if note then note(ring .. ' did not go off (still on its reuse timer?).') end
         end
