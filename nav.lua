@@ -6752,6 +6752,7 @@ function N.fb_elvorseal(z)
     end
     N.FB.elvo = nil
     coroutine.sleep(0.5)
+    if c.notready then wait_for(function() return not in_event() end, 2.5) end   -- v6.68: closes a moment later
     if in_event() and not done() then   -- v6.67: his menu is still open (nobody clicked / it didn't end)
         dbg('farm: menu still open -- closing it')
         release_menu({menu = c.menu, npc_id = c.npc_id, npc_index = c.npc_index})
@@ -6897,6 +6898,19 @@ function N.fb_travel(z)
     end
     if N.FB_BOSS[here] and z ~= 291 then
         local w = N.fb_warp_out()
+        if not w then   -- v6.68: no Warp spell and the Warp Ring still recharging: wait for it
+            local ok, left = N.ring_ready('Warp Ring')
+            if ok == false and left and left > 0 and left <= 660 then
+                N.fb_say(string.format('Warp Ring ready in %d:%02d -- waiting for it.', math.floor(left / 60), left % 60))
+                local t0 = os.clock()
+                while N.FB.on and not ok and os.clock() - t0 < left + 20 and not N.fb_moved(z) do
+                    N.FB.beat = os.clock()
+                    coroutine.sleep(3)
+                    ok = N.ring_ready('Warp Ring')
+                end
+            end
+            w = N.fb_warp_out()
+        end
         if w then
             N.fb_say(string.format('leaving %s by %s, then a Home Point to %s.', zname(here), w.name, zname(z)))
             run_option(w, N.FB.ctx, 'your Home Point', nil)
@@ -7008,6 +7022,21 @@ function N.fb_prep()
     -- extra enfeebles (evaluation: Enfeebling), only spells this character knows
     local cfg = aa_get_config and aa_get_config()
     local mg = cfg and cfg.magic
+    -- v6.68 (the night of 12-22, 18 dragons): 88 Haste II and 53 Refresh III, most
+    -- on Trusts in the middle of a 2 min fight, each ~9 s without a move or WS, and
+    -- the enfeebles hardly got a turn. Party buffs now only for you (and players),
+    -- Haste also for farm.haste_trusts (Koru-Moru hastes Lilisette and refreshes);
+    -- they are cast while waiting for the dragon (AA_FARM_ON, autoattack.lua).
+    AA_FARM_ON = true
+    if type(mg) == 'table' and not F.names_was and N.fb_cfg('buff_trusts', false) ~= true then
+        F.names_was = {}
+        for _, e in ipairs(mg) do
+            if type(e) == 'table' and (e.type == 'buff_party' or e.type == 'buff_party_mages') and e.only_names == nil then
+                e.only_names = N.fb_buff_names(e.name)
+                F.names_was[#F.names_was + 1] = e
+            end
+        end
+    end
     if type(mg) == 'table' and not F.added then
         F.added = {}
         local known = windower.ffxi.get_spells() or {}
@@ -7030,8 +7059,23 @@ function N.fb_prep()
     -- as home and ran back to it mid-fight and between the adds
     send('aa pull roam')
 end
+function N.fb_buff_names(spell)
+    local names = {my_name()}
+    local party = windower.ffxi.get_party() or {}
+    for i = 1, 5 do
+        local m = party['p' .. i]
+        if m and m.name and m.mob and m.mob.is_npc == false then names[#names + 1] = m.name end   -- a player
+    end
+    if tostring(spell):find('^Haste') then
+        for _, n in ipairs(N.fb_cfg('haste_trusts', {'Qultada'})) do names[#names + 1] = n end
+    end
+    return names
+end
 function N.fb_unprep()
     local F = N.FB
+    AA_FARM_ON = nil   -- v6.68
+    for _, e in ipairs(F.names_was or {}) do e.only_names = nil end
+    F.names_was = nil
     if F.move_was ~= nil then move_to_target = F.move_was; F.move_was = nil end   -- v6.49
     if F.wlh_was ~= nil then WL_FIGHT_HITTERS = F.wlh_was; F.wlh_was = nil end   -- v6.58
     if F.gsc_was ~= nil and type(GSC) == 'table' then   -- v6.54
@@ -7062,6 +7106,54 @@ end
 -- from shoulders)"): fighting a dragon, stand at its shoulder -- farm.shoulder_deg
 -- (70) off its nose, on your side of it, as close as you are now (in reach) --
 -- out of the breath in front and the tail behind. farm.shoulder = false: off.
+function N.fb_reach(z)
+    -- v6.68: Quetzalcoatl's size made AA stop 9.5y from him -- "out of range": on
+    -- 12-22 08:16 not one hit on him, 203 beads. The game says out of range, or no
+    -- melee round for 5 s: 2.5y closer, again until a round lands
+    local F, p = N.FB, windower.ffxi.get_player()
+    if not p or p.status ~= 1 then F.reach_id = nil; return end
+    local t, me = windower.ffxi.get_mob_by_target('t'), N.rt_here()
+    local boss = N.FB_BOSS[z]
+    if not (t and me and t.x and boss and type(t.name) == 'string' and (t.hpp or 0) > 0 and t.name:sub(1, #boss) == boss) then return end
+    local now = os.clock()
+    if F.reach_id ~= t.id then F.reach_id, F.reach_t = t.id, now end
+    local round = (melee_round and melee_round.id == t.id) and melee_round.time or 0
+    local oor = oor_msg and oor_msg.id == t.id and oor_msg.time > round and now - oor_msg.time < 4
+    if not oor and now - math.max(round, F.reach_t) < 5 then return end
+    local d = math.sqrt((t.x - me.x) ^ 2 + (t.y - me.y) ^ 2)
+    if d <= 2 or d > 25 then return end
+    local want = math.max(1.5, d - 2.5)
+    dbg(string.format('farm: %s %s at %.1fy -- closer (%.1fy)', t.name, oor and 'out of range' or 'not hit for 5s', d, want))
+    local t0 = os.clock()
+    while os.clock() - t0 < 1.5 do
+        local m, b = N.rt_here(), windower.ffxi.get_mob_by_id(t.id)
+        if not (m and b and b.x) then break end
+        local dx, dy = b.x - m.x, b.y - m.y
+        if math.sqrt(dx * dx + dy * dy) <= want then break end
+        windower.ffxi.run(dx, dy)
+        coroutine.sleep(0.1)
+    end
+    windower.ffxi.run(false)
+    local m, b = N.rt_here(), windower.ffxi.get_mob_by_id(t.id)
+    if m and b and b.x then windower.ffxi.turn(-math.atan2(b.y - m.y, b.x - m.x)) end
+    F.reach_t = os.clock() - 3   -- 2 s for a swing, then the next step
+end
+-- v6.68: job abilities kept up while waiting for the dragon (farm.ready_ja[job])
+N.FB_READY = {RDM = {'Composure'}}
+function N.fb_ready(z)
+    local F, p = N.FB, windower.ffxi.get_player()
+    if not p or p.status ~= 0 or type(p.buffs) ~= 'table' or N.fb_mob_near(z, 40) then return end
+    if F.ready_t and os.clock() - F.ready_t < 15 then return end
+    local rec = windower.ffxi.get_ability_recasts() or {}
+    for _, name in ipairs(N.fb_cfg('ready_ja', {})[p.main_job] or N.FB_READY[p.main_job] or {}) do
+        local ja = res.job_abilities:with('en', name)
+        if ja and ja.status and not N.fb_has_buff(ja.status) and rec[ja.recast_id] == 0 then
+            F.ready_t = os.clock()
+            send('input /ja "' .. name .. '" <me>')
+            return
+        end
+    end
+end
 function N.fb_shoulder()
     if N.fb_cfg('shoulder', true) == false then return end
     local p = windower.ffxi.get_player()
@@ -7525,6 +7617,8 @@ function N.fb_loop(F)
                     move_to_target = N.fb_cfg('move', 'melee')
                     dbg('farm: ' .. tostring(tg.boss) .. ' / its adds are up -- moving in')
                 end
+                N.fb_ready(z)     -- v6.68
+                N.fb_reach(z)     -- v6.68
                 N.fb_shoulder()   -- v6.49
                 N.fb_face()       -- v6.55
                 N.fb_home(z)      -- v6.62

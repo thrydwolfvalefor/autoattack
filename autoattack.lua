@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.67'
+_addon.version  = '6.68'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -5653,6 +5653,7 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
 
     -- Dia (mage) method: only the first pull, no projectile re-pulls (v2.86 rule)
     if method == 'dia' and ps.pulls > 0 then return end
+    if AA_FARM_ON and _mm == 'melee' then return end   -- v6.68: DI mobs are up already: run in, no pull
 
     -- v5.72: PROVOKE FAVOR -- inside Provoke range, Provoke on recast: wait for it, no /ra
     if PROVOKE_FAVOR and dist <= PROVOKE_PULL_RANGE and not provoke_pull_ready()
@@ -9436,7 +9437,7 @@ function use_magic(buff_only)
                 if entry.buff_id
                    and (entry.type == 'buff' or entry.type == 'buff_party' or entry.type == 'buff_party_mages')
                    and effective_target then
-                    coroutine.sleep(5.0)
+                    coroutine.sleep(AA_FARM_ON and 1.2 or 5.0)   -- v6.68: aa farm beads: every second counts
                     local vp     = windower.ffxi.get_player()
                     local vparty = windower.ffxi.get_party()
                     if vp and vparty then
@@ -10669,6 +10670,8 @@ function main_logic_loop(my_gen)
             if heal_buff_outside_battle then
                 heal_party(true)  -- outside_battle=true: heals anyone below 100% HP
                 use_magic(true)   -- buff_only=true: skips debuffs/damage entries
+            elseif AA_FARM_ON then   -- v6.68: buffs up while waiting for the dragon
+                use_magic(true)
             end
 
 			aa_stage('assist-engage')  -- v4.25
@@ -16101,6 +16104,16 @@ v6.67 - aa farm beads for a night alone (Mark, 12-22: "is //aa farm beads ready
         * A guard: the farm loop is started again when an error ended it; no
           kill for 50 min (farm.no_kill_mins): out of the zone, fresh start.
         * Reisenjima's NPC is not asked in the first 2:30 after Naga Raja.
+v6.68 - aa farm beads scores higher (review of the night of 12-22: 18 of 18
+        dragons, no deaths, 15,254 beads, 13 x 1003; the rest 203 - 603).
+        * Quetzalcoatl: AA stopped 9.5y away, out of reach. "Out of range" or
+          5 s without a hit now brings you closer until a round lands.
+        * Haste / Refresh no longer on the Trusts mid-fight (Koru-Moru does
+          most of it; farm.haste_trusts = {'Qultada'}, farm.buff_trusts), and
+          buffs + Composure go up while waiting. 5 s of checking after each
+          buff is 1.2 s in the farm. Enfeebles get their turn.
+        * No Dia pull on DI mobs: straight in.
+        * Warp Ring still recharging (no Warp spell): AA waits for it.
 ]]
 
 
