@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.52'
+_addon.version  = '6.53'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15960,6 +15960,13 @@ v6.52 - aa farm beads: a Dim. Ring is ready when the ring says so (Mark,
         the ring never went on, before v6.51) only when the item can't be
         read, and is forgotten once the ring is ready. Not ready: the time
         left is said.
+v6.53 - aa farm beads fights with aa pull roam (Mark, 12-22: "scrache is
+        running back and forth while fighting Sibilus... looks very strange.
+        Should just go to the mob, kill it, then go to the next... etc. Then
+        DI dragon, go to the shoulder and kill it"). A plain aa pull saves
+        where it was given as the home spot and runs back there between mobs
+        and mid-fight (v5.97); the farm now starts PULL with no home spot:
+        to an add, kill it, the next one; the dragon from its shoulder.
 ]]
 
 

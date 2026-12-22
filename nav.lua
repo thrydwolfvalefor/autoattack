@@ -6743,7 +6743,11 @@ function N.fb_prep()
             end
         end
     end
-    if aa_get_mode and aa_get_mode() ~= 'pull' or not (aa_running and aa_running()) then send('aa pull') end
+    -- v6.53 (Mark, 12-22: "scrache is running back and forth while fighting
+    -- Sibilus... Should just go to the mob, kill it, then go to the next"):
+    -- PULL without a home spot (aa pull roam) -- a plain aa pull saved this spot
+    -- as home and ran back to it mid-fight and between the adds
+    send('aa pull roam')
 end
 function N.fb_unprep()
     local F = N.FB
