@@ -6763,7 +6763,9 @@ function N.fb_moved(z)
     return tg ~= nil and tg.zone ~= z and tg.manual == true
 end
 N.FB_WORD = {zitah = 288, ["zi'tah"] = 288, azi = 288, dahaka = 288, ruaun = 289, ["ru'aun"] = 289, naga = 289, raja = 289,
-             reisen = 291, reisenjima = 291, quetz = 291, quetzalcoatl = 291}
+             reisen = 291, reisenjima = 291, quetz = 291, quetzalcoatl = 291,
+             -- v6.47: the zones you enter them from (Qufim Island, Misareaux Coast, La Theine Plateau)
+             qufim = 288, misareaux = 289, misa = 289, theine = 291, latheine = 291}
 -- v6.46 (Mark, 12-22: "I need a command to go to next DI, if the LUA things it
 -- at one place and it is not"): aa farm next = the next zone in the game's
 -- order after the one AA was going for; aa farm zitah | ruaun | reisen = that one
@@ -6794,6 +6796,20 @@ function aa_farm_command(ctx, words, reply)
         return
     end
     if a == 'beads' or a == 'bead' or a == 'di' then
+        -- v6.47 (Mark, 12-22: "a command to start on a certain DI, such as
+        -- '//aa farm beads qufim' or '//aa farm beads naga'"): a zone / dragon word
+        local w2 = (words[2] or ''):lower():gsub("[^%a']", '')
+        if w2 == 'la' and (words[3] or ''):lower() == 'theine' then w2 = 'theine' end
+        local start_z = N.FB_WORD[w2]
+        if w2 ~= '' and not start_z then
+            return reply(my_name() .. ': "' .. tostring(words[2]) .. '" is not a Domain Invasion zone -- zitah / qufim / azi, ruaun / misareaux / naga, reisen / theine / quetz.')
+        end
+        if start_z then
+            if not F.on then aa_farm_command(ctx, {'beads'}, reply) end
+            N.FB.reply, N.FB.ctx = reply, ctx
+            N.fb_goto(start_z, 'starting here')
+            return
+        end
         if F.on then return reply(my_name() .. ': farm beads is already running (aa farm stop).') end
         local keep = {seen = F.seen, last_dead = F.last_dead, target = F.target}
         N.FB = {on = true, ctx = ctx, reply = reply, t0 = os.clock(), beads = 0, kills = 0,
@@ -6810,7 +6826,7 @@ function aa_farm_command(ctx, words, reply)
             F.beads or 0, F.kills or 0, (F.kills or 0) == 1 and '' or 's', (F.beads or 0) / hrs,
             F.seen and string.format('; last word: %s %s in %s', F.seen.boss or '?', F.seen.stage, zname(F.seen.zone)) or ''))
     end
-    reply('aa farm beads (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm stop | aa farm (status)')
+    reply('aa farm beads [zitah|qufim|azi|ruaun|misareaux|naga|reisen|theine|quetz] (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm stop | aa farm (status)')
 end
 
 

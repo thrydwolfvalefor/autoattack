@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.46'
+_addon.version  = '6.47'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15911,6 +15911,10 @@ v6.46 - aa farm next / aa farm zitah | ruaun | reisen (Mark, 12-22: "I need
         (zitah, ruaun, reisen, or the dragon: azi, naga, quetz) = that one.
         A trip / route under way gives up and AA heads there; starts the farm
         when it isn't running. A later Apururu line still moves it on.
+v6.47 - aa farm beads <where> (Mark, 12-22: "a command to start on a certain
+        DI, such as '//aa farm beads qufim' or '//aa farm beads naga'"):
+        start with that dragon -- zitah / qufim / azi, ruaun / misareaux /
+        naga, reisen / theine / quetz (also for aa farm <where>).
 ]]
 
 
