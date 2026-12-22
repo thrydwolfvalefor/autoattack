@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.42'
+_addon.version  = '6.43'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15872,6 +15872,15 @@ v6.42 - aa nav rides your mount (Mark, 12-21: "for aa nav, if you are in a
         doesn't work isn't tried again this session; when the game says
         mounts can't be used there it is kept (nav_learned "nomount:<zone>",
         shipped in aa_navdata.lua). nav.mount = false turns it off.
+v6.43 - aa nav for characters without Adoulin (Mark, 12-22: "when using
+        //aa nav with my mules, please note that they don't have eastern
+        adouline, so their access to mog garden is typically done through
+        Dinghey, not mog house nor adouline"). nav.no_adoulin = names or Lua
+        patterns on the name (default {'vfi?$'}: every name ending in vf /
+        vfi). For them: Mog Garden only by a port's Mog Dinghy (Port San
+        d'Oria / Bastok / Windurst), never the Mog House or Adoulin; the
+        Eastern Adoulin way in (nav.via) is skipped; leaving Mog Garden is by
+        the Mog Dinghy to a port, not Green Thumb Moogle -> Eastern Adoulin.
 ]]
 
 

@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.42** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.43** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.43:** characters without Adoulin (`nav.no_adoulin`, default: names ending in vf / vfi) reach Mog Garden only by a port's Mog Dinghy and leave it by the Dinghy to a port -- never the Mog House or Adoulin.
 * **v6.42:** `aa nav` mounts up (your `party.mount`, else Raptor) for walks of 40+ yalms where the zone allows it, and dismounts before clicking doors / ??? / warp NPCs and at a route's end. `nav.mount = false` turns it off.
 * **v6.41:** `aa gsc only <element|skillchain> ...` -- plan and close only those skillchains (an element = every skillchain carrying it). Short names work (`aa gsc only frag dark`, `aa gsc no dist`). `aa gsc only clear` undoes it.
 * **v6.40:** `aa leader <name> sync <name>` typed in party by the leader right after inviting now runs (leader check falls back to the party packet's leader flag); a leader-only command you type yourself says why when it doesn't run.

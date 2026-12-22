@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v6.42 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +441 new
+-- AutoAttack group skillchain knowledge (master) v6.43 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +15 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "6.42",
+version = "6.43",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 54, a = 2.580, t = 0},
@@ -21,7 +21,7 @@ ws = {
     ["Seraph Blade"] = {n = 929, a = 0.620, t = 0},
     ["Seraph Strike"] = {n = 1013, a = 0.730, t = 0},
     ["Skewer"] = {n = 36013, a = 7.420, t = 0},
-    ["Tachi: Fudo"] = {n = 4322083, a = 12.966, t = 1797922735},
+    ["Tachi: Fudo"] = {n = 4322090, a = 14.490, t = 1797923625},
     ["Tachi: Gekko"] = {n = 51, a = 5.040, t = 0},
     ["Tachi: Goten"] = {n = 106, a = 7.480, t = 0},
     ["Tachi: Hobaku"] = {n = 34, a = 1.700, t = 0},
@@ -315,7 +315,7 @@ wsm = {
     ["Tachi: Fudo@Isgebind"] = {n = 37, a = 9.440, t = 0},
     ["Tachi: Fudo@Jester Malatrix"] = {n = 19, a = 19.510, t = 0},
     ["Tachi: Fudo@Kam'lanaut"] = {n = 216, a = 5.290, t = 0},
-    ["Tachi: Fudo@King Behemoth"] = {n = 57, a = 24.510, t = 1797922461},
+    ["Tachi: Fudo@King Behemoth"] = {n = 65, a = 25.855, t = 1797923625},
     ["Tachi: Fudo@Kur"] = {n = 38, a = 20.390, t = 0},
     ["Tachi: Fudo@La Theine Liege"] = {n = 14, a = 18.280, t = 0},
     ["Tachi: Fudo@Lightreaper"] = {n = 912, a = 5.160, t = 0},
@@ -1533,7 +1533,7 @@ used = {
   {"Shadowhammer", "ws", "Mythrandiir", "Red Lotus Blade", 10},
   {"Shadowhammer", "ws", "Mythrandiir", "Seraph Blade", 9},
   {"Shadowhammer", "ws", "Mythrandiir", "Seraph Strike", 7},
-  {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Fudo", 26565},
+  {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Fudo", 26572},
   {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Jinpu", 7},
   {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Kasha", 23372},
   {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Koki", 3},
@@ -1619,7 +1619,7 @@ used = {
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Ghatjot", 12},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Ibong Adarna", 79},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Jester Malatrix", 1},
-  {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@King Behemoth", 6},
+  {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@King Behemoth", 14},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@La Theine Liege", 1},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Lightreaper", 4},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Locus Dire Bat", 25794},

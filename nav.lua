@@ -93,6 +93,12 @@ local D = {
     -- it, for walks of mount_min yalms or more; off it again before a click / warp
     mount         = true,
     mount_min     = 40,
+    -- v6.43: characters without Adoulin (Mark, 12-22: "my mules ... don't have
+    -- eastern adouline, so their access to mog garden is typically done through
+    -- Dinghey, not mog house nor adoulin"): names, or Lua patterns on the name
+    -- ('vfi?$' = every name ending in vf / vfi). For them Mog Garden is reached
+    -- only by a port's Mog Dinghy, and left by the Mog Dinghy to a port.
+    no_adoulin    = {'vfi?$'},
 }
 local function opt(k)
     local c = AA_CFG and AA_CFG.nav
@@ -105,6 +111,23 @@ local function opt(k)
     return v
 end
 
+-- v6.43: this character has no Adoulin (nav.no_adoulin: a name or a pattern)
+function N.no_adoulin()
+    local list = opt('no_adoulin')
+    if type(list) == 'string' then list = {list} end
+    if type(list) ~= 'table' then return false end
+    local p = windower.ffxi.get_player()
+    local nm = p and p.name or ''
+    if nm == '' then return false end
+    for _, pat in ipairs(list) do
+        if type(pat) == 'string' and pat ~= '' then
+            if nm:lower() == pat:lower() then return true end
+            local ok, hit = pcall(string.find, nm, pat)
+            if ok and hit then return true end
+        end
+    end
+    return false
+end
 local function say(msg) if info_msg then info_msg('NAV: ' .. msg) else windower.add_to_chat(207, '[AA] NAV: ' .. msg) end end
 local function dbg(msg) if aa_dbg then aa_dbg('NAV: ' .. msg) end end
 local function send(str) if aa_send then aa_send(str) else windower.send_command(str) end end
@@ -285,6 +308,7 @@ local PREFER_EXIT = {[182] = true}
 -- always choose 'exit to east adoulin'")
 local function tr_allowed(tr)
     if tr.zone ~= 280 or tr.to == 280 then return true end
+    if N.no_adoulin() then return tr.name == 'Mog Dinghy' and tr.to ~= 256 and tr.to ~= 257 end   -- v6.43: a port, by the Dinghy
     local ge = opt('garden_exit')
     if type(ge) ~= 'string' or ge == '' then return true end
     local gz = ZID[ge:lower()]
@@ -1075,7 +1099,9 @@ local function via_pref(T, key)
         if not zn then zn = e end
         local zn2, num = zn:match('^(.-)%s*#(%d+)$')          -- v5.64: "<zone> #<n>"
         if zn2 then zn = zn2 end
-        return ZID[zn:lower()], (npc and npc ~= '') and npc or nil, num
+        local vz = ZID[zn:lower()]
+        if (vz == 256 or vz == 257) and N.no_adoulin() then return nil end   -- v6.43: no Adoulin for this character
+        return vz, (npc and npc ~= '') and npc or nil, num
     end
     return nil
 end
@@ -1354,6 +1380,35 @@ local function route(T, lm, devs, tgt, full)
             end
             sort_opts(out)
         end
+    end
+    -- v6.43: a character without Adoulin (mules) gets into Mog Garden only by a
+    -- port's Mog Dinghy (Port San d'Oria / Bastok / Windurst) -- not the Mog House
+    if T == 280 and here ~= 280 and N.no_adoulin() then
+        for _, pz2 in ipairs({232, 236, 240}) do
+            local have = false
+            for _, o in ipairs(out) do
+                local gz, gn = gate_zone(o, T)
+                if gz == pz2 and gn == 'Mog Dinghy' then have = true end
+            end
+            if not have and pz2 ~= here then
+                for _, tr in ipairs(TR_TO[T] or {}) do
+                    if tr.zone == pz2 and tr.name == 'Mog Dinghy' and not tr.mh then
+                        for _, o in ipairs(options_for(pz2, devs, here, spd, 6, 1, pz2, tr.x and {x = tr.x, y = tr.y} or nil)) do
+                            if o.kind ~= 'npc' and o.kind ~= 'mh' then
+                                o.to, o.then_npc = T, tr.name
+                                out[#out + 1] = o
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        local keep = {}
+        for _, o in ipairs(out) do
+            local _, gn = gate_zone(o, T)
+            if gn == 'Mog Dinghy' then keep[#keep + 1] = o end
+        end
+        if #keep > 0 then out = keep; sort_opts(out) end
     end
     -- v5.41 (v5.42: after every re-sort): a Home Point or Survival Guide in this zone: Warp Ring / Instant
     -- Warp / Warp / Warp II (to your Home Point) go below the other ways (Mark,
