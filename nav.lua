@@ -6449,10 +6449,10 @@ windower.register_event('incoming text', function(original)
     N.FB_HEARD[z] = {stage = stage, wall = os.time()}   -- v6.56
     F.seen = {zone = z, boss = boss, stage = stage, t = now}
     if stage == 'dead' then
-        F.last_dead = {zone = z, t = now, wall = os.time()}
-        N.fb_save_dead(z)   -- v6.50: kept across reloads
-        if F.target and F.target.zone == z then F.target.dead = now end
+        N.fb_killed(z, 'Apururu')   -- v6.64
     else
+        N.fb_set_active(z)          -- v6.64
+        if F.target and F.target.zone == z then F.next_ask = nil end   -- ask now
         local cur = F.target
         if cur and cur.zone == z and not cur.dead then
             cur.stage, cur.t = stage, now
@@ -6462,6 +6462,21 @@ windower.register_event('incoming text', function(original)
     end
     if F.on then dbg(string.format('farm: %s -- %s in %s (%s)', stage, tostring(boss), zname(z), F.phase or '?')) end
 end)
+-- v6.64 (Mark, 12-22: "There should be a history / config that is tracking which
+-- dragon was killed at which location last ... you can't always wait for UNITY
+-- chat because many times we are NOT in unity chats because they are full"): the
+-- kill is seen without Apururu too: "<name> defeats <dragon>." and your "Overall
+-- evaluation: N" (once, when the dragon dies), in its zone.
+windower.register_event('incoming text', function(original)
+    if type(original) ~= 'string' then return end
+    local boss = N.FB_BOSS[zone_id()]
+    if not boss then return end
+    if original:find('Overall evaluation: %d') then
+        N.fb_killed(zone_id(), 'evaluation')
+    elseif original:find(' defeats ' .. boss .. '.', 1, true) and not original:find('[:%(%)]') then
+        N.fb_killed(zone_id(), 'defeated')
+    end
+end)
 -- beads
 windower.register_event('incoming text', function(original)
     local F = N.FB
@@ -6470,6 +6485,7 @@ windower.register_event('incoming text', function(original)
     if n then
         n = tonumber(n)
         F.beads, F.kills = (F.beads or 0) + n, (F.kills or 0) + 1
+        N.fb_hist_beads(n)   -- v6.64
         local hrs = math.max((os.clock() - (F.t0 or os.clock())) / 3600, 1 / 60)
         coroutine.schedule(function()
             N.fb_say(string.format('+%d escha beads -- %d from %d dragon%s (%.0f/h).', n, F.beads, F.kills,
@@ -6523,6 +6539,15 @@ function N.fb_elvo_known(key)
 end
 function N.fb_elvo_send(c)
     for i, st in ipairs(c.L.steps) do
+        -- v6.64: no Elvorseal after the answer that asks for it (10), or before the
+        -- teleport: not on offer yet -- out of the menu, asked again later
+        local prev = c.L.steps[i - 1]
+        if (st.c or (prev and prev.opt == 10)) and not wait_for(function() return N.fb_has_buff(603) end, 5) then
+            c.notready = true
+            release_menu(c)
+            c.sent = os.clock()
+            return
+        end
         if st.c then
             local pk = packets.new('outgoing', 0x05C)
             pk['Target ID'] = c.npc_id
@@ -6560,6 +6585,14 @@ windower.register_event('incoming chunk', function(id, data, modified, injected)
     if p['NPC'] ~= c.npc_id then return end
     c.menu = p['Menu ID']
     c.seq = {}   -- you pick: the last time you talked to him counts
+    -- v6.64: what he sends with the menu (to tell "on offer" from "not yet" later)
+    if #data >= 0x30 then dbg('farm: menu ' .. tostring(c.menu) .. ' data ' .. (data:sub(9, 0x30):gsub('.', function(ch) return string.format('%02x', ch:byte()) end))) end
+    if c.L and c.L.menu ~= c.menu and not c.told then   -- asking every so often: another menu = not on offer yet
+        dbg(string.format('farm: menu %s, not the remembered %s -- not on offer yet', tostring(c.menu), tostring(c.L.menu)))
+        c.notready = true
+        coroutine.schedule(function() release_menu(c); c.sent = os.clock() end, 0.5)
+        return true
+    end
     if c.L and c.L.menu ~= c.menu then
         dbg(string.format('farm: menu %s, not the remembered %s -- you pick', tostring(c.menu), tostring(c.L.menu)))
         c.L, c.other = nil, true   -- drawn: yours to answer
@@ -6627,7 +6660,7 @@ function N.fb_elvo_wait(z)
 end
 function N.fb_elvo_open(z)
     if not N.FB.last_dead then N.fb_guess() end   -- after a reload: the saved last kill
-    if N.fb_boss_here(z) then return true end      -- its mobs are up already
+    if N.fb_boss_here(z) or N.fb_active(z) then return true end   -- its mobs are up / it was open before a reload
     local h = N.FB_HEARD[z]
     local now = os.time()
     if h and h.stage ~= 'dead' and now - h.wall < 1500 then return true end
@@ -6672,7 +6705,7 @@ function N.fb_elvorseal(z)
     local had = N.fb_has_buff(603)
     local key = (had and 'elvotp:' or 'elvo:') .. z
     local L = not (N.FB.elvo_bad and N.FB.elvo_bad[key]) and N.fb_elvo_known(key) or nil
-    local c = {npc_id = mob.id, npc_index = mob.index, seq = {}, L = L}
+    local c = {npc_id = mob.id, npc_index = mob.index, seq = {}, L = L, told = had or N.fb_told(z)}
     N.FB.elvo = c
     if not L then
         if had then
@@ -6685,7 +6718,7 @@ function N.fb_elvorseal(z)
     wait_for(function() return c.menu ~= nil end, 4)
     if L and c.menu and not c.other then
         wait_for(function() return c.sent ~= nil end, 20)
-        wait_for(function() return done() and not in_event() end, 8)
+        if not c.notready then wait_for(function() return done() and not in_event() end, 8) end
     else
         if L and not c.menu then c.L = nil end   -- no answer from him: whatever opens next is yours
         local t1 = os.clock()
@@ -6699,6 +6732,7 @@ function N.fb_elvorseal(z)
     end
     N.FB.elvo = nil
     coroutine.sleep(0.5)
+    if c.notready then return 'notready' end   -- v6.64
     if done() then
         if not c.L and c.moved and c.menu then
             local last = c.seq[#c.seq]
@@ -7145,7 +7179,7 @@ function N.fb_loop(F)
             coroutine.sleep(6)
             N.fb_fight_off()
             F.target, F.prepped = nil, nil
-            if F.seen and F.seen.stage ~= 'dead' and F.seen.zone ~= tg.zone then
+            if F.seen and F.seen.stage ~= 'dead' and F.seen.zone ~= tg.zone and os.clock() - F.seen.t < 120 then   -- v6.64: not an old line
                 F.target = {zone = F.seen.zone, boss = F.seen.boss, t = F.seen.t, stage = F.seen.stage}
             end
             scan_from = tg.zone
@@ -7161,18 +7195,9 @@ function N.fb_loop(F)
                 local nz = N.fb_guess()
                 F.target = {zone = nz, boss = N.FB_BOSS[nz], t = os.clock(), stage = 'next'}
             else
-                -- nothing heard yet: look zone by zone
-                F.scan_t = F.scan_t or os.clock()
-                if N.FB_BOSS[z] and os.clock() - F.scan_t < 60 then
-                    F.phase = 'looking in ' .. zname(z)
-                    coroutine.sleep(2)
-                else
-                    local nz = N.fb_next_zone(N.FB_BOSS[z] and z or scan_from or 291)
-                    scan_from = nz
-                    F.phase = 'looking in ' .. zname(nz)
-                    if not N.fb_travel(nz) then coroutine.sleep(10) end
-                    F.scan_t = os.clock()
-                end
+                -- no history: from here on, zone by zone; the NPC tells whether it is on (v6.64)
+                local nz = N.FB_BOSS[z] and z or N.fb_next_zone(scan_from or 291)
+                F.target = {zone = nz, boss = N.FB_BOSS[nz], t = os.clock(), stage = 'look'}
             end
         elseif tg.dead then
             coroutine.sleep(1)   -- killed: the next turn of the loop moves on
@@ -7203,22 +7228,40 @@ function N.fb_loop(F)
                 elseif (select(2, find_npc({npc})) or 999) > 40 then
                     F.phase = 'walking to ' .. npc
                     if not N.fb_walk_npc(z) then F.walk_fail = os.clock() end
-                elseif not N.fb_has_buff(603) and not N.fb_elvo_open(z) then
+                elseif not N.fb_has_buff(603) and (F.probes or 0) >= 2 and not N.fb_sure(z) then
+                    -- v6.64: not on offer here and nothing says it will be: the next zone
+                    local nz = N.fb_next_zone(z)
+                    N.fb_say(string.format('no Elvorseal on offer at %s -- looking in %s.', npc, zname(nz)))
+                    F.probes, F.next_ask, F.elvo_fail = nil, nil, nil
+                    F.target = {zone = nz, boss = N.FB_BOSS[nz], t = os.clock(), stage = 'look'}
+                elseif not N.fb_has_buff(603) and F.next_ask and os.clock() < F.next_ask then
+                    F.phase = 'waiting for the Elvorseal'
+                    coroutine.sleep(1)
+                elseif not N.fb_has_buff(603) and not N.fb_elvo_open(z) and not N.fb_can_poll(z) then
                     if F.phase ~= 'waiting for the Elvorseal' then
-                        N.fb_say(string.format('waiting at %s until the Elvorseal is ready (Apururu\'s word on %s%s).',
-                            npc, tostring(N.FB_BOSS[z]), z == 291 and '; Reisenjima: about 3-5 min after the last kill' or ''))
+                        local ld = F.last_dead
+                        local left = ld and ld.wall and N.fb_elvo_wait(z) - (os.time() - ld.wall) or 0
+                        N.fb_say(string.format('waiting at %s until the Elvorseal is ready (%s in %s; at most %d:%02d).',
+                            npc, tostring(N.FB_BOSS[z]), zname(z), math.floor(math.max(left, 0) / 60), math.max(left, 0) % 60))
                     end
                     F.phase = 'waiting for the Elvorseal'
                     coroutine.sleep(2)
                 else
                     F.phase = 'Elvorseal + teleport'
                     local got = N.fb_elvorseal(z)
-                    if got == 'again' then
+                    if got == 'notready' then   -- v6.64
+                        F.probes = (F.probes or 0) + 1
+                        F.next_ask = os.clock() + math.max(10, tonumber(N.fb_cfg('poll', 30)) or 30)
+                        if F.probes == 1 then N.fb_say(string.format('no Elvorseal on offer yet -- staying at %s, asking every %ds.', npc, math.max(10, tonumber(N.fb_cfg('poll', 30)) or 30))) end
+                    elseif got == 'again' then
                         coroutine.sleep(2)
                     elseif not got then
                         F.elvo_fail = os.clock()
+                        F.probes = (F.probes or 0) + 1
                         N.fb_say((N.fb_has_buff(603) and 'Elvorseal on, but no teleport' or 'no Elvorseal') .. ' -- will try again in a minute.')
                     else
+                        F.probes, F.next_ask = nil, nil
+                        N.fb_set_active(z)   -- v6.64
                         coroutine.sleep(3)   -- the teleport to the DI area
                     end
                 end
@@ -7245,6 +7288,8 @@ function N.fb_loop(F)
                 N.fb_shoulder()   -- v6.49
                 N.fb_face()       -- v6.55
                 N.fb_home(z)      -- v6.62
+                N.fb_watch_boss(z)   -- v6.64
+                tg.t = os.clock()    -- v6.64: still at it (no Apururu line needed to keep it)
                 coroutine.sleep(1)
             end
             if F.elvo_fail and os.clock() - F.elvo_fail > 60 then F.elvo_fail = nil end
@@ -7274,29 +7319,123 @@ end
 -- Apururu's "... is no more", heard with or without the farm running) is kept
 -- in data/farm_beads.lua; a start / reload goes for the zone after it -- one
 -- more zone for every farm.cycle (16 min) since then.
-function N.fb_save_dead(z)
+-- v6.64: the history itself -- data/farm_beads.lua: the last kill (zone, wall),
+-- the zone whose Domain Invasion is on (active: Elvorseal taken there, or
+-- Apururu's line) and the last 20 kills with their beads (aa farm history).
+function N.fb_hist()
+    if N.FB_H then return N.FB_H end
+    local t = read_table(data_file('farm_beads.lua'))
+    if type(t) ~= 'table' then t = {} end
+    N.FB_H = {zone = tonumber(t.zone), wall = tonumber(t.wall), active = type(t.active) == 'table' and t.active or nil,
+              history = type(t.history) == 'table' and t.history or {}}
+    if #N.FB_H.history == 0 and N.FB_H.zone and N.FB_H.wall then
+        N.FB_H.history[1] = {zone = N.FB_H.zone, wall = N.FB_H.wall}
+    end
+    return N.FB_H
+end
+function N.fb_hist_save()
+    local H = N.fb_hist()
     local f = io.open(data_file('farm_beads.lua'), 'w')
     if not f then return end
-    f:write(string.format('-- AutoAttack aa farm beads: the last Domain Invasion dragon killed (%s)\nreturn {zone = %d, wall = %d}\n',
-        os.date('%Y-%m-%d %H:%M:%S'), z, os.time()))
+    f:write('-- AutoAttack aa farm beads: Domain Invasion dragons killed. zone / wall = the last one;\n')
+    f:write('-- a start or reload goes for the zone after it (288 Zi\'Tah > 289 Ru\'Aun > 291 Reisenjima)\nreturn {\n')
+    if H.zone and H.wall then f:write(string.format('    zone = %d, wall = %d,\n', H.zone, H.wall)) end
+    if H.active then f:write(string.format('    active = {zone = %d, wall = %d},\n', H.active.zone, H.active.wall)) end
+    f:write('    history = {\n')
+    for _, h in ipairs(H.history) do
+        f:write(string.format('        {zone = %d, wall = %d, boss = %q, time = %q%s},\n', h.zone, h.wall, N.FB_BOSS[h.zone] or '?',
+            os.date('%Y-%m-%d %H:%M:%S', h.wall), h.beads and (', beads = ' .. h.beads) or ''))
+    end
+    f:write('    },\n}\n')
     f:close()
 end
-function N.fb_guess()
-    local F = N.FB
-    local ld = F.last_dead
-    if not (ld and ld.wall) then
-        local t = read_table(data_file('farm_beads.lua'))
-        if type(t) == 'table' and tonumber(t.zone) and tonumber(t.wall) then
-            ld = {zone = tonumber(t.zone), wall = tonumber(t.wall), t = os.clock()}
-            F.last_dead = ld
+-- a dragon died in zone z (seen, evaluated or told by Apururu: the first counts)
+function N.fb_killed(z, how)
+    local H, F, now = N.fb_hist(), N.FB, os.time()
+    N.FB_HEARD[z] = {stage = 'dead', wall = now}
+    if F.target and F.target.zone == z and not F.target.dead then F.target.dead = os.clock() end
+    if H.zone == z and H.wall and now - H.wall < 300 then return end   -- the same kill
+    H.zone, H.wall, H.active = z, now, nil
+    table.insert(H.history, 1, {zone = z, wall = now})
+    while #H.history > 20 do table.remove(H.history) end
+    F.last_dead = {zone = z, t = os.clock(), wall = now}
+    N.fb_hist_save()
+    dbg(string.format('farm: %s killed in %s (%s) -- kept', tostring(N.FB_BOSS[z]), zname(z), how))
+end
+function N.fb_hist_beads(n)
+    local h = N.fb_hist().history[1]
+    if h and h.zone == zone_id() and os.time() - h.wall < 60 then h.beads = n; N.fb_hist_save() end
+end
+function N.fb_set_active(z)
+    local H = N.fb_hist()
+    if H.active and H.active.zone == z and os.time() - H.active.wall < 60 then return end
+    H.active = {zone = z, wall = os.time()}
+    N.fb_hist_save()
+end
+function N.fb_active(z)
+    local a = N.fb_hist().active
+    return a and a.zone == z and os.time() - a.wall < 1500 and true or false
+end
+-- it is on for sure: Apururu said so, the Elvorseal was taken there, or its mobs are up
+function N.fb_told(z)
+    local h = N.FB_HEARD[z]
+    return (h and h.stage ~= 'dead' and os.time() - h.wall < 1500) or N.fb_active(z) or N.fb_boss_here(z) ~= nil
+end
+-- v6.64 (Mark, 12-22: "if at an NPC and waiting for elvorseal to become
+-- available, AA needs to poll the NPC every so often to look for the elvorseal
+-- option"): can AA ask by itself? His menu is remembered, and the last dragon
+-- here didn't just die. Every farm.poll seconds (30).
+function N.fb_can_poll(z)
+    local key = 'elvo:' .. z
+    if (N.FB.elvo_bad and N.FB.elvo_bad[key]) or not N.fb_elvo_known(key) then return false end
+    local H = N.fb_hist()
+    return not (H.zone == z and H.wall and os.time() - H.wall < 600)
+end
+-- the dragon seen alive, then dead (no chat line needed)
+function N.fb_watch_boss(z)
+    local F, boss = N.FB, N.FB_BOSS[z]
+    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+        if type(m) == 'table' and m.name == boss then
+            if (m.hpp or 0) > 0 and m.valid_target ~= false then
+                F.boss_id = m.id
+            elseif F.boss_id and F.boss_id == m.id and m.hpp == 0 and (m.status == 2 or m.status == 3) then
+                F.boss_id = nil
+                N.fb_killed(z, 'seen dead')
+            end
         end
     end
-    if not (ld and ld.zone) then return nil end
+end
+-- is this the zone to wait in? told by hand, on right now, or the one after the
+-- last kill (kills are 10 - 23 min apart in the logs)
+function N.fb_sure(z)
+    local F = N.FB
+    local tg = F.target
+    if tg and tg.manual and os.clock() - tg.t < 900 then return true end
+    if N.fb_active(z) then return true end
+    local H = N.fb_hist()
+    return H.zone ~= nil and H.wall ~= nil and N.fb_next_zone(H.zone) == z and os.time() - H.wall < 1400
+end
+function N.fb_guess()
+    local F, H = N.FB, N.fb_hist()
+    if H.active and N.FB_BOSS[H.active.zone] and N.fb_active(H.active.zone) then
+        if H.zone and not F.last_dead then F.last_dead = {zone = H.zone, wall = H.wall, t = os.clock()} end
+        return H.active.zone
+    end
+    if not (H.zone and H.wall) then return nil end
+    if not F.last_dead then F.last_dead = {zone = H.zone, wall = H.wall, t = os.clock()} end
+    local age = math.max(0, os.time() - H.wall)
+    if age < 1400 then return N.fb_next_zone(H.zone) end
+    -- too long ago to know: from the zone you are in, else counted on by farm.cycle (16 min a zone)
+    if N.FB_BOSS[zone_id()] then return zone_id() end
     local cyc = tonumber(N.fb_cfg('cycle', 960)) or 960
-    local steps = 1 + math.floor(math.max(0, os.time() - (ld.wall or os.time())) / math.max(cyc, 60))
-    local z = ld.zone
-    for _ = 1, (steps - 1) % #N.FB_ZONES + 1 do z = N.fb_next_zone(z) end
+    local z = H.zone
+    for _ = 1, math.floor(age / math.max(cyc, 60)) % #N.FB_ZONES + 1 do z = N.fb_next_zone(z) end
     return z
+end
+function N.fb_hist_line(h)
+    local s = math.max(0, os.time() - h.wall)
+    return string.format('%s in %s %s ago%s', tostring(N.FB_BOSS[h.zone]), zname(h.zone),
+        s < 5400 and (math.floor(s / 60) .. ' min') or string.format('%.1f h', s / 3600), h.beads and (' (+' .. h.beads .. ' beads)') or '')
 end
 -- v6.46: true when aa farm next / aa farm <zone> sent the farm elsewhere than z
 function N.fb_moved(z)
@@ -7313,7 +7452,7 @@ N.FB_WORD = {zitah = 288, ["zi'tah"] = 288, azi = 288, dahaka = 288, ruaun = 289
 function N.fb_goto(z, why)
     local F = N.FB
     F.target = {zone = z, boss = N.FB_BOSS[z], t = os.clock(), stage = 'manual', manual = true}
-    F.prepped, F.at_spot, F.scan_t, F.elvo_fail = nil, nil, nil, nil
+    F.prepped, F.at_spot, F.scan_t, F.elvo_fail, F.probes, F.next_ask = nil, nil, nil, nil, nil, nil
     if N.RT.run then N.rt_stop(true) end
     N.fb_fight_off()
     N.fb_say(string.format('%s -- going for %s in %s.', why, tostring(N.FB_BOSS[z]), zname(z)))
@@ -7331,6 +7470,12 @@ function aa_farm_command(ctx, words, reply)
         end
         F.reply, F.ctx = reply, ctx
         N.fb_goto(z, (a == 'next' or a == 'skip') and 'next dragon' or 'by hand')
+        return
+    end
+    if a == 'history' or a == 'hist' or a == 'last' then   -- v6.64
+        local H = N.fb_hist().history
+        if #H == 0 then return reply(my_name() .. ': no Domain Invasion kills kept yet.') end
+        for i = 1, math.min(#H, 6) do reply(string.format('%s: %d. %s', my_name(), i, N.fb_hist_line(H[i]))) end
         return
     end
     if a == 'stop' or a == 'off' then
@@ -7360,9 +7505,13 @@ function aa_farm_command(ctx, words, reply)
         local keep = {seen = F.seen, last_dead = F.last_dead, target = F.target}
         N.FB = {on = true, ctx = ctx, reply = reply, t0 = os.clock(), beads = 0, kills = 0,
                 seen = keep.seen, last_dead = keep.last_dead,
-                target = (keep.target and not keep.target.dead) and keep.target or nil}
+                target = (keep.target and not keep.target.dead and os.clock() - keep.target.t < 900) and keep.target or nil}
         reply(my_name() .. ': farm beads -- Domain Invasion dragons (Azi Dahaka, Naga Raja, Quetzalcoatl); aa farm stop ends it.')
         local F2 = N.FB
+        local h1, nz = N.fb_hist().history[1], N.fb_guess()   -- v6.64
+        if h1 and nz and not (start_z or N.FB_QUIET) then
+            reply(string.format('%s: last kill: %s -> next: %s in %s.', my_name(), N.fb_hist_line(h1), tostring(N.FB_BOSS[nz]), zname(nz)))
+        end
         coroutine.schedule(function() N.fb_loop(F2) end, 0)
         return
     end
@@ -7372,7 +7521,7 @@ function aa_farm_command(ctx, words, reply)
             F.beads or 0, F.kills or 0, (F.kills or 0) == 1 and '' or 's', (F.beads or 0) / hrs,
             F.seen and string.format('; last word: %s %s in %s', F.seen.boss or '?', F.seen.stage, zname(F.seen.zone)) or ''))
     end
-    reply('aa farm beads [zitah|qufim|azi|ruaun|misareaux|naga|reisen|theine|quetz] (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm stop | aa farm (status)')
+    reply('aa farm beads [zitah|qufim|azi|ruaun|misareaux|naga|reisen|theine|quetz] (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm history (last kills) | aa farm stop | aa farm (status)')
 end
 
 

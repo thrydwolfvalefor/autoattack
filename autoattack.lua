@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.63'
+_addon.version  = '6.64'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16048,6 +16048,25 @@ v6.63 - aa farm beads waits at the NPC until the Elvorseal is ready (Mark,
         2:41. Now 360 s for Reisenjima, 200 s for the others (farm.elvo_wait
         = seconds, or {[291] = 360}); her line, or the DI mobs being up,
         still ends the wait at once. Also right after a reload.
+v6.64 - aa farm beads works without Unity chat, and keeps a kill history
+        (Mark, 12-22: "There should be a history / config that is tracking
+        which dragon was killed at which location last, so that when I reload
+        AA and start 'Farm Beads' it can look at that ... you can't always
+        wait for UNITY chat because many times we are NOT in unity chats").
+        Until now a kill was only known from Apururu's line: without it the
+        farm never moved on and nothing was saved.
+        * A kill counts from "<name> defeats <dragon>.", "Overall evaluation",
+          the dragon seen dead, or Apururu -- whichever comes first.
+        * data/farm_beads.lua: last kill, the zone that is on now, the last
+          20 kills with beads. A start says "last kill ... -> next ...".
+          //aa farm history shows them.
+        * The NPC is polled while waiting (Mark: "AA needs to poll the NPC
+          every so often to look for the elvorseal option"): no Elvorseal on
+          offer yet = out of the menu, no teleport sent, again every 30 s
+          (farm.poll). Needs his menu remembered (picked once by hand).
+          Stays while this is the zone after
+          the last kill (or you named it); with no recent kill known it looks
+          in the next zone after two tries.
 ]]
 
 
