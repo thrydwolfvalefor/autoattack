@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.60'
+_addon.version  = '6.61'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16019,6 +16019,20 @@ v6.60 - aa farm beads: nothing toward the DI without the Elvorseal (Mark,
         far-off dragon / adds) and no route to the spot is walked; AA only
         goes to the zone's NPC, waits for Apururu's word, asks -- the
         Elvorseal's teleport puts you at the DI; then stay / route / fight.
+v6.61 - aa farm beads: Elvorseal, then the NPC's teleport (Mark, 12-22: "fix
+        the logic so we get Elvorseal from DI NPC, then teleport to DI area
+        from that NPC"). Log 02:48 / 02:54 / 02:56: AA's replay of Dremi's
+        menu got the Elvorseal but no teleport, then AA took the Elvorseal
+        for "at the DI" and ran di_ruaun from Dremi (275y).
+        * The teleport is a packet of its own (0x05C, the landing spot)
+          between the menu answers; it is remembered and sent now too.
+          Answers kept before v6.61 have no teleport in them: pick the
+          Elvorseal + teleport by hand once more in each zone.
+        * "At the DI" = the Elvorseal and standing nearer to the landing
+          spot / di_ route than to the NPC (or the dragon / an add within
+          50y). The Elvorseal but still at the NPC: back to the NPC for the
+          teleport ("elvotp:<zone>", remembered on its own).
+        * A di_ route more than 100y away is never run to.
 ]]
 
 

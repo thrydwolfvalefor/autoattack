@@ -6479,30 +6479,134 @@ windower.register_event('incoming text', function(original)
     if ev then F.last_eval = tonumber(ev) end
 end)
 -- the Elvorseal NPC's menu: answered with what you picked, or watched while you pick
-windower.register_event('incoming chunk', function(id, data)
-    if id ~= 0x032 and id ~= 0x034 then return end
+-- v6.61 (Mark, 12-22: "fix the logic so we get Elvorseal from DI NPC, then
+-- teleport to DI area from that NPC"): the teleport to the DI is a packet of its
+-- own (0x05C, a same-zone move with the landing spot) between the menu answers.
+-- AA kept only the answers (0x05B), so its replay got the Elvorseal and left you
+-- standing at the NPC. Both are kept now, in order: "menu,opt,unk,auto" and
+-- "c:x,y,z,unk,rot" (the same form as the follow mirror's).
+function N.fb_seq_str(seq)
+    local t = {}
+    for _, st in ipairs(seq or {}) do
+        if st.c then
+            t[#t + 1] = string.format('c:%.3f,%.3f,%.3f,%d,%d', st.x, st.y, st.z, st.unk or 0, st.rot or 0)
+        else
+            t[#t + 1] = string.format('%d,%d,%d,%d', st.menu or 0, st.opt or 0, st.unk or 0, st.auto and 1 or 0)
+        end
+    end
+    return table.concat(t, ';')
+end
+-- the steps, and the teleport step among them (nil: an answer kept before v6.61, no teleport in it)
+function N.fb_seq_parse(str)
+    local steps, move = {}, nil
+    for tok in tostring(str or ''):gmatch('[^;]+') do
+        local cx, cy, cz, cu, cr = tok:match('^c:(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+),(%-?%d+),(%-?%d+)$')
+        local mn, op, uk, au = tok:match('^(%d+),(%d+),(%d+),(%d)$')
+        if cx then
+            move = {c = true, x = tonumber(cx), y = tonumber(cy), z = tonumber(cz), unk = tonumber(cu), rot = tonumber(cr)}
+            steps[#steps + 1] = move
+        elseif mn then
+            steps[#steps + 1] = {menu = tonumber(mn), opt = tonumber(op), unk = tonumber(uk), auto = au == '1'}
+        end
+    end
+    return steps, move
+end
+-- what AA remembers for the zone's NPC: 'elvo:' = Elvorseal + teleport,
+-- 'elvotp:' = only the teleport (you have the Elvorseal: his menu is another one)
+function N.fb_elvo_known(key)
+    local L = N.learned and N.learned[key]
+    if type(L) ~= 'table' or type(L.seq) ~= 'string' then return nil end
+    local steps, move = N.fb_seq_parse(L.seq)
+    if not move then return nil end
+    return {menu = L.menu, steps = steps, move = move}
+end
+function N.fb_elvo_send(c)
+    for i, st in ipairs(c.L.steps) do
+        if st.c then
+            local pk = packets.new('outgoing', 0x05C)
+            pk['Target ID'] = c.npc_id
+            pk['Target Index'] = c.npc_index
+            pk['Zone'] = zone_id()
+            pk['Menu ID'] = c.menu
+            pk['X'], pk['Y'], pk['Z'] = st.x, st.y, st.z
+            pk['_unknown1'] = st.unk or 0
+            pk['Rotation'] = st.rot or 0
+            N.RT.ack = nil
+            packets.inject(pk)
+            wait_for(function() return N.RT.ack end, 2)
+            dbg(string.format('farm: teleport to %.1f, %.1f, %.1f sent (%s)', st.x, st.y, st.z, N.RT.ack and 'answered' or 'no answer'))
+        else
+            local pk = packets.new('outgoing', 0x05B)
+            pk['Target'] = c.npc_id
+            pk['Option Index'] = st.opt
+            pk['_unknown1'] = st.unk or 0
+            pk['Target Index'] = c.npc_index
+            pk['Automated Message'] = st.auto and true or false
+            pk['_unknown2'] = 0
+            pk['Zone'] = zone_id()
+            pk['Menu ID'] = c.menu
+            packets.inject(pk)
+        end
+        coroutine.sleep(i < #c.L.steps and 0.6 or 0.2)
+    end
+    c.sent = os.clock()
+end
+windower.register_event('incoming chunk', function(id, data, modified, injected)
+    if injected or (id ~= 0x032 and id ~= 0x034) then return end
     local c = N.FB.elvo
-    if not c or c.menu then return end
+    if not c or (c.menu and c.L) then return end
     local p = packets.parse('incoming', data)
     if p['NPC'] ~= c.npc_id then return end
     c.menu = p['Menu ID']
+    c.seq = {}   -- you pick: the last time you talked to him counts
+    if c.L and c.L.menu ~= c.menu then
+        dbg(string.format('farm: menu %s, not the remembered %s -- you pick', tostring(c.menu), tostring(c.L.menu)))
+        c.L, c.other = nil, true   -- drawn: yours to answer
+    end
     if c.L then
-        local steps = seq_parse(c.L.seq)
-        coroutine.schedule(function()
-            send_steps({npc_id = c.npc_id, npc_index = c.npc_index, menu = c.menu}, steps)
-            c.sent = os.clock()
-        end, 0.5)
+        coroutine.schedule(function() N.fb_elvo_send(c) end, 0.5)
         return true   -- answered by AA: not drawn
     end
 end)
 windower.register_event('outgoing chunk', function(id, data, modified, injected)
-    if id ~= 0x05B or injected then return end
+    if (id ~= 0x05B and id ~= 0x05C) or injected then return end
     local c = N.FB.elvo
     if not (c and c.menu and not c.L) then return end
     local p = packets.parse('outgoing', data)
     if p['Target Index'] ~= c.npc_index then return end
-    c.seq[#c.seq + 1] = {menu = p['Menu ID'] or 0, opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false}
+    if id == 0x05C then
+        c.seq[#c.seq + 1] = {c = true, x = p['X'] or 0, y = p['Y'] or 0, z = p['Z'] or 0, unk = p['_unknown1'] or 0, rot = p['Rotation'] or 0}
+        c.moved = true
+    else
+        c.seq[#c.seq + 1] = {menu = p['Menu ID'] or 0, opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false}
+    end
+    dbg('farm: menu step ' .. N.fb_seq_str({c.seq[#c.seq]}))
 end)
+-- v6.61: are you at the DI, or still by the Elvorseal NPC? The Elvorseal alone
+-- doesn't say (AA took it for "teleported" and ran the di_ route from Dremi).
+-- Nearer to the landing spot / the di_ route than to the NPC = at the DI; with
+-- neither known, over 100y from the NPC; the dragon / an add within 50y = there.
+N.FB_NPC_AT = {[288] = {x = -357, y = -170}, [289] = {x = -10, y = -460}, [291] = {x = -502, y = -486}}
+function N.fb_at_di(z)
+    local m = N.rt_here()
+    local n = N.FB_NPC_AT[z]
+    if not (m and n and zone_id() == z) then return false end
+    local function far(q) return math.sqrt((m.x - q.x) ^ 2 + (m.y - q.y) ^ 2) end
+    local b = N.fb_boss_here(z)
+    if b and b.x and far(b) <= 50 then return true end
+    local spots = {}
+    for _, k in ipairs({'elvo:', 'elvotp:'}) do
+        local L = N.fb_elvo_known(k .. z)
+        if L then spots[#spots + 1] = L.move end
+    end
+    local r = N.rt_get((N.fb_cfg('routes', {})[z]) or N.FB_ROUTE[z])
+    for _, leg in ipairs((r and r.legs) or {}) do
+        if leg.zone == z then for _, q in ipairs(N.rt_pts(leg.pts) or {}) do spots[#spots + 1] = q end end
+    end
+    if #spots == 0 then return far(n) > 100 end
+    for _, q in ipairs(spots) do if far(q) < far(n) then return true end end
+    return false
+end
 -- v6.56 (Mark, 12-22: "if you go to the next DI NPC right away after killing
 -- previous dragon, the option won't be there yet for the Elvorseal... so there
 -- needs to be a wait"): the Elvorseal is asked for once Apururu has said the
@@ -6529,7 +6633,7 @@ function N.fb_walk_npc(z)
         N.fb_say('no way to ' .. name .. ' known here -- walk to ' .. name .. ' for the Elvorseal.')
         return false
     end
-    N.fb_say('no Elvorseal yet -- walking to ' .. name .. '.')
+    N.fb_say((N.fb_has_buff(603) and 'Elvorseal on, but not at the Domain Invasion -- walking to ' or 'no Elvorseal yet -- walking to ') .. name .. '.')
     run_option(o, N.FB.ctx, label, code_for(name))
     local t0 = os.clock()
     while N.FB.on and os.clock() - t0 < 240 and not N.fb_moved(z) and not AA_NAV_REC do
@@ -6541,46 +6645,66 @@ function N.fb_walk_npc(z)
     local mob = find_npc({name})
     return mob ~= nil
 end
--- Elvorseal from the zone's NPC; true when you have it
+-- Elvorseal and the teleport from the zone's NPC. v6.61: true only when you
+-- have the Elvorseal AND stand at the DI; 'again' = something changed (you got
+-- it without the teleport, or gave it back): the loop asks him again at once.
 function N.fb_elvorseal(z)
-    if N.fb_has_buff(603) then return true end
     local name = N.FB_NPC[z]
     if not name then return false end
+    local function done() return N.fb_has_buff(603) and N.fb_at_di(z) end
+    if done() then return true end
     local mob, why = get_there({name}, function(t) N.fb_say(t) end)
     if not mob then N.fb_say('Elvorseal: ' .. tostring(why)); return false end
-    local key = 'elvo:' .. z
-    local L = N.learned and N.learned[key]
-    if type(L) ~= 'table' or not L.seq or L.seq == '' then L = nil end
-    for try = 1, 2 do
-        local c = {npc_id = mob.id, npc_index = mob.index, seq = {}, L = L}
-        N.FB.elvo = c
-        poke(mob)
-        if not L then
-            N.fb_say(string.format('talk to %s: pick the Elvorseal in the menu -- AA remembers it for next time.', name))
-            wait_for(function() return c.menu ~= nil or N.fb_has_buff(603) end, 8)
-            local t1 = os.clock()
-            while (in_event() or not N.fb_has_buff(603)) and os.clock() - t1 < 120 and N.FB.on do coroutine.sleep(0.3) end
+    local had = N.fb_has_buff(603)
+    local key = (had and 'elvotp:' or 'elvo:') .. z
+    local L = not (N.FB.elvo_bad and N.FB.elvo_bad[key]) and N.fb_elvo_known(key) or nil
+    local c = {npc_id = mob.id, npc_index = mob.index, seq = {}, L = L}
+    N.FB.elvo = c
+    if not L then
+        if had then
+            N.fb_say(string.format('you have the Elvorseal but are still at %s: pick the teleport in his menu (or give it back, then take a new one with the teleport) -- AA remembers it.', name))
         else
-            wait_for(function() return c.sent ~= nil or N.fb_has_buff(603) end, 8)
-            local t1 = os.clock()
-            while (in_event() or not N.fb_has_buff(603)) and os.clock() - t1 < 10 do coroutine.sleep(0.3) end
-        end
-        N.FB.elvo = nil
-        coroutine.sleep(0.5)
-        if N.fb_has_buff(603) then
-            if not L and #c.seq > 0 and c.menu then
-                N.learned[key] = {menu = c.menu, opt = c.seq[#c.seq].opt, unk = c.seq[#c.seq].unk, seq = seq_str(c.seq)}
-                pcall(save_learned)
-                N.fb_say(name .. "'s Elvorseal menu remembered -- AA picks it by itself from now on.")
-            end
-            return true
-        end
-        if not N.FB.on then return false end
-        if L then
-            dbg('farm: remembered Elvorseal answers did not work -- you pick this time')
-            L = nil
+            N.fb_say(string.format('talk to %s: take the Elvorseal AND say yes to his teleport -- AA remembers both for next time.', name))
         end
     end
+    poke(mob)
+    wait_for(function() return c.menu ~= nil end, 4)
+    if L and c.menu and not c.other then
+        wait_for(function() return c.sent ~= nil end, 20)
+        wait_for(function() return done() and not in_event() end, 8)
+    else
+        if L and not c.menu then c.L = nil end   -- no answer from him: whatever opens next is yours
+        local t1 = os.clock()
+        local out = nil   -- since when his menu is closed
+        while N.FB.on and os.clock() - t1 < 120 and not N.fb_moved(z) do
+            if in_event() then out = nil else out = out or os.clock() end
+            if out and done() then break end
+            if c.menu and out and os.clock() - out > 6 then break end   -- menu closed, no teleport
+            coroutine.sleep(0.3)
+        end
+    end
+    N.FB.elvo = nil
+    coroutine.sleep(0.5)
+    if done() then
+        if not c.L and c.moved and c.menu then
+            local last = c.seq[#c.seq]
+            N.learned[key] = {menu = c.menu, opt = last.opt or 0, unk = last.c and 0 or last.unk, seq = N.fb_seq_str(c.seq)}
+            if N.FB.elvo_bad then N.FB.elvo_bad[key] = nil end
+            pcall(save_learned)
+            N.fb_say(name .. (had and "'s teleport remembered" or "'s Elvorseal and teleport remembered") .. ' -- AA picks it by itself from now on.')
+        elseif not c.L and c.menu then
+            dbg('farm: at the DI, but no teleport packet seen -- not remembered: ' .. N.fb_seq_str(c.seq))
+        end
+        return true
+    end
+    if not N.FB.on then return false end
+    if c.L and c.menu then
+        dbg('farm: remembered ' .. key .. ' answers did not get you to the DI -- you pick this time')
+        N.FB.elvo_bad = N.FB.elvo_bad or {}
+        N.FB.elvo_bad[key] = true
+        return 'again'
+    end
+    if N.fb_has_buff(603) ~= had then return 'again' end
     return false
 end
 -- v6.45 (Mark, 12-22: "to exit a DI, use should use Warp Ring, but Bugzi can
@@ -6746,6 +6870,22 @@ function N.fb_to_spot(z)
     local fin = pts[#pts]
     local m = N.rt_here()
     if fin and m and last.zone == z and math.sqrt((m.x - fin.x) ^ 2 + (m.y - fin.y) ^ 2) <= 15 then return true end
+    -- v6.61: never a long run to it -- the NPC's teleport puts you near the route
+    if m then
+        local near = nil
+        for _, leg in ipairs(r.legs) do
+            if leg.zone == z then
+                for _, q in ipairs(N.rt_pts(leg.pts) or {}) do
+                    local d = math.sqrt((m.x - q.x) ^ 2 + (m.y - q.y) ^ 2)
+                    if not near or d < near then near = d end
+                end
+            end
+        end
+        if near and near > 100 then
+            N.fb_say(string.format('route %s is %dy away -- not running there, staying here.', rn, math.floor(near + 0.5)))
+            return true
+        end
+    end
     N.rt_begin(rn, N.FB.ctx)
     local t0 = os.clock()
     coroutine.sleep(1)
@@ -6955,7 +7095,8 @@ function N.fb_loop(F)
                 F.prepped = nil
                 F.phase = 'going to ' .. zname(tg.zone)
                 if not N.fb_travel(tg.zone) then coroutine.sleep(10) end
-            elseif not N.fb_has_buff(603) then
+            elseif not N.fb_has_buff(603) or not N.fb_at_di(z) then
+                -- v6.61: ... nor with it while you still stand at the NPC (no teleport yet)
                 -- v6.60 (Mark, 12-22: "I just zoned into escha ru-ann, and the LUA
                 -- tried to run me all they way back to the DI. That is NOT what
                 -- should happen. Need to go to Dremi and get elvorseal, and then
@@ -6972,10 +7113,10 @@ function N.fb_loop(F)
                 if F.elvo_fail or F.walk_fail then
                     F.phase = 'Elvorseal: trying again soon'
                     coroutine.sleep(2)
-                elseif not find_npc({npc}) then
+                elseif (select(2, find_npc({npc})) or 999) > 40 then
                     F.phase = 'walking to ' .. npc
                     if not N.fb_walk_npc(z) then F.walk_fail = os.clock() end
-                elseif not N.fb_elvo_open(z) then
+                elseif not N.fb_has_buff(603) and not N.fb_elvo_open(z) then
                     if F.phase ~= 'waiting for the Elvorseal' then
                         N.fb_say(string.format('at %s -- waiting for Apururu\'s word on %s before asking for the Elvorseal.',
                             npc, tostring(N.FB_BOSS[z])))
@@ -6983,10 +7124,13 @@ function N.fb_loop(F)
                     F.phase = 'waiting for the Elvorseal'
                     coroutine.sleep(2)
                 else
-                    F.phase = 'Elvorseal'
-                    if not N.fb_elvorseal(z) then
+                    F.phase = 'Elvorseal + teleport'
+                    local got = N.fb_elvorseal(z)
+                    if got == 'again' then
+                        coroutine.sleep(2)
+                    elseif not got then
                         F.elvo_fail = os.clock()
-                        N.fb_say('no Elvorseal -- will try again in a minute.')
+                        N.fb_say((N.fb_has_buff(603) and 'Elvorseal on, but no teleport' or 'no Elvorseal') .. ' -- will try again in a minute.')
                     else
                         coroutine.sleep(3)   -- the teleport to the DI area
                     end
