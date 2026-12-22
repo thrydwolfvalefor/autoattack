@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.54'
+_addon.version  = '6.55'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15973,6 +15973,10 @@ v6.54 - aa farm beads spends its TP (Mark, 12-22: "scrache is saving TP..
         kept TP on a mob under 10% HP (bank_hpp). The farm turns it off
         while it runs (back as it was after): the job's ws_list WS (RDM:
         Savage Blade) goes at 1000 TP. farm.gsc = true keeps it on.
+v6.55 - aa farm beads keeps you facing your target (Mark, 12-22: "I was just
+        facing away from the DI dragon... we need to re-face if not hitting
+        anymore"): while engaged (the dragon or an add), every second --
+        turned more than 30 deg away from it: face it again.
 ]]
 
 

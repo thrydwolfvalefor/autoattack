@@ -6829,6 +6829,23 @@ function N.fb_shoulder()
     local t2 = windower.ffxi.get_mob_by_id(t.id)
     if m and t2 and t2.x then windower.ffxi.turn(-math.atan2(t2.y - m.y, t2.x - m.x)) end
 end
+-- v6.55 (Mark, 12-22: "I was just facing away from the DI dragon... we need to
+-- re-face if not hitting anymore"): while engaged (the dragon or an add), every
+-- second -- turned more than 30 deg away from your target: face it again.
+function N.fb_face()
+    local p = windower.ffxi.get_player()
+    if not p or p.status ~= 1 then return end
+    local t = windower.ffxi.get_mob_by_target('t')
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (t and me and t.x and me.x and me.facing and t.hpp and t.hpp > 0) then return end
+    local want = -math.atan2(t.y - me.y, t.x - me.x)
+    local d = (want - me.facing) % (2 * math.pi)
+    if d > math.pi then d = d - 2 * math.pi end
+    if math.abs(d) > math.rad(30) then
+        windower.ffxi.turn(want)
+        dbg(string.format('farm: facing %s again (was %.0f deg off)', tostring(t.name), math.deg(math.abs(d))))
+    end
+end
 -- the loop
 function N.fb_loop(F)
     local scan_from = nil
@@ -6901,6 +6918,7 @@ function N.fb_loop(F)
                 N.fb_say(string.format('at the %s spot -- gear on, Domain Invasion Trusts, fighting.', tostring(tg.boss)))
             else
                 N.fb_shoulder()   -- v6.49
+                N.fb_face()       -- v6.55
                 coroutine.sleep(1)
             end
             if F.elvo_fail and os.clock() - F.elvo_fail > 60 then F.elvo_fail = nil end
