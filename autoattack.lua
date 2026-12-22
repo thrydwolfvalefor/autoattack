@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.51'
+_addon.version  = '6.52'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15953,6 +15953,13 @@ v6.51 - warp rings, safely (Mark, 12-22: "Risenjima ring failed to go off.
         Mea, whichever is ready, to its crag, then the Dimensional Portal
         (no Home Point / Warp); none ready: tries again in a minute.
         farm.reisen_dim_ring = false: any way.
+v6.52 - aa farm beads: a Dim. Ring is ready when the ring says so (Mark,
+        12-22: "Dim Ring is read, but 'farm beads' doesn't think it is").
+        Its own reuse timer (the item's extdata) decides; AA's note of the
+        last try (N.used, set when a use failed -- also when it failed because
+        the ring never went on, before v6.51) only when the item can't be
+        read, and is forgotten once the ring is ready. Not ready: the time
+        left is said.
 ]]
 
 

@@ -6580,15 +6580,60 @@ end
 -- the Dim Ring"): Reisenjima = a Dim. Ring (Holla / Dem / Mea, whichever is
 -- ready) to its crag, then the Dimensional Portal there. true = at a crag.
 N.FB_DIM = {{'Dim. Ring (Holla)', 102}, {'Dim. Ring (Dem)', 108}, {'Dim. Ring (Mea)', 117}}
+-- v6.52 (Mark, 12-22: "Dim Ring is read, but 'farm beads' doesn't think it is"):
+-- a ring's own reuse timer (its extdata, read from the item) decides; AA's
+-- note of the last try (N.used -- set when a use failed, even when it failed
+-- because the ring never went on) only when the item can't be read.
+-- true = ready; false, seconds left = not yet; nil = not carried.
+function N.ring_ready(name)
+    local it = aa_item_named and aa_item_named(name)
+    if not it then return nil end
+    if not N.extdata then
+        local ok, ext = pcall(require, 'extdata')
+        N.extdata = ok and ext or false
+    end
+    local seen, best_left = false, nil
+    for _, bag in ipairs(RING_BAGS) do
+        local items = windower.ffxi.get_items(bag)
+        if type(items) == 'table' then
+            for _, e in ipairs(items) do
+                if type(e) == 'table' and e.id == it.id then
+                    seen = true
+                    local info = nil
+                    if N.extdata then
+                        local ok, d = pcall(N.extdata.decode, e)
+                        info = ok and type(d) == 'table' and d or nil
+                    end
+                    if info and tonumber(info.next_use_time) then
+                        local left = tonumber(info.next_use_time) - os.time()
+                        if (tonumber(info.charges_remaining) or 1) > 0 and left <= 5 then
+                            N.used[name] = nil   -- ready by its own timer: forget AA's note
+                            return true
+                        end
+                        if not best_left or left < best_left then best_left = left end
+                    elseif item_ready(name) then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    if not seen then return nil end
+    return false, best_left
+end
 function N.fb_dim_ring()
     local here = zone_id()
     for _, d in ipairs(N.FB_DIM) do if d[2] == here then return true end end
     local ring, dest
+    local waits = {}
     for _, d in ipairs(N.FB_DIM) do
-        if have_item(d[1], RING_BAGS) and item_ready(d[1]) then ring, dest = d[1], d[2]; break end
+        local ok, left = N.ring_ready(d[1])
+        if ok then ring, dest = d[1], d[2]; break end
+        if ok == false then waits[#waits + 1] = d[1] .. (left and left > 0 and string.format(' %dm %02ds', math.floor(left / 60), left % 60) or ' (used?)') end
     end
     if not ring then
-        N.fb_say('no Dim. Ring ready -- Reisenjima is only by Dim. Ring; trying again in a minute.')
+        N.fb_say('no Dim. Ring ready' .. (#waits > 0 and (' (' .. table.concat(waits, ', ') .. ')') or ' (none carried)') ..
+            ' -- Reisenjima is only by Dim. Ring; trying again in a minute.')
         return false
     end
     N.fb_say(string.format('to Reisenjima: %s to %s, then the Dimensional Portal.', ring, zname(dest)))
