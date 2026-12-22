@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.64'
+_addon.version  = '6.65'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16067,6 +16067,22 @@ v6.64 - aa farm beads works without Unity chat, and keeps a kill history
           Stays while this is the zone after
           the last kill (or you named it); with no recent kill known it looks
           in the next zone after two tries.
+v6.65 - aa farm beads runs lean (Mark, 12-22: "when farming beads, lets do
+        like MuleLogger does and unload all unnecessary AddOns so it can run
+        leaner and longer. Also is there anything we can slim down memory
+        wise in AA or Farm Beads?").
+        * Lean mode: farm start unloads every addon not in farm.lean_keep
+          (AutoAttack, GearSwap, ConsoleBG, Logger, timestamp, Silence,
+          FastCS, SetTarget) and sets draw distance 1; 60 s after the farm
+          stops all are loaded back, also after a reload or game restart
+          (data/farm_lean.lua). //aa farm lean [on|off].
+        * The ring / item timer check used res.items:with -- the full item
+          list (~30 MB for 10 s, a 0.3 - 0.5 s freeze) before every trip; now
+          AA's item cache.
+        * The farm looks only at the dragon and its adds, twice a second at
+          most (was a table for every mob around, four times a second).
+        * AA's garbage is collected after every dragon.
+        * farm = {...} settings are in aa_config_defaults.lua now.
 ]]
 
 

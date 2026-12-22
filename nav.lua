@@ -707,7 +707,8 @@ N.used = N.used or {}
 local function item_ready(name)
     local t = N.used[name]
     if not t then return true end
-    local it = res.items:with('en', name)
+    -- v6.65: from AA's item cache (res.items:with loaded all 23,000 items each time, ~30 MB for 10 s)
+    local it = aa_item_named and aa_item_named(name)
     local cd = (it and tonumber(it.recast_delay)) or 600
     return os.time() - t >= cd
 end
@@ -6419,14 +6420,27 @@ local function find_npc(names) return AA_TRADE.find_npc(names) end
 local function get_there(names, reply) return AA_TRADE.get_there(names, reply) end
 local function in_event() return AA_TRADE.in_event() end
 -- the dragon (or its adds) loaded near you
-function N.fb_boss_here(z)
+-- v6.65: one look at the DI mobs, shared for 0.5 s: only the names are listed and
+-- only the dragon / its adds are read (get_mob_array built a table for every
+-- mob, NPC and player around, four times a second)
+function N.fb_mobs(z)
     local boss = N.FB_BOSS[z]
-    if not boss then return nil end
-    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
-        if type(m) == 'table' and m.name and (m.hpp or 0) > 0 and m.valid_target ~= false
-           and (m.name == boss or m.name:find('^' .. boss .. "'s")) then
-            return m
+    if not boss then return {} end
+    local S, now = N.FB_SCAN, os.clock()
+    if S and S.z == z and now - S.t < 0.5 and now >= S.t then return S.list end
+    local list, adds = {}, boss .. "'s"
+    for i, name in pairs(windower.ffxi.get_mob_list() or {}) do
+        if name == boss or (type(name) == 'string' and name:sub(1, #adds) == adds) then
+            local m = windower.ffxi.get_mob_by_index(i)
+            if m and m.name then list[#list + 1] = m end
         end
+    end
+    N.FB_SCAN = {z = z, t = now, list = list}
+    return list
+end
+function N.fb_boss_here(z)
+    for _, m in ipairs(N.fb_mobs(z)) do
+        if (m.hpp or 0) > 0 and m.valid_target ~= false then return m end
     end
     return nil
 end
@@ -7092,11 +7106,10 @@ function N.fb_home_spot(z)
 end
 -- a living DI mob (dragon or add) within r yalms of you
 function N.fb_mob_near(z, r)
-    local boss, me = N.FB_BOSS[z], N.rt_here()
-    if not (boss and me) then return false end
-    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
-        if type(m) == 'table' and m.name and m.x and (m.hpp or 0) > 0 and m.valid_target ~= false
-           and (m.name == boss or m.name:find(boss .. "'s", 1, true) == 1)
+    local me = N.rt_here()
+    if not me then return false end
+    for _, m in ipairs(N.fb_mobs(z)) do
+        if m.x and (m.hpp or 0) > 0 and m.valid_target ~= false
            and math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2) <= r then
             return true
         end
@@ -7164,6 +7177,136 @@ function N.fb_face()
         dbg(string.format('farm: facing %s again (was %.0f deg off)', tostring(t.name), math.deg(math.abs(d))))
     end
 end
+-- v6.65 (Mark, 12-22: "when farming beads, lets do like MuleLogger does an[d]
+-- unload all unnecessary AddOns so it can run leaner and longer"): MuleLogger's
+-- lean mode. Farm start: the loaded addons are read (//lua memory -> console.log,
+-- needs console_log 1 in init.txt), all but farm.lean_keep unloaded, draw
+-- distance farm.lean_drawdistance. Farm stopped for farm.lean_end_delay s: all
+-- loaded back. The list is in data/farm_lean.lua, so a reload of AA, aa update or
+-- a game restart in between still brings them back.
+N.LN = {FILE = data_file('farm_lean.lua')}
+N.LN_KEEP = {'AutoAttack', 'GearSwap', 'ConsoleBG', 'Logger', 'timestamp', 'Silence', 'FastCS', 'SetTarget'}
+function N.ln_folder(name)   -- 'XIV Bar' -> xivbar
+    local base = windower.windower_path .. 'addons/'
+    for _, c in ipairs({name, (name:gsub('%s', ''))}) do
+        if windower.dir_exists and windower.dir_exists(base .. c) then return c end
+    end
+    return (name:gsub('%s', ''))
+end
+function N.ln_save()
+    local A = N.LN.active
+    if not A then os.remove(N.LN.FILE); return end
+    local f = io.open(N.LN.FILE, 'w')
+    if not f then return end
+    local parts = {}
+    for _, n in ipairs(A.addons) do parts[#parts + 1] = string.format('%q', n) end
+    f:write('-- AutoAttack aa farm beads: addons unloaded while farming, loaded back when it stops\nreturn {addons = {' ..
+        table.concat(parts, ', ') .. '}, drawdistance = ' .. tostring(tonumber(A.drawdistance) or 'nil') .. '}\n')
+    f:close()
+end
+function N.ln_loaded()   -- names of the loaded addons, nil = could not be read
+    local path = windower.windower_path .. 'console.log'
+    local f = io.open(path, 'rb')
+    if not f then return nil end
+    local start = f:seek('end')
+    f:close()
+    send('lua memory')
+    local names, mems, waited, last_n, quiet = {}, {}, 0, -1, 0
+    while waited < 8 do
+        coroutine.sleep(0.25)
+        waited = waited + 0.25
+        local g = io.open(path, 'rb')
+        if g then
+            g:seek('set', start)
+            local text = g:read('*a') or ''
+            g:close()
+            names, mems = {}, {}
+            for line in (text:match('Addon memory usage:(.*)$') or ''):gmatch('[^\r\n]+') do
+                local name, mem = line:match('^.->%s+(.-)%s+Memory:%s*([%d%.]+ %a+)')
+                if name and name ~= '' then names[#names + 1] = name; mems[#names] = name .. ' ' .. mem end
+            end
+        end
+        if #names > 0 then
+            if #names == last_n then
+                quiet = quiet + 0.25
+                if quiet >= 1 then break end
+            else
+                last_n, quiet = #names, 0
+            end
+        end
+    end
+    if #names > 0 then dbg('farm: addon memory: ' .. table.concat(mems, ', ')) end
+    return #names > 0 and names or nil
+end
+function N.ln_start()
+    if N.fb_cfg('lean', true) == false or N.LN.paused or N.LN.busy then return end
+    N.LN.busy = true
+    local names = N.ln_loaded()
+    if not names then
+        N.fb_say('lean: could not read the loaded addons (console_log 1 in scripts/init.txt?) -- nothing unloaded.')
+        N.LN.busy = false
+        return
+    end
+    local keep = {autoattack = true, gearswap = true}
+    for _, n in ipairs(N.fb_cfg('lean_keep', N.LN_KEEP)) do keep[tostring(n):lower()] = true end
+    local A = N.LN.active or {addons = {}}   -- from before a reload: added to
+    local had, off = {}, {}
+    for _, n in ipairs(A.addons) do had[n:lower()] = true end
+    for _, name in ipairs(names) do
+        local folder = N.ln_folder(name)
+        if not keep[name:lower()] and not keep[folder:lower()] then
+            off[#off + 1] = folder
+            if not had[folder:lower()] then A.addons[#A.addons + 1] = folder end
+        end
+    end
+    local dd = tonumber(N.fb_cfg('lean_drawdistance', 1) or nil)
+    if dd then A.drawdistance = tonumber(N.fb_cfg('lean_drawdistance_restore', 10)) or 10 end
+    N.LN.active = A
+    N.ln_save()   -- first: whatever happens, they come back
+    for _, folder in ipairs(off) do
+        send('lua unload ' .. folder)
+        coroutine.sleep(0.2)
+    end
+    if dd then send('drawdistance set ' .. dd) end
+    N.fb_say(string.format('lean: %s%s -- back %ds after the farm stops (aa farm lean off = now).',
+        #off > 0 and ('unloaded ' .. table.concat(off, ', ')) or 'nothing to unload',
+        dd and (', draw distance ' .. dd) or '', tonumber(N.fb_cfg('lean_end_delay', 60)) or 60))
+    N.LN.busy = false
+end
+function N.ln_restore(why)
+    if not N.LN.active or N.LN.busy then return end
+    N.LN.busy = true
+    local A = N.LN.active
+    local on = {}
+    for _, n in ipairs(N.ln_loaded() or {}) do on[N.ln_folder(n):lower()] = true end
+    local back = {}
+    for _, folder in ipairs(A.addons) do
+        if not on[folder:lower()] then
+            send('lua load ' .. folder)
+            back[#back + 1] = folder
+            coroutine.sleep(0.3)
+        end
+    end
+    if tonumber(A.drawdistance) then send('drawdistance set ' .. tonumber(A.drawdistance)) end
+    N.LN.active = nil
+    N.ln_save()
+    N.LN.busy = false
+    N.fb_say(string.format('lean: %s -- %s.', why, #back > 0 and ('loaded back ' .. table.concat(back, ', ')) or 'everything is loaded again'))
+end
+-- after the farm stopped (or AA was loaded with a list left over): back in a
+-- while, unless the farm runs again by then
+function N.ln_later()
+    if not N.LN.active then return end
+    N.LN.gen = (N.LN.gen or 0) + 1
+    local gen = N.LN.gen
+    coroutine.schedule(function()
+        if N.LN.gen == gen and not N.FB.on then N.ln_restore('farm not running') end
+    end, tonumber(N.fb_cfg('lean_end_delay', 60)) or 60)
+end
+do
+    local t = read_table(N.LN.FILE)
+    if type(t) == 'table' and type(t.addons) == 'table' then N.LN.active = t; N.ln_later() end
+end
 -- the loop
 function N.fb_loop(F)
     local scan_from = nil
@@ -7179,6 +7322,8 @@ function N.fb_loop(F)
             coroutine.sleep(6)
             N.fb_fight_off()
             F.target, F.prepped = nil, nil
+            N.FB_SCAN = nil
+            collectgarbage('collect')   -- v6.65: between dragons: AA's garbage of the fight goes
             if F.seen and F.seen.stage ~= 'dead' and F.seen.zone ~= tg.zone and os.clock() - F.seen.t < 120 then   -- v6.64: not an old line
                 F.target = {zone = F.seen.zone, boss = F.seen.boss, t = F.seen.t, stage = F.seen.stage}
             end
@@ -7306,6 +7451,7 @@ function N.fb_stop()
     N.fb_unprep()
     if aa_di_set then aa_di_set(false) end
     N.fb_fight_off()
+    N.ln_later()   -- v6.65
     if F.beads then
         N.fb_say(string.format('farm beads stopped -- %d escha beads from %d dragon%s.', F.beads or 0, F.kills or 0, (F.kills or 0) == 1 and '' or 's'))
     else
@@ -7394,8 +7540,8 @@ end
 -- the dragon seen alive, then dead (no chat line needed)
 function N.fb_watch_boss(z)
     local F, boss = N.FB, N.FB_BOSS[z]
-    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
-        if type(m) == 'table' and m.name == boss then
+    for _, m in ipairs(N.fb_mobs(z)) do
+        if m.name == boss then
             if (m.hpp or 0) > 0 and m.valid_target ~= false then
                 F.boss_id = m.id
             elseif F.boss_id and F.boss_id == m.id and m.hpp == 0 and (m.status == 2 or m.status == 3) then
@@ -7472,6 +7618,22 @@ function aa_farm_command(ctx, words, reply)
         N.fb_goto(z, (a == 'next' or a == 'skip') and 'next dragon' or 'by hand')
         return
     end
+    if a == 'lean' then   -- v6.65
+        local w, A = (words[2] or ''):lower(), N.LN.active
+        F.reply = F.reply or reply
+        if w == 'off' then
+            N.LN.paused = true
+            if A then coroutine.schedule(function() N.ln_restore('aa farm lean off') end, 0)
+            else reply(my_name() .. ': lean: off until AA is reloaded.') end
+        elseif w == 'on' then
+            N.LN.paused = nil
+            if F.on then coroutine.schedule(N.ln_start, 0) else reply(my_name() .. ': lean: on with the next aa farm beads.') end
+        else
+            reply(my_name() .. ': lean: ' .. ((A and #A.addons > 0) and ('unloaded for the farm: ' .. table.concat(A.addons, ', ')) or
+                (N.LN.paused and 'off' or 'ready, nothing unloaded')) .. ' (aa farm lean on | off).')
+        end
+        return
+    end
     if a == 'history' or a == 'hist' or a == 'last' then   -- v6.64
         local H = N.fb_hist().history
         if #H == 0 then return reply(my_name() .. ': no Domain Invasion kills kept yet.') end
@@ -7513,6 +7675,7 @@ function aa_farm_command(ctx, words, reply)
             reply(string.format('%s: last kill: %s -> next: %s in %s.', my_name(), N.fb_hist_line(h1), tostring(N.FB_BOSS[nz]), zname(nz)))
         end
         coroutine.schedule(function() N.fb_loop(F2) end, 0)
+        coroutine.schedule(function() if N.FB == F2 and F2.on then N.ln_start() end end, 1)   -- v6.65
         return
     end
     if F.on then
@@ -7521,7 +7684,7 @@ function aa_farm_command(ctx, words, reply)
             F.beads or 0, F.kills or 0, (F.kills or 0) == 1 and '' or 's', (F.beads or 0) / hrs,
             F.seen and string.format('; last word: %s %s in %s', F.seen.boss or '?', F.seen.stage, zname(F.seen.zone)) or ''))
     end
-    reply('aa farm beads [zitah|qufim|azi|ruaun|misareaux|naga|reisen|theine|quetz] (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm history (last kills) | aa farm stop | aa farm (status)')
+    reply('aa farm beads [zitah|qufim|azi|ruaun|misareaux|naga|reisen|theine|quetz] (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm history (last kills) | aa farm lean [on|off] | aa farm stop | aa farm (status)')
 end
 
 

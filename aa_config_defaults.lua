@@ -2090,6 +2090,23 @@ local dev = {}
 -- ===========================================================================
 local cancel_on_move = {[405] = 5}
 
+-- ===========================================================================
+-- v6.65: AA FARM BEADS (//aa farm beads: the Domain Invasion dragons)
+-- To change one in an older aa_config.lua, add a line to its last block, e.g.
+--     farm = {lean = false, poll = 20},
+-- ===========================================================================
+local farm = {
+	lean          = true,   -- unload the addons not in lean_keep while farming (loaded back after)
+	lean_keep     = {'AutoAttack', 'GearSwap', 'ConsoleBG', 'Logger', 'timestamp', 'Silence', 'FastCS', 'SetTarget'},
+	lean_drawdistance         = 1,    -- while farming (false = leave it)
+	lean_drawdistance_restore = 10,   -- after
+	lean_end_delay            = 60,   -- s after the farm stops
+	poll          = 30,     -- s between asking the NPC for the Elvorseal
+	home          = true,   -- back to the end of the di_ route after the adds
+	home_clear    = 30,     -- yalms: DI mobs this near = still fighting
+	-- elvo_wait  = 360,    -- s after the last kill to ask without Apururu's line (default 200 / 200 / 360 in Reisenjima)
+}
+
 -- v6.09: load GearSwap when AA starts / you log in (only for characters that
 -- have a GearSwap file). false = never.
 local gearswap_autoload = true
@@ -2115,4 +2132,5 @@ return {
     dev                      = dev,
     cancel_on_move           = cancel_on_move,   -- v6.05
     gearswap_autoload        = gearswap_autoload,   -- v6.09
+    farm                     = farm,   -- v6.65
 }
