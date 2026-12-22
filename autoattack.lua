@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.62'
+_addon.version  = '6.63'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16040,6 +16040,14 @@ v6.62 - aa farm beads: back to the waiting spot after the adds (Mark, 12-22:
         teleport puts you). A DI mob in range on the way ends the walk.
         farm.home = false turns it off; farm.home_clear = the 30y.
         Fix: farm.* settings of false were read as "not set".
+v6.63 - aa farm beads waits at the NPC until the Elvorseal is ready (Mark,
+        12-22: "the wait for the Elvorseal at Reisen is the longest. Please
+        wait by NPC till the elvorseal is ready"). Without Apururu's line AA
+        asked 180 s after the last kill in every zone; Reisenjima's comes
+        2:38 - 5:19 after it (316 kills in the logs), the others' within
+        2:41. Now 360 s for Reisenjima, 200 s for the others (farm.elvo_wait
+        = seconds, or {[291] = 360}); her line, or the DI mobs being up,
+        still ends the wait at once. Also right after a reload.
 ]]
 
 

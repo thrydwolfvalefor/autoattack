@@ -6614,13 +6614,26 @@ end
 -- next one is coming here ("... could appear around ...", or later lines);
 -- without that line, not before farm.elvo_wait (180 s) after the last kill
 -- (her "could appear" line comes 10 s - 2.5 min after a kill).
+-- v6.63 (Mark, 12-22: "the wait for the Elvorseal at Reisen is the longest.
+-- Please wait by NPC till the elvorseal is ready"): that time per zone, from 945
+-- kills in the chat logs: the line comes 0:00 - 2:41 after the last kill for
+-- Zi'Tah / Ru'Aun, 2:38 - 5:19 for Reisenjima. farm.elvo_wait = seconds for
+-- every zone, or {[291] = 360, ...}.
+N.FB_ELVO_WAIT = {[288] = 200, [289] = 200, [291] = 360}
+function N.fb_elvo_wait(z)
+    local w = N.fb_cfg('elvo_wait')
+    if type(w) == 'table' then w = w[z] end
+    return tonumber(w) or N.FB_ELVO_WAIT[z] or 360
+end
 function N.fb_elvo_open(z)
+    if not N.FB.last_dead then N.fb_guess() end   -- after a reload: the saved last kill
+    if N.fb_boss_here(z) then return true end      -- its mobs are up already
     local h = N.FB_HEARD[z]
     local now = os.time()
     if h and h.stage ~= 'dead' and now - h.wall < 1500 then return true end
     if h and h.stage == 'dead' and now - h.wall < 600 then return false end   -- just killed here
     local ld = N.FB.last_dead
-    if ld and ld.wall and now - ld.wall < (tonumber(N.fb_cfg('elvo_wait', 180)) or 180) then return false end
+    if ld and ld.wall and now - ld.wall < N.fb_elvo_wait(z) then return false end
     return true
 end
 -- v6.58 (Mark: "See if we are in the spot for the DI, or if we still need to talk
@@ -7192,8 +7205,8 @@ function N.fb_loop(F)
                     if not N.fb_walk_npc(z) then F.walk_fail = os.clock() end
                 elseif not N.fb_has_buff(603) and not N.fb_elvo_open(z) then
                     if F.phase ~= 'waiting for the Elvorseal' then
-                        N.fb_say(string.format('at %s -- waiting for Apururu\'s word on %s before asking for the Elvorseal.',
-                            npc, tostring(N.FB_BOSS[z])))
+                        N.fb_say(string.format('waiting at %s until the Elvorseal is ready (Apururu\'s word on %s%s).',
+                            npc, tostring(N.FB_BOSS[z]), z == 291 and '; Reisenjima: about 3-5 min after the last kill' or ''))
                     end
                     F.phase = 'waiting for the Elvorseal'
                     coroutine.sleep(2)
