@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.55'
+_addon.version  = '6.56'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15977,6 +15977,14 @@ v6.55 - aa farm beads keeps you facing your target (Mark, 12-22: "I was just
         facing away from the DI dragon... we need to re-face if not hitting
         anymore"): while engaged (the dragon or an add), every second --
         turned more than 30 deg away from it: face it again.
+v6.56 - aa farm beads waits for the Elvorseal to be offered (Mark, 12-22:
+        "if you go to the next DI NPC right away after killing previous
+        dragon, the option won't be there yet for the Elvorseal... so there
+        needs to be a wait"). At the NPC, AA asks only once Apururu has said
+        the next dragon is coming to this zone ("... could appear around
+        ...", or a later line); without that line, not before farm.elvo_wait
+        (180 s) after the last kill. Her line comes 10 s - 2.5 min after a
+        kill in the logs.
 ]]
 
 

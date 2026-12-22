@@ -6382,6 +6382,7 @@ end
 --   aa farm beads | aa farm stop | aa farm (status)
 -- ===========================================================================
 N.FB = {on = false}
+N.FB_HEARD = {}   -- v6.56: [zone] = {stage, wall}: Apururu's last line about it
 N.FB_ZONES = {288, 289, 291}   -- the game's order
 N.FB_BOSS = {[288] = 'Azi Dahaka', [289] = 'Naga Raja', [291] = 'Quetzalcoatl'}
 N.FB_NPC = {[288] = 'Affi', [289] = 'Dremi', [291] = 'Shiftrix'}
@@ -6444,6 +6445,7 @@ windower.register_event('incoming text', function(original)
     local db, dz = t:match('naughty%-waughty (.-) in (.-) is no more')
     if db then z, boss, stage = N.fb_zone_of(dz), db, 'dead' end
     if not (z and stage) then return end
+    N.FB_HEARD[z] = {stage = stage, wall = os.time()}   -- v6.56
     F.seen = {zone = z, boss = boss, stage = stage, t = now}
     if stage == 'dead' then
         F.last_dead = {zone = z, t = now, wall = os.time()}
@@ -6501,6 +6503,21 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected)
     if p['Target Index'] ~= c.npc_index then return end
     c.seq[#c.seq + 1] = {menu = p['Menu ID'] or 0, opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false}
 end)
+-- v6.56 (Mark, 12-22: "if you go to the next DI NPC right away after killing
+-- previous dragon, the option won't be there yet for the Elvorseal... so there
+-- needs to be a wait"): the Elvorseal is asked for once Apururu has said the
+-- next one is coming here ("... could appear around ...", or later lines);
+-- without that line, not before farm.elvo_wait (180 s) after the last kill
+-- (her "could appear" line comes 10 s - 2.5 min after a kill).
+function N.fb_elvo_open(z)
+    local h = N.FB_HEARD[z]
+    local now = os.time()
+    if h and h.stage ~= 'dead' and now - h.wall < 1500 then return true end
+    if h and h.stage == 'dead' and now - h.wall < 600 then return false end   -- just killed here
+    local ld = N.FB.last_dead
+    if ld and ld.wall and now - ld.wall < (tonumber(N.fb_cfg('elvo_wait', 180)) or 180) then return false end
+    return true
+end
 -- Elvorseal from the zone's NPC; true when you have it
 function N.fb_elvorseal(z)
     if N.fb_has_buff(603) then return true end
@@ -6898,6 +6915,13 @@ function N.fb_loop(F)
                 F.prepped = nil
                 F.phase = 'going to ' .. zname(tg.zone)
                 if not N.fb_travel(tg.zone) then coroutine.sleep(10) end
+            elseif not N.fb_has_buff(603) and not F.elvo_fail and find_npc({N.FB_NPC[z] or '?'}) and not N.fb_elvo_open(z) then
+                if F.phase ~= 'waiting for the Elvorseal' then
+                    N.fb_say(string.format('at %s -- waiting for Apururu\'s word on %s before asking for the Elvorseal.',
+                        tostring(N.FB_NPC[z]), tostring(N.FB_BOSS[z])))
+                end
+                F.phase = 'waiting for the Elvorseal'
+                coroutine.sleep(2)
             elseif not N.fb_has_buff(603) and not F.elvo_fail and find_npc({N.FB_NPC[z] or '?'}) then
                 F.phase = 'Elvorseal'
                 if not N.fb_elvorseal(z) then
