@@ -6587,15 +6587,15 @@ end
 -- use Warp. Then use HP to go to next DI"): out of a Domain Invasion zone by
 -- Warp when your main job casts it, else the Warp Ring (else Warp from your
 -- sub job), then a Home Point to the next zone when there is one.
+-- v6.59 (Mark, 12-22: "RDM should not be using warp ring, they can use Warp
+-- spell"): the Warp spell first whenever you can cast it -- main job (BLM) or
+-- sub job (RDM/BLM: Warp is a BLM 17 spell) -- with the MP for it; the Warp
+-- Ring only when you can't.
 function N.fb_warp_out()
-    local p = me()
-    local sp = res.spells:with('en', 'Warp')
-    local main_warp = sp and p and p.main_job_id and (sp.levels or {})[p.main_job_id] ~= nil
-    if main_warp and spell_ok('Warp') then return {kind = 'spell', name = 'Warp', home = true, to = N.home, time = 0} end
+    if spell_ok('Warp') then return {kind = 'spell', name = 'Warp', home = true, to = N.home, time = 0} end
     if have_item('Warp Ring', RING_BAGS) and item_ready('Warp Ring') then
         return {kind = 'ring', name = 'Warp Ring', home = true, to = N.home, time = 0}
     end
-    if spell_ok('Warp') then return {kind = 'spell', name = 'Warp', home = true, to = N.home, time = 0} end
     return nil
 end
 -- the way to zone z: a Home Point there first

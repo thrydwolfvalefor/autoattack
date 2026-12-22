@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.58'
+_addon.version  = '6.59'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16006,6 +16006,11 @@ v6.58 - aa farm beads (Mark, 12-22: "Player should NOT be targetting other
           teleported you) -- stay / walk the recorded route. Without it and
           the NPC not near: aa nav walks you to Affi / Dremi / Shiftrix,
           then the Elvorseal as before.
+v6.59 - aa farm beads leaves by the Warp spell whenever it can (Mark, 12-22:
+        "RDM should not be using warp ring, they can use Warp spell"): Warp
+        is a BLM 17 spell, so it is cast from the main job or the sub job
+        (RDM/BLM) when learned and the MP is there; the Warp Ring only when
+        it can't be cast.
 ]]
 
 
