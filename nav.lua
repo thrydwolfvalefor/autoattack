@@ -6518,6 +6518,29 @@ function N.fb_elvo_open(z)
     if ld and ld.wall and now - ld.wall < (tonumber(N.fb_cfg('elvo_wait', 180)) or 180) then return false end
     return true
 end
+-- v6.58 (Mark: "See if we are in the spot for the DI, or if we still need to talk
+-- to escha NPC"): in the zone, no Elvorseal, its NPC not near -- walk to it
+-- (aa nav knows where Affi / Dremi / Shiftrix stand)
+function N.fb_walk_npc(z)
+    local name = N.FB_NPC[z]
+    if not name then return false end
+    local o, label = best_for(name)
+    if not o or o.kind == 'none' then
+        N.fb_say('no way to ' .. name .. ' known here -- walk to ' .. name .. ' for the Elvorseal.')
+        return false
+    end
+    N.fb_say('no Elvorseal yet -- walking to ' .. name .. '.')
+    run_option(o, N.FB.ctx, label, code_for(name))
+    local t0 = os.clock()
+    while N.FB.on and os.clock() - t0 < 240 and not N.fb_moved(z) and not AA_NAV_REC do
+        coroutine.sleep(1)
+        local mob, d = find_npc({name})
+        if mob and d and d <= 40 then return true end
+        if os.clock() - t0 > 10 and not (N.cur or N.pending or N.armed or N.goal or N.seek or N.RT.run) then break end
+    end
+    local mob = find_npc({name})
+    return mob ~= nil
+end
 -- Elvorseal from the zone's NPC; true when you have it
 function N.fb_elvorseal(z)
     if N.fb_has_buff(603) then return true end
@@ -6666,6 +6689,10 @@ function N.fb_travel(z)
     if zone_id() == z then return true end
     local here = zone_id()
     if z == 291 and N.fb_cfg('reisen_dim_ring', true) ~= false then   -- v6.51: Dim. Ring only
+        -- v6.58 (Mark: "if I start '//aa farm beads reisen' and we are already in
+        -- reisen, don't try to use the ring"): a zone-in may still be loading
+        coroutine.sleep(3)
+        if zone_id() == z then return true end
         if not N.fb_dim_ring() then coroutine.sleep(50); return false end
         here = zone_id()
     end
@@ -6748,6 +6775,11 @@ function N.fb_prep()
     -- (fb_loop turns move_to_target on then)
     move_to_target = 'off'
     F.move_live = false
+    -- v6.58 (Mark, 12-22: "Player should NOT be targetting other mobs outside the
+    -- DI when farming beads"): only the dragon and its adds -- the v5.82 rule
+    -- (a mob hitting you or a Trust passes the whitelist) is off while farming
+    if F.wlh_was == nil then F.wlh_was = (WL_FIGHT_HITTERS ~= false) end
+    WL_FIGHT_HITTERS = false
     -- v6.54 (Mark, 12-22: "scrache is saving TP.. shouldn't they be using it on
     -- WS?"): the group skillchain off while farming -- alone with Trusts it
     -- planned its own chains (held TP for a continue, kept TP on a mob under
@@ -6786,6 +6818,7 @@ end
 function N.fb_unprep()
     local F = N.FB
     if F.move_was ~= nil then move_to_target = F.move_was; F.move_was = nil end   -- v6.49
+    if F.wlh_was ~= nil then WL_FIGHT_HITTERS = F.wlh_was; F.wlh_was = nil end   -- v6.58
     if F.gsc_was ~= nil and type(GSC) == 'table' then   -- v6.54
         if F.gsc_was == 'auto' then GSC.on = nil else GSC.on = F.gsc_was end
         GSC.act_at = -10
@@ -6935,6 +6968,10 @@ function N.fb_loop(F)
                     F.elvo_fail = os.clock()
                     N.fb_say('no Elvorseal -- will try again in a minute.')
                 end
+            elseif not N.fb_has_buff(603) and not F.elvo_fail and not F.walk_fail and not find_npc({N.FB_NPC[z] or '?'}) then
+                -- v6.58: not at the DI spot (no Elvorseal) and the NPC is not near
+                F.phase = 'walking to ' .. tostring(N.FB_NPC[z])
+                if not N.fb_walk_npc(z) then F.walk_fail = os.clock() end
             elseif not F.at_spot then
                 F.phase = 'to the spot'
                 if N.fb_to_spot(z) then F.at_spot = z else coroutine.sleep(5) end
@@ -6958,6 +6995,7 @@ function N.fb_loop(F)
                 coroutine.sleep(1)
             end
             if F.elvo_fail and os.clock() - F.elvo_fail > 60 then F.elvo_fail = nil end
+            if F.walk_fail and os.clock() - F.walk_fail > 60 then F.walk_fail = nil end   -- v6.58
             if F.at_spot and F.at_spot ~= zone_id() then F.at_spot = nil end
         end
         coroutine.sleep(0.5)

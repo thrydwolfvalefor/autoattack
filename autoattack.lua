@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.57'
+_addon.version  = '6.58'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15993,6 +15993,19 @@ v6.57 - aa farm beads stands still until the DI mobs are up (Mark, 12-22: "If
         where the Elvorseal put you; with a route (di_zitah / di_ruaun /
         di_reisen) it walks it. Either way move_to_target stays 'off' until
         the dragon or its adds are loaded, then 'melee' (run in, kill, next).
+v6.58 - aa farm beads (Mark, 12-22: "Player should NOT be targetting other
+        mobs outside the DI when farming beads. Also if I start '//aa farm
+        beads reisen' and we are already in reisen, don't try to use the
+        ring. See if we are in the spot for the DI, or if we still need to
+        talk to escha NPC").
+        * Only the dragon and its adds: WL_FIGHT_HITTERS (v5.82: a mob
+          hitting you / a Trust passes the whitelist) is off while farming.
+        * Already in Reisenjima: never the Dim. Ring (3 s for a zone-in to
+          load, then the zone is checked again).
+        * In the zone with the Elvorseal: you are at the DI spot (its NPC
+          teleported you) -- stay / walk the recorded route. Without it and
+          the NPC not near: aa nav walks you to Affi / Dremi / Shiftrix,
+          then the Elvorseal as before.
 ]]
 
 
