@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.49'
+_addon.version  = '6.50'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15930,6 +15930,16 @@ v6.49 - aa farm beads: in to the dragon, at its shoulder (Mark, 12-22: "its
         farm.shoulder_deg (70) off its nose on your side of it, at your
         reach (model size + 2.5y), turned to face it -- out of the breath in
         front and the tail behind. farm.shoulder = false turns it off.
+v6.50 - aa farm beads remembers the last kill (Mark, 12-22: "//aa farm beads
+        next is not working. I need the config/tracking to know what zone DI
+        NM was just killed, and then go to the next one next, instead or
+        skipping to the start when the LUA/function is restarted"). Apururu's
+        "... is no more" (heard with or without the farm running) is saved in
+        data/farm_beads.lua (zone + time); a start or a reload goes for the
+        zone after it, one zone further for every farm.cycle (960 s) since
+        then -- not back to Escha - Zi'Tah. aa farm beads next works (starts
+        the farm, goes for the next zone); aa farm next without a target
+        uses the saved kill too.
 ]]
 
 

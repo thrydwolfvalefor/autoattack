@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v6.49 -- built by make_release.py
+-- AutoAttack: learned nav / trade data shipped with v6.50 -- built by make_release.py
 -- from: aa_navdata.lua (52 + 0), nav_learned.lua (82), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "6.49",
+version = "6.50",
 learned = {
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
     ["escha:enter:102"] = 291,

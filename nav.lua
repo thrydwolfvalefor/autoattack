@@ -6446,7 +6446,8 @@ windower.register_event('incoming text', function(original)
     if not (z and stage) then return end
     F.seen = {zone = z, boss = boss, stage = stage, t = now}
     if stage == 'dead' then
-        F.last_dead = {zone = z, t = now}
+        F.last_dead = {zone = z, t = now, wall = os.time()}
+        N.fb_save_dead(z)   -- v6.50: kept across reloads
         if F.target and F.target.zone == z then F.target.dead = now end
     else
         local cur = F.target
@@ -6754,9 +6755,9 @@ function N.fb_loop(F)
         if not tg then
             if N.FB_BOSS[z] and N.fb_boss_here(z) then
                 F.target = {zone = z, boss = N.FB_BOSS[z], t = os.clock(), stage = 'seen'}
-            elseif F.last_dead then
-                -- the game's order: the next zone after the last kill
-                local nz = N.fb_next_zone(F.last_dead.zone)
+            elseif N.fb_guess() then
+                -- the game's order: the next zone after the last kill (v6.50: saved, ~16 min a zone)
+                local nz = N.fb_guess()
                 F.target = {zone = nz, boss = N.FB_BOSS[nz], t = os.clock(), stage = 'next'}
             else
                 -- nothing heard yet: look zone by zone
@@ -6822,6 +6823,36 @@ function N.fb_stop()
     end
     return true
 end
+-- v6.50 (Mark, 12-22: "I need the config/tracking to know what zone DI NM was
+-- just killed, and then go to the next one next, instead or skipping to the
+-- start when the LUA/function is restarted"): the last kill (zone + time, from
+-- Apururu's "... is no more", heard with or without the farm running) is kept
+-- in data/farm_beads.lua; a start / reload goes for the zone after it -- one
+-- more zone for every farm.cycle (16 min) since then.
+function N.fb_save_dead(z)
+    local f = io.open(data_file('farm_beads.lua'), 'w')
+    if not f then return end
+    f:write(string.format('-- AutoAttack aa farm beads: the last Domain Invasion dragon killed (%s)\nreturn {zone = %d, wall = %d}\n',
+        os.date('%Y-%m-%d %H:%M:%S'), z, os.time()))
+    f:close()
+end
+function N.fb_guess()
+    local F = N.FB
+    local ld = F.last_dead
+    if not (ld and ld.wall) then
+        local t = read_table(data_file('farm_beads.lua'))
+        if type(t) == 'table' and tonumber(t.zone) and tonumber(t.wall) then
+            ld = {zone = tonumber(t.zone), wall = tonumber(t.wall), t = os.clock()}
+            F.last_dead = ld
+        end
+    end
+    if not (ld and ld.zone) then return nil end
+    local cyc = tonumber(N.fb_cfg('cycle', 960)) or 960
+    local steps = 1 + math.floor(math.max(0, os.time() - (ld.wall or os.time())) / math.max(cyc, 60))
+    local z = ld.zone
+    for _ = 1, (steps - 1) % #N.FB_ZONES + 1 do z = N.fb_next_zone(z) end
+    return z
+end
 -- v6.46: true when aa farm next / aa farm <zone> sent the farm elsewhere than z
 function N.fb_moved(z)
     local tg = N.FB.target
@@ -6847,7 +6878,8 @@ function aa_farm_command(ctx, words, reply)
     local F = N.FB
     if a == 'next' or a == 'skip' or N.FB_WORD[a] then
         local cur = (F.target and F.target.zone) or (N.FB_BOSS[zone_id()] and zone_id()) or 291
-        local z = N.FB_WORD[a] or N.fb_next_zone(cur)
+        -- v6.50: no target yet (just started / reloaded): the zone after the saved last kill
+        local z = N.FB_WORD[a] or ((F.target and not F.target.dead) and N.fb_next_zone(F.target.zone)) or N.fb_guess() or N.fb_next_zone(cur)
         if not F.on then
             aa_farm_command(ctx, {'beads'}, reply)
             F = N.FB
@@ -6866,6 +6898,10 @@ function aa_farm_command(ctx, words, reply)
         local w2 = (words[2] or ''):lower():gsub("[^%a']", '')
         if w2 == 'la' and (words[3] or ''):lower() == 'theine' then w2 = 'theine' end
         local start_z = N.FB_WORD[w2]
+        if w2 == 'next' or w2 == 'skip' then   -- v6.50: aa farm beads next
+            if not F.on then aa_farm_command(ctx, {'beads'}, reply) end
+            return aa_farm_command(ctx, {'next'}, reply)
+        end
         if w2 ~= '' and not start_z then
             return reply(my_name() .. ': "' .. tostring(words[2]) .. '" is not a Domain Invasion zone -- zitah / qufim / azi, ruaun / misareaux / naga, reisen / theine / quetz.')
         end
