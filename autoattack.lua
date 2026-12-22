@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.48'
+_addon.version  = '6.49'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15922,6 +15922,14 @@ v6.48 - aa nav rec: nothing moves you while you record (Mark, 12-22: "I have
         and route walks stop, aa follow / stacking doesn't move you, and aa
         farm beads pauses (its trips and route walks give up); the farm
         carries on after rec done.
+v6.49 - aa farm beads: in to the dragon, at its shoulder (Mark, 12-22: "its
+        not moving up to the mob and attacking (should attack from
+        shoulders)"). The farm turns move_to_target to 'melee' (releases ship
+        'off', so AA never ran in) and puts it back when the farm stops
+        (farm.move). Fighting the dragon itself, AA keeps you at a shoulder:
+        farm.shoulder_deg (70) off its nose on your side of it, at your
+        reach (model size + 2.5y), turned to face it -- out of the breath in
+        front and the tail behind. farm.shoulder = false turns it off.
 ]]
 
 

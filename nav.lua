@@ -6639,6 +6639,9 @@ function N.fb_prep()
         if type(c) == 'string' and c ~= '' then send(c); coroutine.sleep(0.5) end
     end
     if aa_di_set then aa_di_set(true) end
+    -- v6.49: run in to the dragon (release default move_to_target = 'off'), back after
+    if F.move_was == nil then F.move_was = move_to_target or 'off' end
+    move_to_target = N.fb_cfg('move', 'melee')
     -- extra enfeebles (evaluation: Enfeebling), only spells this character knows
     local cfg = aa_get_config and aa_get_config()
     local mg = cfg and cfg.magic
@@ -6662,6 +6665,7 @@ function N.fb_prep()
 end
 function N.fb_unprep()
     local F = N.FB
+    if F.move_was ~= nil then move_to_target = F.move_was; F.move_was = nil end   -- v6.49
     local cfg = aa_get_config and aa_get_config()
     local mg = cfg and cfg.magic
     if type(mg) == 'table' and F.added then
@@ -6680,6 +6684,49 @@ function N.fb_next_zone(after)
         if z == after then return N.FB_ZONES[i % #N.FB_ZONES + 1] end
     end
     return N.FB_ZONES[1]
+end
+-- v6.49 (Mark, 12-22: "its not moving up to the mob and attacking (should attack
+-- from shoulders)"): fighting a dragon, stand at its shoulder -- farm.shoulder_deg
+-- (70) off its nose, on your side of it, as close as you are now (in reach) --
+-- out of the breath in front and the tail behind. farm.shoulder = false: off.
+function N.fb_shoulder()
+    if N.fb_cfg('shoulder', true) == false then return end
+    local p = windower.ffxi.get_player()
+    if not p or p.status ~= 1 then return end
+    local t = windower.ffxi.get_mob_by_target('t')
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (t and me and t.x and me.x and t.hpp and t.hpp > 0) then return end
+    local boss = N.FB_BOSS[zone_id()]
+    if not boss or t.name ~= boss then return end   -- the dragon itself (adds: anywhere)
+    local f = tonumber(t.facing)
+    if not f then return end
+    local fa = math.atan2(-math.sin(f), math.cos(f))   -- its nose, as an angle in x / y
+    local ma = math.atan2(me.y - t.y, me.x - t.x)      -- where I stand, seen from it
+    local function diff(a, b) local d = (a - b) % (2 * math.pi); if d > math.pi then d = d - 2 * math.pi end; return d end
+    local off = diff(ma, fa)
+    local want = math.rad(tonumber(N.fb_cfg('shoulder_deg', 70)) or 70)
+    if math.abs(math.abs(off) - want) <= math.rad(25) then return end   -- at a shoulder already
+    local side = (off >= 0) and 1 or -1
+    local ga = fa + side * want
+    local d = math.sqrt((me.x - t.x) ^ 2 + (me.y - t.y) ^ 2)
+    local reach = (tonumber(t.model_size) or 3) + 2.5
+    local r = math.max(2, math.min(d, reach))
+    local gx, gy = t.x + r * math.cos(ga), t.y + r * math.sin(ga)
+    dbg(string.format('farm: to %s\'s %s shoulder (%.0f deg off its nose -> %.0f)', t.name, side > 0 and 'left' or 'right',
+        math.deg(math.abs(off)), math.deg(want)))
+    local t0 = os.clock()
+    while os.clock() - t0 < 3 do
+        local m = windower.ffxi.get_mob_by_target('me')
+        if not m or not m.x then break end
+        local dx, dy = gx - m.x, gy - m.y
+        if math.sqrt(dx * dx + dy * dy) <= 0.8 then break end
+        windower.ffxi.run(dx, dy)
+        coroutine.sleep(0.1)
+    end
+    windower.ffxi.run(false)
+    local m = windower.ffxi.get_mob_by_target('me')
+    local t2 = windower.ffxi.get_mob_by_id(t.id)
+    if m and t2 and t2.x then windower.ffxi.turn(-math.atan2(t2.y - m.y, t2.x - m.x)) end
 end
 -- the loop
 function N.fb_loop(F)
@@ -6752,6 +6799,7 @@ function N.fb_loop(F)
                 F.prepped = true
                 N.fb_say(string.format('at the %s spot -- gear on, Domain Invasion Trusts, fighting.', tostring(tg.boss)))
             else
+                N.fb_shoulder()   -- v6.49
                 coroutine.sleep(1)
             end
             if F.elvo_fail and os.clock() - F.elvo_fail > 60 then F.elvo_fail = nil end
