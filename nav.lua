@@ -5559,6 +5559,7 @@ function N.rt_cmd(ctx, q, low, reply)
             if not R.rec then return true, reply('nav: not recording a route.') end
             local n = R.rec.name
             R.rec = nil
+            AA_NAV_REC = nil   -- v6.48
             return true, reply('nav: recording of route ' .. n .. ' thrown away.')
         end
         if rest == 'done' or rest == 'stop' or rest == 'save' or rest == 'end' then
@@ -5593,6 +5594,7 @@ function N.rt_cmd(ctx, q, low, reply)
                 end
             end
             R.rec = nil
+            AA_NAV_REC = nil   -- v6.48
             if total < 2 then return true, reply('nav: route ' .. rc.name .. ' has under 2 points -- not saved.') end
             N.rt_load()[rc.name] = {by = my_name(), made = os.date('%Y-%m-%d'), legs = out}
             N.rt_save()
@@ -5619,6 +5621,16 @@ function N.rt_cmd(ctx, q, low, reply)
         if not m then return true, reply('nav: no position yet -- try again in a moment.') end
         R.rec = {name = name, legs = {{zone = zone_id(), raw = {}}}, marks = 1}
         N.rt_add(R.rec.legs[1], m, true)
+        -- v6.48 (Mark, 12-22: "I have to fight the navigation to build new the nav
+        -- points... When trying to record a nav it needs to stop pushing me
+        -- around"): while you record, nothing of AA moves you -- the fight, aa
+        -- nav / routes, aa follow / stacking and aa farm beads wait until rec done
+        AA_NAV_REC = os.clock()
+        if R.run then N.rt_stop(true) end
+        walk_stop(N.armed)
+        N.armed, N.goal, N.seek = nil, nil, nil
+        windower.ffxi.run(false)
+        if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
         local old = N.rt_load()[name] and ' (replaces the saved one when you finish)' or ''
         return true, reply(string.format('nav: recording route %s from here (X %d, Y %d)%s -- run along; aa nav pt at turns, aa nav rec done at the end.',
             name, math.floor(m.x + 0.5), math.floor(m.y + 0.5), old))
@@ -6578,7 +6590,7 @@ function N.fb_travel(z)
     N.fb_say('going to ' .. zname(z) .. ' for ' .. tostring(N.FB_BOSS[z]) .. '...')
     run_option(o, N.FB.ctx, label, '#z' .. z)
     local t0 = os.clock()
-    while N.FB.on and os.clock() - t0 < 600 and not N.fb_moved(z) do
+    while N.FB.on and os.clock() - t0 < 600 and not N.fb_moved(z) and not AA_NAV_REC do
         coroutine.sleep(2)
         if zone_id() == z and not (N.cur or N.pending or N.armed) then coroutine.sleep(3); return true end
         if not (N.cur or N.pending or N.armed or N.goal or N.seek) and zone_id() ~= z and os.clock() - t0 > 20 then
@@ -6612,7 +6624,7 @@ function N.fb_to_spot(z)
     local t0 = os.clock()
     coroutine.sleep(1)
     while N.FB.on and N.RT.run and os.clock() - t0 < 600 do
-        if N.fb_moved(z) then N.rt_stop(true); break end
+        if N.fb_moved(z) or AA_NAV_REC then N.rt_stop(true); break end
         coroutine.sleep(1)
     end
     return true
@@ -6673,6 +6685,11 @@ end
 function N.fb_loop(F)
     local scan_from = nil
     while N.FB == F and F.on do
+        while AA_NAV_REC and N.FB == F and F.on do   -- v6.48: you are recording a route
+            if F.phase ~= 'paused (recording a route)' then F.phase_was = F.phase end
+            F.phase, F.prepped, F.at_spot = 'paused (recording a route)', nil, nil
+            coroutine.sleep(1)
+        end
         local tg = F.target
         if tg and tg.dead and os.clock() - tg.dead > 2 then
             -- killed: beads come right after; stop the fight, next dragon

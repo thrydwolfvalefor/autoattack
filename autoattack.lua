@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.47'
+_addon.version  = '6.48'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15915,6 +15915,13 @@ v6.47 - aa farm beads <where> (Mark, 12-22: "a command to start on a certain
         DI, such as '//aa farm beads qufim' or '//aa farm beads naga'"):
         start with that dragon -- zitah / qufim / azi, ruaun / misareaux /
         naga, reisen / theine / quetz (also for aa farm <where>).
+v6.48 - aa nav rec: nothing moves you while you record (Mark, 12-22: "I have
+        to fight the navigation to build new the nav points... When trying
+        to record a nav it needs to stop pushing me around"). From aa nav rec
+        <name> to rec done / rec cancel (AA_NAV_REC): the fight stops, aa nav
+        and route walks stop, aa follow / stacking doesn't move you, and aa
+        farm beads pauses (its trips and route walks give up); the farm
+        carries on after rec done.
 ]]
 
 

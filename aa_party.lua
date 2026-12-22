@@ -485,6 +485,7 @@ local function move_tick()
         name, range = P.follow, opt('follow_range')
         -- v6.30: a mirrored click (nav.lua) is walking / talking: leave it be
         if AA_FOLLOW_BUSY and now - AA_FOLLOW_BUSY < 5 then return end
+        if AA_NAV_REC then return end   -- v6.48: you are recording an aa nav route
     else
         run_stop()
         return
