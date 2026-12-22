@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.68** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.69** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.69:** `aa farm beads` looks for the Domain Invasion when it doesn't know where it is: Zi'Tah (or the Escha zone you are in), then Ru'Aun, Reisenjima and round again, one question to each NPC. Stops when the connection to the server is lost.
 * **v6.68:** `aa farm beads` scores higher: closes in until it hits (Quetzalcoatl), buffs while waiting instead of mid-fight, no Haste / Refresh on most Trusts (`farm.haste_trusts`, `farm.buff_trusts`), no Dia pull, and waits for a recharging Warp Ring.
 * **v6.67:** `aa farm beads` recovers by itself when left alone: failed NPC picks are retried, open menus closed, it carries on after a defeat, and a guard restarts it after an error or 50 min without a kill (`farm.no_kill_mins`).
 * **v6.66:** The Elvorseal + teleport picks for all three zones and the `di_` routes ship with AA: `aa farm beads` works on a new client without picking or recording anything.

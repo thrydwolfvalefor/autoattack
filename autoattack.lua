@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.68'
+_addon.version  = '6.69'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16114,6 +16114,20 @@ v6.68 - aa farm beads scores higher (review of the night of 12-22: 18 of 18
           buff is 1.2 s in the farm. Enfeebles get their turn.
         * No Dia pull on DI mobs: straight in.
         * Warp Ring still recharging (no Warp spell): AA waits for it.
+v6.69 - aa farm beads finds the Domain Invasion by itself (Mark, 12-22: "go to
+        escha zitah if it doesn't know where the DI is ... elvorseal is not
+        available, so it then tries Escha Ruann,, and then so on until it
+        finds where it is").
+        * Last kill under 23 min ago (or a Domain Invasion joined): as before,
+          the zone after it. Older or none: it looks -- the Escha zone you
+          stand in, else Zi'Tah, then Ru'Aun, Reisenjima, Zi'Tah ... One
+          question to each NPC (farm.look_tries); no Elvorseal = next zone.
+          Older kills no longer give a made-up "next".
+        * Apururu's word, also on the way: straight to that zone.
+        * The ring for the next zone still recharging: keeps asking where it
+          is until the ring is ready.
+        * Nothing from the server for 90 s (connection lost): stops, and goes
+          on when it answers (12-22: 3 hours of swinging at a frozen mob).
 ]]
 
 

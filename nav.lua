@@ -7443,11 +7443,30 @@ function N.fb_dead()
 end
 -- watches the farm loop: gone (a Lua error ends it without a word) or without a
 -- kill for farm.no_kill_mins (50) -- started again / sent out of the zone
+-- v6.69: 12-22 09:44 the connection dropped: AA hit a frozen Sibilus for 3 hours
+-- (622 re-engages). Nothing from the server for 90 s = everything stops, on
+-- again when it answers. (AA can't log you back in.)
+windower.register_event('incoming chunk', function() N.RX = os.clock() end)
+function N.fb_link(F)
+    local quiet = os.clock() - (N.RX or os.clock())
+    if quiet > 90 and not F.lost then
+        F.lost = true
+        N.fb_say(string.format('no answer from the game server since %s -- connection lost? Stopped until it answers.', os.date('%H:%M:%S', os.time() - math.floor(quiet))))
+        N.fb_fight_off()
+        if N.RT.run then N.rt_stop(true) end
+        windower.ffxi.run(false)
+    elseif quiet < 15 and F.lost then
+        F.lost, F.prepped, F.prog_t = nil, nil, os.clock()
+        N.fb_say('the game server answers again -- carrying on.')
+    end
+end
 function N.fb_guard(F)
     F.beat, F.prog_t = os.clock(), os.clock()
     while N.FB == F and F.on do
         coroutine.sleep(15)
         if N.FB ~= F or not F.on then return end
+        N.fb_link(F)
+        if F.lost then F.beat, F.prog_t = os.clock(), os.clock() end
         if AA_NAV_REC then F.prog_t = os.clock() end
         if os.clock() - (F.beat or 0) > 900 then
             F.gen = (F.gen or 0) + 1
@@ -7471,6 +7490,10 @@ function N.fb_loop(F)
             if in_event() then release_menu(nil); coroutine.sleep(1.5) end
             F.target, F.prepped, F.at_spot, F.probes, F.next_ask, F.elvo_bad, F.elvo_fail, F.walk_fail = nil, nil, nil, nil, nil, nil, nil, nil
             if N.FB_BOSS[zone_id()] then N.fb_leave('no dragon killed for a long time') end
+        end
+        while F.lost and N.FB == F and F.on do   -- v6.69
+            F.phase, F.prepped, F.beat = 'connection lost', nil, os.clock()
+            coroutine.sleep(2)
         end
         while N.fb_dead() and N.FB == F and F.on do   -- v6.67: on the ground: wait for a raise / the Home Point
             if F.phase ~= 'defeated' then
@@ -7510,8 +7533,13 @@ function N.fb_loop(F)
                 F.target = {zone = nz, boss = N.FB_BOSS[nz], t = os.clock(), stage = 'next'}
             else
                 -- no history: from here on, zone by zone; the NPC tells whether it is on (v6.64)
+                -- v6.69 (Mark, 12-22: "go to escha zitah if it doesn't know where the
+                -- DI is, and then can tell that elvorseal is not available, so it then
+                -- tries Escha Ruann,, and then so on until it finds where it is"): the
+                -- Escha zone you stand in, else Zi'Tah; then on in the game's order
                 local nz = N.FB_BOSS[z] and z or N.fb_next_zone(scan_from or 291)
                 F.target = {zone = nz, boss = N.FB_BOSS[nz], t = os.clock(), stage = 'look'}
+                N.fb_say('looking for the Domain Invasion -- ' .. zname(nz) .. ' first.')
             end
         elseif tg.dead then
             coroutine.sleep(1)   -- killed: the next turn of the loop moves on
@@ -7546,11 +7574,12 @@ function N.fb_loop(F)
                 elseif (select(2, find_npc({npc})) or 999) > 40 then
                     F.phase = 'walking to ' .. npc
                     if not N.fb_walk_npc(z) then F.walk_fail = os.clock() end
-                elseif not N.fb_has_buff(603) and (F.probes or 0) >= 2 and not N.fb_sure(z) then
+                elseif not N.fb_has_buff(603) and (F.probes or 0) >= (tonumber(N.fb_cfg('look_tries', 1)) or 1) and not N.fb_sure(z)
+                       and N.fb_can_go(N.fb_next_zone(z)) then
                     -- v6.64: not on offer here and nothing says it will be: the next zone
                     local nz = N.fb_next_zone(z)
-                    N.fb_say(string.format('no Elvorseal on offer at %s -- looking in %s.', npc, zname(nz)))
-                    F.probes, F.next_ask, F.elvo_fail = nil, nil, nil
+                    N.fb_say(string.format('no Elvorseal at %s -- the Domain Invasion is not in %s. Trying %s.', npc, zname(z), zname(nz)))
+                    F.probes, F.next_ask, F.elvo_fail, F.said_ring = nil, nil, nil, nil
                     F.target = {zone = nz, boss = N.FB_BOSS[nz], t = os.clock(), stage = 'look'}
                 elseif not N.fb_has_buff(603) and F.next_ask and os.clock() < F.next_ask then
                     F.phase = 'waiting for the Elvorseal'
@@ -7570,7 +7599,7 @@ function N.fb_loop(F)
                     if got == 'notready' then   -- v6.64
                         F.probes = (F.probes or 0) + 1
                         F.next_ask = os.clock() + math.max(10, tonumber(N.fb_cfg('poll', 30)) or 30)
-                        if F.probes == 1 then N.fb_say(string.format('no Elvorseal on offer yet -- staying at %s, asking every %ds.', npc, math.max(10, tonumber(N.fb_cfg('poll', 30)) or 30))) end
+                        if F.probes == 1 and N.fb_sure(z) then N.fb_say(string.format('no Elvorseal on offer yet -- staying at %s, asking every %ds.', npc, math.max(10, tonumber(N.fb_cfg('poll', 30)) or 30))) end
                     elseif got == 'again' then
                         coroutine.sleep(2)
                     elseif not got then
@@ -7695,6 +7724,7 @@ function N.fb_killed(z, how)
     while #H.history > 20 do table.remove(H.history) end
     F.last_dead = {zone = z, t = os.clock(), wall = now}
     F.prog_t = os.clock()   -- v6.67
+    if F.target and F.target.stage == 'look' and F.target.zone ~= z then F.target = nil end   -- v6.69: now the next one is known
     N.fb_hist_save()
     dbg(string.format('farm: %s killed in %s (%s) -- kept', tostring(N.FB_BOSS[z]), zname(z), how))
 end
@@ -7753,6 +7783,30 @@ function N.fb_sure(z)
     local H = N.fb_hist()
     return H.zone ~= nil and H.wall ~= nil and N.fb_next_zone(H.zone) == z and os.time() - H.wall < 1400
 end
+-- v6.69: looking around: on to zone nz now, or is the ring for it still
+-- recharging? Then it is better to stay at this NPC and keep asking (the
+-- Elvorseal comes at most 5:20 after a kill, and is on offer for ~10 min)
+function N.fb_can_go(nz)
+    local F = N.FB
+    local ok, left
+    if nz == 291 and N.fb_cfg('reisen_dim_ring', true) ~= false then
+        for _, d in ipairs(N.FB_DIM) do
+            local r, l = N.ring_ready(d[1])
+            if r then return true end
+            if r == false and l and (not left or l < left) then left = l end
+        end
+    else
+        if N.fb_warp_out() then return true end
+        ok, left = N.ring_ready('Warp Ring')
+        if ok then return true end
+    end
+    if not left or left > 660 then return true end   -- no such ring: the other ways
+    if not F.said_ring then
+        F.said_ring = true
+        N.fb_say(string.format('not here; the ring for %s is ready in %d:%02d -- asking here until then.', zname(nz), math.floor(left / 60), left % 60))
+    end
+    return false
+end
 function N.fb_guess()
     local F, H = N.FB, N.fb_hist()
     if H.active and N.FB_BOSS[H.active.zone] and N.fb_active(H.active.zone) then
@@ -7763,12 +7817,7 @@ function N.fb_guess()
     if not F.last_dead then F.last_dead = {zone = H.zone, wall = H.wall, t = os.clock()} end
     local age = math.max(0, os.time() - H.wall)
     if age < 1400 then return N.fb_next_zone(H.zone) end
-    -- too long ago to know: from the zone you are in, else counted on by farm.cycle (16 min a zone)
-    if N.FB_BOSS[zone_id()] then return zone_id() end
-    local cyc = tonumber(N.fb_cfg('cycle', 960)) or 960
-    local z = H.zone
-    for _ = 1, math.floor(age / math.max(cyc, 60)) % #N.FB_ZONES + 1 do z = N.fb_next_zone(z) end
-    return z
+    return nil   -- v6.69: too long ago to know: looked for zone by zone (fb_loop)
 end
 function N.fb_hist_line(h)
     local s = math.max(0, os.time() - h.wall)
@@ -7778,7 +7827,7 @@ end
 -- v6.46: true when aa farm next / aa farm <zone> sent the farm elsewhere than z
 function N.fb_moved(z)
     local tg = N.FB.target
-    return tg ~= nil and tg.zone ~= z and tg.manual == true
+    return tg ~= nil and tg.zone ~= z and (tg.manual == true or tg.stage == 'warn' or tg.stage == 'adds' or tg.stage == 'boss')   -- v6.69: Apururu named another zone on the way
 end
 N.FB_WORD = {zitah = 288, ["zi'tah"] = 288, azi = 288, dahaka = 288, ruaun = 289, ["ru'aun"] = 289, naga = 289, raja = 289,
              reisen = 291, reisenjima = 291, quetz = 291, quetzalcoatl = 291,
@@ -7863,8 +7912,10 @@ function aa_farm_command(ctx, words, reply)
         reply(my_name() .. ': farm beads -- Domain Invasion dragons (Azi Dahaka, Naga Raja, Quetzalcoatl); aa farm stop ends it.')
         local F2 = N.FB
         local h1, nz = N.fb_hist().history[1], N.fb_guess()   -- v6.64
-        if h1 and nz and not (start_z or N.FB_QUIET) then
+        if h1 and nz then
             reply(string.format('%s: last kill: %s -> next: %s in %s.', my_name(), N.fb_hist_line(h1), tostring(N.FB_BOSS[nz]), zname(nz)))
+        elseif h1 then
+            reply(string.format('%s: last kill: %s -- too long ago to know which one is next.', my_name(), N.fb_hist_line(h1)))
         end
         coroutine.schedule(function() N.fb_loop(F2) end, 0)
         coroutine.schedule(function() N.fb_guard(F2) end, 0)   -- v6.67

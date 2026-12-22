@@ -2105,6 +2105,7 @@ local farm = {
 	buff_trusts   = false,  -- true = your party buffs on every Trust again
 	haste_trusts  = {'Qultada'},   -- Trusts that get your Haste (Koru-Moru does the others)
 	no_kill_mins  = 50,     -- no dragon killed for this long: out of the zone and back
+	look_tries    = 1,      -- questions to an NPC before the next zone, when it is not known where the Domain Invasion is
 	home          = true,   -- back to the end of the di_ route after the adds
 	home_clear    = 30,     -- yalms: DI mobs this near = still fighting
 	-- elvo_wait  = 360,    -- s after the last kill to ask without Apururu's line (default 200 / 200 / 360 in Reisenjima)
