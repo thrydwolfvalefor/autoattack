@@ -6724,6 +6724,16 @@ function N.fb_prep()
     -- v6.49: run in to the dragon (release default move_to_target = 'off'), back after
     if F.move_was == nil then F.move_was = move_to_target or 'off' end
     move_to_target = N.fb_cfg('move', 'melee')
+    -- v6.54 (Mark, 12-22: "scrache is saving TP.. shouldn't they be using it on
+    -- WS?"): the group skillchain off while farming -- alone with Trusts it
+    -- planned its own chains (held TP for a continue, kept TP on a mob under
+    -- 10% HP); the job's ws_list WS goes at 1000 TP, every time.
+    -- farm.gsc = true keeps the group skillchain on.
+    if N.fb_cfg('gsc', false) ~= true and type(GSC) == 'table' then
+        if F.gsc_was == nil then F.gsc_was = (GSC.on == nil) and 'auto' or GSC.on end
+        GSC.on = false
+        GSC.act_at = -10
+    end
     -- extra enfeebles (evaluation: Enfeebling), only spells this character knows
     local cfg = aa_get_config and aa_get_config()
     local mg = cfg and cfg.magic
@@ -6752,6 +6762,11 @@ end
 function N.fb_unprep()
     local F = N.FB
     if F.move_was ~= nil then move_to_target = F.move_was; F.move_was = nil end   -- v6.49
+    if F.gsc_was ~= nil and type(GSC) == 'table' then   -- v6.54
+        if F.gsc_was == 'auto' then GSC.on = nil else GSC.on = F.gsc_was end
+        GSC.act_at = -10
+        F.gsc_was = nil
+    end
     local cfg = aa_get_config and aa_get_config()
     local mg = cfg and cfg.magic
     if type(mg) == 'table' and F.added then

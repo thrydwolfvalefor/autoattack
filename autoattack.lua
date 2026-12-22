@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.53'
+_addon.version  = '6.54'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15967,6 +15967,12 @@ v6.53 - aa farm beads fights with aa pull roam (Mark, 12-22: "scrache is
         where it was given as the home spot and runs back there between mobs
         and mid-fight (v5.97); the farm now starts PULL with no home spot:
         to an add, kill it, the next one; the dragon from its shoulder.
+v6.54 - aa farm beads spends its TP (Mark, 12-22: "scrache is saving TP..
+        shouldn't they be using it on WS?"). Alone with Trusts the group
+        skillchain ran in solo mode: held TP to continue its own chains and
+        kept TP on a mob under 10% HP (bank_hpp). The farm turns it off
+        while it runs (back as it was after): the job's ws_list WS (RDM:
+        Savage Blade) goes at 1000 TP. farm.gsc = true keeps it on.
 ]]
 
 

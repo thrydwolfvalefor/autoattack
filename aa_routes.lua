@@ -1,4 +1,4 @@
--- AutoAttack aa nav: recorded routes shipped with v6.53 -- built by make_release.py
+-- AutoAttack aa nav: recorded routes shipped with v6.54 -- built by make_release.py
 -- from: aa_routes.lua (2), nav_routes.lua (2)
 -- [name] = {by, made, legs = {{zone = <zone id>, pts = "x,y;...", uses = {[point] = {name, idx, seq}}}}}.
 -- aa update replaces it. Routes you record yourself are in data/nav_routes.lua (they win by name).
