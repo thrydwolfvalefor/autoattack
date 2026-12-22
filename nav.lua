@@ -6564,7 +6564,7 @@ function N.fb_travel(z)
             N.fb_say(string.format('leaving %s by %s, then a Home Point to %s.', zname(here), w.name, zname(z)))
             run_option(w, N.FB.ctx, 'your Home Point', nil)
             local t0 = os.clock()
-            while N.FB.on and zone_id() == here and os.clock() - t0 < 60 do coroutine.sleep(1) end
+            while N.FB.on and zone_id() == here and os.clock() - t0 < 60 and not N.fb_moved(z) do coroutine.sleep(1) end
             if zone_id() == here then
                 N.fb_say(w.name .. ' did not take you out -- trying the other ways.')
             else
@@ -6578,7 +6578,7 @@ function N.fb_travel(z)
     N.fb_say('going to ' .. zname(z) .. ' for ' .. tostring(N.FB_BOSS[z]) .. '...')
     run_option(o, N.FB.ctx, label, '#z' .. z)
     local t0 = os.clock()
-    while N.FB.on and os.clock() - t0 < 600 do
+    while N.FB.on and os.clock() - t0 < 600 and not N.fb_moved(z) do
         coroutine.sleep(2)
         if zone_id() == z and not (N.cur or N.pending or N.armed) then coroutine.sleep(3); return true end
         if not (N.cur or N.pending or N.armed or N.goal or N.seek) and zone_id() ~= z and os.clock() - t0 > 20 then
@@ -6611,7 +6611,10 @@ function N.fb_to_spot(z)
     N.rt_begin(rn, N.FB.ctx)
     local t0 = os.clock()
     coroutine.sleep(1)
-    while N.FB.on and N.RT.run and os.clock() - t0 < 600 do coroutine.sleep(1) end
+    while N.FB.on and N.RT.run and os.clock() - t0 < 600 do
+        if N.fb_moved(z) then N.rt_stop(true); break end
+        coroutine.sleep(1)
+    end
     return true
 end
 -- gear, Domain Invasion mode (Trusts / mob list), extra enfeebles, pull
@@ -6754,9 +6757,38 @@ function N.fb_stop()
     end
     return true
 end
+-- v6.46: true when aa farm next / aa farm <zone> sent the farm elsewhere than z
+function N.fb_moved(z)
+    local tg = N.FB.target
+    return tg ~= nil and tg.zone ~= z and tg.manual == true
+end
+N.FB_WORD = {zitah = 288, ["zi'tah"] = 288, azi = 288, dahaka = 288, ruaun = 289, ["ru'aun"] = 289, naga = 289, raja = 289,
+             reisen = 291, reisenjima = 291, quetz = 291, quetzalcoatl = 291}
+-- v6.46 (Mark, 12-22: "I need a command to go to next DI, if the LUA things it
+-- at one place and it is not"): aa farm next = the next zone in the game's
+-- order after the one AA was going for; aa farm zitah | ruaun | reisen = that one
+function N.fb_goto(z, why)
+    local F = N.FB
+    F.target = {zone = z, boss = N.FB_BOSS[z], t = os.clock(), stage = 'manual', manual = true}
+    F.prepped, F.at_spot, F.scan_t, F.elvo_fail = nil, nil, nil, nil
+    if N.RT.run then N.rt_stop(true) end
+    N.fb_fight_off()
+    N.fb_say(string.format('%s -- going for %s in %s.', why, tostring(N.FB_BOSS[z]), zname(z)))
+end
 function aa_farm_command(ctx, words, reply)
     local a = (words[1] or ''):lower()
     local F = N.FB
+    if a == 'next' or a == 'skip' or N.FB_WORD[a] then
+        local cur = (F.target and F.target.zone) or (N.FB_BOSS[zone_id()] and zone_id()) or 291
+        local z = N.FB_WORD[a] or N.fb_next_zone(cur)
+        if not F.on then
+            aa_farm_command(ctx, {'beads'}, reply)
+            F = N.FB
+        end
+        F.reply, F.ctx = reply, ctx
+        N.fb_goto(z, (a == 'next' or a == 'skip') and 'next dragon' or 'by hand')
+        return
+    end
     if a == 'stop' or a == 'off' then
         if not N.fb_stop() then reply(my_name() .. ': farm is not running.') end
         return
@@ -6778,7 +6810,7 @@ function aa_farm_command(ctx, words, reply)
             F.beads or 0, F.kills or 0, (F.kills or 0) == 1 and '' or 's', (F.beads or 0) / hrs,
             F.seen and string.format('; last word: %s %s in %s', F.seen.boss or '?', F.seen.stage, zname(F.seen.zone)) or ''))
     end
-    reply('aa farm beads (Domain Invasion dragons, zone to zone) | aa farm stop | aa farm (status)')
+    reply('aa farm beads (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm stop | aa farm (status)')
 end
 
 

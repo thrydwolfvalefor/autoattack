@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.45'
+_addon.version  = '6.46'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15904,6 +15904,13 @@ v6.45 - aa farm beads: leaving a Domain Invasion zone (Mark, 12-22: "to exit
         go to next DI"). Out by Warp when your main job casts it (Bugzi),
         else the Warp Ring (else Warp from the sub job); then a Home Point to
         the next zone when one is unlocked, else the fastest way.
+v6.46 - aa farm next / aa farm zitah | ruaun | reisen (Mark, 12-22: "I need
+        a command to go to next DI, if the LUA things it at one place and it
+        is not"). next = the zone after the one AA was going for (the game's
+        order: Escha - Zi'Tah > Escha - Ru'Aun > Reisenjima); a zone word
+        (zitah, ruaun, reisen, or the dragon: azi, naga, quetz) = that one.
+        A trip / route under way gives up and AA heads there; starts the farm
+        when it isn't running. A later Apururu line still moves it on.
 ]]
 
 
