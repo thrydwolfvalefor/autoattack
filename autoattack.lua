@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.41'
+_addon.version  = '6.42'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15863,6 +15863,15 @@ v6.41 - aa gsc only <element|skillchain> ... (Mark, 12-21: "lets do '//aa
         aa gsc only (show) | aa gsc only clear. The party line (aa~g x)
         carries the only list as a 4th field: every AA in the party needs
         v6.41 for the plans to agree.
+v6.42 - aa nav rides your mount (Mark, 12-21: "for aa nav, if you are in a
+        zone that can use a mount, please hop on mount for the navigations").
+        Before a walk of nav.mount_min (40) yalms or more -- a recorded route
+        (to its next door / ??? or the end of that zone's part) or the walk to
+        a warp -- AA mounts (party.mount, else Raptor); off again before
+        clicking a door / ??? / warp NPC and at a route's end. A zone where it
+        doesn't work isn't tried again this session; when the game says
+        mounts can't be used there it is kept (nav_learned "nomount:<zone>",
+        shipped in aa_navdata.lua). nav.mount = false turns it off.
 ]]
 
 

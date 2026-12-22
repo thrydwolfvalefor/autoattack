@@ -89,6 +89,10 @@ local D = {
     -- v5.55: aa trade: AA presses Enter through Shami's / Monisette's talk after
     -- each trade (their words still show, so AA still reads the counts); false = you click
     trade_auto_talk = true,
+    -- v6.42: aa nav rides your mount (party.mount, Raptor) where the zone allows
+    -- it, for walks of mount_min yalms or more; off it again before a click / warp
+    mount         = true,
+    mount_min     = 40,
 }
 local function opt(k)
     local c = AA_CFG and AA_CFG.nav
@@ -2064,6 +2068,7 @@ start_device = function(o, ctx, retries)
     N.cur = c
     N.pending = {c = c, ctx = ctx, label = o.entry.label, to = o.to, learn_key = o.learn_key, from = zone_id(), t = os.clock()}
     windower.ffxi.run(false)
+    if N.mounted and N.mounted() then N.dismount_wait() end   -- v6.42
     set_target(mob.index)
     coroutine.sleep(0.2)
     for try = 1, 3 do
@@ -2895,8 +2900,8 @@ windower.register_event('prerender', function()
             walk_stop(a)
             N.armed = nil
             tell_ctx(a.ctx, my_name() .. ': gave up ' .. (a.walk and 'walking' or 'waiting') .. ' to reach the ' .. dev_name(a.o) .. '.')
-        elseif a.walk and p and p.status ~= 0 then
-            -- fighting / resting / mounted again: stop walking, leave it to the player
+        elseif a.walk and p and p.status ~= 0 and p.status ~= 5 and p.status ~= 85 and not N.mount_busy() then
+            -- fighting / resting: stop walking, leave it to the player (v6.42: mounted is fine)
             walk_stop(a)
             a.walk = false
             tell_ctx(a.ctx, my_name() .. ': stopped walking to the ' .. dev_name(a.o) .. ' -- walk there and AA warps.')
@@ -2909,6 +2914,9 @@ windower.register_event('prerender', function()
                 tell_ctx(a.ctx, my_name() .. ': at the ' .. mob.name .. ' -- warping to ' .. a.label .. '.')
                 start_device(a.o, a.ctx)
             end, 0.5)
+        elseif a.walk and N.mount_wanted(d - range) then   -- v6.42: ride there
+            a.best_t = now
+            a.running = false
         elseif a.walk then
             if not mob and d <= range - 2 then
                 -- on the spot, the NPC hasn't shown yet: wait here
@@ -5600,6 +5608,81 @@ function N.rt_cmd(ctx, q, low, reply)
     end
     return false
 end
+-- ===========================================================================
+-- v6.42: MOUNT FOR AA NAV (Mark, 12-21: "for aa nav, if you are in a zone that
+-- can use a mount, please hop on mount for the navigations"). Before a walk
+-- of nav.mount_min (40) yalms or more -- a recorded route (to its next door /
+-- ??? or the end of the zone's part) or the walk to a warp -- AA calls your
+-- mount (party.mount, else Raptor) and rides. Off it again before clicking a
+-- door / ??? / warp NPC and at the end of a route. A zone where mounting
+-- doesn't work is not tried again this session; when the game says it can't
+-- be used there, that is kept (data/nav_learned.lua "nomount:<zone>", shipped).
+-- nav.mount = false turns it off.
+-- ===========================================================================
+N.MT = {nomount = {}, try_z = {}, busy = nil, watch = nil}
+function N.mounted() local p = me(); return p ~= nil and (p.status == 5 or p.status == 85) end
+function N.mount_name()
+    local c = AA_CFG and AA_CFG.party
+    local n = type(c) == 'table' and c.mount or nil
+    return (type(n) == 'string' and n ~= '') and n or 'Raptor'
+end
+function N.mount_busy() return N.MT.busy ~= nil and os.clock() < N.MT.busy end
+-- a walk of dist yalms is starting / going on: true = stop this tick (mounting)
+function N.mount_wanted(dist)
+    if opt('mount') == false then return false end
+    if N.mount_busy() then return true end
+    local p = me()
+    if not p or p.status ~= 0 then return false end
+    if (dist or 0) < (tonumber(opt('mount_min')) or 40) then return false end
+    local z = zone_id()
+    if N.MT.nomount[z] or (N.learned and N.learned['nomount:' .. z]) then return false end
+    if in_mog_house() then return false end
+    if os.clock() - (N.MT.try_z[z] or -100) < 30 then return false end
+    N.MT.try_z[z] = os.clock()
+    N.MT.busy = os.clock() + 7
+    windower.ffxi.run(false)
+    coroutine.schedule(function()
+        coroutine.sleep(0.5)
+        N.MT.watch = {z = z, till = os.clock() + 5}
+        send('input /mount "' .. N.mount_name() .. '"')
+        local t0 = os.clock()
+        while os.clock() - t0 < 5 and not N.mounted() do coroutine.sleep(0.25) end
+        if N.mounted() then
+            dbg('mounted (' .. N.mount_name() .. ') in ' .. zname(z))
+            coroutine.sleep(0.5)
+        else
+            N.MT.nomount[z] = true
+            dbg('no mount in ' .. zname(z) .. ' -- walking (not tried again here this session)')
+        end
+        N.MT.watch = nil
+        N.MT.busy = nil
+    end, 0)
+    return true
+end
+-- the game's "can't use that here" while AA mounts: kept for the zone (shipped with aa_navdata)
+windower.register_event('incoming text', function(original)
+    local w = N.MT.watch
+    if not w or type(original) ~= 'string' or os.clock() > w.till then return end
+    local t = original:lower()
+    if t:find('cannot', 1, true) and (t:find('area', 1, true) or t:find('here', 1, true)) then
+        N.MT.nomount[w.z] = true
+        if N.learned and not N.learned['nomount:' .. w.z] then
+            N.learned['nomount:' .. w.z] = 1
+            pcall(save_learned)
+            dbg('no mounts in ' .. zname(w.z) .. ' (the game said so) -- remembered')
+        end
+    end
+end)
+-- before a click / warp / at the end: off the mount (in a coroutine)
+function N.dismount_wait()
+    if not N.mounted() then return end
+    windower.ffxi.run(false)
+    send('input /dismount')
+    local t0 = os.clock()
+    while os.clock() - t0 < 3 and N.mounted() do coroutine.sleep(0.2) end
+    coroutine.sleep(0.6)
+end
+
 -- recording and walking, 10x a second
 N.RT.next_t, N.RT.zone = 0, 0
 windower.register_event('prerender', function()
@@ -5717,7 +5800,19 @@ windower.register_event('prerender', function()
             return
         end
         N.rt_stop()
+        if N.mounted() then coroutine.schedule(N.dismount_wait, 0) end   -- v6.42
         return tell_ctx(a.ctx, string.format('%s: route %s done -- at the end spot (X %d, Y %d).', my_name(), a.name, math.floor(m.x + 0.5), math.floor(m.y + 0.5)))
+    end
+    -- v6.42: a long way to the next door / ??? (or the end of this part): ride
+    if N.mount_busy() then a.best_t = now; return end
+    if st == 0 and opt('mount') ~= false and not a.det then
+        local rem, prev = 0, m
+        for i = a.pi, #a.pts do
+            local q = a.pts[i]
+            rem = rem + math.sqrt((q.x - prev.x) ^ 2 + (q.y - prev.y) ^ 2); prev = q
+            if a.uses[i] or rem > 200 then break end
+        end
+        if N.mount_wanted(rem) then a.best_t = now; a.running = false; return end
     end
     local gd = math.sqrt((m.x - pt.x) ^ 2 + (m.y - pt.y) ^ 2)
     local dx, dy = pt.x - m.x, pt.y - m.y
@@ -5762,6 +5857,7 @@ function N.rt_use(a, u)
     if not mob then
         return tell_ctx(a.ctx, string.format('%s: route %s -- no %s here to click, walking on.', my_name(), a.name, tostring(u.name)))
     end
+    if N.mounted() then N.dismount_wait() end   -- v6.42: off the mount to click
     local steps = {}
     for tok in tostring(u.seq or ''):gmatch('[^;]+') do
         local cx, cy, cz, cu, cr = tok:match('^c:(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+),(%-?%d+),(%-?%d+)$')
