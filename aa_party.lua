@@ -2702,6 +2702,16 @@ handle_command = function(ctx, text)
         else
             reply(ctx, my_name() .. ': aa trade is not loaded (nav.lua missing -- "aa update force").')
         end
+    elseif c == 'farm' then   -- v6.44: nav.lua (aa farm beads: Domain Invasion dragons)
+        local words = {}
+        for i = 2, #raw do words[#words + 1] = raw[i] end
+        if aa_farm_command then
+            aa_farm_command(ctx, words, function(t)
+                if ctx.src == 'party' then windower.add_to_chat(207, '[AA] ' .. t) else reply(ctx, t) end
+            end)
+        else
+            reply(ctx, my_name() .. ': aa farm is not loaded (nav.lua missing -- "aa update force").')
+        end
     elseif c == 'pop' then cmd_pop(ctx, w, raw)   -- v5.66: pop-item NM farm
     elseif c == 'pass' then cmd_pool(ctx, false)
     elseif c == 'lot' then cmd_pool(ctx, true)
@@ -3818,7 +3828,7 @@ local LOCAL = {invite = true, fight = true, stack = true, follow = true, unfollo
                mount = true, dismount = true, pass = true, status = true, ping = true,
                lot = true, retrust = true, sneak = true, invis = true, invisible = true,
                warp = true, ['299'] = true, reload = true, rl = true, update = true, rollback = true, version = true,
-               nav = true, buy = true, trade = true, pop = true}   -- v5.06, v5.45, v5.49, v5.66
+               nav = true, buy = true, trade = true, pop = true, farm = true}   -- v5.06, v5.45, v5.49, v5.66, v6.44
 
 function aa_party_command(command, args)
     -- v4.75: //aa assist / //aa pull typed (not started by aa fight): stay put

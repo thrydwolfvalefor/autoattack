@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.43'
+_addon.version  = '6.44'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15881,6 +15881,24 @@ v6.43 - aa nav for characters without Adoulin (Mark, 12-22: "when using
         d'Oria / Bastok / Windurst), never the Mog House or Adoulin; the
         Eastern Adoulin way in (nav.via) is skipped; leaving Mog Garden is by
         the Mog Dinghy to a port, not Green Thumb Moogle -> Eastern Adoulin.
+v6.44 - aa farm beads (Mark, 12-22: "build a loop with proper gear and
+        trusts in AA where scrache will fight the domain dragons to get max
+        amout of escha beast possible ... go to each of the zones one at a
+        time to see which one has the dragon ... call the appropriate trusts,
+        send a command to gearswap to load the best gear ... attack the
+        dragon. kill it. Then navigate to the next zone ... //aa farm
+        beads"). nav.lua N.FB: Apururu's Unity lines say which zone is next
+        (warn / adds / appeared / no more); without one AA looks zone by zone
+        (Escha - Zi'Tah > Escha - Ru'Aun > Reisenjima, the game's order).
+        In the zone: Elvorseal from Affi / Dremi / Shiftrix (picked by hand
+        once, kept as nav_learned "elvo:<zone>", shipped), the recorded route
+        to the spot (di_zitah / di_ruaun / di_reisen; none yet = fight from
+        where you are), gear (farm.gear[job]; RDM: gs equip
+        sets.Weapons.Naegling), Domain Invasion mode (aa_di_set: 'dragons'
+        Trusts, dragons + adds only), extra enfeebles for the evaluation
+        (RDM: Slow II, Paralyze II, Frazzle III, Addle II when known), aa
+        pull. "... is no more": beads counted, fight stopped, next dragon.
+        aa farm beads | aa farm stop | aa farm (status); aa stop stops it.
 ]]
 
 
@@ -16162,6 +16180,19 @@ function aa_whitelist_set(names)
     end
 end
 function aa_get_mode()      return autoattack_type end
+-- v6.44: aa farm beads turns Domain Invasion mode on / off (the 'dragons' Trusts,
+-- only the dragons and their adds are pulled); off = back to aa_config.lua's toggle
+AA_DI_CFG = nil
+function aa_di_set(on)
+    if not domain_invasion then return end
+    if AA_DI_CFG == nil then AA_DI_CFG = domain_invasion.toggle or 'false' end
+    domain_invasion.toggle = on and 'true' or AA_DI_CFG
+    if on and (type(domain_invasion.moblist) ~= 'table' or #domain_invasion.moblist == 0) then
+        domain_invasion.moblist = {'Azi Dahaka', "Azi Dahaka's Dragon", 'Naga Raja', "Naga Raja's Lamia", 'Quetzalcoatl', "Quetzalcoatl's Sibilus"}
+    end
+    aa_whitelist_set(nil)
+    last_trust_check_time = 0
+end
 function aa_set_mode(m)     autoattack_type = m; fight_subcmd = nil end
 function aa_get_config()    return current_config end
 function aa_send(str)       cmd(str) end
