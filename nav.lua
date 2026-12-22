@@ -6706,6 +6706,10 @@ function N.fb_walk_npc(z)
     local mob = find_npc({name})
     return mob ~= nil
 end
+function N.fb_elvo_ok(key)
+    local b = N.FB.elvo_bad and N.FB.elvo_bad[key]
+    return not b or b < 3
+end
 -- Elvorseal and the teleport from the zone's NPC. v6.61: true only when you
 -- have the Elvorseal AND stand at the DI; 'again' = something changed (you got
 -- it without the teleport, or gave it back): the loop asks him again at once.
@@ -6718,7 +6722,9 @@ function N.fb_elvorseal(z)
     if not mob then N.fb_say('Elvorseal: ' .. tostring(why)); return false end
     local had = N.fb_has_buff(603)
     local key = (had and 'elvotp:' or 'elvo:') .. z
-    local L = not (N.FB.elvo_bad and N.FB.elvo_bad[key]) and N.fb_elvo_known(key) or nil
+    -- v6.67: a remembered pick that failed is tried again; only after 3 in a row it
+    -- is yours to click, and when nobody does (asleep) AA goes back to its own
+    local L = N.fb_elvo_ok(key) and N.fb_elvo_known(key) or nil
     local c = {npc_id = mob.id, npc_index = mob.index, seq = {}, L = L, told = had or N.fb_told(z)}
     N.FB.elvo = c
     if not L then
@@ -6746,6 +6752,11 @@ function N.fb_elvorseal(z)
     end
     N.FB.elvo = nil
     coroutine.sleep(0.5)
+    if in_event() and not done() then   -- v6.67: his menu is still open (nobody clicked / it didn't end)
+        dbg('farm: menu still open -- closing it')
+        release_menu({menu = c.menu, npc_id = c.npc_id, npc_index = c.npc_index})
+        coroutine.sleep(1.5)
+    end
     if c.notready then return 'notready' end   -- v6.64
     if done() then
         if not c.L and c.moved and c.menu then
@@ -6761,11 +6772,13 @@ function N.fb_elvorseal(z)
     end
     if not N.FB.on then return false end
     if c.L and c.menu then
-        dbg('farm: remembered ' .. key .. ' answers did not get you to the DI -- you pick this time')
         N.FB.elvo_bad = N.FB.elvo_bad or {}
-        N.FB.elvo_bad[key] = true
+        N.FB.elvo_bad[key] = (N.FB.elvo_bad[key] or 0) + 1
+        dbg(string.format('farm: remembered %s answers did not get you to the DI (%d in a row)', key, N.FB.elvo_bad[key]))
+        coroutine.sleep(5)
         return 'again'
     end
+    if N.FB.elvo_bad then N.FB.elvo_bad[key] = nil end   -- your turn passed: AA's own pick again
     if N.fb_has_buff(603) ~= had then return 'again' end
     return false
 end
@@ -7308,9 +7321,73 @@ do
     if type(t) == 'table' and type(t.addons) == 'table' then N.LN.active = t; N.ln_later() end
 end
 -- the loop
+-- v6.67 (Mark, 12-22: "is //aa farm beads ready for unattended use over night?"):
+-- out of this zone and back in -- clears an Elvorseal without its teleport, a stuck spot ...
+function N.fb_leave(why)
+    N.fb_say(why .. ' -- leaving the zone and coming back.')
+    N.fb_fight_off()
+    if N.RT.run then N.rt_stop(true) end
+    local z, w = zone_id(), N.fb_warp_out()
+    if not w then return false end
+    run_option(w, N.FB.ctx, 'your Home Point', nil)
+    local t0 = os.clock()
+    while N.FB.on and zone_id() == z and os.clock() - t0 < 60 do coroutine.sleep(1) end
+    return zone_id() ~= z
+end
+-- v6.67: the Elvorseal wore off at the DI while alive = the dragon is dead (it does
+-- in the same second), also when no kill line reached you (too far, just raised)
+function N.fb_seal_gone(z)
+    local F, p = N.FB, windower.ffxi.get_player()
+    if not p or type(p.buffs) ~= 'table' or #p.buffs == 0 then F.seal_n = nil; return false end   -- loading
+    F.seal_n = (F.seal_n or 0) + 1
+    if F.seal_n < 4 then return false end
+    F.seal_n = nil
+    if os.clock() - (aa_defeated_at or -1000) > 300 then N.fb_killed(z, 'Elvorseal wore off') end
+    return true
+end
+function N.fb_dead()
+    local p = windower.ffxi.get_player()
+    return p ~= nil and (p.status == 2 or p.status == 3)
+end
+-- watches the farm loop: gone (a Lua error ends it without a word) or without a
+-- kill for farm.no_kill_mins (50) -- started again / sent out of the zone
+function N.fb_guard(F)
+    F.beat, F.prog_t = os.clock(), os.clock()
+    while N.FB == F and F.on do
+        coroutine.sleep(15)
+        if N.FB ~= F or not F.on then return end
+        if AA_NAV_REC then F.prog_t = os.clock() end
+        if os.clock() - (F.beat or 0) > 900 then
+            F.gen = (F.gen or 0) + 1
+            F.beat, F.prepped, F.at_spot, F.elvo = os.clock(), nil, nil, nil
+            F.restarts = (F.restarts or 0) + 1
+            dbg('farm: the loop stopped -- started again (' .. F.restarts .. ')')
+            coroutine.schedule(function() N.fb_loop(F) end, 0)
+        elseif os.clock() - F.prog_t > (tonumber(N.fb_cfg('no_kill_mins', 50)) or 50) * 60 and not N.fb_dead() then
+            local p = windower.ffxi.get_player()
+            if not (p and p.status == 1) then F.prog_t = os.clock(); F.reset = true end
+        end
+    end
+end
 function N.fb_loop(F)
     local scan_from = nil
-    while N.FB == F and F.on do
+    local gen = F.gen
+    while N.FB == F and F.on and F.gen == gen do
+        F.beat = os.clock()
+        if F.reset then   -- v6.67: no kill for a long time
+            F.reset = nil
+            if in_event() then release_menu(nil); coroutine.sleep(1.5) end
+            F.target, F.prepped, F.at_spot, F.probes, F.next_ask, F.elvo_bad, F.elvo_fail, F.walk_fail = nil, nil, nil, nil, nil, nil, nil, nil
+            if N.FB_BOSS[zone_id()] then N.fb_leave('no dragon killed for a long time') end
+        end
+        while N.fb_dead() and N.FB == F and F.on do   -- v6.67: on the ground: wait for a raise / the Home Point
+            if F.phase ~= 'defeated' then
+                F.phase = 'defeated'
+                N.fb_say('defeated -- carrying on after a raise, or from the Home Point.')
+            end
+            F.prepped, F.beat = nil, os.clock()
+            coroutine.sleep(5)
+        end
         while AA_NAV_REC and N.FB == F and F.on do   -- v6.48: you are recording a route
             if F.phase ~= 'paused (recording a route)' then F.phase_was = F.phase end
             F.phase, F.prepped, F.at_spot = 'paused (recording a route)', nil, nil
@@ -7352,6 +7429,10 @@ function N.fb_loop(F)
                 F.prepped = nil
                 F.phase = 'going to ' .. zname(tg.zone)
                 if not N.fb_travel(tg.zone) then coroutine.sleep(10) end
+            elseif F.prepped and not N.fb_has_buff(603) and N.fb_at_di(z) and not N.fb_seal_gone(z) then
+                coroutine.sleep(1)   -- v6.67: looked at again before it counts
+            elseif tg.dead then
+                coroutine.sleep(1)
             elseif not N.fb_has_buff(603) or not N.fb_at_di(z) then
                 -- v6.61: ... nor with it while you still stand at the NPC (no teleport yet)
                 -- v6.60 (Mark, 12-22: "I just zoned into escha ru-ann, and the LUA
@@ -7403,7 +7484,11 @@ function N.fb_loop(F)
                     elseif not got then
                         F.elvo_fail = os.clock()
                         F.probes = (F.probes or 0) + 1
-                        N.fb_say((N.fb_has_buff(603) and 'Elvorseal on, but no teleport' or 'no Elvorseal') .. ' -- will try again in a minute.')
+                        if N.fb_has_buff(603) and not N.fb_at_di(z) then   -- v6.67: nobody picked the teleport: zoning takes it off, then both again
+                            N.fb_leave('Elvorseal on, but no teleport')
+                        else
+                            N.fb_say('no Elvorseal -- will try again in a minute.')
+                        end
                     else
                         F.probes, F.next_ask = nil, nil
                         N.fb_set_active(z)   -- v6.64
@@ -7425,6 +7510,16 @@ function N.fb_loop(F)
                 F.prepped = true
                 N.fb_say(string.format('at the %s spot -- gear on, Domain Invasion Trusts, fighting.', tostring(tg.boss)))
             else
+                F.seal_n = nil
+                -- v6.67: AutoAttack stopped by itself (defeated + raised, its own watchdog ...): on again
+                if aa_running and not aa_running() then
+                    F.off_t = F.off_t or os.clock()
+                    if os.clock() - F.off_t > 10 then
+                        F.off_t = nil
+                        dbg('farm: AutoAttack is off -- starting it again')
+                        send('aa pull roam')
+                    end
+                else F.off_t = nil end
                 if not F.move_live and N.fb_boss_here(z) then   -- v6.57: the DI mobs are up: go to them
                     F.move_live = true
                     move_to_target = N.fb_cfg('move', 'melee')
@@ -7505,6 +7600,7 @@ function N.fb_killed(z, how)
     table.insert(H.history, 1, {zone = z, wall = now})
     while #H.history > 20 do table.remove(H.history) end
     F.last_dead = {zone = z, t = os.clock(), wall = now}
+    F.prog_t = os.clock()   -- v6.67
     N.fb_hist_save()
     dbg(string.format('farm: %s killed in %s (%s) -- kept', tostring(N.FB_BOSS[z]), zname(z), how))
 end
@@ -7533,8 +7629,10 @@ end
 -- here didn't just die. Every farm.poll seconds (30).
 function N.fb_can_poll(z)
     local key = 'elvo:' .. z
-    if (N.FB.elvo_bad and N.FB.elvo_bad[key]) or not N.fb_elvo_known(key) then return false end
+    if not N.fb_elvo_ok(key) or not N.fb_elvo_known(key) then return false end
     local H = N.fb_hist()
+    -- v6.67: Reisenjima's was never on offer before 2:38 after the last kill (316 kills)
+    if z == 291 and H.wall and H.zone == 289 and os.time() - H.wall < 150 then return false end
     return not (H.zone == z and H.wall and os.time() - H.wall < 600)
 end
 -- the dragon seen alive, then dead (no chat line needed)
@@ -7675,6 +7773,7 @@ function aa_farm_command(ctx, words, reply)
             reply(string.format('%s: last kill: %s -> next: %s in %s.', my_name(), N.fb_hist_line(h1), tostring(N.FB_BOSS[nz]), zname(nz)))
         end
         coroutine.schedule(function() N.fb_loop(F2) end, 0)
+        coroutine.schedule(function() N.fb_guard(F2) end, 0)   -- v6.67
         coroutine.schedule(function() if N.FB == F2 and F2.on then N.ln_start() end end, 1)   -- v6.65
         return
     end

@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.66'
+_addon.version  = '6.67'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16088,6 +16088,19 @@ v6.66 - aa farm beads ready for every client: the Elvorseal + teleport picks
         learned ship in aa_navdata.lua / aa_routes.lua, so nobody has to pick
         or record them again (Mark: "All of it ships so the other clients
         don't need to relearn"). Your own picks / routes still win.
+v6.67 - aa farm beads for a night alone (Mark, 12-22: "is //aa farm beads ready
+        for unattended use over night?"):
+        * A remembered Elvorseal pick that fails is tried again (it asked for
+          a click for the rest of the run). After 3 in a row it is yours to
+          click; nobody there: the menu is closed after 2 min and AA tries by
+          itself again.
+        * Elvorseal on but no teleport: out of the zone and back.
+        * Defeated: waits for a raise / the Home Point, then carries on.
+          AutoAttack off while farming (after a raise): on again.
+        * The Elvorseal wearing off at the DI counts as the kill too.
+        * A guard: the farm loop is started again when an error ended it; no
+          kill for 50 min (farm.no_kill_mins): out of the zone, fresh start.
+        * Reisenjima's NPC is not asked in the first 2:30 after Naga Raja.
 ]]
 
 
