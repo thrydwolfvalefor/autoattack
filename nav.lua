@@ -6955,23 +6955,42 @@ function N.fb_loop(F)
                 F.prepped = nil
                 F.phase = 'going to ' .. zname(tg.zone)
                 if not N.fb_travel(tg.zone) then coroutine.sleep(10) end
-            elseif not N.fb_has_buff(603) and not F.elvo_fail and find_npc({N.FB_NPC[z] or '?'}) and not N.fb_elvo_open(z) then
-                if F.phase ~= 'waiting for the Elvorseal' then
-                    N.fb_say(string.format('at %s -- waiting for Apururu\'s word on %s before asking for the Elvorseal.',
-                        tostring(N.FB_NPC[z]), tostring(N.FB_BOSS[z])))
+            elseif not N.fb_has_buff(603) then
+                -- v6.60 (Mark, 12-22: "I just zoned into escha ru-ann, and the LUA
+                -- tried to run me all they way back to the DI. That is NOT what
+                -- should happen. Need to go to Dremi and get elvorseal, and then
+                -- Dremi will teleport us to DI area"): without the Elvorseal never
+                -- toward the DI -- no fight (PULL ran to the far-off dragon / adds),
+                -- no route to the spot; only the NPC: walk to it, wait for
+                -- Apururu's word, ask. The Elvorseal's teleport puts you there.
+                if (aa_running and aa_running()) or F.prepped or F.move_live then
+                    N.fb_fight_off()
+                    F.prepped, F.at_spot, F.move_live = nil, nil, false
+                    move_to_target = 'off'
                 end
-                F.phase = 'waiting for the Elvorseal'
-                coroutine.sleep(2)
-            elseif not N.fb_has_buff(603) and not F.elvo_fail and find_npc({N.FB_NPC[z] or '?'}) then
-                F.phase = 'Elvorseal'
-                if not N.fb_elvorseal(z) then
-                    F.elvo_fail = os.clock()
-                    N.fb_say('no Elvorseal -- will try again in a minute.')
+                local npc = N.FB_NPC[z] or '?'
+                if F.elvo_fail or F.walk_fail then
+                    F.phase = 'Elvorseal: trying again soon'
+                    coroutine.sleep(2)
+                elseif not find_npc({npc}) then
+                    F.phase = 'walking to ' .. npc
+                    if not N.fb_walk_npc(z) then F.walk_fail = os.clock() end
+                elseif not N.fb_elvo_open(z) then
+                    if F.phase ~= 'waiting for the Elvorseal' then
+                        N.fb_say(string.format('at %s -- waiting for Apururu\'s word on %s before asking for the Elvorseal.',
+                            npc, tostring(N.FB_BOSS[z])))
+                    end
+                    F.phase = 'waiting for the Elvorseal'
+                    coroutine.sleep(2)
+                else
+                    F.phase = 'Elvorseal'
+                    if not N.fb_elvorseal(z) then
+                        F.elvo_fail = os.clock()
+                        N.fb_say('no Elvorseal -- will try again in a minute.')
+                    else
+                        coroutine.sleep(3)   -- the teleport to the DI area
+                    end
                 end
-            elseif not N.fb_has_buff(603) and not F.elvo_fail and not F.walk_fail and not find_npc({N.FB_NPC[z] or '?'}) then
-                -- v6.58: not at the DI spot (no Elvorseal) and the NPC is not near
-                F.phase = 'walking to ' .. tostring(N.FB_NPC[z])
-                if not N.fb_walk_npc(z) then F.walk_fail = os.clock() end
             elseif not F.at_spot then
                 F.phase = 'to the spot'
                 if N.fb_to_spot(z) then F.at_spot = z else coroutine.sleep(5) end

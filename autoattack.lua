@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.59'
+_addon.version  = '6.60'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16011,6 +16011,14 @@ v6.59 - aa farm beads leaves by the Warp spell whenever it can (Mark, 12-22:
         is a BLM 17 spell, so it is cast from the main job or the sub job
         (RDM/BLM) when learned and the MP is there; the Warp Ring only when
         it can't be cast.
+v6.60 - aa farm beads: nothing toward the DI without the Elvorseal (Mark,
+        12-22: "I just zoned into escha ru-ann, and the LUA tried to run me
+        all they way back to the DI. That is NOT what should happen. Need to
+        go to Dremi and get elvorseal, and then Dremi will teleport us to DI
+        area"). Without the Elvorseal the fight is stopped (PULL ran to the
+        far-off dragon / adds) and no route to the spot is walked; AA only
+        goes to the zone's NPC, waits for Apururu's word, asks -- the
+        Elvorseal's teleport puts you at the DI; then stay / route / fight.
 ]]
 
 
