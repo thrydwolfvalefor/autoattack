@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.61'
+_addon.version  = '6.62'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16033,6 +16033,13 @@ v6.61 - aa farm beads: Elvorseal, then the NPC's teleport (Mark, 12-22: "fix
           50y). The Elvorseal but still at the NPC: back to the NPC for the
           teleport ("elvotp:<zone>", remembered on its own).
         * A di_ route more than 100y away is never run to.
+v6.62 - aa farm beads: back to the waiting spot after the adds (Mark, 12-22:
+        "after fighting the DI mobs, go back to the end of the DI nav to be
+        ready for NM"). Not fighting and no DI mob within 30y for 3 s: AA
+        walks to the end of the zone's di_ route (none recorded: where the
+        teleport puts you). A DI mob in range on the way ends the walk.
+        farm.home = false turns it off; farm.home_clear = the 30y.
+        Fix: farm.* settings of false were read as "not set".
 ]]
 
 

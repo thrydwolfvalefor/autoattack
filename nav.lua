@@ -6396,7 +6396,8 @@ N.FB_MAGIC = {RDM = {
 }}
 function N.fb_cfg(k, def)
     local c = AA_CFG and AA_CFG.farm
-    local v = type(c) == 'table' and c[k] or nil
+    local v = nil
+    if type(c) == 'table' then v = c[k] end   -- v6.62: a setting of false counts (was read as "not set")
     if v == nil then return def end
     return v
 end
@@ -7026,6 +7027,79 @@ function N.fb_shoulder()
     local t2 = windower.ffxi.get_mob_by_id(t.id)
     if m and t2 and t2.x then windower.ffxi.turn(-math.atan2(t2.y - m.y, t2.x - m.x)) end
 end
+-- v6.62 (Mark, 12-22: "after fighting the DI mobs, go back to the end of the DI
+-- nav to be ready for NM"): the waiting spot = the end of the di_ route in this
+-- zone (none recorded: where the NPC's teleport puts you, else where the farm
+-- started fighting). Not fighting and no DI mob within farm.home_clear (30y) for
+-- 3 s = back to it; a DI mob coming into range on the way ends the walk.
+function N.fb_home_spot(z)
+    local r = N.rt_get((N.fb_cfg('routes', {})[z]) or N.FB_ROUTE[z])
+    for i = #((r and r.legs) or {}), 1, -1 do
+        if r.legs[i].zone == z then
+            local pts = N.rt_pts(r.legs[i].pts)
+            if #pts > 0 then return pts[#pts] end
+        end
+    end
+    local L = N.fb_elvo_known('elvo:' .. z) or N.fb_elvo_known('elvotp:' .. z)
+    return (L and L.move) or N.FB.start_xy
+end
+-- a living DI mob (dragon or add) within r yalms of you
+function N.fb_mob_near(z, r)
+    local boss, me = N.FB_BOSS[z], N.rt_here()
+    if not (boss and me) then return false end
+    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+        if type(m) == 'table' and m.name and m.x and (m.hpp or 0) > 0 and m.valid_target ~= false
+           and (m.name == boss or m.name:find(boss .. "'s", 1, true) == 1)
+           and math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2) <= r then
+            return true
+        end
+    end
+    return false
+end
+function N.fb_home(z)
+    local F = N.FB
+    if N.fb_cfg('home', true) == false then return end
+    local clear = tonumber(N.fb_cfg('home_clear', 30)) or 30
+    local function idle()
+        local p = windower.ffxi.get_player()
+        return p and p.status == 0 and F.on and N.FB == F and zone_id() == z and not AA_NAV_REC
+               and not (F.target and F.target.dead) and not N.fb_moved(z) and not N.fb_mob_near(z, clear)
+    end
+    local spot, me = N.fb_home_spot(z), N.rt_here()
+    if not (spot and me and idle()) then F.idle_t = nil; return end
+    F.idle_t = F.idle_t or os.clock()
+    if os.clock() - F.idle_t < 3 or (F.home_fail and os.clock() - F.home_fail < 15) then return end
+    local d0 = math.sqrt((me.x - spot.x) ^ 2 + (me.y - spot.y) ^ 2)
+    if d0 <= 4 or d0 > 100 then return end
+    dbg(string.format('farm: no DI mobs near -- back to the waiting spot (%.0fy) for %s', d0, tostring(N.FB_BOSS[z])))
+    local t0, best, best_t, tries, why = os.clock(), d0, os.clock(), 0, 'took too long'
+    while os.clock() - t0 < 40 do
+        if not idle() then why = 'a DI mob / something else came up'; break end
+        local m = N.rt_here()
+        if not m then why = 'no position'; break end
+        local dx, dy = spot.x - m.x, spot.y - m.y
+        local d = math.sqrt(dx * dx + dy * dy)
+        if d <= 1.5 then why = nil; break end
+        if d < best - 0.5 then best, best_t = d, os.clock() end
+        if os.clock() - best_t > 1.5 then   -- something in the way: around it, one side 3 times, then the other
+            tries = tries + 1
+            if tries > 8 then why = 'stuck'; F.home_fail = os.clock(); break end
+            local a = math.rad(100) * (tries <= 3 and 1 or -1)
+            local t1 = os.clock()
+            while os.clock() - t1 < 1.2 and idle() do
+                windower.ffxi.run(dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a))
+                coroutine.sleep(0.1)
+            end
+            best, best_t = math.huge, os.clock()
+        else
+            windower.ffxi.run(dx, dy)
+            coroutine.sleep(0.1)
+        end
+    end
+    windower.ffxi.run(false)
+    if why == 'took too long' then F.home_fail = os.clock() end
+    dbg('farm: ' .. (why and ('walk to the waiting spot ended: ' .. why) or 'at the waiting spot'))
+end
 -- v6.55 (Mark, 12-22: "I was just facing away from the DI dragon... we need to
 -- re-face if not hitting anymore"): while engaged (the dragon or an add), every
 -- second -- turned more than 30 deg away from your target: face it again.
@@ -7144,6 +7218,8 @@ function N.fb_loop(F)
                     N.fb_say(string.format('no Elvorseal and %s is not near -- talk to %s once (or record the route past him) so AA can get it.', tostring(N.FB_NPC[z]), tostring(N.FB_NPC[z])))
                 end
                 F.phase = 'fighting ' .. tostring(tg.boss)
+                local here = N.rt_here()
+                if here then F.start_xy = {x = here.x, y = here.y} end   -- v6.62
                 N.fb_prep()
                 F.prepped = true
                 N.fb_say(string.format('at the %s spot -- gear on, Domain Invasion Trusts, fighting.', tostring(tg.boss)))
@@ -7155,6 +7231,7 @@ function N.fb_loop(F)
                 end
                 N.fb_shoulder()   -- v6.49
                 N.fb_face()       -- v6.55
+                N.fb_home(z)      -- v6.62
                 coroutine.sleep(1)
             end
             if F.elvo_fail and os.clock() - F.elvo_fail > 60 then F.elvo_fail = nil end
