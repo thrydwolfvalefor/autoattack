@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.65'
+_addon.version  = '6.66'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16083,6 +16083,11 @@ v6.65 - aa farm beads runs lean (Mark, 12-22: "when farming beads, lets do
           most (was a table for every mob around, four times a second).
         * AA's garbage is collected after every dragon.
         * farm = {...} settings are in aa_config_defaults.lua now.
+v6.66 - aa farm beads ready for every client: the Elvorseal + teleport picks
+        (Affi, Dremi, Shiftrix) and the three di_ routes Scracheebrat's AA
+        learned ship in aa_navdata.lua / aa_routes.lua, so nobody has to pick
+        or record them again (Mark: "All of it ships so the other clients
+        don't need to relearn"). Your own picks / routes still win.
 ]]
 
 
