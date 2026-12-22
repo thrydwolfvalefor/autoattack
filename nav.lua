@@ -6710,7 +6710,7 @@ function N.fb_to_spot(z)
         if not N.FB.said_route then N.FB.said_route = {} end
         if not N.FB.said_route[z] then
             N.FB.said_route[z] = true
-            N.fb_say(string.format('no route %s yet -- fighting from here. Record it once: aa nav rec %s, walk to the dragon spot (aa nav pt at turns), aa nav rec done.', tostring(rn), tostring(rn)))
+            N.fb_say(string.format('no route %s -- staying where the Elvorseal put you until the dragon / its adds show up (aa nav rec %s ... aa nav rec done to walk somewhere first).', tostring(rn), tostring(rn)))
         end
         return true
     end
@@ -6740,7 +6740,14 @@ function N.fb_prep()
     if aa_di_set then aa_di_set(true) end
     -- v6.49: run in to the dragon (release default move_to_target = 'off'), back after
     if F.move_was == nil then F.move_was = move_to_target or 'off' end
-    move_to_target = N.fb_cfg('move', 'melee')
+    -- v6.57 (Mark, 12-22: "If you don't have a navigation to follow recorded be
+    -- player, then when getting elvorseal an getting teleported to the DI
+    -- location, DONT MOVE. Just stay there for DI mobs / NM. If you DO have nav
+    -- recorded,, then you can follow it to get into position"): AA doesn't run
+    -- anywhere until a Domain Invasion mob (the dragon or its adds) is up
+    -- (fb_loop turns move_to_target on then)
+    move_to_target = 'off'
+    F.move_live = false
     -- v6.54 (Mark, 12-22: "scrache is saving TP.. shouldn't they be using it on
     -- WS?"): the group skillchain off while farming -- alone with Trusts it
     -- planned its own chains (held TP for a continue, kept TP on a mob under
@@ -6941,6 +6948,11 @@ function N.fb_loop(F)
                 F.prepped = true
                 N.fb_say(string.format('at the %s spot -- gear on, Domain Invasion Trusts, fighting.', tostring(tg.boss)))
             else
+                if not F.move_live and N.fb_boss_here(z) then   -- v6.57: the DI mobs are up: go to them
+                    F.move_live = true
+                    move_to_target = N.fb_cfg('move', 'melee')
+                    dbg('farm: ' .. tostring(tg.boss) .. ' / its adds are up -- moving in')
+                end
                 N.fb_shoulder()   -- v6.49
                 N.fb_face()       -- v6.55
                 coroutine.sleep(1)

@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.56'
+_addon.version  = '6.57'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -15985,6 +15985,14 @@ v6.56 - aa farm beads waits for the Elvorseal to be offered (Mark, 12-22:
         ...", or a later line); without that line, not before farm.elvo_wait
         (180 s) after the last kill. Her line comes 10 s - 2.5 min after a
         kill in the logs.
+v6.57 - aa farm beads stands still until the DI mobs are up (Mark, 12-22: "If
+        you don't have a navigation to follow recorded be player, then when
+        getting elvorseal an getting teleported to the DI location, DONT
+        MOVE. Just stay there for DI mobs / NM. If you DO have nav recorded,,
+        then you can follow it to get into position"). No route: AA stays
+        where the Elvorseal put you; with a route (di_zitah / di_ruaun /
+        di_reisen) it walks it. Either way move_to_target stays 'off' until
+        the dragon or its adds are loaded, then 'melee' (run in, kill, next).
 ]]
 
 
