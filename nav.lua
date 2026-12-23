@@ -4013,6 +4013,37 @@ function aa_buy_command(ctx, words, reply)
         end
         return reply(my_name() .. ': no shop item matches "' .. q .. '" (aa buy list shows them all; a login campaign prize: buy one from the Greeter Moogle by hand once).')
     end
+    -- v6.71 (Mark, 12-23: "for aa buy, such as aa buy reraise, or aa buy
+    -- potion, lets only show results for items that are in the shop near you
+    -- for now. If there is only one match, then buy it so user does no have to
+    -- see gui or click options"): only the shops next to you count. One item
+    -- there = bought straight away; none near = where they are sold.
+    -- aa buy list away from every shop still lists them all.
+    do
+        local near, nh = {}, {}
+        for _, h in ipairs(hits) do
+            if near[h.npc] == nil then near[h.npc] = shop_mob({[h.npc] = true}) ~= nil end
+            if near[h.npc] then h.here = true; nh[#nh + 1] = h end
+        end
+        if #nh > 0 then
+            hits = nh
+        elseif not listing then
+            local seen, out = {}, {}
+            for _, h in ipairs(hits) do
+                if not seen[h.id] then
+                    seen[h.id] = true
+                    if #out < 5 then
+                        out[#out + 1] = string.format('%s (%s%s)', h.name, h.npc,
+                            h.npc == EV.GUARD and '' or (' -- aa nav ' .. (EV.hint[h.npc] or h.npc:lower())))
+                    end
+                end
+            end
+            local n = 0
+            for _ in pairs(seen) do n = n + 1 end
+            return reply(string.format('%s: nothing matching "%s" is sold by a shop near you. Sold at: %s%s',
+                my_name(), q, table.concat(out, '; '), n > #out and string.format(' ... %d more (aa buy list %s)', n - #out, q) or ''))
+        end
+    end
     if listing then
         for i, h in ipairs(hits) do
             if i > 30 then reply(string.format('... %d more', #hits - 30)); break end
@@ -4044,7 +4075,7 @@ function aa_buy_command(ctx, words, reply)
         -- v5.54 (Mark, 2026-11-24: "aa buy saruta 1" showed Saruta Cotton 48 gil
         -- and Saruta Orange 38 gil and bought nothing): several items match --
         -- a list to click (left-click buys that one), plus the lines in chat
-        reply(my_name() .. ': "' .. q .. '" matches ' .. 'several items -- click one in the list (or type more of the name):')
+        reply(my_name() .. ': "' .. q .. '" matches ' .. 'several items here -- click one in the list (or type more of the name):')
         local shown, rows = {}, {}
         rows.title = string.format(' AA buy "%s"  x%d   left-click: buy   [X] close ', q, qty)
         for _, h in ipairs(hits) do

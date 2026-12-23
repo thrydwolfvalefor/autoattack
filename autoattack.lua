@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.70'
+_addon.version  = '6.71'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16141,6 +16141,17 @@ v6.70 - shipped routes / shops / nav data reach every PC (Mark, 12-22: "why
           place; aa nav routes starts with that line.
         * make_release.py merges the copies on GitHub first, so a release
           built on any PC keeps what the other PCs shipped.
+v6.71 - aa buy only looks at the shops near you (Mark, 12-23: "for aa buy,
+        such as aa buy reraise, or aa buy potion, lets only show results for
+        items that are in the shop near you for now. If there is only one
+        match, then buy it so user does no have to see gui or click options").
+        * Only items of a shop next to you are matched. One item there (or
+          an exact name) = bought at once, no list. Several = the list, with
+          only those shop's items.
+        * Nothing near: says where the matching items are sold (aa nav to
+          each), up to 5.
+        * aa buy list near a shop lists that shop's matches; away from every
+          shop it still lists them all.
 ]]
 
 
