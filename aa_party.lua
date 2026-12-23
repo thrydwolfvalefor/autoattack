@@ -2442,11 +2442,34 @@ local function do_update(ctx, force, ref)
     if not ver or #files == 0 then return bad('manifest.txt has no version / files.') end
     local have = tostring(_addon.version)
     local c = ver_cmp(ver, have)
-    if c == 0 and not force then return reply(ctx, me_n .. ': already on v' .. have .. '.') end
+    -- v6.70 (Mark, 12-22: "I need all navs, stores, inventories, buys, etc. to
+    -- be shipped with each version"): same version -- the shipped data files
+    -- (routes, shops, nav data, knowledge, nav files) are still checked
+    -- against GitHub, and any that are missing or differ are downloaded.
+    local repair = false
+    if c == 0 and not force then
+        local DATA = {['aa_routes.lua'] = true, ['aa_shops.lua'] = true, ['aa_navdata.lua'] = true,
+                      ['aa_knowledge.lua'] = true, ['nav.lua'] = true, ['nav_maps.lua'] = true,
+                      ['nav_zones.lua'] = true, ['nav_npcs.lua'] = true, ['nav_transports.lua'] = true}
+        local fix = {}
+        for _, f in ipairs(files) do
+            if DATA[f.name] then
+                local fh = io.open(windower.addon_path .. f.name, 'rb')
+                local sz = fh and fh:seek('end') or -1
+                if fh then fh:close() end
+                if sz ~= f.size then fix[#fix + 1] = f end
+            end
+        end
+        if #fix == 0 then return reply(ctx, me_n .. ': already on v' .. have .. ' (shipped routes / shops / nav data match GitHub).') end
+        local names = {}
+        for _, f in ipairs(fix) do names[#names + 1] = f.name end
+        reply(ctx, me_n .. ': on v' .. have .. ' -- getting the shipped ' .. table.concat(names, ', ') .. ' (missing or not the release copy).')
+        files, repair = fix, true
+    end
     if c < 0 and not force and not ref then   -- v4.93: a chosen version may be older
         return reply(ctx, me_n .. ': GitHub has v' .. ver .. ', older than v' .. have .. ' -- not downgrading ("aa update force" does it).')
     end
-    say('UPDATE: downloading v' .. ver .. ' (have v' .. have .. ', ' .. #files .. ' files).')
+    if not repair then say('UPDATE: downloading v' .. ver .. ' (have v' .. have .. ', ' .. #files .. ' files).') end
     local got = {}
     for _, f in ipairs(files) do
         local body, e2 = http_get(base .. f.name)

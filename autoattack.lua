@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.69'
+_addon.version  = '6.70'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16128,6 +16128,19 @@ v6.69 - aa farm beads finds the Domain Invasion by itself (Mark, 12-22: "go to
           is until the ring is ready.
         * Nothing from the server for 90 s (connection lost): stops, and goes
           on when it answers (12-22: 3 hours of swinging at a frozen mob).
+v6.70 - shipped routes / shops / nav data reach every PC (Mark, 12-22: "why
+        doesn't '//aa nav king1' work on another PC? I need all navs, stores,
+        inventories, buys, etc. to be shipped with each version of AA").
+        * aa update on the same version still checks the shipped data files
+          (aa_routes, aa_shops, aa_navdata, aa_knowledge, nav files) against
+          GitHub and downloads any that are missing or differ.
+        * A missing aa_routes.lua is no longer "no routes" until reload: read
+          again every 30 s and fetched from GitHub.
+        * aa nav <route> that isn't there says why (shipped file missing /
+          which version it is / how many routes) instead of looking for a
+          place; aa nav routes starts with that line.
+        * make_release.py merges the copies on GitHub first, so a release
+          built on any PC keeps what the other PCs shipped.
 ]]
 
 

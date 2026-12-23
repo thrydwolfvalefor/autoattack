@@ -5352,20 +5352,37 @@ end
 -- computers... save with shop data for aa buy ... Please update the
 -- github"): aa_routes.lua = every route recorded on the release PC, shipped
 -- by aa update like aa_shops.lua. Your own data/nav_routes.lua wins by name.
+-- v6.70 (Mark, 12-22: "why doesn't '//aa nav king1' work on another PC?"):
+-- a missing / unreadable aa_routes.lua is no longer kept as "no routes" for
+-- the whole session -- read again every 30 s, fetched from GitHub (every 5 min
+-- at most) until it is there.
 function N.rt_base()
     local R = N.RT
-    if not R.base then
-        R.base = read_table(windower.addon_path .. 'aa_routes.lua')
-        if not R.base and not R.fetching and aa_routes_fetch then   -- updated from v6.18 or older
-            R.fetching = true
-            coroutine.schedule(function()
-                local ok, got = pcall(aa_routes_fetch)
-                if ok and got then R.base = nil end   -- read again next time
-            end, 0)
-        end
-        R.base = R.base or {}
+    if R.base and (R.base_ok or os.clock() < (R.base_t or 0)) then return R.base end
+    local got = read_table(windower.addon_path .. 'aa_routes.lua')
+    if got then R.base, R.base_ok = got, true; return got end
+    R.base, R.base_t = R.base or {}, os.clock() + 30
+    if not R.fetching and aa_routes_fetch and os.clock() >= (R.fetch_t or 0) then
+        R.fetching, R.fetch_t = true, os.clock() + 300
+        coroutine.schedule(function()
+            local ok, done = pcall(aa_routes_fetch)
+            R.fetching = nil
+            if ok and done then R.base, R.base_ok, R.base_t = nil, nil, nil end   -- read again next time
+        end, 0)
     end
     return R.base
+end
+-- v6.70: "shipped with vX, N routes" (or why there are none) for aa nav routes
+function N.rt_base_info()
+    local b, n = N.rt_base(), 0
+    for _ in pairs(b) do n = n + 1 end
+    local f = io.open(windower.addon_path .. 'aa_routes.lua', 'r')
+    local head = f and f:read('*l') or nil
+    if f then f:close() end
+    local v = head and head:match('shipped with v([%d%.]+)')
+    if not f then return n, 'aa_routes.lua is missing on this PC' .. (N.RT.fetching and ' -- fetching it from GitHub' or ' -- aa update brings it') end
+    if not N.RT.base_ok then return n, 'aa_routes.lua does not load on this PC -- aa update fixes it' end
+    return n, string.format('aa_routes.lua (shipped with v%s): %d routes', tostring(v or '?'), n)
 end
 function N.rt_get(name)
     return N.rt_load()[name] or N.rt_base()[name]
@@ -5649,6 +5666,7 @@ function N.rt_cmd(ctx, q, low, reply)
     end
     if low == 'routes' then
         local all, base, n = N.rt_load(), N.rt_base(), 0
+        reply('nav: ' .. select(2, N.rt_base_info()))   -- v6.70
         local keys, seen = {}, {}
         for k in pairs(all) do keys[#keys + 1] = k; seen[k] = true end
         for k in pairs(base) do if not seen[k] then keys[#keys + 1] = k end end
@@ -5675,6 +5693,13 @@ function N.rt_cmd(ctx, q, low, reply)
         if R.rec then return true, reply('nav: recording route ' .. R.rec.name .. ' -- aa nav rec done first.') end
         N.rt_go(low, ctx)
         return true
+    end
+    -- v6.70: a route-like name (king1, behemoth1) that is not here: say why
+    -- instead of looking for a place called that
+    if low:match('^[%a_]+[%a_%-]*%d+$') then
+        local n, info = N.rt_base_info()
+        return true, reply(string.format('nav: no route %s on this PC (v%s). %s; yours: %d. aa nav routes lists them.',
+            low, tostring(_addon and _addon.version or '?'), info, (function() local c = 0; for _ in pairs(N.rt_load()) do c = c + 1 end; return c end)()))
     end
     return false
 end
