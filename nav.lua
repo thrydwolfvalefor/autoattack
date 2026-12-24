@@ -7991,6 +7991,146 @@ function aa_farm_command(ctx, words, reply)
 end
 
 
+-- ===========================================================================
+-- v6.73: aa find <item> (Mark, 12-23: "How can I send a find command to
+-- scrachee so that he doesn't have to, and then he and I will both get
+-- results? Something like '/t scracheebrat aa find sugar', '/p aa find
+-- marble'"). Searches the characters on this PC: the one logged in live (every
+-- bag), the others from findAll's saved data (addons/findAll/data/<name>.lua).
+--   //aa find sugar             -> this PC, in your own chat
+--   /t scracheebrat aa find sugar -> his PC answers you by tell (you both see it)
+--   /p aa find marble           -> each member answers in party chat for their
+--                                  own character; "... all" adds their PC's others
+-- Everything is local to this function (nav.lua is at the 200-locals limit).
+-- ===========================================================================
+function aa_find_command(ctx, words, reply)
+    local w = {}
+    for _, x in ipairs(words or {}) do w[#w + 1] = tostring(x) end
+    local all = false
+    if #w > 1 and w[#w]:lower() == 'all' then all = true; table.remove(w) end
+    local q = table.concat(w, ' '):lower():gsub('^%s+', ''):gsub('%s+$', '')
+    local pl = windower.ffxi.get_player()
+    local me_n = pl and pl.name or '?'
+    if q == '' then
+        return reply('aa find <item or part of its name> [all] -- every character on this PC (you live, the others from findAll data). '
+            .. '/t <name> aa find <item>: that PC answers by tell. /p aa find <item>: each member answers for themselves ("all" adds their PC\'s others).')
+    end
+    local others = (ctx.src ~= 'party') or all
+    local qw = {}
+    for x in q:gmatch('%S+') do x = x:gsub("[^%w']", ''); if x ~= '' then qw[#qw + 1] = x end end
+    local function match(n)
+        if n == '' then return false end
+        if n:find(q, 1, true) then return true end
+        if #qw == 0 then return false end
+        local nw, j = {}, 1
+        for x in n:gmatch("[%w']+") do nw[#nw + 1] = x end
+        for _, x in ipairs(qw) do
+            while j <= #nw and nw[j]:sub(1, #x) ~= x do j = j + 1 end
+            if j > #nw then return false end
+            j = j + 1
+        end
+        return true
+    end
+    local cache = {}
+    local function hit(id)
+        id = tonumber(id)
+        if not id or id == 0 or id == 65535 then return nil end
+        local v = cache[id]
+        if v == nil then
+            v = false
+            local it = res.items[id]
+            if it and (match((it.en or ''):lower()) or match((it.enl or ''):lower())) then v = it.en end
+            cache[id] = v
+        end
+        return v or nil
+    end
+    local function short(bag)
+        bag = tostring(bag)
+        return (bag:gsub('^wardrobe', 'ward'):gsub('^inventory$', 'inv'))
+    end
+    local R, chars = {}, 0   -- R[item][char] = {n = total, bags = {bag = n}}
+    local function add(item, who, bag, n)
+        R[item] = R[item] or {}
+        local c = R[item][who] or {n = 0, bags = {}, order = {}}
+        R[item][who] = c
+        c.n = c.n + n
+        if not c.bags[bag] then c.order[#c.order + 1] = bag end
+        c.bags[bag] = (c.bags[bag] or 0) + n
+    end
+    -- you: live, every bag
+    local items = windower.ffxi.get_items() or {}
+    for bag, b in pairs(items) do
+        if type(b) == 'table' and bag ~= 'temporary' and bag ~= 'treasure' then
+            for i = 1, (tonumber(b.max) or 80) do
+                local e = b[i]
+                local nm = type(e) == 'table' and (e.count or 0) > 0 and hit(e.id)
+                if nm then add(nm, me_n, short(bag), e.count) end
+            end
+        end
+    end
+    chars = 1
+    -- the others on this PC: findAll's saved data
+    local fdir = (windower.windower_path or '') .. 'addons/findAll/data/'
+    if others and windower.get_dir then
+        for _, f in pairs(windower.get_dir(fdir) or {}) do
+            local who = tostring(f):match('^(%u%l+)%.lua$')
+            if who and who ~= me_n then
+                local chunk = loadfile(fdir .. f)
+                local ok, t = false, nil
+                if chunk then ok, t = pcall(chunk) end
+                if ok and type(t) == 'table' then
+                    chars = chars + 1
+                    for bag, b in pairs(t) do
+                        if type(b) == 'table' and bag ~= 'key items' and bag ~= 'temporary' then
+                            for id, n in pairs(b) do
+                                local nm = tonumber(n) and tonumber(n) > 0 and hit(id)
+                                if nm then add(nm, who, short(bag), tonumber(n)) end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    -- lines: "Maple Sugar: Scracheebrat 12 (inv), Goldvf 99 (safe 66, sack 33)"
+    local names = {}
+    for k in pairs(R) do names[#names + 1] = k end
+    table.sort(names)
+    local where = others and string.format('%d character%s on %s\'s PC', chars, chars == 1 and '' or 's', me_n) or me_n
+    local out = {}
+    if #names == 0 then
+        out[1] = string.format('%s: nothing matching "%s" (%s).', me_n, q, where)
+    else
+        out[1] = string.format('%s: %d item%s matching "%s" (%s):', me_n, #names, #names == 1 and '' or 's', q, where)
+        for _, item in ipairs(names) do
+            local who = {}
+            for k, c in pairs(R[item]) do who[#who + 1] = {k = k, c = c} end
+            table.sort(who, function(a, b) if a.c.n ~= b.c.n then return a.c.n > b.c.n end return a.k < b.k end)
+            local line = item .. ':'
+            for i, x in ipairs(who) do
+                local bs = {}
+                for _, bg in ipairs(x.c.order) do bs[#bs + 1] = (#x.c.order > 1) and (bg .. ' ' .. x.c.bags[bg]) or bg end
+                local part = string.format(' %s %d (%s)%s', x.k, x.c.n, table.concat(bs, ', '), i < #who and ',' or '')
+                if #line + #part > 105 then out[#out + 1] = line; line = '  ' .. item .. ' (cont.):' end
+                line = line .. part
+            end
+            out[#out + 1] = line
+        end
+    end
+    local cap = (ctx.src == 'party') and 5 or (ctx.src == 'tell') and 9 or 60
+    if #out > cap then
+        local more = #out - cap + 1
+        for i = #out, cap, -1 do out[i] = nil end
+        out[#out + 1] = string.format('... %d more line%s -- be more specific (or //aa find %s on that PC).', more, more == 1 and '' or 's', q)
+    end
+    coroutine.schedule(function()
+        for i, line in ipairs(out) do
+            reply(line)
+            if ctx.src == 'tell' and i < #out then coroutine.sleep(1.5) end   -- tells sent too fast get dropped
+        end
+    end, 0)
+end
+
 N._test = {search = search, route = route, best_for = best_for, opt_how = opt_how, devices_here = devices_here,
            BY_MAP = function() return BY_MAP end, LANDMARKS = function() return LANDMARKS end,
            record_params = record_params, locked = locked}

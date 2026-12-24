@@ -1398,6 +1398,7 @@ local HELP = {
     'aa warp | aa 299  (party: a Warp II mage warps everyone, else each uses its Warp Ring)',
     'aa nav <zone or place>  (v5.06: each AA warps there its own fastest way) | aa nav cancel',
     'aa buy <item> [qty] | aa buy pots [n] | aa buy list [text] | aa buy scan  (v5.45: Curio Vendor / Green Thumb Moogle; v5.61: Asrahd; v6.08: pots)',
+    'aa find <item> [all]  (v6.73: every character on this PC; /t <name> aa find <item> asks their PC; /p aa find <item>: each member for themselves)',
     "aa trade seals | crests (every seal + crest, stored with Shami) | rems (Rem's Tales to Monisette) | trade list | trade swap <from> <to> [n] | trade rate 2|3|auto  (v5.49)",
     'aa pop <farm> | pop stop | pop status | pop pos | pop spot add [set]|list|del <n> [set]|clear [set]  (v5.66, v5.68 farm spots: farm the pop item, trade it to the ???, kill the NM, repeat -- aa_config.lua pop_farm)',
     'aa reload  (/t: that character, /p: everyone) | aa reload all  (whole party)',
@@ -2773,6 +2774,14 @@ handle_command = function(ctx, text)
             end)
         else
             reply(ctx, my_name() .. ': aa trade is not loaded (nav.lua missing -- "aa update force").')
+        end
+    elseif c == 'find' then   -- v6.73: nav.lua (aa find <item>: this PC's characters; /t or /p asks another PC)
+        local words = {}
+        for i = 2, #raw do words[#words + 1] = raw[i] end
+        if aa_find_command then
+            aa_find_command(ctx, words, function(t) reply(ctx, t) end)
+        else
+            reply(ctx, my_name() .. ': aa find is not loaded (nav.lua missing -- "aa update force").')
         end
     elseif c == 'farm' then   -- v6.44: nav.lua (aa farm beads: Domain Invasion dragons)
         local words = {}

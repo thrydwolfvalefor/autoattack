@@ -37,6 +37,7 @@
         //aa nav <zone or place> | nav <n> | nav p<n> | nav party <name> | nav cancel   (v5.06, nav.lua)
         //aa nav rec <name> | nav pt | nav rec done | nav <name>   (v6.11: your own routes, doors + menus too)
         //aa buy <item> [qty] | buy list [text] | buy scan   (v5.45: Curio Vendor / Green Thumb Moogle)
+        //aa find <item> [all]   (v6.73: every character on this PC; /t <name> aa find ... asks another PC)
         //aa trade seals | crests | rems | trade list | trade swap <from> <to> [n] | trade rate 2|3|auto   (v5.49)
         //aa status | ping | party | reload [all] | update [all|force|check] | rollback [all]
 
@@ -151,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.72'
+_addon.version  = '6.73'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16158,6 +16159,19 @@ v6.72 - aa buy lists every match (Mark, 12-23: "'//aa buy potion' should show
           near you match too: "aa buy potion" lists Potion, Hi-Potion,
           X-Potion ... (the exact one first) to click. Only one match there
           is still bought straight away.
+v6.73 - aa find <item> (Mark, 12-23: "How can I send a find command to
+        scrachee so that he doesn't have to, and then he and I will both get
+        results? Something like '/t scracheebrat aa find sugar', '/p aa find
+        marble'").
+        * //aa find sugar: every character on this PC -- you live (all bags),
+          the others from findAll's saved data -- in your chat: "Maple Sugar:
+          Scracheebrat 12 (inv), Goldvf 99 (safe 66, sack 33)".
+        * /t scracheebrat aa find sugar: his AA searches his PC and tells you
+          the lines (up to 9, 1.5 s apart) -- the tells show on both screens.
+        * /p aa find marble: each member answers in party chat for their own
+          character (up to 5 lines); "/p aa find marble all" adds the other
+          characters on their PC.
+        * Words match like aa buy ("sar cot" = Saruta Cotton).
 ]]
 
 
