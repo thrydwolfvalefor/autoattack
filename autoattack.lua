@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.79'
+_addon.version  = '6.80'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -173,7 +173,8 @@ AA_DEFAULTS_FILE = 'aa_config_defaults.lua'
 -- changes a value the player set -- and never adds:
 --   * list items (abilities / magic / item_food / cure entries -- numbered)
 --   * lists (trust groups, ws_list modes, mob lists, friends ...)
---   * whole jobs under job_config (a job the player removed stays removed)
+--   * whole jobs under job_config (v6.80: update_job_configs() borrows the
+--     defaults' block when you are ON a job aa_config.lua has no block for)
 -- AA_CFG_NEW lists what was filled in; //aa config new shows it.
 AA_CFG_COLLECTIONS = {job_config = true, pop_farm = true}   -- keys under these are the player's own (v5.66: pop_farm)
 AA_CFG_NEW = {}
@@ -235,6 +236,7 @@ function aa_load_config()
         end
     end
     local def, derr = try(AA_DEFAULTS_FILE)
+    AA_CFG_DEF = def   -- v6.80: update_job_configs() takes a missing job's block from here
     local cfg, err  = try(AA_CONFIG_FILE)
     if not cfg then
         windower.add_to_chat(167, '[AA] Could not load ' .. AA_CONFIG_FILE .. ': ' .. tostring(err))
@@ -2372,6 +2374,15 @@ function update_job_configs()
     
     local main_job = player.main_job
     if not main_job then return end  -- v4.18: still loading in (login / zoning)
+    -- v6.80: no block for this job in aa_config.lua -> the one in aa_config_defaults.lua
+    -- (a job added by an update, e.g. MNK); WAR's only if neither file has one
+    if not job_config[main_job] then
+        local dj = AA_CFG_DEF and AA_CFG_DEF.job_config
+        if type(dj) == 'table' and type(dj[main_job]) == 'table' then
+            job_config[main_job] = aa_cfg_copy(dj[main_job])
+            info_msg('No ' .. main_job .. ' block in ' .. AA_CONFIG_FILE .. ' -- using the one in ' .. AA_DEFAULTS_FILE .. '.')
+        end
+    end
     if job_config[main_job] then
         current_config = job_config[main_job]
         info_msg("Settings loaded for: " .. main_job)
@@ -16229,6 +16240,14 @@ v6.79 - aa con <console command> (Mark, 12-23: "/t mythrandiir /con xxxxx,
           slash) -> game command "input /ma Haste <me>"; else as typed.
         * Friends only (same tell / party filter as every aa command). Your
           own /p line keeps its upper / lower case now.
+v6.80 - MNK (Mark, 12-24: "add MNK autoattack section").
+        * New job_config block for MNK: Impetus kept up, Footwork in the gap
+          between Impetus uses, Chakra / Dodge / Inner Strength at low HP,
+          Berserk / Aggressor / Warcry (/WAR), Meditate (/SAM), Jumps (/DRG).
+          ws_list (GSC off): Asuran Fists, Howling Fist.
+        * A job with no block in aa_config.lua now uses its block from
+          aa_config_defaults.lua (was: always WAR's), so jobs added by
+          "aa update" work without editing your own file.
 ]]
 
 

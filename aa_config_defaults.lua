@@ -424,7 +424,8 @@ local group_skillchain = {enabled = true,
 
 -- ---------------------------------------------------------------------------
 -- job_config  -- one block per main job: ['WAR'] = { ... }, ['THF'] = { ... }
---   The block for your current main job is used (no block -> WAR's, with a
+--   The block for your current main job is used (no block -> the one in
+--   aa_config_defaults.lua (v6.80), else WAR's, with a
 --   warning). To add a job, copy a block and rename the key. Sections:
 --   trusts      enabled, max_trusts, trust_group = which named list below to
 --               call: {cast='spell name', mob='name it has in the party'}
@@ -1762,6 +1763,96 @@ local job_config = {
             emporox_ring = "Emporox's Ring",
         },
         item_food = {enabled = false},
+    },
+    -- ---------------------------------------------------------------------
+    -- MNK (v6.80)
+    -- ---------------------------------------------------------------------
+    ['MNK'] = {
+        -- v4.32: Dread Spikes mode (see dread_spikes above and the guide)
+        dread_spikes = {enabled = true,
+            gear       = {},      -- e.g. {main = 'Item Name', body = 'Item Name'}
+            after_gear = {},      -- {} = put back what was worn before
+            dispel     = 'auto',  -- 'auto' | {'Dispel'} | {}
+            nukes      = 'auto',  -- 'auto' | {'Thunder IV', 'Thunder III'} | {}
+            ranged     = true,    -- /ra between melee rounds when a ranged weapon is ready
+        },
+        trusts = {trust_group = 'hastecap', -- which group to use: 'hastecap', 'dragons', 'other'
+            enabled = true, -- set to true to enable calling of Trusts
+            max_trusts = 5,
+            hastecap = {
+                {cast='Koru-Moru', mob='Koru-Moru'},
+                {cast='Joachim', mob='Joachim'},
+                {cast='Qultada', mob='Qultada'},
+                {cast='Monberaux', mob='Monberaux'},
+                {cast='Ulmia', mob='Ulmia'},
+            },
+            dragons = {
+                {cast='Koru-Moru', mob='Koru-Moru'},
+                {cast='Joachim', mob='Joachim'},
+                {cast='Apururu (UC)', mob='Apururu'},
+                {cast='Qultada', mob='Qultada'},
+                {cast="Lilisette II", mob="Lilisette"},
+            },
+            other = {
+                {cast='Apururu (UC)', mob='Apururu'},
+                {cast='Koru-Moru', mob='Koru-Moru'},
+                {cast='Joachim', mob='Joachim'},
+                {cast='Shantotto II', mob='Shantotto'},
+                {cast='Valaineral', mob='Valaineral'},
+            },
+        },
+        -- 'provoke' needs /WAR. Use 'ranged_attack' if you carry a ranged weapon/ammo.
+        pull = {method = 'provoke', PullNext_OnLowHP = false, LowHPPrcnt = 10, PullNextMax = 2},
+        backup_pull = {
+            {name='Jump', max_dist=9.5},           -- /DRG
+            {name='Ranged Attack', max_dist=20},   -- /ra <t>, only with a ranged weapon on
+        },
+        abilities = {enabled = true, -- set to true to enable using of abilities
+            -- Emergencies (hpp_below): checked every tick, first one that is ready is used
+            {name='Inner Strength', target='<me>', hpp_below=25, buff_id=491, min_time=60},   -- SP2: max HP x2, 30s
+            {name='Chakra',         target='<me>', hpp_below=60, min_time=60},                -- heals you
+            {name='Dodge',          target='<me>', hpp_below=40, buff_id=60, min_time=30},    -- evasion, 30s
+            -- Damage. Impetus (180s): crit rate and attack climb with every hit in a row.
+            -- Footwork (60s: more and stronger kicks) fills the gap after it: not while
+            -- Impetus is up, or ready within 60s.
+            {name='Impetus',        target='<me>', buff_id=461, min_time=60},
+            {name='Footwork',       target='<me>', buff_id=406, buff_any={461}, yield_to={'Impetus'}, yield_secs=60, min_time=60},
+            {name='Mantra',         target='<me>', buff_id=88, min_time=180},                 -- party max HP (merit)
+            -- {name='Hundred Fists', target='<me>', buff_id=46, min_time=300},               -- SP1, 1 hour recast
+            -- {name='Focus',      target='<me>', buff_id=59, min_time=60},                   -- accuracy; only if you miss
+            -- {name='Formless Strikes', target='<me>', buff_id=341, min_time=180},           -- mobs that resist physical damage
+            -- {name='Perfect Counter', target='<me>', buff_id=436, min_time=60},
+            -- {name='Counterstance', target='<me>', buff_id=61, min_time=300},               -- more counters, much lower defense
+            -- Boost is left out: it triples the delay of your next attack round in a fight.
+            -- Sub job buffs (skipped automatically if your sub doesn't have them)
+            {name='Berserk',        target='<me>', buff_id=56, min_time=300},                 -- /WAR
+            {name='Aggressor',      target='<me>', buff_id=58, min_time=300},                 -- /WAR
+            {name='Warcry',         target='<me>', buff_id=68, min_time=300},                 -- /WAR
+            {name='Meditate',       target='<me>', tp_max=1500, min_time=180},                -- /SAM
+            {name='High Jump',      target='<t>', tp_max=999, min_time=5, max_dist=11.5},     -- /DRG
+            {name='Jump',           target='<t>', tp_max=999, min_time=5, max_dist=9.5},      -- /DRG
+        },
+        -- Used only while GSC is off (GSC plans from group_skillchain.pools['Hand-to-Hand']
+        -- and the WSs you know). Only list WSs you have -- a missing one stalls the rotation.
+        ws_list = {enabled = true,
+            ["Normal"] = {
+                {name='Asuran Fists',  uses=1, min_time=3.5, SA=0, min_tp=1000}, -- SC: Gravitation/Liquefaction (Karambit: +50%)
+                {name='Howling Fist',  uses=1, min_time=3.5, SA=0, min_tp=1000}, -- SC: Transfixion/Impaction (after Asuran: Fusion)
+                -- {name='Victory Smite', uses=1, min_time=3.5, SA=0, min_tp=1000}, -- SC: Light/Fragmentation
+                -- {name='Shijin Spiral', uses=1, min_time=3.5, SA=0, min_tp=1000}, -- SC: Fusion/Reverberation
+                -- {name='Tornado Kick',  uses=1, min_time=3.5, SA=0, min_tp=1000}, -- SC: Induration/Impaction/Detonation
+                -- {name='Raging Fists',  uses=1, min_time=3.5, SA=0, min_tp=1000}, -- SC: Impaction
+            },
+        },
+        ring_config = {enabled = true,  -- set to true to use EXP, CP, Emporox rings
+            default_ring = 'Chirich Ring',
+            exp_rings    = {'Echad Ring', 'Emperor Band'},
+            cp_rings     = {'Trizek Ring', 'Endorsement Ring'},
+            emporox_ring = "Emporox's Ring",
+        },
+        item_food = {enabled = false,
+            {name='Red Curry Bun', target='<me>', min_time=30, uses_per_mob=1, buff_id=251}, -- Use when buff wears, min time 30s
+        },
     },
     -- ---------------------------------------------------------------------
     -- PUP (starter block -- set maneuvers for your automaton frame)

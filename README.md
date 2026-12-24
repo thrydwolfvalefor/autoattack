@@ -520,7 +520,7 @@ trusts = {
 
 ## Job configuration reference
 
-Jobs currently configured: **WAR, THF, SAM, RDM, BLM, WHM, NIN, DRK, COR, DRG**, plus starter blocks for **BST, SMN, PUP** (edit their pets, Ready moves, pacts and maneuvers before use). Each entry under `job_config` (in `aa_config.lua`) can contain the sections below. To add a job, copy an existing entry, rename the key to the three-letter job code, and edit the lists.
+Jobs currently configured: **WAR, THF, SAM, RDM, BLM, WHM, NIN, DRK, COR, DRG, MNK**, plus starter blocks for **BST, SMN, PUP** (edit their pets, Ready moves, pacts and maneuvers before use). Each entry under `job_config` (in `aa_config.lua`) can contain the sections below. To add a job, copy an existing entry, rename the key to the three-letter job code, and edit the lists.
 
 > If you play a job that has no entry, the script currently falls back to the **WAR** table and prints "No config found for XXX. Defaulting to WAR". Add an entry for your job before using the addon on it.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.80:** MNK job block (Impetus, Footwork in its gaps, Chakra / Dodge / Inner Strength at low HP, sub job buffs, Asuran Fists / Howling Fist). A job missing from your `aa_config.lua` now uses its block from `aa_config_defaults.lua` instead of WAR's.
 * **v6.79:** `aa con <command>` runs a Windower console command on other clients: `/t <name> /con <cmd>` (or `aa con` / `con`) on that player's client, `/p aa con <cmd>` on every party member's. `//cmd` = console, `/cmd` = game command. Friends only.
 * **v6.78:** `aa find` searches key items too ("KI <name>: who has it"); `aa find ki <words>` = key items only.
 * **v6.77:** `aa find` also runs findAll's own searches and passes the results on: `/p aa find cur galli`, `/t <name> aa find quest <words>`, `mission`, `next`, `title`, `aug` / `gear`, `pots`.
