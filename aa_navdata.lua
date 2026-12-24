@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v6.74 -- built by make_release.py
--- from: GitHub aa_navdata.lua (55 + 0), aa_navdata.lua (55 + 0), nav_learned.lua (82), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v6.75 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (55 + 0), aa_navdata.lua (55 + 0), nav_learned.lua (83), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "6.74",
+version = "6.75",
 learned = {
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
@@ -12,6 +12,7 @@ learned = {
     ["elvo:291"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:640.000,-921.000,-372.000,12,95;9701,12,0,0"},
     ["escha:enter:102"] = 291,
     ["escha:enter:117"] = 291,
+    ["escha:enter:126"] = 288,
     ["nomount:190"] = 1,
     ["npc:112:Trail Markings:135"] = {menu = 205, opt = 0, unk = 0, x = 573, y = -273, tx = 562, ty = -277},
     ["npc:137:Veridical Conflux:182"] = {menu = 44, opt = 99, unk = 0, x = 239, y = -248, tx = -420, ty = -32, seq = "44,999,0,1;44,99,0,0"},

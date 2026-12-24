@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.74'
+_addon.version  = '6.75'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16183,6 +16183,15 @@ v6.74 - aa buy: "Available here" / "Available elsewhere" (Mark, 12-23: "I
           first)". Clicking one elsewhere says where to go.
         * One match in all and sold here: bought at once, no list.
         * aa buy list marks the ones here with [here], listed first.
+v6.75 - aa buy buys the one match here (Mark, 12-23: "I want the function to
+        actually just buy the item if there is only one match nearby.. for
+        instance //aa buy warp, //aa buy red cur ... '//aa buy red cur 36'
+        would buy 36 red curry buns if near the seller npc").
+        * Only one matching item at the shop next to you: bought straight
+          away (the qty given, else 1), even when other shops have more
+          matches (chat says how many, aa buy list shows them).
+        * Several here, or none here: the list with "Available here" /
+          "Available elsewhere" as in v6.74.
 ]]
 
 

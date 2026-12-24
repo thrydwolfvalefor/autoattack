@@ -4049,7 +4049,15 @@ function aa_buy_command(ctx, words, reply)
         end
         return
     end
-    local pick = (n_ids == 1 and hits[1].here) and hits[1] or nil
+    -- v6.75 (Mark, 12-23: "I want the function to actually just buy the item
+    -- if there is only one match nearby.. //aa buy warp, //aa buy red cur ...
+    -- '//aa buy red cur 36' would buy 36 red curry buns if near the seller
+    -- npc"): one match here = bought (qty or 1), whatever matches elsewhere.
+    local pick = (n_here == 1) and hits[1] or nil
+    if pick and n_ids > 1 then
+        reply(string.format('%s: buying %s here (%d other match%s elsewhere -- aa buy list %s).', my_name(), pick.name,
+            n_ids - 1, n_ids - 1 == 1 and '' or 'es', q))
+    end
     local function go(h)
         if B.run then return reply(my_name() .. ': a purchase is already running.') end
         if not h.here and not shop_mob({[h.npc] = true}) then
