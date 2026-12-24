@@ -1398,6 +1398,7 @@ local HELP = {
     'aa warp | aa 299  (party: a Warp II mage warps everyone, else each uses its Warp Ring)',
     'aa nav <zone or place>  (v5.06: each AA warps there its own fastest way) | aa nav cancel',
     'aa buy <item> [qty] | aa buy pots [n] | aa buy list [text] | aa buy scan  (v5.45: Curio Vendor / Green Thumb Moogle; v5.61: Asrahd; v6.08: pots)',
+    'aa con <console command>  (v6.79: /t <name> aa con <cmd> or /t <name> /con <cmd> runs it on their client; /p aa con <cmd> on every party member; //x = console, /x = game command)',
     'aa find <item> [all]  (v6.73: every character on this PC; /t <name> aa find <item> asks their PC; /p aa find <item>: each member for themselves)',
     "aa trade seals | crests (every seal + crest, stored with Shami) | rems (Rem's Tales to Monisette) | trade list | trade swap <from> <to> [n] | trade rate 2|3|auto  (v5.49)",
     'aa pop <farm> | pop stop | pop status | pop pos | pop spot add [set]|list|del <n> [set]|clear [set]  (v5.66, v5.68 farm spots: farm the pop item, trade it to the ???, kill the NM, repeat -- aa_config.lua pop_farm)',
@@ -2775,6 +2776,26 @@ handle_command = function(ctx, text)
         else
             reply(ctx, my_name() .. ': aa trade is not loaded (nav.lua missing -- "aa update force").')
         end
+    elseif c == 'con' or c == '/con' or c == '//con' then
+        -- v6.79 (Mark, 12-23: "/t mythrandiir /con xxxxx, where it will give
+        -- the /con command to run on mythrandiirs client. '/p aa con xxxx xxx
+        -- xxx' will then run the command 'xxxx xxx xxx' on all the party
+        -- players Clients. Notice that the command can be /con or just con"):
+        -- runs the rest as a Windower console command on this client. "//lua r
+        -- x" = the console command "lua r x"; "/p hi" (one slash) = a game
+        -- command ("input /p hi"); anything else as typed. Friends only (the
+        -- tell / party filter); in party chat every member runs it, you too.
+        local cmd = text:gsub('^%s+', ''):gsub('^[Aa][Aa]%s+', ''):gsub('^/*[Cc][Oo][Nn]', ''):gsub('^%s+', ''):gsub('%s+$', '')
+        if cmd:find('^//') then cmd = cmd:sub(3)
+        elseif cmd:find('^/') then cmd = 'input ' .. cmd end
+        if cmd == '' then
+            if ctx.src ~= 'party' then reply(ctx, 'aa con <console command> -- /t <name> aa con <cmd> (or /t <name> /con <cmd>) runs it on their client; /p aa con <cmd> on every party member\'s.') end
+            return
+        end
+        if cmd:lower():find('^%s*aa%s+/?con') then return reply(ctx, my_name() .. ': aa con inside aa con -- refused.') end
+        say(string.format('con from %s (%s): %s', tostring(ctx.sender), ctx.src, cmd))
+        windower.send_command(cmd)
+        if ctx.src == 'tell' then reply(ctx, my_name() .. ': ran "' .. cmd .. '".') end
     elseif c == 'find' then   -- v6.73: nav.lua (aa find <item>: this PC's characters; /t or /p asks another PC)
         local words = {}
         for i = 2, #raw do words[#words + 1] = raw[i] end
@@ -3969,7 +3990,9 @@ windower.register_event('chat message', function(message, sender, mode, gm)
         if is_friend(sender) and member(sender) then P.warp_mages[sender] = true end
         return
     end
-    if not (low == 'aa' or low:find('^aa%s') or low:find('^aa~')) then return end
+    -- v6.79: a tell "/con <cmd>" or "con <cmd>" (no "aa") = aa con
+    local is_con = (mode == 3) and low:find('^/?con%s') ~= nil
+    if not (is_con or low == 'aa' or low:find('^aa%s') or low:find('^aa~')) then return end
     if not is_friend(sender) then
         dbg('ignored "' .. text .. '" from ' .. sender .. ' (not on the friend list).')
         return
@@ -4003,7 +4026,8 @@ end)
 -- "aa follow <your own name>" still does nothing on you (cmd_follow).
 P.self_ran = P.self_ran or {}
 local function run_own_party_line(body)
-    body = (body or ''):lower():gsub('%s+', ' '):gsub('^%s+', ''):gsub('%s+$', '')
+    local orig = (body or ''):gsub('%s+', ' '):gsub('^%s+', ''):gsub('%s+$', '')   -- v6.79: case kept for aa con
+    body = orig:lower()
     if not (body == 'aa' or body:find('^aa%s')) then return end
     local now = os.clock()
     local t = P.said[body]
@@ -4014,15 +4038,15 @@ local function run_own_party_line(body)
     local me_name = my_name()
     dbg('own party line: ' .. body)
     coroutine.schedule(function()
-        handle_command({src = 'party', sender = me_name, self = true}, body)
+        handle_command({src = 'party', sender = me_name, self = true}, orig)
     end, 0.5)
 end
 
 windower.register_event('outgoing text', function(original, modified)
     local s = clean(modified or original):lower()
     if s:find('^/p%s') or s:find('^/party%s') then party_sent_now() end   -- v4.68
-    local body = s:match('^/p%s+(aa.*)$') or s:match('^/party%s+(aa.*)$')
-    if body then run_own_party_line(body) end
+    local at = s:match('^/p%s+()aa') or s:match('^/party%s+()aa')   -- v6.79: original case
+    if at then run_own_party_line(clean(modified or original):sub(at)) end
 end)
 
 -- v4.67: the party echo of your own line, e.g. "(Shadowhammer) aa version"

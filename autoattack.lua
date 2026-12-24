@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.78'
+_addon.version  = '6.79'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16215,6 +16215,20 @@ v6.78 - aa find searches key items too (Mark, 12-23: "what about key items?").
           companion: Goldvf, Shadowhammer".
         * aa find ki <words> (or "key items <words>") = key items only.
           Works the same by //, /t and /p.
+v6.79 - aa con <console command> (Mark, 12-23: "/t mythrandiir /con xxxxx,
+        where it will give the /con command to run on mythrandiirs client.
+        '/p aa con xxxx xxx xxx' will then run the command 'xxxx xxx xxx' on
+        all the party players Clients. Notice that the command can be /con or
+        just con").
+        * /t <name> aa con <cmd>, /t <name> /con <cmd> or /t <name> con <cmd>:
+          their AA runs <cmd> as a Windower console command and tells you
+          'ran "<cmd>"'.
+        * /p aa con <cmd> (or aa /con): every party member's AA runs it, yours
+          too. //aa con <cmd>: just here.
+        * "//lua r gearswap" -> console "lua r gearswap"; "/ma Haste <me>" (one
+          slash) -> game command "input /ma Haste <me>"; else as typed.
+        * Friends only (same tell / party filter as every aa command). Your
+          own /p line keeps its upper / lower case now.
 ]]
 
 
