@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.76'
+_addon.version  = '6.77'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16198,6 +16198,17 @@ v6.76 - aa buy list shows what you already have (Mark, 12-23: "//aa buy
         * Each row: "have 12+30" = 12 in the inventory + 30 in the other
           bags (satchel, sack, case, safe, wardrobes ...); "have -" = none.
           The chat lines say it too.
+v6.77 - aa find uses findAll's own searches (Mark, 12-23: "'/p aa find cur
+        galli' should use the currency search, and /p aa find quest xxx' should
+        use quest search, and same for all the advanced //find functions").
+        * aa find cur|currency <words>, quest|mission <words>, next, title
+          <words>, aug|gear <words>, pots: AA runs findAll's search and passes
+          on what findAll prints -- /t answers by tell (up to 10 lines), /p in
+          party chat (up to 6). //aa find cur ... just runs findAll here.
+        * /p: findAll for your own character (":Name"); add "all" for every
+          character on your PC. /t and //: every character on that PC.
+        * findAll's lines are caught from the chat by their colours for a few
+          seconds; none = "findAll did not answer (is findAll loaded?)".
 ]]
 
 

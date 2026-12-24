@@ -8022,6 +8022,28 @@ end
 --                                  own character; "... all" adds their PC's others
 -- Everything is local to this function (nav.lua is at the 200-locals limit).
 -- ===========================================================================
+-- v6.77 (Mark, 12-23: "'/p aa find cur galli' should use the currency
+-- search, and /p aa find quest xxx' should use quest search, and same for all
+-- the advanced //find functions"): aa find <findAll word> ... runs findAll
+-- itself (cur / quest / mission / next / title / aug / gear / pots ...) and
+-- passes on what it prints. findAll's lines are caught from the chat (its
+-- colours only) for a few seconds after the command.
+N.FIND = {cap = nil, modes = {[8] = true, [158] = true, [160] = true, [167] = true, [207] = true},
+          KW = {cur = true, curr = true, currency = true, currencies = true, money = true,
+                quest = true, quests = true, mission = true, missions = true, next = true,
+                title = true, titles = true, aug = true, augs = true, augment = true, augments = true, gear = true,
+                pots = true, pot = true, oils = true, powders = true}}
+windower.register_event('incoming text', function(original, modified, mode)
+    local c = N.FIND.cap
+    if not c or os.clock() > c.until_t or not N.FIND.modes[mode] then return end
+    local s = tostring(original or ''):gsub('[\30\31].', '')
+    if windower.from_shift_jis then s = windower.from_shift_jis(s) end
+    s = s:gsub('[%c]', ' '):gsub('^%s+', ''):gsub('%s+$', '')
+    if s == '' or s:find('^%[AA%]') then return end
+    s = s:gsub('^findAll:%s*', '')
+    c.lines[#c.lines + 1] = (#s > 118) and (s:sub(1, 115) .. '...') or s
+    c.last = os.clock()
+end)
 function aa_find_command(ctx, words, reply)
     local w = {}
     for _, x in ipairs(words or {}) do w[#w + 1] = tostring(x) end
@@ -8032,9 +8054,44 @@ function aa_find_command(ctx, words, reply)
     local me_n = pl and pl.name or '?'
     if q == '' then
         return reply('aa find <item or part of its name> [all] -- every character on this PC (you live, the others from findAll data). '
-            .. '/t <name> aa find <item>: that PC answers by tell. /p aa find <item>: each member answers for themselves ("all" adds their PC\'s others).')
+            .. '/t <name> aa find <item>: that PC answers by tell. /p aa find <item>: each member answers for themselves ("all" adds their PC\'s others). '
+            .. 'findAll searches too: aa find cur <words> | quest / mission <words> | next | title <words> | aug <words> | pots.')
     end
     local others = (ctx.src ~= 'party') or all
+    -- v6.77: findAll's own searches (currency, quest, mission, title, aug, pots ...)
+    local fw = {}
+    for _, x in ipairs(w) do if not x:match('^[:!]') then fw[#fw + 1] = x end end
+    if fw[1] and N.FIND.KW[fw[1]:lower()] then
+        local fcmd = 'findall ' .. (others and '' or (':' .. me_n .. ' ')) .. table.concat(fw, ' ')
+        if ctx.src == 'local' then return windower.send_command(fcmd) end   -- findAll prints it here itself
+        if N.FIND.cap then return reply(me_n .. ': another aa find is still running -- try again in a few seconds.') end
+        local c = {lines = {}, until_t = os.clock() + 9, last = nil}
+        N.FIND.cap = c
+        windower.send_command(fcmd)
+        coroutine.schedule(function()
+            local t0 = os.clock()
+            while os.clock() - t0 < 9 do
+                coroutine.sleep(0.3)
+                if c.last and os.clock() - c.last > 1.2 then break end
+                if not c.last and os.clock() - t0 > 4 then break end
+            end
+            if N.FIND.cap == c then N.FIND.cap = nil end
+            if #c.lines == 0 then
+                return reply(string.format('%s: findAll did not answer "find %s" (is findAll loaded on this client?).', me_n, table.concat(fw, ' ')))
+            end
+            local cap = (ctx.src == 'party') and 6 or 10
+            local out = {}
+            for i, line in ipairs(c.lines) do
+                if i > cap then out[#out + 1] = string.format('... %d more line%s (//find %s on that PC).', #c.lines - cap, #c.lines - cap == 1 and '' or 's', table.concat(fw, ' ')); break end
+                out[#out + 1] = (i == 1 and (me_n .. ': ') or '') .. line
+            end
+            for i, line in ipairs(out) do
+                reply(line)
+                if ctx.src == 'tell' and i < #out then coroutine.sleep(1.5) end
+            end
+        end, 0)
+        return
+    end
     local qw = {}
     for x in q:gmatch('%S+') do x = x:gsub("[^%w']", ''); if x ~= '' then qw[#qw + 1] = x end end
     local function match(n)
