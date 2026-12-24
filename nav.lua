@@ -8055,7 +8055,7 @@ function aa_find_command(ctx, words, reply)
     if q == '' then
         return reply('aa find <item or part of its name> [all] -- every character on this PC (you live, the others from findAll data). '
             .. '/t <name> aa find <item>: that PC answers by tell. /p aa find <item>: each member answers for themselves ("all" adds their PC\'s others). '
-            .. 'findAll searches too: aa find cur <words> | quest / mission <words> | next | title <words> | aug <words> | pots.')
+            .. 'Key items too (aa find ki <words> = key items only). findAll searches: aa find cur <words> | quest / mission <words> | next | title <words> | aug <words> | pots.')
     end
     local others = (ctx.src ~= 'party') or all
     -- v6.77: findAll's own searches (currency, quest, mission, title, aug, pots ...)
@@ -8091,6 +8091,22 @@ function aa_find_command(ctx, words, reply)
             end
         end, 0)
         return
+    end
+    -- v6.78 (Mark, 12-23: "what about key items?"): key items are searched
+    -- too (you live, the others from findAll's "key items" list); "aa find ki
+    -- <words>" / "key items <words>" = key items only.
+    local ki_only = false
+    do
+        local f1 = (w[1] or ''):lower()
+        if f1 == 'ki' or f1 == 'kis' or f1 == 'keyitem' or f1 == 'keyitems' then
+            ki_only = true; table.remove(w, 1)
+        elseif f1 == 'key' and (w[2] or ''):lower():match('^items?$') then
+            ki_only = true; table.remove(w, 1); table.remove(w, 1)
+        end
+        if ki_only then
+            q = table.concat(w, ' '):lower():gsub('^%s+', ''):gsub('%s+$', '')
+            if q == '' then return reply('aa find ki <words> -- key items whose name has those words, on every character on this PC.') end
+        end
     end
     local qw = {}
     for x in q:gmatch('%S+') do x = x:gsub("[^%w']", ''); if x ~= '' then qw[#qw + 1] = x end end
@@ -8133,8 +8149,26 @@ function aa_find_command(ctx, words, reply)
         if not c.bags[bag] then c.order[#c.order + 1] = bag end
         c.bags[bag] = (c.bags[bag] or 0) + n
     end
+    local K, kcache = {}, {}   -- v6.78: K[key item name][character] = true
+    local function khit(id)
+        id = tonumber(id)
+        if not id then return nil end
+        local v = kcache[id]
+        if v == nil then
+            v = false
+            local k = res.key_items[id]
+            if k and match((k.en or ''):lower()) then v = k.en end
+            kcache[id] = v
+        end
+        return v or nil
+    end
+    local function kadd(nm, who) K[nm] = K[nm] or {}; K[nm][who] = true end
+    for _, id in ipairs((windower.ffxi.get_key_items and windower.ffxi.get_key_items()) or {}) do
+        local nm = khit(id)
+        if nm then kadd(nm, me_n) end
+    end
     -- you: live, every bag
-    local items = windower.ffxi.get_items() or {}
+    local items = (not ki_only) and windower.ffxi.get_items() or {}
     for bag, b in pairs(items) do
         if type(b) == 'table' and bag ~= 'temporary' and bag ~= 'treasure' then
             for i = 1, (tonumber(b.max) or 80) do
@@ -8157,7 +8191,12 @@ function aa_find_command(ctx, words, reply)
                 if ok and type(t) == 'table' then
                     chars = chars + 1
                     for bag, b in pairs(t) do
-                        if type(b) == 'table' and bag ~= 'key items' and bag ~= 'temporary' then
+                        if type(b) == 'table' and bag == 'key items' then   -- v6.78
+                            for id in pairs(b) do
+                                local nm = khit(id)
+                                if nm then kadd(nm, who) end
+                            end
+                        elseif not ki_only and type(b) == 'table' and bag ~= 'temporary' then
                             for id, n in pairs(b) do
                                 local nm = tonumber(n) and tonumber(n) > 0 and hit(id)
                                 if nm then add(nm, who, short(bag), tonumber(n)) end
@@ -8172,12 +8211,18 @@ function aa_find_command(ctx, words, reply)
     local names = {}
     for k in pairs(R) do names[#names + 1] = k end
     table.sort(names)
+    local knames = {}
+    for k in pairs(K) do knames[#knames + 1] = k end
+    table.sort(knames)
     local where = others and string.format('%d character%s on %s\'s PC', chars, chars == 1 and '' or 's', me_n) or me_n
     local out = {}
-    if #names == 0 then
+    if #names == 0 and #knames == 0 then
         out[1] = string.format('%s: nothing matching "%s" (%s).', me_n, q, where)
     else
-        out[1] = string.format('%s: %d item%s matching "%s" (%s):', me_n, #names, #names == 1 and '' or 's', q, where)
+        local what = {}
+        if #names > 0 then what[#what + 1] = string.format('%d item%s', #names, #names == 1 and '' or 's') end
+        if #knames > 0 then what[#what + 1] = string.format('%d key item%s', #knames, #knames == 1 and '' or 's') end
+        out[1] = string.format('%s: %s matching "%s" (%s):', me_n, table.concat(what, ' + '), q, where)
         for _, item in ipairs(names) do
             local who = {}
             for k, c in pairs(R[item]) do who[#who + 1] = {k = k, c = c} end
@@ -8188,6 +8233,18 @@ function aa_find_command(ctx, words, reply)
                 for _, bg in ipairs(x.c.order) do bs[#bs + 1] = (#x.c.order > 1) and (bg .. ' ' .. x.c.bags[bg]) or bg end
                 local part = string.format(' %s %d (%s)%s', x.k, x.c.n, table.concat(bs, ', '), i < #who and ',' or '')
                 if #line + #part > 105 then out[#out + 1] = line; line = '  ' .. item .. ' (cont.):' end
+                line = line .. part
+            end
+            out[#out + 1] = line
+        end
+        for _, kn in ipairs(knames) do   -- v6.78: "KI Chocobo companion: Goldvf, Shadowhammer"
+            local who = {}
+            for k in pairs(K[kn]) do who[#who + 1] = k end
+            table.sort(who)
+            local line = 'KI ' .. kn .. ':'
+            for i, k in ipairs(who) do
+                local part = ' ' .. k .. (i < #who and ',' or '')
+                if #line + #part > 105 then out[#out + 1] = line; line = '  KI ' .. kn .. ' (cont.):' end
                 line = line .. part
             end
             out[#out + 1] = line

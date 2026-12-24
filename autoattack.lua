@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.77'
+_addon.version  = '6.78'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16209,6 +16209,12 @@ v6.77 - aa find uses findAll's own searches (Mark, 12-23: "'/p aa find cur
           character on your PC. /t and //: every character on that PC.
         * findAll's lines are caught from the chat by their colours for a few
           seconds; none = "findAll did not answer (is findAll loaded?)".
+v6.78 - aa find searches key items too (Mark, 12-23: "what about key items?").
+        * aa find <words> also lists matching key items: you live, the others
+          on the PC from findAll's saved "key items" list -- "KI Chocobo
+          companion: Goldvf, Shadowhammer".
+        * aa find ki <words> (or "key items <words>") = key items only.
+          Works the same by //, /t and /p.
 ]]
 
 
