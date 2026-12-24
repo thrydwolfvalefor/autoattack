@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.75'
+_addon.version  = '6.76'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16192,6 +16192,12 @@ v6.75 - aa buy buys the one match here (Mark, 12-23: "I want the function to
           matches (chat says how many, aa buy list shows them).
         * Several here, or none here: the list with "Available here" /
           "Available elsewhere" as in v6.74.
+v6.76 - aa buy list shows what you already have (Mark, 12-23: "//aa buy
+        xxxx, when it brings up a the GUI, it should show if the user already
+        has inventory of those items, and QTY").
+        * Each row: "have 12+30" = 12 in the inventory + 30 in the other
+          bags (satchel, sack, case, safe, wardrobes ...); "have -" = none.
+          The chat lines say it too.
 ]]
 
 

@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.75** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.76** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.76:** the `aa buy` list shows how many of each item you already have: `have 12+30` = 12 in the inventory + 30 in your other bags, `have -` = none.
 * **v6.75:** `aa buy <text> [qty]` buys straight away when only one item at the shop next to you matches (`aa buy red cur 36` = 36 Red Curry Buns), even if other shops have more matches; several here or none here open the list.
 * **v6.74:** `aa buy <text>` lists every match again, in two sections: "Available here" (the shop next to you) first, then "Available elsewhere". Only a single match, sold here, is bought straight away.
 * **v6.73:** `aa find <item> [all]`: searches every character on this PC (you live, the others from findAll's saved data). `/t <name> aa find <item>` has that player's AA search their PC and tell you the results; `/p aa find <item>` has each party member answer for their own character (`all` adds the others on their PC).

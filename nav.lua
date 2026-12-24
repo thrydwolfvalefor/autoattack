@@ -4078,13 +4078,31 @@ function aa_buy_command(ctx, words, reply)
             reply(string.format('%s: nothing matching "%s" is sold near you -- %d item%s elsewhere (in the list).', my_name(), q, n_ids, n_ids == 1 and '' or 's'))
         end
         local shown, rows, n, sec = {}, {}, 0, nil
-        rows.title = string.format(' AA buy "%s"  x%d   left-click: buy   [X] close ', q, qty)
+        -- v6.76 (Mark, 12-23: "when it brings up a the GUI, it should show if
+        -- the user already has inventory of those items, and QTY"): "have" =
+        -- in the inventory, + what is in the other bags (satchel, sack, case,
+        -- safe, wardrobes ...); "-" = none.
+        local have_inv, have_bag = EV.inv_counts(), {}
+        for bag, b in pairs(windower.ffxi.get_items() or {}) do
+            if type(b) == 'table' and bag ~= 'inventory' and bag ~= 'temporary' and bag ~= 'treasure' then
+                for i = 1, (tonumber(b.max) or 80) do
+                    local x = b[i]
+                    if type(x) == 'table' and (x.id or 0) > 0 and x.id ~= 65535 then have_bag[x.id] = (have_bag[x.id] or 0) + (x.count or 0) end
+                end
+            end
+        end
+        local function have(id)
+            local a, b = have_inv[id] or 0, have_bag[id] or 0
+            if a == 0 and b == 0 then return '-' end
+            return b > 0 and (a .. '+' .. b) or tostring(a)
+        end
+        rows.title = string.format(' AA buy "%s"  x%d   have = inventory+bags   left-click: buy   [X] close ', q, qty)
         for _, h in ipairs(hits) do
             if not shown[h.id] then
                 shown[h.id] = true
                 n = n + 1
                 if h.here and n <= 8 then
-                    reply(string.format('  aa buy %s %d  -- %s each (%s)', h.name:lower(), qty, EV.price_str(h.npc, h.e), h.npc))
+                    reply(string.format('  aa buy %s %d  -- %s each (%s), have %s', h.name:lower(), qty, EV.price_str(h.npc, h.e), h.npc, have(h.id)))
                 end
                 if n <= 40 then
                     if sec ~= h.here then
@@ -4093,8 +4111,8 @@ function aa_buy_command(ctx, words, reply)
                     end
                     local hh = h
                     rows[#rows + 1] = {
-                        text = string.format('  %-24s %8s  x%-3d %9s   %s ', h.name, EV.price_str(h.npc, h.e), qty,
-                            (h.e.price or 0) > 0 and EV.price_str(h.npc, {price = (h.e.price or 0) * qty}) or '?', h.npc),
+                        text = string.format('  %-24s %8s  x%-3d %9s   have %-8s %s ', h.name, EV.price_str(h.npc, h.e), qty,
+                            (h.e.price or 0) > 0 and EV.price_str(h.npc, {price = (h.e.price or 0) * qty}) or '?', have(h.id), h.npc),
                         trade = function() go(hh) end,
                     }
                 end
