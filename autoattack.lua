@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.73'
+_addon.version  = '6.74'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16172,6 +16172,17 @@ v6.73 - aa find <item> (Mark, 12-23: "How can I send a find command to
           character (up to 5 lines); "/p aa find marble all" adds the other
           characters on their PC.
         * Words match like aa buy ("sar cot" = Saruta Cotton).
+v6.74 - aa buy: "Available here" / "Available elsewhere" (Mark, 12-23: "I
+        want '//aa buy potion' to show in the gui with all the potion options,
+        but in a section that says 'available elswhere' ... if there is
+        reraise nearby it will be the 1st section, while instant raise or
+        other matches that are not available here will be in a section for
+        'available elsewhere'").
+        * The list shows every match again: the shop next to you first under
+          "Available here", the rest under "Available elsewhere (aa nav there
+          first)". Clicking one elsewhere says where to go.
+        * One match in all and sold here: bought at once, no list.
+        * aa buy list marks the ones here with [here], listed first.
 ]]
 
 

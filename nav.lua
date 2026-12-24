@@ -4016,53 +4016,40 @@ function aa_buy_command(ctx, words, reply)
     -- v6.71 (Mark, 12-23: "for aa buy, such as aa buy reraise, or aa buy
     -- potion, lets only show results for items that are in the shop near you
     -- for now. If there is only one match, then buy it so user does no have to
-    -- see gui or click options"): only the shops next to you count. One item
-    -- there = bought straight away; none near = where they are sold.
-    -- aa buy list away from every shop still lists them all.
+    -- see gui or click options") + v6.74 (Mark, 12-23: "I want '//aa buy
+    -- potion' to show in the gui with all the potion options, but in a section
+    -- that says 'available elswhere' ... if there is reraise nearby it will be
+    -- the 1st section, while instant raise or other matches that are not
+    -- available here will be in a section for 'available elsewhere'"):
+    -- every match is listed, the shop next to you first ("Available here"),
+    -- the rest under "Available elsewhere". Only one match in all, and sold
+    -- here = bought straight away.
+    local near = {}
+    for _, h in ipairs(hits) do
+        if near[h.npc] == nil then near[h.npc] = shop_mob({[h.npc] = true}) ~= nil end
+        h.here = near[h.npc]
+    end
+    table.sort(hits, function(a, b)
+        if a.here ~= b.here then return a.here end
+        if a.exact ~= b.exact then return a.exact end
+        if a.name ~= b.name then return a.name < b.name end
+        return a.npc < b.npc
+    end)
+    local n_ids, n_here = 0, 0
     do
-        local near, nh = {}, {}
+        local ids = {}
         for _, h in ipairs(hits) do
-            if near[h.npc] == nil then near[h.npc] = shop_mob({[h.npc] = true}) ~= nil end
-            if near[h.npc] then h.here = true; nh[#nh + 1] = h end
-        end
-        if #nh > 0 then
-            hits = nh
-        elseif not listing then
-            local seen, out = {}, {}
-            for _, h in ipairs(hits) do
-                if not seen[h.id] then
-                    seen[h.id] = true
-                    if #out < 5 then
-                        out[#out + 1] = string.format('%s (%s%s)', h.name, h.npc,
-                            h.npc == EV.GUARD and '' or (' -- aa nav ' .. (EV.hint[h.npc] or h.npc:lower())))
-                    end
-                end
-            end
-            local n = 0
-            for _ in pairs(seen) do n = n + 1 end
-            return reply(string.format('%s: nothing matching "%s" is sold by a shop near you. Sold at: %s%s',
-                my_name(), q, table.concat(out, '; '), n > #out and string.format(' ... %d more (aa buy list %s)', n - #out, q) or ''))
+            if not ids[h.id] then ids[h.id] = true; n_ids = n_ids + 1; if h.here then n_here = n_here + 1 end end
         end
     end
     if listing then
         for i, h in ipairs(hits) do
             if i > 30 then reply(string.format('... %d more', #hits - 30)); break end
-            reply(string.format('%s -- %s (%s)', h.name, EV.price_str(h.npc, h.e), h.npc))
+            reply(string.format('%s -- %s (%s)%s', h.name, EV.price_str(h.npc, h.e), h.npc, h.here and ' [here]' or ''))
         end
         return
     end
-    -- one item: buy it; several: say which. v6.72 (Mark, 12-23: "'//aa buy
-    -- potion' should show all potion matches, not just 'potion'"): an exact
-    -- name no longer skips the list when other items match too (Hi-Potion,
-    -- X-Potion ...); it is listed first.
-    local pick = nil
-    do
-        local ids = {}
-        for _, h in ipairs(hits) do ids[h.id] = true end
-        local n = 0
-        for _ in pairs(ids) do n = n + 1 end
-        if n == 1 then pick = hits[1] end
-    end
+    local pick = (n_ids == 1 and hits[1].here) and hits[1] or nil
     local function go(h)
         if B.run then return reply(my_name() .. ': a purchase is already running.') end
         if not h.here and not shop_mob({[h.npc] = true}) then
@@ -4075,25 +4062,31 @@ function aa_buy_command(ctx, words, reply)
         coroutine.schedule(function() buy_run(ctx, h.npc, h.id, qty, reply) end, 0)
     end
     if not pick then
-        -- v5.54 (Mark, 2026-11-24: "aa buy saruta 1" showed Saruta Cotton 48 gil
-        -- and Saruta Orange 38 gil and bought nothing): several items match --
-        -- a list to click (left-click buys that one), plus the lines in chat
-        reply(my_name() .. ': "' .. q .. '" matches ' .. 'several items here -- click one in the list (or type more of the name):')
-        local shown, rows = {}, {}
+        -- v5.54: several items match -- a list to click (left-click buys that one)
+        if n_here > 0 then
+            reply(string.format('%s: "%s" -- %d here%s -- click one in the list (or type more of the name):', my_name(), q, n_here,
+                n_ids > n_here and string.format(', %d more elsewhere', n_ids - n_here) or ''))
+        else
+            reply(string.format('%s: nothing matching "%s" is sold near you -- %d item%s elsewhere (in the list).', my_name(), q, n_ids, n_ids == 1 and '' or 's'))
+        end
+        local shown, rows, n, sec = {}, {}, 0, nil
         rows.title = string.format(' AA buy "%s"  x%d   left-click: buy   [X] close ', q, qty)
         for _, h in ipairs(hits) do
             if not shown[h.id] then
                 shown[h.id] = true
-                local n = 0
-                for _ in pairs(shown) do n = n + 1 end
-                if n <= 8 then
+                n = n + 1
+                if h.here and n <= 8 then
                     reply(string.format('  aa buy %s %d  -- %s each (%s)', h.name:lower(), qty, EV.price_str(h.npc, h.e), h.npc))
                 end
                 if n <= 40 then
+                    if sec ~= h.here then
+                        sec = h.here
+                        rows[#rows + 1] = {text = h.here and ' Available here' or ' Available elsewhere (aa nav there first)', info = true, head = true}
+                    end
                     local hh = h
                     rows[#rows + 1] = {
-                        text = string.format('  %-24s %8s  x%-3d %9s   %s%s ', h.name, EV.price_str(h.npc, h.e), qty,
-                            (h.e.price or 0) > 0 and EV.price_str(h.npc, {price = (h.e.price or 0) * qty}) or '?', h.npc, h.here and '' or '  (not here)'),
+                        text = string.format('  %-24s %8s  x%-3d %9s   %s ', h.name, EV.price_str(h.npc, h.e), qty,
+                            (h.e.price or 0) > 0 and EV.price_str(h.npc, {price = (h.e.price or 0) * qty}) or '?', h.npc),
                         trade = function() go(hh) end,
                     }
                 end
