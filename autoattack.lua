@@ -151,7 +151,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.71'
+_addon.version  = '6.72'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16152,6 +16152,12 @@ v6.71 - aa buy only looks at the shops near you (Mark, 12-23: "for aa buy,
           each), up to 5.
         * aa buy list near a shop lists that shop's matches; away from every
           shop it still lists them all.
+v6.72 - aa buy lists every match (Mark, 12-23: "'//aa buy potion' should show
+        all potion matches, not just 'potion'").
+        * An exact name no longer buys at once when other items of the shop
+          near you match too: "aa buy potion" lists Potion, Hi-Potion,
+          X-Potion ... (the exact one first) to click. Only one match there
+          is still bought straight away.
 ]]
 
 

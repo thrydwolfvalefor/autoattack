@@ -4051,9 +4051,12 @@ function aa_buy_command(ctx, words, reply)
         end
         return
     end
-    -- one item (or an exact name): buy it; several: say which
+    -- one item: buy it; several: say which. v6.72 (Mark, 12-23: "'//aa buy
+    -- potion' should show all potion matches, not just 'potion'"): an exact
+    -- name no longer skips the list when other items match too (Hi-Potion,
+    -- X-Potion ...); it is listed first.
     local pick = nil
-    if hits[1].exact then pick = hits[1] else
+    do
         local ids = {}
         for _, h in ipairs(hits) do ids[h.id] = true end
         local n = 0

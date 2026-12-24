@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **6.71** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **6.72** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v6.72:** `aa buy potion` lists every match in the shop near you (Potion, Hi-Potion, X-Potion ...), the exact name first; only a single match is bought straight away.
 * **v6.71:** `aa buy <text>` only matches items of the shop near you: one match is bought straight away (no list to click), several open the list with just that shop's items, none near says where they are sold.
 * **v6.70:** Shipped routes, shops and nav data reach every PC: `aa update` on the same version still downloads any shipped data file (`aa_routes.lua`, `aa_shops.lua`, `aa_navdata.lua`, `aa_knowledge.lua`, nav files) that is missing or differs from GitHub. `aa nav <route>` that isn't there says why; `aa nav routes` shows which shipped file is loaded. Releases merge the GitHub copies first, so a build on any PC keeps what the others shipped.
 * **v6.69:** `aa farm beads` looks for the Domain Invasion when it doesn't know where it is: Zi'Tah (or the Escha zone you are in), then Ru'Aun, Reisenjima and round again, one question to each NPC. Stops when the connection to the server is lost.
