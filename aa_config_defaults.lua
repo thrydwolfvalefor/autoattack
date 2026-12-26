@@ -62,6 +62,9 @@ local elemental_farming = {toggle = "false",
 --   sensitive). EMPTY (everything commented out with --) = fight anything
 --   that isn't blacklisted. With names in it, only those mobs are pulled.
 --   Ignored while domain_invasion or elemental_farming is "true".
+--   v6.89: the order is the priority (first in the list = attacked first).
+--   v6.90: an entry can be a mob ID instead of a name: 17555784 (full ID) or
+--   its index, 419 or "0x1A3" -- that one mob, wherever it is in the list.
 -- ---------------------------------------------------------------------------
 local mob_whitelist = {
 	-- "Apex Bats",

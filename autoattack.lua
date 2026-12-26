@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.89'
+_addon.version  = '6.90'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -299,18 +299,34 @@ local job_config = AA_CFG.job_config or {}
 -- Build a lowercase set for O(1) lookup. Empty whitelist = pull everything.
 -- If domain_invasion.toggle or elemental_farming.toggle is "true", those moblists
 -- override mob_whitelist. Both can be active at once; their lists are merged.
+-- v6.90 (Mark, 12-26: "can we do target ID numbers in the whitelist?"): an
+-- entry can be a mob's ID instead of its name -- 17555784 (the full ID), or its
+-- index (419 or "0x1A3"). Kept in the set as "id:<n>" / "idx:<n>".
+function aa_wl_key(n)
+    if type(n) == 'number' then n = tostring(math.floor(n)) end
+    if type(n) ~= 'string' then return nil end
+    local s = n:gsub('^%s+', ''):gsub('%s+$', '')
+    if s == '' then return nil end
+    local num = (s:match('^%d+$') or s:match('^0[xX]%x+$')) and tonumber(s) or nil
+    if num then return (num >= 0x1000000 and 'id:' or 'idx:') .. num end
+    return s:lower()
+end
+function aa_wl_add(set, n)
+    local k = aa_wl_key(n)
+    if k then set[k] = true end
+end
 local mob_whitelist_set = {}
 local _di_on  = domain_invasion    and domain_invasion.toggle    == "true"
 local _ef_on  = elemental_farming  and elemental_farming.toggle  == "true"
 if _di_on or _ef_on then
     if _di_on then
-        for _, name in ipairs(domain_invasion.moblist)   do mob_whitelist_set[name:lower()] = true end
+        for _, name in ipairs(domain_invasion.moblist)   do aa_wl_add(mob_whitelist_set, name) end
     end
     if _ef_on then
-        for _, name in ipairs(elemental_farming.moblist) do mob_whitelist_set[name:lower()] = true end
+        for _, name in ipairs(elemental_farming.moblist) do aa_wl_add(mob_whitelist_set, name) end
     end
 else
-    for _, name in ipairs(mob_whitelist) do mob_whitelist_set[name:lower()] = true end
+    for _, name in ipairs(mob_whitelist) do aa_wl_add(mob_whitelist_set, name) end
 end
 -- v6.89 (Mark, 12-26: "with AA and the whitelist, can we prioritize enemies
 -- by the order of them on the whitelist?"): AA_WL_ORDER[name] = place in the
@@ -324,15 +340,18 @@ function aa_wl_order_set(lists)
     local i = 0
     for _, l in ipairs(lists or {}) do
         for _, n in ipairs(l or {}) do
-            if type(n) == 'string' and n ~= '' and not AA_WL_ORDER[n:lower()] then
+            local k = aa_wl_key(n)   -- v6.90: names, IDs, indexes
+            if k and not AA_WL_ORDER[k] then
                 i = i + 1
-                AA_WL_ORDER[n:lower()] = i
+                AA_WL_ORDER[k] = i
             end
         end
     end
 end
 function aa_wl_rank(m)
-    return (m and m.name and AA_WL_ORDER[m.name:lower()]) or 100000
+    if not m then return 100000 end
+    return (m.id and AA_WL_ORDER['id:' .. m.id]) or (m.index and AA_WL_ORDER['idx:' .. m.index])
+        or (m.name and AA_WL_ORDER[m.name:lower()]) or 100000
 end
 -- m at d better than best at best_d? (best nil: always, the caller checks range)
 function aa_wl_better(m, d, best, best_d)
@@ -364,6 +383,8 @@ WL_FIGHT_HITTERS = true
 wl_hot = {t = 0, ids = nil, idx = nil}
 function aa_wl_ok(m)
     if not m then return false end
+    if m.id and mob_whitelist_set['id:' .. m.id] then return true end          -- v6.90
+    if m.index and mob_whitelist_set['idx:' .. m.index] then return true end
     if is_mob_whitelisted(m.name) then return true end
     if not WL_FIGHT_HITTERS or not hs_is_hot or not hs_party_sets then return false end
     local now = os.clock()
@@ -2385,7 +2406,7 @@ function toggle_auto_attack()
         elseif next(mob_whitelist_set) ~= nil then
             -- Normal whitelist active: list the mob names from mob_whitelist
             local _names = {}
-            for _, _n in ipairs(mob_whitelist) do _names[#_names+1] = _n end
+            for _, _n in ipairs(mob_whitelist) do _names[#_names+1] = tostring(_n) end
             _mode_label = _mode_label .. ': Hunting ' .. table.concat(_names, ', ')
         end
     end
@@ -16358,6 +16379,12 @@ v6.89 - Whitelist order = target priority (Mark, 12-26: "with AA and the
         * Order = mob_whitelist, or domain_invasion / elemental_farming
           moblists when on, or aa pop's list. Ranges are unchanged.
         * whitelist_priority = false in aa_config.lua = nearest first (old).
+v6.90 - Mob IDs in the whitelist (Mark, 12-26: "can we do target ID numbers
+        in the whitelist?").
+        * mob_whitelist (and the DI / elemental moblists, aa pop's list) can
+          hold a mob's ID instead of its name: 17555784 (full ID), or its
+          index -- 419 or "0x1A3". Names and IDs mix; the order still sets
+          the priority (v6.89), so an ID first = that exact mob first.
 ]]
 
 
@@ -16625,7 +16652,7 @@ function aa_whitelist_set(names)
     for k in pairs(mob_whitelist_set) do mob_whitelist_set[k] = nil end
     if type(names) == 'table' then
         for _, n in ipairs(names) do
-            if type(n) == 'string' and n ~= '' then mob_whitelist_set[n:lower()] = true end
+            aa_wl_add(mob_whitelist_set, n)   -- v6.90
         end
         aa_wl_order_set({names})   -- v6.89
         return
@@ -16638,10 +16665,10 @@ function aa_whitelist_set(names)
         aa_wl_order_set({mob_whitelist})
     end
     if di or ef then
-        if di then for _, n in ipairs(domain_invasion.moblist or {})   do mob_whitelist_set[n:lower()] = true end end
-        if ef then for _, n in ipairs(elemental_farming.moblist or {}) do mob_whitelist_set[n:lower()] = true end end
+        if di then for _, n in ipairs(domain_invasion.moblist or {})   do aa_wl_add(mob_whitelist_set, n) end end
+        if ef then for _, n in ipairs(elemental_farming.moblist or {}) do aa_wl_add(mob_whitelist_set, n) end end
     else
-        for _, n in ipairs(mob_whitelist or {}) do mob_whitelist_set[n:lower()] = true end
+        for _, n in ipairs(mob_whitelist or {}) do aa_wl_add(mob_whitelist_set, n) end
     end
 end
 function aa_get_mode()      return autoattack_type end
