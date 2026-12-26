@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.84'
+_addon.version  = '6.85'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16282,6 +16282,13 @@ v6.84 - Unity warp landing spots (Mark, 12-26: "why is the X Y Z cooridinate
           entries incl. the NMs) -- e.g. Behemoth's Dominion -183, 58.
         * So aa nav knows how far each Unity warp lands from where you're going
           (NPCs, routes) without learning it first.
+v6.85 - aa nav waits for the zone before the next warp (Mark, 12-26: "it
+        tried to use the Unity Warp too soon after zoning into S. San Doria..
+        we need a short wait").
+        * "Carrying on" in a zone on the way (S. San d'Oria -> its Unity NPC)
+          now waits until the zone has loaded -- you're there, standing, for
+          2 s -- then nav.zone_settle s more (default 3; 20 s at most), before
+          walking to the next warp.
 ]]
 
 

@@ -76,6 +76,7 @@ local D = {
     -- waypoints, unity, escha, abyssea ...). nav.prefer_warp in aa_config.lua
     -- adds / changes entries; '' turns one off.
     prefer_warp   = {["Behemoth's Dominion"] = 'unity'},
+    zone_settle   = 3,      -- v6.85: s to wait after a zone has loaded before the next warp of a trip
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
     ring_seconds  = 4,      -- s from /item to the warp (after party.warp_ring_delay)
@@ -2982,6 +2983,8 @@ windower.register_event('prerender', function()
             g.legs = g.legs - 1
             coroutine.schedule(function()
                 if N.goal ~= g then return end
+                N.zone_settle(zone_id())   -- v6.85
+                if N.goal ~= g then return end
                 tell_ctx(g.ctx, my_name() .. ': carrying on to ' .. g.label .. '.')
                 run_option(best_for(g.code), g.ctx, g.label, g.code, true)
             end, 4)
@@ -3193,6 +3196,8 @@ windower.register_event('zone change', function(new_id, old_id)
         elseif g.legs > 1 and os.clock() - g.t < 900 then
             g.legs = g.legs - 1
             coroutine.schedule(function()
+                if N.goal ~= g or zone_id() ~= new_id then return end
+                N.zone_settle(new_id)   -- v6.85
                 if N.goal ~= g or zone_id() ~= new_id then return end
                 local o2 = best_for(g.code)
                 if g.prefer and new_id == g.via and g.to then   -- v6.82: the warp that was picked
@@ -5698,6 +5703,29 @@ function N.rt_go(name, ctx)
     N.RT.resume = {name = name, zone = z1, ctx = ctx, t = os.clock()}
     tell_ctx(ctx, string.format('%s: route %s starts in %s -- getting there first (%s), then walking it.', my_name(), name, zname(z1), opt_how(o)))
     return run_option(o, ctx, zname(z1), code)
+end
+-- v6.85 (Mark, 12-26: "it tried to use the Unity Warp too soon after zoning
+-- into S. San Doria.. we need a short wait"): before the next warp of a trip,
+-- wait until the zone has loaded -- you are there and standing (status 0) for
+-- 2 s in a row -- then nav.zone_settle seconds more (default 3). 20 s at most.
+-- Runs inside a coroutine.
+function N.zone_settle(z)
+    local t0, ok_since = os.clock(), nil
+    while os.clock() - t0 < 20 do
+        local p = windower.ffxi.get_player()
+        local m = windower.ffxi.get_mob_by_target('me')
+        local info = windower.ffxi.get_info()
+        local ready = p and m and tonumber(m.x) and info and info.zone == z and p.status == 0
+        if ready then
+            ok_since = ok_since or os.clock()
+            if os.clock() - ok_since >= 2 then break end
+        else
+            ok_since = nil
+        end
+        coroutine.sleep(0.5)
+    end
+    local extra = tonumber(opt('zone_settle')) or 3
+    if extra > 0 then coroutine.sleep(extra) end
 end
 -- v6.82 (Mark, 12-26: "with 'aa nav behemoth1' it is still favoring Book
 -- instead of Unity warp. Isn't Unity warp faster?"): every way into the
