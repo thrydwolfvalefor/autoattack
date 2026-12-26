@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.85'
+_addon.version  = '6.86'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16289,6 +16289,10 @@ v6.85 - aa nav waits for the zone before the next warp (Mark, 12-26: "it
           now waits until the zone has loaded -- you're there, standing, for
           2 s -- then nav.zone_settle s more (default 3; 20 s at most), before
           walking to the next warp.
+v6.86 - Cancel on move in aa stop too (Mark, 12-26: "I need aa to remove
+        retaliation even when in STOP mode,, when I move more than 5 yards").
+        * cancel_on_move (Retaliation, 5 yalms) now works any time AA is
+          loaded -- on, aa quiet or aa stop. cancel_on_move = {} turns it off.
 ]]
 
 
@@ -17125,7 +17129,10 @@ function aa_cancel_on_move()
     AA_COM.next = now + 0.5
     local cfg = AA_CFG and AA_CFG.cancel_on_move
     if cfg == nil then cfg = {[405] = 5} end
-    if type(cfg) ~= 'table' or next(cfg) == nil or not (auto_attack or AA_QUIET) then AA_COM.pos = {}; return end   -- v6.13: + aa quiet
+    -- v6.86 (Mark, 12-26: "I need aa to remove retaliation even when in STOP
+    -- mode, when I move more than 5 yards"): any time AA is loaded -- fighting,
+    -- aa quiet or aa stop (was: only while AA was on / in aa quiet)
+    if type(cfg) ~= 'table' or next(cfg) == nil then AA_COM.pos = {}; return end
     local p = windower.ffxi.get_player()
     local me = windower.ffxi.get_mob_by_target('me')
     if not (p and me and me.x) or type(p.buffs) ~= 'table' then return end
