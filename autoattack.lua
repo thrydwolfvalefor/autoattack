@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.88'
+_addon.version  = '6.89'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -311,6 +311,42 @@ if _di_on or _ef_on then
     end
 else
     for _, name in ipairs(mob_whitelist) do mob_whitelist_set[name:lower()] = true end
+end
+-- v6.89 (Mark, 12-26: "with AA and the whitelist, can we prioritize enemies
+-- by the order of them on the whitelist?"): AA_WL_ORDER[name] = place in the
+-- list (1 = first). Every target pick takes the mob highest on the list, and
+-- the nearest among equals. Mobs not on the list (ones hitting you) come last.
+-- whitelist_priority = false in aa_config.lua = nearest first, as before.
+WL_PRIORITY = not (AA_CFG and AA_CFG.whitelist_priority == false)
+AA_WL_ORDER = {}
+function aa_wl_order_set(lists)
+    for k in pairs(AA_WL_ORDER) do AA_WL_ORDER[k] = nil end
+    local i = 0
+    for _, l in ipairs(lists or {}) do
+        for _, n in ipairs(l or {}) do
+            if type(n) == 'string' and n ~= '' and not AA_WL_ORDER[n:lower()] then
+                i = i + 1
+                AA_WL_ORDER[n:lower()] = i
+            end
+        end
+    end
+end
+function aa_wl_rank(m)
+    return (m and m.name and AA_WL_ORDER[m.name:lower()]) or 100000
+end
+-- m at d better than best at best_d? (best nil: always, the caller checks range)
+function aa_wl_better(m, d, best, best_d)
+    if not best then return true end
+    if WL_PRIORITY and next(AA_WL_ORDER) ~= nil then
+        local rm, rb = aa_wl_rank(m), aa_wl_rank(best)
+        if rm ~= rb then return rm < rb end
+    end
+    return d < best_d
+end
+if _di_on or _ef_on then
+    aa_wl_order_set({_di_on and domain_invasion.moblist or nil, _ef_on and elemental_farming.moblist or nil})
+else
+    aa_wl_order_set({mob_whitelist})
 end
 local function is_mob_whitelisted(mob_name)
     if not mob_name then return false end
@@ -1779,8 +1815,8 @@ function hot_switch_pick(dead_id)
             if HOT_SWITCH_RANGE == 'pull' and (aa_pull_dist or 0) > reach then reach = aa_pull_dist end
             if d <= reach then
                 if mob_is_ours(m, ids, idx) then   -- v4.83 (was hs_is_hot)
-                    if d < hot_d then hot_m, hot_d = m, d end
-                elseif d < new_d then
+                    if aa_wl_better(m, d, hot_m, hot_d) then hot_m, hot_d = m, d end   -- v6.89
+                elseif aa_wl_better(m, d, new_m, new_d) then   -- v6.89
                     new_m, new_d = m, d
                 end
             end
@@ -4500,7 +4536,7 @@ function move_far_pick(scan_all, party_ids, pull_dist)
            and not is_cant_target_blocked(m.id)
            and (m.claim_id == 0 or (party_ids and party_ids[m.claim_id]) or is_purple_excluded(m.name)) then
             local d = m.distance:sqrt()
-            if d > pull_dist and d < best_d then best, best_d = m, d end
+            if d > pull_dist and d < MOVE_SCAN_DIST + 1 and aa_wl_better(m, d, best, best_d) then best, best_d = m, d end
         end
     end
     if not best then return nil end
@@ -10774,7 +10810,7 @@ function main_logic_loop(my_gen)
 								end
 							end
 						end
-						if _hot and _d < _aggro_d then
+						if _hot and aa_wl_better(mob, _d, aggro_target, _aggro_d) then   -- v6.89: whitelist order
 							_aggro_d = _d
 							aggro_target = mob
 						end
@@ -10871,7 +10907,7 @@ function main_logic_loop(my_gen)
 								local d = m.distance:sqrt()
 								if d <= 6.0 then
 									melee_cap_count = melee_cap_count + 1
-									if d < nearest_cap_d then nearest_cap_d = d; nearest_cap_mob = m end
+									if aa_wl_better(m, d, nearest_cap_mob, nearest_cap_d) then nearest_cap_d = d; nearest_cap_mob = m end   -- v6.89
 								end
 							end
 						end
@@ -10908,9 +10944,9 @@ function main_logic_loop(my_gen)
 									and (mob.claim_id == 0 or pull_party_ids[mob.claim_id] or is_purple_excluded(mob.name)) then
 									local d = mob.distance:sqrt()
 									if mob.claim_id ~= 0 then  -- already in our fight
-										if d < closest_eng_d then closest_eng_d = d; closest_eng = mob end
+										if d < pull_dist + 1 and aa_wl_better(mob, d, closest_eng, closest_eng_d) then closest_eng_d = d; closest_eng = mob end
 									else                        -- fresh / unclaimed
-										if d < closest_new_d then closest_new_d = d; closest_new = mob end
+										if d < pull_dist + 1 and aa_wl_better(mob, d, closest_new, closest_new_d) then closest_new_d = d; closest_new = mob end
 									end
 								end
 							end
@@ -10966,7 +11002,7 @@ function main_logic_loop(my_gen)
 										   and (_m.claim_id == 0 or pull_party_ids[_m.claim_id]
 										        or is_purple_excluded(_m.name)) then
 											local _d = _m.distance:sqrt()
-											if _d < _nearest_wl_d then
+											if aa_wl_better(_m, _d, _nearest_wl, _nearest_wl_d) then   -- v6.89
 												_nearest_wl_d = _d
 												_nearest_wl   = _m
 											end
@@ -16312,6 +16348,16 @@ v6.88 - Survival Guides (Mark, 12-26: "when using 'aa nav toraim' I was not
           ...) -- added from PlayerNav's Topaz list, so AA knows where to walk
           to each book and where a book trip lands. The 64 known spots match
           that list (within 15 yalms).
+v6.89 - Whitelist order = target priority (Mark, 12-26: "with AA and the
+        whitelist, can we prioritize enemies by the order of them on the
+        whitelist?").
+        * Every target pick (mobs on you / the party, proximity pull, melee
+          cap, hot switch, move-in scan, the far whitelist cursor) takes the
+          mob highest on the whitelist first, the nearest among the same name.
+          Mobs not on the list (ones hitting you) come after listed ones.
+        * Order = mob_whitelist, or domain_invasion / elemental_farming
+          moblists when on, or aa pop's list. Ranges are unchanged.
+        * whitelist_priority = false in aa_config.lua = nearest first (old).
 ]]
 
 
@@ -16581,10 +16627,16 @@ function aa_whitelist_set(names)
         for _, n in ipairs(names) do
             if type(n) == 'string' and n ~= '' then mob_whitelist_set[n:lower()] = true end
         end
+        aa_wl_order_set({names})   -- v6.89
         return
     end
     local di = domain_invasion   and domain_invasion.toggle   == "true"
     local ef = elemental_farming and elemental_farming.toggle == "true"
+    if di or ef then   -- v6.89
+        aa_wl_order_set({di and domain_invasion.moblist or nil, ef and elemental_farming.moblist or nil})
+    else
+        aa_wl_order_set({mob_whitelist})
+    end
     if di or ef then
         if di then for _, n in ipairs(domain_invasion.moblist or {})   do mob_whitelist_set[n:lower()] = true end end
         if ef then for _, n in ipairs(elemental_farming.moblist or {}) do mob_whitelist_set[n:lower()] = true end end
