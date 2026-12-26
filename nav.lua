@@ -70,6 +70,12 @@ local D = {
     use_tabs      = false,  -- Survival Guides: tabs first (false = gil first, tabs only when short)
     hide_locked   = false,  -- true = locked warps aren't listed at all
     proto_last    = true,   -- Proto-Waypoints always at the bottom
+    -- v6.83 (Mark, 12-26: "unity warp 135 to behemoth dominion is closer, so
+    -- please prefer it"): ['<zone>'] = '<warp kind>' -- the way whose last warp
+    -- into that zone is this kind goes first (homepoints, survivalguides,
+    -- waypoints, unity, escha, abyssea ...). nav.prefer_warp in aa_config.lua
+    -- adds / changes entries; '' turns one off.
+    prefer_warp   = {["Behemoth's Dominion"] = 'unity'},
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
     ring_seconds  = 4,      -- s from /item to the warp (after party.warp_ring_delay)
@@ -960,10 +966,25 @@ local function options_for(T, devs, here, spd, extra, hops, via, tgt)
     return out
 end
 
+-- v6.83: the kind of the last warp into o.to, and whether nav.prefer_warp wants it
+function N.last_warp(o)
+    if not o then return nil end
+    if o.ww_map then return o.ww_map end
+    if o.kind == 'device' and o.entry and o.to and o.entry.zone_id == o.to then return o.map end
+    return nil
+end
+function N.preferred(o)
+    local pw = opt('prefer_warp')
+    if type(pw) ~= 'table' or not (o and o.to) then return false end
+    local want = pw[zname(o.to)] or pw[o.to] or pw[tostring(o.to)]
+    return type(want) == 'string' and want ~= '' and N.last_warp(o) == want
+end
 local function sort_opts(list)
     table.sort(list, function(a, b)
         local la, lb = a.locked and 1 or 0, b.locked and 1 or 0
         if la ~= lb then return la < lb end
+        local pa, pb = N.preferred(a) and 0 or 1, N.preferred(b) and 0 or 1   -- v6.83
+        if pa ~= pb then return pa < pb end
         if opt('proto_last') then
             local pa = a.map == 'protowaypoints' and 1 or 0
             local pb = b.map == 'protowaypoints' and 1 or 0
@@ -5714,6 +5735,7 @@ function N.rt_pick(name)
             else
                 c = c + 60 + total / spd
             end
+            if N.preferred(o) then c = c - 100000 end   -- v6.83: nav.prefer_warp wins
             if not o.locked and c < bc then best, bc = o, c end
         end
     end

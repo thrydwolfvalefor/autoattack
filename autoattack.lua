@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.82'
+_addon.version  = '6.83'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16266,6 +16266,13 @@ v6.82 - aa nav <route>: the way that lands nearest the route wins (Mark,
           Now it remembers where any such warp put you (learned, shipped with
           AA), so after one Unity trip it compares for real.
         * The plan keeps the same scoring after the first warp (code #r<route>).
+v6.83 - nav.prefer_warp (Mark, 12-26: "YES, unity warp 135 to behemoth
+        dominion is closer, so please prefer it").
+        * nav.prefer_warp = {['<zone>'] = '<warp kind>'}: the ways whose last
+          warp into that zone is that kind are listed and used first (aa nav
+          <zone> and aa nav <route>). Shipped: Behemoth's Dominion = unity.
+        * More / other zones: nav = {prefer_warp = {['Zone'] = 'survivalguides'}}
+          in aa_config.lua ('' turns one off).
 ]]
 
 
