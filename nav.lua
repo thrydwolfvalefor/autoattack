@@ -8180,7 +8180,8 @@ N.FIND = {cap = nil, modes = {[8] = true, [158] = true, [160] = true, [167] = tr
           KW = {cur = true, curr = true, currency = true, currencies = true, money = true,
                 quest = true, quests = true, mission = true, missions = true, next = true,
                 title = true, titles = true, aug = true, augs = true, augment = true, augments = true, gear = true,
-                pots = true, pot = true, oils = true, powders = true}}
+                pots = true, pot = true, oils = true, powders = true,
+                plates = true}}   -- v6.87: findAll 2.4.0 //find plates (Sortie plate timers)
 windower.register_event('incoming text', function(original, modified, mode)
     local c = N.FIND.cap
     if not c or os.clock() > c.until_t or not N.FIND.modes[mode] then return end
@@ -8203,7 +8204,7 @@ function aa_find_command(ctx, words, reply)
     if q == '' then
         return reply('aa find <item or part of its name> [all] -- every character on this PC (you live, the others from findAll data). '
             .. '/t <name> aa find <item>: that PC answers by tell. /p aa find <item>: each member answers for themselves ("all" adds their PC\'s others). '
-            .. 'Key items too (aa find ki <words> = key items only). findAll searches: aa find cur <words> | quest / mission <words> | next | title <words> | aug <words> | pots.')
+            .. 'Key items too (aa find ki <words> = key items only). findAll searches: aa find cur <words> | quest / mission <words> | next | title <words> | aug <words> | pots | plates.')
     end
     local others = (ctx.src ~= 'party') or all
     -- v6.77: findAll's own searches (currency, quest, mission, title, aug, pots ...)

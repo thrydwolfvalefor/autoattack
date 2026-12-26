@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.86'
+_addon.version  = '6.87'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16293,6 +16293,12 @@ v6.86 - Cancel on move in aa stop too (Mark, 12-26: "I need aa to remove
         retaliation even when in STOP mode,, when I move more than 5 yards").
         * cancel_on_move (Retaliation, 5 yalms) now works any time AA is
           loaded -- on, aa quiet or aa stop. cancel_on_move = {} turns it off.
+v6.87 - aa find plates (Mark, 12-26: "please make sure '/p aa find plates'
+        works in group chat, and does the '//find plates' function").
+        * "plates" is one of the findAll words now: /p aa find plates = each
+          member's own Sortie plate timer (findAll :Name plates) in party chat,
+          /t <name> aa find plates = every character on their PC, //aa find
+          plates = findAll here. Needs findAll 2.4.0 on that client.
 ]]
 
 
