@@ -8091,6 +8091,191 @@ function N.fb_goto(z, why)
     N.fb_fight_off()
     N.fb_say(string.format('%s -- going for %s in %s.', why, tostring(N.FB_BOSS[z]), zname(z)))
 end
+
+-- ===========================================================================
+-- v6.91: aa farm <route> (Mark, 12-26: "i need a farm [route] function where
+-- the LUA script has the player go back and forth on a route, looking for
+-- mobs on a whitelist, and then attacking them when found, then going back to
+-- the route ... //aa farm blacktriplestars1").
+--   //aa farm <route> [mob name, mob name ...]   (names: this farm's whitelist)
+-- Gets to the route first (aa nav <route>) when you are not in its zone, then
+-- walks its points there end to end and back again. AA pulls in roam mode
+-- (aa pull roam): any whitelisted mob (mob_whitelist, or the names given)
+-- within pull range -- or one hitting you / the party -- stops the walk; AA
+-- pulls and kills it; 3 s after the fight the walk carries on from the
+-- nearest route point, the same way it was going. aa farm stop ends it.
+-- ===========================================================================
+N.RF = {on = false}
+function N.rf_busy(F)
+    local p = windower.ffxi.get_player()
+    if not p then return 'no player' end
+    if p.status == 1 then return 'fighting' end
+    if p.status ~= 0 and p.status ~= 5 and p.status ~= 85 then return 'status ' .. tostring(p.status) end   -- 5/85 = mounted
+    if AA_NAV_REC then return 'recording a route' end
+    local t = windower.ffxi.get_mob_by_target('t')
+    if t and t.spawn_type == 16 and (t.hpp or 0) > 0 and t.distance and t.distance:sqrt() < 30
+       and (not aa_wl_ok or aa_wl_ok(t)) then
+        return 'pulling ' .. tostring(t.name)
+    end
+    local reach = (tonumber(aa_pull_dist) or 17.8) + 1
+    local ids = hs_party_sets and select(1, hs_party_sets(p)) or {}
+    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+        if m.spawn_type == 16 and (m.hpp or 0) > 0 and m.valid_target and m.distance
+           and m.distance:sqrt() <= reach and (not aa_wl_ok or aa_wl_ok(m))
+           and (m.claim_id == 0 or (ids and ids[m.claim_id]))
+           and not (F.skip and F.skip[m.id] and os.clock() < F.skip[m.id]) then
+            return 'mob in range: ' .. tostring(m.name), m.id
+        end
+    end
+    return nil
+end
+function N.rf_leg(F)
+    local r = N.rt_get(F.name)
+    if not r then return nil end
+    local z = zone_id()
+    for _, l in ipairs(r.legs or {}) do
+        if l.zone == z then
+            local pts = N.rt_pts(l.pts)
+            if pts and #pts >= 2 then return pts end
+        end
+    end
+    return nil
+end
+function N.rf_nearest(pts, m)
+    local bi, bd = 1, math.huge
+    for i, p in ipairs(pts) do
+        local d = (p.x - m.x) ^ 2 + (p.y - m.y) ^ 2
+        if d < bd then bi, bd = i, d end
+    end
+    return bi
+end
+function N.rf_stop(why)
+    local F = N.RF
+    if not F.on then return false end
+    F.on = false
+    windower.ffxi.run(false)
+    if F.wl_set and aa_whitelist_set then pcall(aa_whitelist_set, nil) end
+    windower.send_command('aa stop')
+    if F.reply then F.reply(string.format('%s: farm %s stopped (%s) -- %d mob%s, %d lap%s.', my_name(), F.name, why or 'aa farm stop',
+        F.kills or 0, (F.kills or 0) == 1 and '' or 's', F.laps or 0, (F.laps or 0) == 1 and '' or 's')) end
+    return true
+end
+function N.rf_loop(F)
+    local idle_since, last_busy, pts, i, dir = nil, nil, nil, nil, 1
+    local prog_t, prog_d, travel_tries, wrong_since = os.clock(), math.huge, 0, nil
+    while N.RF == F and F.on do
+        coroutine.sleep(0.25)
+        if not (N.RF == F and F.on) then break end
+        local m = windower.ffxi.get_mob_by_target('me')
+        local R = N.RT
+        if R.run or R.resume then
+            F.phase = 'getting to the route'
+        elseif not m or not tonumber(m.x) then
+            F.phase = 'waiting'
+        else
+            if not pts then
+                pts = N.rf_leg(F)
+                if pts then
+                    i = N.rf_nearest(pts, m)
+                    dir = (i >= #pts) and -1 or 1
+                    wrong_since = nil
+                end
+            end
+            if not pts then
+                -- not in a zone of the route: aa nav <route> (3 tries)
+                wrong_since = wrong_since or os.clock()
+                if travel_tries == 0 or os.clock() - wrong_since > 120 then
+                    if travel_tries >= 3 then N.rf_stop('could not get to the route'); break end
+                    travel_tries, wrong_since = travel_tries + 1, os.clock()
+                    F.phase = 'going to the route'
+                    pcall(N.rt_go, F.name, F.ctx)
+                end
+            else
+                local busy, bid = N.rf_busy(F)
+                -- a whitelisted mob AA won't pull (out of reach, behind a wall):
+                -- after 10 s of nothing happening, walk on and leave it for 60 s
+                if bid then
+                    if F.wait_id ~= bid then F.wait_id, F.wait_t = bid, os.clock()
+                    elseif os.clock() - F.wait_t > 10 then
+                        F.skip = F.skip or {}
+                        F.skip[bid] = os.clock() + 60
+                        F.wait_id = nil
+                        busy = nil
+                    end
+                else
+                    F.wait_id = nil
+                end
+                if busy then
+                    if F.running then windower.ffxi.run(false); F.running = false end
+                    if not last_busy and busy == 'fighting' then F.fights = (F.fights or 0) + 1 end
+                    if busy == 'fighting' then F.in_fight = true end
+                    last_busy, idle_since = busy, nil
+                    F.phase = busy
+                else
+                    if last_busy then
+                        idle_since = idle_since or os.clock()
+                        if os.clock() - idle_since < 3 then
+                            F.phase = 'after the fight'
+                        else
+                            if F.in_fight then F.kills = (F.kills or 0) + 1; F.in_fight = false end
+                            last_busy = nil
+                            i = N.rf_nearest(pts, m)   -- back to the route, same way as before
+                            prog_t, prog_d = os.clock(), math.huge
+                        end
+                    end
+                    if not last_busy then
+                        local p = pts[i]
+                        local dx, dy = p.x - m.x, p.y - m.y
+                        local d = math.sqrt(dx * dx + dy * dy)
+                        if d < 1.5 then
+                            i = i + dir
+                            if i > #pts or i < 1 then
+                                dir = -dir
+                                i = math.max(1, math.min(#pts, i + 2 * dir))
+                                F.laps = (F.laps or 0) + 1
+                            end
+                            prog_t, prog_d = os.clock(), math.huge
+                        else
+                            if d < prog_d - 0.5 then prog_t, prog_d = os.clock(), d end
+                            if os.clock() - prog_t > 4 then   -- stuck: try the next point
+                                i = math.max(1, math.min(#pts, i + dir))
+                                prog_t, prog_d = os.clock(), math.huge
+                            end
+                            windower.ffxi.run(dx, dy)
+                            F.running = true
+                        end
+                        F.phase = string.format('walking point %d of %d (%s)', i, #pts, dir > 0 and 'out' or 'back')
+                    end
+                end
+            end
+        end
+    end
+    if F.running then windower.ffxi.run(false) end
+end
+function N.rf_start(ctx, name, words, reply)
+    if N.FB and N.FB.on then return reply(my_name() .. ': farm beads is running -- aa farm stop first.') end
+    if N.RF.on then return reply(my_name() .. ': farm ' .. N.RF.name .. ' is already running (aa farm stop).') end
+    local r = N.rt_get(name)
+    if not r then return reply(my_name() .. ': no route ' .. name .. ' (aa nav routes).') end
+    local F = {on = true, name = name, ctx = ctx, reply = reply, t0 = os.clock(), kills = 0, laps = 0, phase = 'starting'}
+    local names = {}
+    if #words > 1 then
+        local rest = table.concat(words, ' ', 2)
+        for n in rest:gmatch('[^,]+') do
+            n = n:gsub('^%s+', ''):gsub('%s+$', '')
+            if n ~= '' then names[#names + 1] = n end
+        end
+    end
+    if #names > 0 and aa_whitelist_set then
+        aa_whitelist_set(names)
+        F.wl_set = true
+    end
+    N.RF = F
+    windower.send_command('aa pull roam')
+    reply(string.format('%s: farm %s -- walking it back and forth, AA pulls %s; aa farm stop ends it.', my_name(), name,
+        #names > 0 and table.concat(names, ', ') or 'the whitelist (mob_whitelist)'))
+    coroutine.schedule(function() N.rf_loop(F) end, 1)
+end
 function aa_farm_command(ctx, words, reply)
     local a = (words[1] or ''):lower()
     local F = N.FB
@@ -8129,8 +8314,12 @@ function aa_farm_command(ctx, words, reply)
         return
     end
     if a == 'stop' or a == 'off' then
-        if not N.fb_stop() then reply(my_name() .. ': farm is not running.') end
+        local rf = N.rf_stop('aa farm stop')   -- v6.91
+        if not N.fb_stop() and not rf then reply(my_name() .. ': farm is not running.') end
         return
+    end
+    if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.rt_get(a) then   -- v6.91: aa farm <route>
+        return N.rf_start(ctx, a, words, reply)
     end
     if a == 'beads' or a == 'bead' or a == 'di' then
         -- v6.47 (Mark, 12-22: "a command to start on a certain DI, such as
@@ -8169,13 +8358,18 @@ function aa_farm_command(ctx, words, reply)
         coroutine.schedule(function() if N.FB == F2 and F2.on then N.ln_start() end end, 1)   -- v6.65
         return
     end
+    if N.RF.on and a == '' then   -- v6.91
+        local R = N.RF
+        return reply(string.format('%s: farm %s -- %s; %d mob%s, %d lap%s in %d min.', my_name(), R.name, tostring(R.phase),
+            R.kills or 0, (R.kills or 0) == 1 and '' or 's', R.laps or 0, (R.laps or 0) == 1 and '' or 's', math.floor((os.clock() - R.t0) / 60)))
+    end
     if F.on then
         local hrs = math.max((os.clock() - (F.t0 or os.clock())) / 3600, 1 / 60)
         return reply(string.format('%s: farm beads -- %s; %d escha beads from %d dragon%s (%.0f/h)%s.', my_name(), tostring(F.phase or 'starting'),
             F.beads or 0, F.kills or 0, (F.kills or 0) == 1 and '' or 's', (F.beads or 0) / hrs,
             F.seen and string.format('; last word: %s %s in %s', F.seen.boss or '?', F.seen.stage, zname(F.seen.zone)) or ''))
     end
-    reply('aa farm beads [zitah|qufim|azi|ruaun|misareaux|naga|reisen|theine|quetz] (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm history (last kills) | aa farm lean [on|off] | aa farm stop | aa farm (status)')
+    reply('aa farm <route> [mob, mob ...] (walk a recorded route back and forth, pull the whitelist) | aa farm beads [zitah|qufim|azi|ruaun|misareaux|naga|reisen|theine|quetz] (Domain Invasion dragons, zone to zone) | aa farm next (the next zone) | aa farm zitah / ruaun / reisen | aa farm history (last kills) | aa farm lean [on|off] | aa farm stop | aa farm (status)')
 end
 
 

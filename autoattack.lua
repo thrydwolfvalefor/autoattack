@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.90'
+_addon.version  = '6.91'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16385,6 +16385,18 @@ v6.90 - Mob IDs in the whitelist (Mark, 12-26: "can we do target ID numbers
           hold a mob's ID instead of its name: 17555784 (full ID), or its
           index -- 419 or "0x1A3". Names and IDs mix; the order still sets
           the priority (v6.89), so an ID first = that exact mob first.
+v6.91 - aa farm <route> (Mark, 12-26: "i need a farm [route] function where
+        the LUA script has the player go back and forth on a route, looking
+        for mobs on a whitelist, and then attacking them when found, then
+        going back to the route ... //aa farm blacktriplestars1").
+        * //aa farm <route> [mob, mob ...]: gets to the route (aa nav) when you
+          aren't in its zone, then walks its points end to end and back. AA is
+          set to aa pull roam; a whitelisted mob in pull range (or one on you /
+          the party) stops the walk, AA pulls and kills it, and 3 s after the
+          fight the walk goes on from the nearest route point, same direction.
+        * Names after the route = this farm's whitelist (comma separated);
+          none = mob_whitelist. aa farm = status, aa farm stop ends it (and
+          aa stop, the whitelist back).
 ]]
 
 
