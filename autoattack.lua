@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.83'
+_addon.version  = '6.84'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16273,6 +16273,15 @@ v6.83 - nav.prefer_warp (Mark, 12-26: "YES, unity warp 135 to behemoth
           <zone> and aa nav <route>). Shipped: Behemoth's Dominion = unity.
         * More / other zones: nav = {prefer_warp = {['Zone'] = 'survivalguides'}}
           in aa_config.lua ('' turns one off).
+v6.84 - Unity warp landing spots (Mark, 12-26: "why is the X Y Z cooridinate
+        for unity warp destinations missing from aa nav data? Can we fill that
+        in?").
+        * SuperWarp's Unity table (nav_maps.lua) had only the menu index. Every
+          Unity destination now has x / y (h = height) where the warp lands,
+          from LandSandBoat's scripts/globals/unity.lua (54 places, 105 menu
+          entries incl. the NMs) -- e.g. Behemoth's Dominion -183, 58.
+        * So aa nav knows how far each Unity warp lands from where you're going
+          (NPCs, routes) without learning it first.
 ]]
 
 
