@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v6.79 -- built by make_release.py
--- from: GitHub aa_navdata.lua (56 + 0), aa_navdata.lua (56 + 0), nav_learned.lua (83), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v6.81 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (56 + 0), aa_navdata.lua (56 + 0), nav_learned.lua (86), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "6.79",
+version = "6.81",
 learned = {
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
@@ -13,7 +13,9 @@ learned = {
     ["escha:enter:102"] = 291,
     ["escha:enter:117"] = 291,
     ["escha:enter:126"] = 288,
+    ["escha:enter:25"] = 289,
     ["nomount:190"] = 1,
+    ["nomount:289"] = 1,
     ["npc:112:Trail Markings:135"] = {menu = 205, opt = 0, unk = 0, x = 573, y = -273, tx = 562, ty = -277},
     ["npc:137:Veridical Conflux:182"] = {menu = 44, opt = 99, unk = 0, x = 239, y = -248, tx = -420, ty = -32, seq = "44,999,0,1;44,99,0,0"},
     ["npc:162:Valhallan Rift:278"] = {menu = 121, opt = 2, unk = 0, x = -554, y = 54, tx = 17, ty = 0, seq = "121,1,0,1;121,2,0,0"},
@@ -50,18 +52,19 @@ learned = {
     ["npc:280:Green Thumb Moogle:257"] = {menu = 1016, opt = 255, unk = 4092, x = 0, y = 0, tx = -56, ty = -136, mh = true},
     ["npc:280:Mog Dinghy:232"] = {menu = 1015, opt = 1, unk = 0, x = -17, y = -24, tx = 25, ty = -56, mh = true},
     ["npc:280:Mog Dinghy:240"] = {menu = 1015, opt = 1, unk = 0, x = -17, y = -24, tx = -194, ty = 68, mh = true},
-    ["npc:280:Mog Dinghy:257"] = {menu = 1015, opt = 3, unk = 0, x = -17, y = -24, tx = -56, ty = -136, mh = true},
+    ["npc:280:Mog Dinghy:257"] = {menu = 1015, opt = 1, unk = 0, x = -17, y = -24, tx = -54, ty = -121, mh = true},
     ["npc:281:Odyssean Passage:276"] = {menu = 52, opt = 0, unk = 0, x = -26, y = -1, tx = 749, ty = 19},
     ["npc:281:Ruspix:232"] = {menu = 75, opt = 0, unk = 0, x = -36, y = 0, tx = 49, ty = -106},
     ["npc:281:Ruspix:246"] = {menu = 74, opt = 0, unk = 0, x = -36, y = 0, tx = 36, ty = 9},
     ["npc:281:Ruspix:256"] = {menu = 71, opt = 0, unk = 16384, x = -36, y = 0, tx = -85, ty = -31, seq = "71,4,0,1;71,4,0,1;71,0,16384,0"},
     ["npc:281:Ruspix:257"] = {menu = 71, opt = 0, unk = 16384, x = -36, y = 0, tx = -50, ty = -95},
     ["npc:281:Ruspix:262"] = {menu = 75, opt = 0, unk = 0, x = -36, y = 0, tx = -192, ty = -252},
-    ["npc:281:Ruspix:50"] = {menu = 71, opt = 0, unk = 16384, x = -36, y = 0, tx = -20, ty = -20, seq = "71,5,0,1;71,0,16384,0"},
+    ["npc:281:Ruspix:50"] = {menu = 71, opt = 1, unk = 0, x = -36, y = 0, tx = -19, ty = -18, seq = "71,5,0,1;71,1,0,0"},
     ["npc:291:Emporox:257"] = {menu = 9751, opt = 0, unk = 6, x = -376, y = 221, tx = -50, ty = -95},
     ["npc:50:Asrahd:256"] = {menu = 630, opt = 16, unk = 0, x = 0, y = 11, tx = -85, ty = -31},
     ["npc:94:Emhi Tchaoryo:231"] = {menu = 310, opt = 0, unk = 0, x = 11, y = 33, tx = -179, ty = 71},
     ["path:257:Waypoint"] = "-56,-136;-54,-132;-52,-128;-52,-124;-56,-122",
+    ["path:25:Undulating Confluence"] = "-66,562;-63,564;-62,568;-58,569;-54,571;-50,568",
 },
 trade = {
 },

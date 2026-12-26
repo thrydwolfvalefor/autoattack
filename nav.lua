@@ -1069,10 +1069,12 @@ local function warp_warp(T, here, devs, spd, tgt)
                             o.then_warp = string.format('%s%s -> %s', lbl,
                                 o.arrive and string.format(' (%dy walk)', math.floor(o.arrive + 0.5)) or '', into.label or zname(T))
                             o.arrive = nil   -- shown in then_warp
+                            o.ww_map = dv.map   -- v6.81
                             local lx, ly = land_spot(dv.map, into)
                             if tgt and lx then o.time = o.time + math.sqrt((lx - tgt.x) ^ 2 + (ly - tgt.y) ^ 2) / spd
                             elseif tgt then o.time = o.time + 60 end
-                            if not best[z] or o.time < best[z].time then best[z] = o end
+                            local bk = z .. '|' .. dv.map   -- v6.81: the best per zone AND warp kind
+                            if not best[bk] or o.time < best[bk].time then best[bk] = o end
                         end
                     end
                 end
@@ -1082,8 +1084,19 @@ local function warp_warp(T, here, devs, spd, tgt)
     local out = {}
     for _, o in pairs(best) do out[#out + 1] = o end
     table.sort(out, function(a, b) return a.time < b.time end)
-    while #out > WARP_WARP_MAX do table.remove(out) end
-    return out
+    -- v6.81 (Mark, 12-25: "when doing 'aa nav behmoth' why isn't it giving the
+    -- 135 Behemoths Dominion unity warp option?"): every city's Survival Guide
+    -- also goes to Behemoth's Dominion, so the 4 fastest were all books and the
+    -- Unity warp (walk to the Unity NPC, warp) never made the list. Now the
+    -- fastest WARP_WARP_MAX, plus the fastest of every other warp kind.
+    local keep, kinds = {}, {}
+    for i, o in ipairs(out) do
+        if i <= WARP_WARP_MAX or not kinds[o.ww_map or '?'] then
+            keep[#keep + 1] = o
+            kinds[o.ww_map or '?'] = true
+        end
+    end
+    return keep
 end
 
 local function is_jump(o) return o.kind == 'device' or o.kind == 'npc' or o.kind == 'mh' or o.kind == 'leg' or o.kind == 'ring' or o.kind == 'item' or o.kind == 'spell' end

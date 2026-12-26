@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.80'
+_addon.version  = '6.81'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16248,6 +16248,14 @@ v6.80 - MNK (Mark, 12-24: "add MNK autoattack section").
         * A job with no block in aa_config.lua now uses its block from
           aa_config_defaults.lua (was: always WAR's), so jobs added by
           "aa update" work without editing your own file.
+v6.81 - aa nav lists the Unity warp too (Mark, 12-25: "when doing 'aa nav
+        behmoth' why isn't it giving the 135 Behemoths Dominion unity warp
+        option?").
+        * "Warp somewhere, then a warp there" ways (v5.99) were cut to the 4
+          fastest -- for Behemoth's Dominion those were always Survival Guides
+          (every city has one), so "Home Point -> city, walk to the Unity NPC,
+          Unity -> Behemoth's Dominion" never showed. Now the 4 fastest plus
+          the fastest of every other warp kind (Unity, Waypoint, Escha ...).
 ]]
 
 
