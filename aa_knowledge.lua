@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v6.81 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +74494 new
+-- AutoAttack group skillchain knowledge (master) v6.82 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +9 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "6.81",
+version = "6.82",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 60, a = 2.580, t = 0},
@@ -21,7 +21,7 @@ ws = {
     ["Seraph Blade"] = {n = 1109, a = 0.680, t = 0},
     ["Seraph Strike"] = {n = 1145, a = 0.930, t = 0},
     ["Skewer"] = {n = 41711, a = 7.310, t = 0},
-    ["Tachi: Fudo"] = {n = 4468953, a = 11.149, t = 1798099274},
+    ["Tachi: Fudo"] = {n = 4468954, a = 11.341, t = 1798268422},
     ["Tachi: Gekko"] = {n = 60, a = 5.040, t = 0},
     ["Tachi: Goten"] = {n = 115, a = 7.510, t = 0},
     ["Tachi: Hobaku"] = {n = 40, a = 1.700, t = 0},
@@ -29,7 +29,7 @@ ws = {
     ["Tachi: Kasha"] = {n = 3880475, a = 9.590, t = 1798097328},
     ["Tachi: Koki"] = {n = 1094, a = 2.960, t = 0},
     ["Tachi: Rana"] = {n = 16904, a = 7.870, t = 0},
-    ["Tachi: Shoha"] = {n = 1779214, a = 8.989, t = 1798099300},
+    ["Tachi: Shoha"] = {n = 1779216, a = 9.147, t = 1798268437},
     ["Thunder Thrust"] = {n = 90, a = 2.010, t = 0},
     ["True Strike"] = {n = 879, a = 0.030, t = 0},
     ["Vorpal Thrust"] = {n = 100298, a = 4.940, t = 0},
@@ -115,9 +115,9 @@ sc = {
     ["Tachi: Koki#2"] = {n = 1, a = 5.133, t = 1797317837},
     ["Tachi: Rana"] = {n = 2441, a = 13.920, t = 0},
     ["Tachi: Rana#3"] = {n = 1, a = 11.404, t = 1795996695},
-    ["Tachi: Shoha"] = {n = 1175112, a = 18.120, t = 1798097242},
+    ["Tachi: Shoha"] = {n = 1175113, a = 18.199, t = 1798268135},
     ["Tachi: Shoha#1"] = {n = 142, a = 7.819, t = 1796347031},
-    ["Tachi: Shoha#2"] = {n = 313, a = 26.910, t = 1798097190},
+    ["Tachi: Shoha#2"] = {n = 314, a = 26.864, t = 1798268135},
     ["Tachi: Shoha#3"] = {n = 3801, a = 24.129, t = 1798097242},
     ["Thunder Thrust"] = {n = 90, a = 2.610, t = 0},
     ["Vorpal Thrust"] = {n = 73763, a = 8.420, t = 0},
@@ -319,7 +319,7 @@ wsm = {
     ["Tachi: Fudo@Isgebind"] = {n = 40, a = 9.440, t = 0},
     ["Tachi: Fudo@Jester Malatrix"] = {n = 26, a = 19.510, t = 0},
     ["Tachi: Fudo@Kam'lanaut"] = {n = 234, a = 5.290, t = 0},
-    ["Tachi: Fudo@King Behemoth"] = {n = 114, a = 30.122, t = 1798099274},
+    ["Tachi: Fudo@King Behemoth"] = {n = 115, a = 30.215, t = 1798268422},
     ["Tachi: Fudo@Kur"] = {n = 41, a = 20.390, t = 0},
     ["Tachi: Fudo@La Theine Liege"] = {n = 19, a = 18.210, t = 0},
     ["Tachi: Fudo@Lightreaper"] = {n = 940, a = 5.160, t = 0},
@@ -484,7 +484,7 @@ wsm = {
     ["Tachi: Shoha@Ibong Adarna"] = {n = 808, a = 11.080, t = 0},
     ["Tachi: Shoha@Isgebind"] = {n = 80, a = 9.130, t = 0},
     ["Tachi: Shoha@Kam'lanaut"] = {n = 234, a = 5.720, t = 0},
-    ["Tachi: Shoha@King Behemoth"] = {n = 6, a = 25.241, t = 1798099300},
+    ["Tachi: Shoha@King Behemoth"] = {n = 8, a = 24.402, t = 1798268437},
     ["Tachi: Shoha@Kur"] = {n = 41, a = 25.750, t = 0},
     ["Tachi: Shoha@Lightreaper"] = {n = 2115, a = 6.890, t = 0},
     ["Tachi: Shoha@Locus Dire Bat"] = {n = 978890, a = 7.180, t = 0},
@@ -997,6 +997,7 @@ scm = {
     ["Tachi: Shoha@Hedjedjet"] = {n = 29, a = 18.930, t = 0},
     ["Tachi: Shoha@Ibong Adarna"] = {n = 728, a = 8.630, t = 0},
     ["Tachi: Shoha@Kam'lanaut"] = {n = 39, a = 13.950, t = 0},
+    ["Tachi: Shoha@King Behemoth"] = {n = 1, a = 26.311, t = 1798268135},
     ["Tachi: Shoha@Lightreaper"] = {n = 235, a = 8.060, t = 0},
     ["Tachi: Shoha@Locus Dire Bat"] = {n = 637247, a = 17.670, t = 0},
     ["Tachi: Shoha@Maere"] = {n = 37, a = 14.070, t = 0},
@@ -1261,9 +1262,9 @@ used = {
   {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Koki#2", 1},
   {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Rana", 1},
   {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Rana#3", 1},
-  {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Shoha", 5709},
+  {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Shoha", 5710},
   {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Shoha#1", 141},
-  {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Shoha#2", 299},
+  {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Shoha#2", 300},
   {"Shadowhammer", "sc", "Mythrandiir", "Tachi: Shoha#3", 3364},
   {"Shadowhammer", "sc", "Scracheebrat", "Requiescat", 2},
   {"Shadowhammer", "sc", "Scracheebrat", "Requiescat#2", 2},
@@ -1436,6 +1437,7 @@ used = {
   {"Shadowhammer", "scm", "Mythrandiir", "Tachi: Shoha@Esurient Botulus", 1},
   {"Shadowhammer", "scm", "Mythrandiir", "Tachi: Shoha@Fetid Veela", 1},
   {"Shadowhammer", "scm", "Mythrandiir", "Tachi: Shoha@Ibong Adarna", 35},
+  {"Shadowhammer", "scm", "Mythrandiir", "Tachi: Shoha@King Behemoth", 1},
   {"Shadowhammer", "scm", "Mythrandiir", "Tachi: Shoha@Lightreaper", 1},
   {"Shadowhammer", "scm", "Mythrandiir", "Tachi: Shoha@Locus Dire Bat", 5410},
   {"Shadowhammer", "scm", "Mythrandiir", "Tachi: Shoha@Palloritus", 2},
@@ -1576,12 +1578,12 @@ used = {
   {"Shadowhammer", "ws", "Mythrandiir", "Red Lotus Blade", 10},
   {"Shadowhammer", "ws", "Mythrandiir", "Seraph Blade", 9},
   {"Shadowhammer", "ws", "Mythrandiir", "Seraph Strike", 7},
-  {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Fudo", 26597},
+  {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Fudo", 26598},
   {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Jinpu", 7},
   {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Kasha", 23395},
   {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Koki", 3},
   {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Rana", 2},
-  {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Shoha", 9355},
+  {"Shadowhammer", "ws", "Mythrandiir", "Tachi: Shoha", 9357},
   {"Shadowhammer", "ws", "Mythrandiir", "Vorpal Thrust", 1},
   {"Shadowhammer", "ws", "Mythrandiir", "Wheeling Thrust", 2},
   {"Shadowhammer", "ws", "Scracheebrat", "Requiescat", 10},
@@ -1662,7 +1664,7 @@ used = {
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Ghatjot", 12},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Ibong Adarna", 79},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Jester Malatrix", 1},
-  {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@King Behemoth", 20},
+  {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@King Behemoth", 21},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@La Theine Liege", 1},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Lightreaper", 4},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Fudo@Locus Dire Bat", 25794},
@@ -1743,7 +1745,7 @@ used = {
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Shoha@Fetid Ixion", 1},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Shoha@Fetid Veela", 1},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Shoha@Ibong Adarna", 38},
-  {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Shoha@King Behemoth", 2},
+  {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Shoha@King Behemoth", 4},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Shoha@Lightreaper", 9},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Shoha@Locus Dire Bat", 8936},
   {"Shadowhammer", "wsm", "Mythrandiir", "Tachi: Shoha@Palloritus", 2},

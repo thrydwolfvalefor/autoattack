@@ -874,6 +874,12 @@ local function land_spot(mkey, e)
     if d and tonumber(d.x) and tonumber(d.y) then return d.x, d.y end
     local z = e and e.zone_id
     if not (z and mkey) then return nil end
+    -- v6.82: where this kind of warp put you in that zone last time (learned)
+    local Ls = N.learned and N.learned['land:' .. mkey .. ':' .. tostring(z)]
+    if type(Ls) == 'string' then
+        local lx, ly = Ls:match('^(%-?[%d.]+),(%-?[%d.]+)$')
+        if lx then return tonumber(lx), tonumber(ly) end
+    end
     for _, sp in ipairs(SPOTS[z] or {}) do if sp[1] == mkey then return sp[2], sp[3] end end
     for _, sp in ipairs(seen_warps and seen_warps(z) or {}) do if sp.map == mkey then return sp.x, sp.y end end
     return nil
@@ -1069,7 +1075,7 @@ local function warp_warp(T, here, devs, spd, tgt)
                             o.then_warp = string.format('%s%s -> %s', lbl,
                                 o.arrive and string.format(' (%dy walk)', math.floor(o.arrive + 0.5)) or '', into.label or zname(T))
                             o.arrive = nil   -- shown in then_warp
-                            o.ww_map = dv.map   -- v6.81
+                            o.ww_map, o.into = dv.map, into   -- v6.81 / v6.82
                             local lx, ly = land_spot(dv.map, into)
                             if tgt and lx then o.time = o.time + math.sqrt((lx - tgt.x) ^ 2 + (ly - tgt.y) ^ 2) / spd
                             elseif tgt then o.time = o.time + 60 end
@@ -1774,6 +1780,8 @@ end
 -- "#z117", "#l12" or a name -> best option, label (party lines)
 local function best_for(q)
     q = q or ''
+    local rn = q:match('^#r(.+)$')   -- v6.82: the best way to join a recorded route
+    if rn and N.rt_pick then return N.rt_pick(rn) end
     local z = q:match('^#z(%d+)$')
     if z then return route(tonumber(z))[1], zname(tonumber(z)) end
     local nz, nx, ny, nn = q:match('^#n(%d+):(%-?%d+):(%-?%d+):?(.*)$')
@@ -1795,7 +1803,7 @@ end
 
 -- v5.12: the code (#z / #l / #n) behind a party / tell target
 local function code_for(q)
-    if q:match('^#[zl]%d+$') or q:match('^#n%d+:') then return q end
+    if q:match('^#[zl]%d+$') or q:match('^#n%d+:') or q:match('^#r.+$') then return q end
     local rows = search(q)
     return rows[1] and rows[1].code or nil
 end
@@ -2455,6 +2463,11 @@ local function goal_of(code, label, ctx)
         g.to, g.x, g.y = tonumber(nz), tonumber(nx), tonumber(ny)
         g.npc = (nn and nn ~= '') and nn or nil
     end
+    local rn = code:match('^#r(.+)$')   -- v6.82: a recorded route: its first zone
+    if rn and N.rt_get then
+        local r = N.rt_get(rn)
+        g.to = r and r.legs and r.legs[1] and r.legs[1].zone or nil
+    end
     local l = code:match('^#l(%d+)$')
     if l and LANDMARKS[tonumber(l)] then
         g.to = LANDMARKS[tonumber(l)].zone_id
@@ -2724,6 +2737,9 @@ local function run_option(o, ctx, label, code, keep_goal)
     local p = me()
     if not p then return end
     if code and not keep_goal then N.goal = goal_of(code, label, ctx) end
+    -- v6.82: "warp to a city, then its Unity warp": the second warp is the one
+    -- that was picked (the plan isn't worked out again from the city)
+    if N.goal and not keep_goal and o and o.ww_map and o.via then N.goal.prefer, N.goal.via = o.ww_map, o.via end
     N.seek = nil
     if not o then return tell_ctx(ctx, my_name() .. ': no way to ' .. tostring(label) .. ' from here.') end
     if p.status == 1 then return tell_ctx(ctx, my_name() .. ' is fighting -- not travelling.') end
@@ -3108,6 +3124,22 @@ windower.register_event('zone change', function(new_id, old_id)
     next_scan = os.clock() + 20   -- NPC spots: once the new zone has loaded
     local pd = N.pending
     N.pending, N.cur = nil, nil
+    -- v6.82: a warp whose landing spot AA doesn't know (Unity ...): remember
+    -- where it put you, so the next trip can tell how far that is from the goal
+    if pd and pd.c and pd.c.type and new_id == pd.to then
+        local mk, en = pd.c.type, pd.c.opt and pd.c.opt.entry
+        local known = en and land_spot(mk, en)
+        if not known then
+            coroutine.schedule(function()
+                local m = windower.ffxi.get_mob_by_target('me')
+                if m and tonumber(m.x) and zone_id() == new_id then
+                    N.learned['land:' .. mk .. ':' .. new_id] = string.format('%d,%d', math.floor(m.x + 0.5), math.floor(m.y + 0.5))
+                    save_learned()
+                    dbg('learned: ' .. mk .. ' warp to ' .. zname(new_id) .. ' lands at ' .. N.learned['land:' .. mk .. ':' .. new_id])
+                end
+            end, 6)
+        end
+    end
     if AA_NAV_EXPECT_HOME and os.clock() - AA_NAV_EXPECT_HOME < 120 and (not pd or pd.home) then
         AA_NAV_EXPECT_HOME = nil
         if N.home ~= new_id then N.home = new_id; save_char() end
@@ -3142,6 +3174,11 @@ windower.register_event('zone change', function(new_id, old_id)
             coroutine.schedule(function()
                 if N.goal ~= g or zone_id() ~= new_id then return end
                 local o2 = best_for(g.code)
+                if g.prefer and new_id == g.via and g.to then   -- v6.82: the warp that was picked
+                    for _, oo in ipairs(route(g.to)) do
+                        if oo.kind == 'device' and oo.map == g.prefer and oo.entry and oo.entry.zone_id == g.to and not oo.locked then o2 = oo; break end
+                    end
+                end
                 tell_ctx(g.ctx, my_name() .. ': carrying on to ' .. g.label .. '.')
                 run_option(o2, g.ctx, g.label, g.code, true)
             end, 8)
@@ -3308,7 +3345,7 @@ function aa_nav_command(ctx, words, reply)
         if not row then return reply('no line ' .. n .. ' -- search first: aa nav <name>') end
         return N.pick(row, pn == 'p')
     end
-    if q:match('^#[zl]%d+$') or q:match('^#n%d+:') then
+    if q:match('^#[zl]%d+$') or q:match('^#n%d+:') or q:match('^#r.+$') then
         local o, label = best_for(q)
         return run_option(o, ctx, label, q)
     end
@@ -5627,12 +5664,60 @@ function N.rt_go(name, ctx)
     -- route starts by the book, so its Survival Guide is where the trip lands
     local p1 = N.rt_pts(r.legs[1].pts)[1]
     local code = p1 and string.format('#n%d:%d:%d:', z1, math.floor(p1.x + 0.5), math.floor(p1.y + 0.5)) or code_for(zname(z1))
-    local o, label = best_for(code)
+    -- v6.82: the way that lands nearest ANY point of the route wins (the walk
+    -- left from there), not just the one nearest its first point
+    local o, label
+    if p1 then code = '#r' .. name; o, label = best_for(code) end
+    if not o then
+        code = p1 and string.format('#n%d:%d:%d:', z1, math.floor(p1.x + 0.5), math.floor(p1.y + 0.5)) or code_for(zname(z1))
+        o, label = best_for(code)
+    end
     if not o then o, label = best_for(zname(z1)); code = code_for(zname(z1)) end
     if not o or o.kind == 'none' then return tell_ctx(ctx, string.format('%s: route %s starts in %s -- no way there known from here.', my_name(), name, zname(z1))) end
     N.RT.resume = {name = name, zone = z1, ctx = ctx, t = os.clock()}
     tell_ctx(ctx, string.format('%s: route %s starts in %s -- getting there first (%s), then walking it.', my_name(), name, zname(z1), opt_how(o)))
     return run_option(o, ctx, zname(z1), code)
+end
+-- v6.82 (Mark, 12-26: "with 'aa nav behemoth1' it is still favoring Book
+-- instead of Unity warp. Isn't Unity warp faster?"): every way into the
+-- route's first zone, scored as the trip there + the walk from where it lands
+-- to the nearest route point + the rest of the route from that point. A warp
+-- whose landing spot isn't known yet (Unity, first time) gets 60 s + the whole
+-- route; AA learns its landing spot the first time it is used.
+function N.rt_pick(name)
+    local r = N.rt_get(name)
+    if not (r and r.legs and r.legs[1]) then return nil, name end
+    local z1 = r.legs[1].zone
+    local pts = N.rt_pts(r.legs[1].pts)
+    if not (z1 and pts and pts[1]) then return nil, name end
+    local rem, total = {}, 0
+    rem[#pts] = 0
+    for i = #pts - 1, 1, -1 do
+        rem[i] = rem[i + 1] + math.sqrt((pts[i + 1].x - pts[i].x) ^ 2 + (pts[i + 1].y - pts[i].y) ^ 2)
+    end
+    total = rem[1]
+    local spd = speed()
+    local best, bc = nil, math.huge
+    for _, o in ipairs(route(z1)) do
+        if o.kind ~= 'none' then
+            local lx, ly
+            if o.ww_map and o.into then lx, ly = land_spot(o.ww_map, o.into)
+            elseif o.kind == 'device' and o.entry and o.entry.zone_id == z1 then lx, ly = land_spot(o.map, o.entry) end
+            local c = o.time or 0
+            if lx then
+                local bi, bd = 1, math.huge
+                for i, p in ipairs(pts) do
+                    local d = math.sqrt((p.x - lx) ^ 2 + (p.y - ly) ^ 2)
+                    if d < bd then bi, bd = i, d end
+                end
+                c = c + (bd + rem[bi]) / spd
+            else
+                c = c + 60 + total / spd
+            end
+            if not o.locked and c < bc then best, bc = o, c end
+        end
+    end
+    return best, zname(z1) .. ' (route ' .. name .. ')'
 end
 -- the command words; true = handled here
 function N.rt_cmd(ctx, q, low, reply)

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.81'
+_addon.version  = '6.82'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16256,6 +16256,16 @@ v6.81 - aa nav lists the Unity warp too (Mark, 12-25: "when doing 'aa nav
           (every city has one), so "Home Point -> city, walk to the Unity NPC,
           Unity -> Behemoth's Dominion" never showed. Now the 4 fastest plus
           the fastest of every other warp kind (Unity, Waypoint, Escha ...).
+v6.82 - aa nav <route>: the way that lands nearest the route wins (Mark,
+        12-26: "with 'aa nav behemoth1' it is still favoring Book instead of
+        Unity warp. Isn't Unity warp faster?").
+        * Each way into the route's first zone is scored: the trip there + the
+          walk from where it lands to the NEAREST route point + the rest of
+          the route from there (was: the walk to the route's first point).
+        * AA didn't know where a Unity warp lands, so it counted 60 s extra.
+          Now it remembers where any such warp put you (learned, shipped with
+          AA), so after one Unity trip it compares for real.
+        * The plan keeps the same scoring after the first warp (code #r<route>).
 ]]
 
 
