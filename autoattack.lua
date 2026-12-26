@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.91'
+_addon.version  = '6.92'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16397,6 +16397,14 @@ v6.91 - aa farm <route> (Mark, 12-26: "i need a farm [route] function where
         * Names after the route = this farm's whitelist (comma separated);
           none = mob_whitelist. aa farm = status, aa farm stop ends it (and
           aa stop, the whitelist back).
+v6.92 - aa farm <route> leaves the route for mobs (Mark, 12-26: "I need the
+        farm route function to go off route up to 20-30 yalms for pulling the
+        whitelisted mobs").
+        * A whitelisted mob up to nav.farm_reach (30) yalms from the route but
+          outside pull range: the farm walks toward it until AA's pull range
+          has it, then AA pulls; after the fight back to the nearest route
+          point. Highest on the whitelist first, then the nearest. No closer
+          for 6 s (or 45 s in all): left alone for 60 s.
 ]]
 
 

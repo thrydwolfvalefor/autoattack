@@ -77,6 +77,7 @@ local D = {
     -- adds / changes entries; '' turns one off.
     prefer_warp   = {["Behemoth's Dominion"] = 'unity'},
     zone_settle   = 3,      -- v6.85: s to wait after a zone has loaded before the next warp of a trip
+    farm_reach    = 30,     -- v6.92: aa farm <route> leaves the route for whitelisted mobs up to this far from it
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
     ring_seconds  = 4,      -- s from /item to the warp (after party.warp_ring_delay)
@@ -8129,6 +8130,37 @@ function N.rf_busy(F)
     end
     return nil
 end
+-- v6.92 (Mark, 12-26: "I need the farm route function to go off route up to
+-- 20-30 yalms for pulling the whitelisted mobs"): a whitelisted mob up to
+-- nav.farm_reach (30) yalms from the route, but outside pull range: walk to it
+-- until AA's pull range has it (then AA pulls). The highest on the whitelist
+-- first (v6.89), then the nearest.
+function N.rf_seek(F, pts, m)
+    local reach = tonumber(opt('farm_reach')) or 30
+    local pr = tonumber(aa_pull_dist) or 17.8
+    local p = windower.ffxi.get_player()
+    local ids = (p and hs_party_sets and select(1, hs_party_sets(p))) or {}
+    local best, bd = nil, math.huge
+    for _, mob in pairs(windower.ffxi.get_mob_array() or {}) do
+        if mob.spawn_type == 16 and (mob.hpp or 0) > 0 and mob.valid_target and tonumber(mob.x)
+           and (not aa_wl_ok or aa_wl_ok(mob))
+           and (mob.claim_id == 0 or (ids and ids[mob.claim_id]))
+           and not (F.skip and F.skip[mob.id] and os.clock() < F.skip[mob.id]) then
+            local d = math.sqrt((mob.x - m.x) ^ 2 + (mob.y - m.y) ^ 2)
+            local off = math.huge
+            for _, q in ipairs(pts) do
+                local o = (mob.x - q.x) ^ 2 + (mob.y - q.y) ^ 2
+                if o < off then off = o end
+            end
+            if math.sqrt(off) <= reach and d > pr and d <= reach + pr + 10 then
+                local better = not best
+                if best then better = aa_wl_better and aa_wl_better(mob, d, best, bd) or (not aa_wl_better and d < bd) end
+                if better then best, bd = mob, d end
+            end
+        end
+    end
+    return best, bd
+end
 function N.rf_leg(F)
     local r = N.rt_get(F.name)
     if not r then return nil end
@@ -8223,7 +8255,30 @@ function N.rf_loop(F)
                             prog_t, prog_d = os.clock(), math.huge
                         end
                     end
+                    -- v6.92: a whitelisted mob off the route (up to farm_reach): go get it
+                    local seeking = false
                     if not last_busy then
+                        local sm, sd = N.rf_seek(F, pts, m)
+                        if sm then
+                            if F.seek_id ~= sm.id then F.seek_id, F.seek_t, F.seek_d, F.seek_t0 = sm.id, os.clock(), sd, os.clock() end
+                            if sd < F.seek_d - 0.5 then F.seek_d, F.seek_t = sd, os.clock() end
+                            if os.clock() - F.seek_t > 6 or os.clock() - F.seek_t0 > 45 then   -- can't get closer: leave it 60 s
+                                F.skip = F.skip or {}
+                                F.skip[sm.id] = os.clock() + 60
+                                F.seek_id = nil
+                            else
+                                seeking = true
+                                windower.ffxi.run(sm.x - m.x, sm.y - m.y)
+                                F.running = true
+                                F.phase = string.format('going to %s (%.0fy, off the route)', tostring(sm.name), sd)
+                            end
+                        elseif F.seek_id then
+                            F.seek_id = nil
+                            i = N.rf_nearest(pts, m)   -- gone / pulled: back to the route from here
+                            prog_t, prog_d = os.clock(), math.huge
+                        end
+                    end
+                    if not last_busy and not seeking then
                         local p = pts[i]
                         local dx, dy = p.x - m.x, p.y - m.y
                         local d = math.sqrt(dx * dx + dy * dy)
