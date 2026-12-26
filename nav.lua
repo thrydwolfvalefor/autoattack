@@ -1773,9 +1773,30 @@ local function search_with(q, hit)
         return rows
     end
     if #zones == 1 and #others == 0 and #npcs == 0 then
+        local said = {}   -- v6.88: the same way twice (two Home Points side by side) once
         for _, o in ipairs(zones[1].opts) do
-            rows[#rows + 1] = {label = zones[1].label, section = 'zone', opt = o, code = zones[1].code}
+            local how = opt_how(o)
+            if not said[how] then
+                said[how] = true
+                rows[#rows + 1] = {label = zones[1].label, section = 'zone', opt = o, code = zones[1].code}
+            end
         end
+    elseif #zones == 1 then
+        -- v6.88 (Mark, 12-26: "when using 'aa nav toraim' I was not given the
+        -- option for the survival guide (book)"): "toraim" also found a zone
+        -- line and a door, so only the fastest way to Toraimarai Canal showed.
+        -- One zone among other hits: every way to the zone (same text once),
+        -- then the other places.
+        local said = {}
+        for _, o in ipairs(zones[1].opts) do
+            local how = opt_how(o)
+            if not said[how] then
+                said[how] = true
+                rows[#rows + 1] = {label = zones[1].label, section = 'zone', opt = o, code = zones[1].code}
+            end
+        end
+        for _, r in ipairs(others) do rows[#rows + 1] = {label = r.label, section = 'other', opt = r.opts[1], code = r.code} end
+        for _, r in ipairs(npcs) do rows[#rows + 1] = {label = r.label, section = 'npc', opt = r.opts[1], code = r.code} end
     else
         for _, r in ipairs(zones) do rows[#rows + 1] = {label = r.label, section = 'zone', opt = r.opts[1], code = r.code} end
         for _, r in ipairs(others) do rows[#rows + 1] = {label = r.label, section = 'other', opt = r.opts[1], code = r.code} end

@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v6.87 -- built by make_release.py
+-- AutoAttack: learned nav / trade data shipped with v6.88 -- built by make_release.py
 -- from: GitHub aa_navdata.lua (60 + 0), aa_navdata.lua (60 + 0), nav_learned.lua (87), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "6.87",
+version = "6.88",
 learned = {
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
@@ -36,7 +36,7 @@ learned = {
     ["npc:244:Monberaux:160"] = {menu = 10238, opt = 0, unk = 0, x = -42, y = -2, tx = -76, ty = 60},
     ["npc:244:Monberaux:256"] = {menu = 10238, opt = 0, unk = 0, x = -42, y = -2, tx = -85, ty = -31},
     ["npc:244:Monberaux:276"] = {menu = 10238, opt = 0, unk = 0, x = -42, y = -2, tx = 748, ty = 20},
-    ["npc:246:Joachim:102"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = -561, ty = 641},
+    ["npc:246:Joachim:102"] = {menu = 328, opt = 0, unk = 0, x = -53, y = -10, tx = -561, ty = 641},
     ["npc:246:Joachim:103"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 365, ty = -120},
     ["npc:246:Joachim:104"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 244, ty = 8},
     ["npc:246:Joachim:106"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = -73, ty = 600},

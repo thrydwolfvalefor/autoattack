@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.87'
+_addon.version  = '6.88'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16299,6 +16299,19 @@ v6.87 - aa find plates (Mark, 12-26: "please make sure '/p aa find plates'
           member's own Sortie plate timer (findAll :Name plates) in party chat,
           /t <name> aa find plates = every character on their PC, //aa find
           plates = findAll here. Needs findAll 2.4.0 on that client.
+v6.88 - Survival Guides (Mark, 12-26: "when using 'aa nav toraim' I was not
+        given the option for the survival guide (book)" / "can we please
+        double check that all books / survival guides are added to AA Nav?").
+        * "toraim" also matched a zone line and a door (Priming Gate), so only
+          the fastest way to Toraimarai Canal was listed. When the hits hold
+          one zone, every way to it is listed now (then the other places).
+          The same way twice (two Home Points side by side) shows once.
+        * All 98 Survival Guides were checked: every one is in the warp list
+          (nav_maps.lua), but 34 had no spot in their zone (Behemoth's
+          Dominion, Kazham, Whitegate area, the [S] zones, Eastern Adoulin
+          ...) -- added from PlayerNav's Topaz list, so AA knows where to walk
+          to each book and where a book trip lands. The 64 known spots match
+          that list (within 15 yalms).
 ]]
 
 
