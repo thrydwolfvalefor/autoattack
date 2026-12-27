@@ -81,7 +81,7 @@ local D = {
     farm_move     = 'melee',-- v6.97: move_to_target while aa farm <route> runs (melee = run in and hit it)
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
-    path_ahead    = 1.0,    -- v7.15: mesh walkers steer this many yalms ahead along the way (bigger = rounder corners)
+    path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
@@ -6264,8 +6264,15 @@ end
 -- v7.15 (Mark, 12-27: "go back to the straight lines and 90 degree version,
 -- but just try to smooth the corners a little"): 1y ahead, not 2.5y
 -- (nav.path_ahead to change it)
+-- v7.17 (Mark, 12-27: "please go back to original mesh version... smoothing the
+-- corners is NOT working"): 0 = steer at the next corner, as before v7.14
 function aa_path_ahead(P, i, x, y, L)
-    local px, py, left, k = x, y, tonumber(opt('path_ahead')) or 1.0, i
+    local px, py, left, k = x, y, tonumber(opt('path_ahead')) or 0, i
+    if left <= 0 then
+        local q = P[i]
+        if q then return q.x, q.y end
+        return x, y
+    end
     while P[k] do
         local q = P[k]
         local d = math.sqrt((q.x - px) ^ 2 + (q.y - py) ^ 2)

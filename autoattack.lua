@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.16'
+_addon.version  = '7.17'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16783,6 +16783,12 @@ v7.16 - aa farm tells you what it learns about respawns (Mark, 12-27: "as
         "... respawned 8:34 after it died -- respawn time 8:34, confirmed (1 of
         2 respawn times confirmed -- patrolling to learn the rest)", or "...
         spawned out of sight -- not confirmed". Also in the log.
+v7.17 - Mesh walking back to the original (Mark, 12-27: "okay, that nav is
+        worse... please go back to original mesh version... smoothing the
+        corners is NOT working"): no bend curves (v7.12) and no look-ahead
+        (v7.14/7.15) -- straight legs corner to corner, as in v7.09-7.11.
+        Kept: the v7.14 height fix (no "no way through" under ceilings) and
+        re-planning until AA reaches the mob.
 ]]
 
 

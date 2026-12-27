@@ -196,38 +196,9 @@ local function path(nav, g, a, b)
         out[#out + 1] = raw[j]
         i = j
     end
-    -- v7.12 (Mark, 12-27: "can we make the Mesh walking a little less straight
-    -- edges, and make them more natural that a player would walk?"): round
-    -- every bend -- a short curve (v7.15: up to 1.25y each side of the corner, 3
-    -- points) where the mesh is clear for it; a tight spot keeps its corner
-    local pts = {raw[1]}
-    for k = 1, #out do pts[#pts + 1] = out[k] end
-    local sm = {}
-    for k = 2, #pts do
-        local P = pts[k]
-        local A, B = pts[k - 1], pts[k + 1]
-        local done = false
-        if B then
-            local la = math.sqrt((A.x - P.x) ^ 2 + (A.y - P.y) ^ 2)
-            local lb = math.sqrt((B.x - P.x) ^ 2 + (B.y - P.y) ^ 2)
-            local cut = math.min(1.25, 0.3 * la, 0.3 * lb)   -- v7.15: just a little (was 3.5)
-            if cut > 0.5 then
-                local z = P.z
-                local a = {x = P.x + (A.x - P.x) * cut / la, y = P.y + (A.y - P.y) * cut / la, z = z}
-                local b = {x = P.x + (B.x - P.x) * cut / lb, y = P.y + (B.y - P.y) * cut / lb, z = z}
-                local c = {x = 0.25 * a.x + 0.5 * P.x + 0.25 * b.x, y = 0.25 * a.y + 0.5 * P.y + 0.25 * b.y, z = z}
-                -- the curve a -> b bending toward the corner (quadratic Bezier at 1/4, 1/2, 3/4)
-                local q1 = {x = 0.5625 * a.x + 0.375 * P.x + 0.0625 * b.x, y = 0.5625 * a.y + 0.375 * P.y + 0.0625 * b.y, z = z}
-                local q2 = {x = 0.0625 * a.x + 0.375 * P.x + 0.5625 * b.x, y = 0.0625 * a.y + 0.375 * P.y + 0.5625 * b.y, z = z}
-                if clear(nav, g, a, q1) and clear(nav, g, q1, c) and clear(nav, g, c, q2) and clear(nav, g, q2, b) then
-                    sm[#sm + 1] = a; sm[#sm + 1] = q1; sm[#sm + 1] = c; sm[#sm + 1] = q2; sm[#sm + 1] = b
-                    done = true
-                end
-            end
-        end
-        if not done then sm[#sm + 1] = P end
-    end
-    return sm
+    -- v7.17 (Mark, 12-27: "please go back to original mesh version... smoothing
+    -- the corners is NOT working"): straight legs corner to corner, as in v7.09
+    return out
 end
 M.path_in = path
 
