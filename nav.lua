@@ -81,6 +81,7 @@ local D = {
     farm_move     = 'melee',-- v6.97: move_to_target while aa farm <route> runs (melee = run in and hit it)
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
+    trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
     ring_seconds  = 4,      -- s from /item to the warp (after party.warp_ring_delay)
@@ -2887,14 +2888,19 @@ local function run_option(o, ctx, label, code, keep_goal)
                 if tx and ty then
                     a.mesh_wait = true
                     a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
-                    N.mesh_detour({x = tx, y = ty}, 'to the ' .. dev_name(o), nil, function(w)
+                    coroutine.schedule(function()
+                        N.trust_gate(ctx)   -- v7.10: a field zone: Trusts first
                         if N.armed ~= a then return end
-                        a.mesh_wait = nil
-                        a.walk, a.best, a.best_t = true, math.huge, os.clock()
-                        if w and #w > 0 then a.path, a.pi = w, 1 end
-                        tell_ctx(ctx, string.format('%s: %s -- walking to the %s (%dy, %s), then warping.', my_name(), label, dev_name(o),
-                            math.floor(o.dev.dist + 0.5), (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there'))
-                    end)
+                        a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
+                        N.mesh_detour({x = tx, y = ty}, 'to the ' .. dev_name(o), nil, function(w)
+                            if N.armed ~= a then return end
+                            a.mesh_wait = nil
+                            a.walk, a.best, a.best_t = true, math.huge, os.clock()
+                            if w and #w > 0 then a.path, a.pi = w, 1 end
+                            tell_ctx(ctx, string.format('%s: %s -- walking to the %s (%dy, %s), then warping.', my_name(), label, dev_name(o),
+                                math.floor(o.dev.dist + 0.5), (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there'))
+                        end)
+                    end, 0)
                     return tell_ctx(ctx, string.format('%s: %s -- the %s is %dy away; working out the way there.', my_name(), label, dev_name(o), math.floor(o.dev.dist + 0.5)))
                 end
             end
@@ -5884,12 +5890,18 @@ function N.mw_nm_start(name, zone, x, y, ctx, guide)
     local d = math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2)
     if d < (kind == 'door' and 2 or 6) then return end
     if N.MW then windower.ffxi.run(false) end
-    local W = {pts = {{x = x, y = y}}, i = 1, ctx = ctx, name = name, zone = zone, kind = kind, best = math.huge, bt = os.clock()}
+    local W = {pts = {{x = x, y = y}}, i = 1, ctx = ctx, name = name, zone = zone, kind = kind, best = math.huge, bt = os.clock(), wait = true}
     N.MW = W
     local what = kind == 'nm' and (name .. "'s spawn spot") or name
-    local M = N.mesh()
-    if M and M.has(zone) then
-        W.wait = true
+    coroutine.schedule(function()
+        N.trust_gate(ctx)   -- v7.10: Trusts first (a zone where they can be called)
+        if N.MW ~= W then return end
+        local M = N.mesh()
+        if not (M and M.has(zone)) then
+            W.wait = nil
+            W.best, W.bt = math.huge, os.clock()
+            return tell_ctx(ctx, string.format('%s: walking to %s -- %dy, straight there (no PlayerNav mesh for %s).', my_name(), what, math.floor(d + 0.5), zname(zone)))
+        end
         N.mesh_detour({x = x, y = y}, 'to ' .. name, nil, function(w)
             if N.MW ~= W then return end
             W.wait = nil
@@ -5898,9 +5910,7 @@ function N.mw_nm_start(name, zone, x, y, ctx, guide)
             tell_ctx(ctx, string.format('%s: walking to %s -- %dy, %s.', my_name(), what, math.floor(d + 0.5),
                 (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there (no way found on the mesh)'))
         end)
-    else
-        tell_ctx(ctx, string.format('%s: walking to %s -- %dy, straight there (no PlayerNav mesh for %s).', my_name(), what, math.floor(d + 0.5), zname(zone)))
-    end
+    end, 0)
 end
 function N.mw_tick(now)
     local W = N.MW
@@ -6086,6 +6096,27 @@ function N.nm_matches(hit, max)
         end
     end
     return out
+end
+-- v7.10 (Mark, 12-27: "don't forget that in order to engage, you need
+-- trusts... they should be pulled as soon as you are in final zone, or before
+-- walking through a zone with mobs & with ability to call trusts.. before
+-- navigating in that zone to the enemy/mobs"): stand, "aa trusts", wait until
+-- they're out (45 s at most, a fight ends the wait). Nothing in towns / where
+-- Trusts aren't allowed (aa_trusts_short = 0 there). Runs in a coroutine.
+function N.trust_gate(ctx)
+    if opt('trusts_first') == false or not aa_trusts_short then return end
+    local short = aa_trusts_short()
+    if short <= 0 then return end
+    windower.ffxi.run(false)
+    tell_ctx(ctx, string.format('%s: calling Trusts first (%d to call) -- then on to it.', my_name(), short))
+    send('aa trusts')
+    local t0 = os.clock()
+    coroutine.sleep(2)
+    while os.clock() - t0 < 45 do
+        local p = windower.ffxi.get_player()
+        if not p or p.status == 1 or aa_trusts_short() <= 0 then break end
+        coroutine.sleep(1)
+    end
 end
 function N.mesh_cmd(reply)
     local M = N.mesh()
@@ -8801,6 +8832,12 @@ function N.rf_loop(F)
             if not pts then
                 pts = N.rf_leg(F)
                 if pts then
+                    if F.trust_zone ~= zone_id() then   -- v7.10: Trusts first, once per zone
+                        F.trust_zone = zone_id()
+                        F.phase = 'calling Trusts'
+                        N.trust_gate(F.ctx)
+                        m = windower.ffxi.get_mob_by_target('me') or m
+                    end
                     i = N.rf_nearest(pts, m)
                     dir = (i >= #pts) and -1 or 1
                     wrong_since = nil

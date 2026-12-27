@@ -760,6 +760,13 @@ end
 
 -- v4.46: seconds left in the 120s "no Trusts after a player joins" window
 -- (0 = none). The window is the leader's; passing the leader clears it.
+-- v7.10: Trusts still to call here (0: enough, none set up, or none allowed in this zone)
+function aa_trusts_short()
+    local ok, w = pcall(trusts_wanted)
+    if not ok or not w or w <= 0 then return 0 end
+    local ok2, n = pcall(trust_count)
+    return math.max(0, w - ((ok2 and n) or 0))
+end
 function aa_trust_hold()
     if not P.last_join then return 0 end
     local left = opt('trust_wait') - (os.clock() - P.last_join)

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.09'
+_addon.version  = '7.10'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16673,6 +16673,17 @@ v7.09 - aa nav walks you to a warp NPC / Survival Guide / Home Point that is
         PlayerNav mesh, AA works out the way in the background and walks you
         there, then warps. Stuck on the way: the mesh way round first, then
         the old sidesteps. nav.walk_to = false: as before.
+v7.10 - Trusts before walking on (Mark, 12-27: "don't forget that in order to
+        engage, you need trusts... they should be pulled as soon as you are in
+        final zone, or before walking through a zone with mobs & with ability
+        to call trusts.. before navigating in that zone to the enemy/mobs").
+        * In a zone where Trusts can be called (not towns / where the game
+          doesn't allow them), before AA walks you on -- to the NPC / NM spot,
+          into the next zone line, to a far warp NPC -- and when aa farm <route
+          / NM> reaches the route's zone: AA stands, calls the job's Trusts (aa
+          trusts) and waits until they're out (45 s at most; a fight ends the
+          wait), then walks on. Once per zone for the farm.
+        * nav.trusts_first = false turns it off.
 ]]
 
 
