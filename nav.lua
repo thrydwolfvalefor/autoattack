@@ -8197,6 +8197,28 @@ function N.rf_proj(pts, x, y)
     end
     return bu, bx, by, math.sqrt(bd)
 end
+-- v6.98 (Mark, 12-26: "I rerecorded again, and still it has a double-back
+-- patters on the far north end now... is it something to do with where you
+-- start the Farm along the route?"): a recording starts where you stand -- if
+-- that isn't the very end, you walk to the end first and turn round (serra1:
+-- -754 south to -771, then back north), and the last steps at the far end
+-- wobble (-591 -> -593). For the farm: points under 3y apart are merged and a
+-- U-turn (> 120 degrees) at either end is cut off, so it walks end to end.
+function N.rf_clean(pts)
+    local out = {pts[1]}
+    for k = 2, #pts do
+        local a, b = out[#out], pts[k]
+        if (b.x - a.x) ^ 2 + (b.y - a.y) ^ 2 >= 9 then out[#out + 1] = b end
+    end
+    local function back(a, b, c)
+        local v1x, v1y, v2x, v2y = b.x - a.x, b.y - a.y, c.x - b.x, c.y - b.y
+        local l = math.sqrt((v1x * v1x + v1y * v1y) * (v2x * v2x + v2y * v2y))
+        return l > 0 and (v1x * v2x + v1y * v2y) / l < -0.5
+    end
+    while #out >= 3 and back(out[1], out[2], out[3]) do table.remove(out, 1) end
+    while #out >= 3 and back(out[#out - 2], out[#out - 1], out[#out]) do table.remove(out) end
+    return out
+end
 function N.rf_leg(F)
     local r = N.rt_get(F.name)
     if not r then return nil end
@@ -8204,7 +8226,18 @@ function N.rf_leg(F)
     for _, l in ipairs(r.legs or {}) do
         if l.zone == z then
             local pts = N.rt_pts(l.pts)
-            if pts and #pts >= 2 then return pts end
+            if pts and #pts >= 2 then
+                local c = N.rf_clean(pts)   -- v6.98
+                if #c >= 2 then
+                    if #c < #pts and not F.cleaned then
+                        F.cleaned = true
+                        if F.reply then F.reply(string.format('%s: farm %s -- route tidied for the farm: %d of %d points (U-turns at the ends / points under 3y left out).',
+                            my_name(), F.name, #c, #pts)) end
+                    end
+                    return c
+                end
+                return pts
+            end
         end
     end
     return nil

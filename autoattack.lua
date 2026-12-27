@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.97'
+_addon.version  = '6.98'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16459,6 +16459,17 @@ v6.97 - aa farm <route> runs in to the mob (Mark, 12-26: "script is finding
           failed, 20 s pull-in timeouts, 30 s blacklists. While aa farm
           <route> runs, move_to_target = nav.farm_move ('melee': run in and
           hit it); aa farm stop / aa stop puts the old one back.
+v6.98 - aa farm <route> tidies the route (Mark, 12-26: "I rerecorded again,
+        and still it has a double-back patters on the far north end now... is
+        it something to do with where you start the Farm along the route?").
+        * Not where the farm starts -- the recordings: a recording starts
+          where you stand, so starting short of the end and walking to it
+          first puts a U-turn in (serra1: -754 south to -771, then north), and
+          the last steps wobble (-591 -> -593).
+        * For the farm, points under 3y apart are merged and a U-turn (more
+          than 120 degrees) at either end is cut off -- it walks end to end and
+          turns round there. Says so once when it changed something. The saved
+          route itself (aa nav) is unchanged.
 ]]
 
 
