@@ -83,6 +83,7 @@ local D = {
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
+    mob_learn     = true,   -- v7.23: learn the mobs around you (names, IDs, spawn spots, roaming, respawns) into the mob list
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
@@ -1740,6 +1741,14 @@ local function search_with(q, hit)
                            name = n.name, opts = opts, code = string.format('#n%d:%d:%d:%s', n.zone, n.x, n.y, n.name)}
     end
     -- v7.05: notorious monsters (aa_nms.lua, read for this search only)
+    for _, e in ipairs(N.mob_matches and N.mob_matches(hit, 15) or {}) do   -- v7.23: any mob (first spawn spot)
+        local p = e.spots[1]
+        local opts = route(e.zone, nil, devs, {x = p.x, y = p.y})
+        if #opts == 0 then opts = {{kind = 'none', to = e.zone, hops = 0, time = math.huge}} end
+        npcs[#npcs + 1] = {label = 'mob ' .. e.name .. ' (' .. zname(e.zone) .. (e.lmin and string.format(', lv %d-%d', e.lmin, e.lmax) or '')
+                           .. (#e.spots > 1 and (', ' .. #e.spots .. ' spots') or '') .. ')', name = e.name, opts = opts,
+                           code = string.format('#n%d:%d:%d:%s', e.zone, p.x, p.y, e.name)}
+    end
     for _, n in ipairs(N.nm_matches and N.nm_matches(hit, 20) or {}) do
         local opts = route(n.zone, nil, devs, {x = n.x, y = n.y})
         if #opts == 0 then opts = {{kind = 'none', to = n.zone, hops = 0, time = math.huge}} end
@@ -3015,6 +3024,7 @@ windower.register_event('prerender', function()
     if N.seek then pcall(seek_tick, now) end
     if N.MW then pcall(N.mw_tick, now) end   -- v7.07: walking to an NM's spawn spot
     if N.MESH_M and N.MESH_M.tick then pcall(N.MESH_M.tick, zone_id()) end   -- v7.08: drop an unused mesh
+    if now >= (N.ML_NEXT or 0) then N.ML_NEXT = now + 3; pcall(N.ml_tick, now) end   -- v7.23: mob learning
     local mh = in_mog_house()   -- v5.22
     if N.mh_exit and N.mh_exit.spot and mh then   -- v5.46: walk to the Mog House door
         local x = N.mh_exit
@@ -3404,6 +3414,8 @@ function aa_nav_command(ctx, words, reply)
         return reply('aa nav <name> | <n> | p<n> | party <name> | next | prev | close | cancel | unlocks | routes | forget <name> | pos <x> <y> | rec <name> | pt | rec done | rec cancel | <your route>')
     end
     if low == 'mesh' then return N.mesh_cmd(reply) end   -- v7.02
+    local mq = low:match('^mob%s+(.+)$')   -- v7.23: aa nav mob <name>
+    if mq then return N.mob_info(mq, reply) end
     if low == 'close' then return gui_close() end
     if low == 'next' or low == 'prev' or low == 'previous' then   -- v5.20
         if not gui_page(low == 'next' and 1 or -1) then reply('nav: no other page.') end
@@ -6146,6 +6158,13 @@ end
 function N.rs_setup(F)
     local ids = {}
     if F.nm then for id in pairs(F.nm.ph) do ids[id] = true end
+    elseif F.mobf then   -- v7.23: aa farm <mob>: its IDs, its respawn (by name)
+        local R = {watch = {}, died = {}, est = {}}
+        local need = N.rs_need()
+        for id in pairs(F.mobf.ids or {}) do
+            R.watch[id] = {s = F.mobf.resp, n = F.mobf.timed or 0, conf = F.mobf.resp ~= nil and (F.mobf.timed or 0) >= need}
+        end
+        return R
     elseif not F.wl_set then
         for _, n in ipairs(type(mob_whitelist) == 'table' and mob_whitelist or {}) do
             local v = tonumber(n)
@@ -6294,6 +6313,13 @@ function N.rs_tick(F, m)
                         pcall(save_learned)
                         pcall(N.nms_write, x.id, math.min(s, old or s), w.n, x.x, x.y, F.nm and F.nm.name, F.nm and F.nm.zone)   -- v7.21
                         w.s, w.conf = math.min(s, old or s), w.n >= N.rs_need()
+                        if F.mobf then   -- v7.23: a mob farm times the name, not each ID
+                            F.mobf.timed = (F.mobf.timed or 0) + 1
+                            F.mobf.resp = math.min(F.mobf.resp or s, s)
+                            for _, ww in pairs(R.watch) do
+                                ww.n, ww.s, ww.conf = F.mobf.timed, F.mobf.resp, F.mobf.timed >= N.rs_need()
+                            end
+                        end
                         N.rs_note(F, string.format('%s %d respawned %s after it died -- timed pop %d of %d%s (shortest %s). %s.',
                             tostring(x.name), x.id, mmss(dt), math.min(w.n, N.rs_need()), N.rs_need(),
                             w.n > N.rs_need() and ' (extra)' or '', mmss(w.s), N.rs_count(R)))
@@ -6373,6 +6399,309 @@ function aa_mesh_way(x, y, why, z)
     local w = N.mesh_detour({x = x, y = y, z = z}, why or 'chase', true)
     return (w and #w > 0) and w or nil
 end
+-- ===========================================================================
+-- v7.23 (Mark, 12-27: "This should be a learning system, that updates its
+-- database as more info is learned on NM/Mobs on their pop location, names,
+-- IDs, respawn timers, walking paths on where they roam and can be found...
+-- etc. Now is the time to build the mob DB too."):
+--   aa_mobs.lua -- every mob in every zone (11,231 names in 210 zones, from
+--   the server project's zone data, tools/build_mobs.py): level, aggressive /
+--   links / true sight-sound / NM, what it detects by, respawn, IDs, spawn
+--   spots. Read one zone at a time (the zone you're in, or a search) and
+--   dropped; nothing else is kept.
+--   Learning: every 3 s AA looks at the mobs around you and notes new names,
+--   new IDs, new spawn spots, where they roam, and respawn times (seen dying
+--   at 0% and seen spawning while you watched the spot; the shortest time and
+--   how many were timed). Kept per zone in data/mobs/<zone>.lua (only the
+--   zone you're in is in memory; saved every 2 min and on zone change), and
+--   merged into the shipped aa_mobs.lua at every release.
+--   aa nav <mob name>: mob lines in the list ("mob Goblin Shovelman (Oldton
+--   Movalpolos, lv 42-43, 2 spots)"). aa farm <mob name>: a route through its
+--   spots, AA pulls it by name; waits for respawns once they're timed.
+--   aa nav mob <name>: what AA knows about it. nav.mob_learn = false: no learning.
+-- ===========================================================================
+N.MOBF = windower.addon_path .. 'aa_mobs.lua'
+function N.mob_text()
+    local fh = io.open(N.MOBF, 'rb')
+    if not fh and aa_shops_fetch and not N.MOBS_FETCHED then   -- missing (updated from an older version)
+        N.MOBS_FETCHED = true
+        pcall(aa_shops_fetch, 'mobs', 'MOBS', 'mob list for aa nav / aa farm')
+        fh = io.open(N.MOBF, 'rb')
+    end
+    if not fh then return nil end
+    local s = fh:read('*a')
+    fh:close()
+    return s
+end
+-- one mob line -> entry
+function N.mob_parse(line, zone)
+    local f = {}
+    for part in (line .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = part end
+    if not f[1] or f[1] == '' then return nil end
+    local e = {name = f[1], zone = zone, flags = f[3] or '', resp = tonumber(f[4]), ids = {}, idl = {}, spots = {}, roam = {},
+               timed = tonumber(f[7]) or 0}
+    local a, b = tostring(f[2] or ''):match('^(%d+)%-(%d+)$')
+    e.lmin, e.lmax = tonumber(a), tonumber(b)
+    for r in tostring(f[5] or ''):gmatch('[^,]+') do
+        local x, y = r:match('^(%d+)%-(%d+)$')
+        x, y = tonumber(x or r), tonumber(y or r)
+        if x and y and y - x < 500 then for id = x, y do e.ids[id] = true; e.idl[#e.idl + 1] = id end end
+    end
+    for x, y, z in tostring(f[6] or ''):gmatch('(%-?%d+),(%-?%d+),?(%-?%d*)') do
+        e.spots[#e.spots + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(z)}
+    end
+    for x, y in tostring(f[8] or ''):gmatch('(%-?%d+),(%-?%d+)') do e.roam[#e.roam + 1] = {x = tonumber(x), y = tonumber(y)} end
+    return e
+end
+-- the zone's mobs: list + by name (lower case), with this PC's learned additions
+function N.mob_zone_read(zone, text)
+    text = text or N.mob_text()
+    local out = {list = {}, by = {}, zone = zone}
+    if text then
+        local i = text:find('\n#' .. zone .. '\n', 1, true)
+        if i then
+            local j = text:find('\n#%d', i + 2) or #text
+            local sec = text:sub(i + #tostring(zone) + 3, j)
+            for line in sec:gmatch('[^\n]+') do
+                local e = N.mob_parse(line, zone)
+                if e then out.list[#out.list + 1] = e; out.by[e.name:lower()] = e end
+            end
+        end
+    end
+    -- learned here (data/mobs/<zone>.lua)
+    local c = loadfile(data_file('mobs/' .. zone .. '.lua'))
+    local ok, L = false, nil
+    if c then setfenv(c, {}); ok, L = pcall(c) end
+    out.learned = (ok and type(L) == 'table') and L or {}
+    for name, l in pairs(out.learned) do
+        local e = out.by[name:lower()]
+        if not e then
+            e = {name = name, zone = zone, flags = '', ids = {}, idl = {}, spots = {}, roam = {}, timed = 0, new = true}
+            out.list[#out.list + 1] = e; out.by[name:lower()] = e
+        end
+        N.mob_merge(e, l)
+    end
+    return out
+end
+function N.mob_merge(e, l)
+    for id in tostring(l.ids or ''):gmatch('%d+') do
+        id = tonumber(id)
+        if not e.ids[id] then e.ids[id] = true; e.idl[#e.idl + 1] = id end
+    end
+    for x, y, z in tostring(l.spots or ''):gmatch('(%-?%d+),(%-?%d+),?(%-?%d*)') do
+        e.spots[#e.spots + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(z), learned = true}
+    end
+    for x, y in tostring(l.roam or ''):gmatch('(%-?%d+),(%-?%d+)') do e.roam[#e.roam + 1] = {x = tonumber(x), y = tonumber(y)} end
+    if tonumber(l.resp) and (tonumber(l.respn) or 0) > 0 then
+        if (tonumber(l.respn) or 0) >= (e.timed or 0) or not e.resp then e.resp = tonumber(l.resp) end
+        e.timed = math.max(e.timed or 0, tonumber(l.respn) or 0)
+    end
+end
+-- ---- learning ------------------------------------------------------------
+function N.ml_save()
+    local Z = N.MLZ
+    if not (Z and Z.dirty) then return end
+    Z.dirty = false
+    local dir = windower.addon_path .. 'data/mobs/'
+    if windower.create_dir and not (windower.dir_exists and windower.dir_exists(dir)) then pcall(windower.create_dir, dir) end
+    local fh = io.open(dir .. Z.zone .. '.lua', 'w')
+    if not fh then return end
+    fh:write(string.format('-- AutoAttack: what AA learned about the mobs in %s (zone %d). Merged into aa_mobs.lua at release.\nreturn {\n',
+        zname(Z.zone), Z.zone))
+    local names = {}
+    for n in pairs(Z.data.learned) do names[#names + 1] = n end
+    table.sort(names)
+    for _, n in ipairs(names) do
+        local l = Z.data.learned[n]
+        fh:write(string.format('    [%q] = {ids = %q, spots = %q, roam = %q, resp = %d, respn = %d},\n', n, l.ids or '', l.spots or '',
+            l.roam or '', tonumber(l.resp) or 0, tonumber(l.respn) or 0))
+    end
+    fh:write('}\n')
+    fh:close()
+end
+function N.ml_zone()
+    local z = zone_id()
+    local Z = N.MLZ
+    if Z and Z.zone == z then return Z end
+    if Z then pcall(N.ml_save) end
+    N.MLZ = {zone = z, data = N.mob_zone_read(z), s = {}, dirty = false, t = os.clock()}
+    return N.MLZ
+end
+function N.ml_l(Z, name)   -- this PC's learned record for a name
+    local l = Z.data.learned[name]
+    if not l then l = {ids = '', spots = '', roam = '', resp = 0, respn = 0}; Z.data.learned[name] = l end
+    return l
+end
+function N.ml_tick(now)
+    if opt('mob_learn') == false then return end
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x) then return end
+    local Z = N.ml_zone()
+    local seen = {}
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and x.id and x.id > 0 and x.x and x.name and x.name ~= '' then
+            seen[x.id] = true
+            local e = Z.data.by[x.name:lower()]
+            if not e then   -- a mob the list doesn't have here
+                e = {name = x.name, zone = Z.zone, flags = '', ids = {}, idl = {}, spots = {}, roam = {}, timed = 0, new = true}
+                Z.data.list[#Z.data.list + 1] = e; Z.data.by[x.name:lower()] = e
+                dbg(string.format('mobs: new here -- %s (%d).', x.name, x.id))
+            end
+            local st = Z.s[x.id]
+            if not e.ids[x.id] then   -- a new ID for it
+                e.ids[x.id] = true; e.idl[#e.idl + 1] = x.id
+                local l = N.ml_l(Z, e.name)
+                l.ids = (l.ids ~= '' and (l.ids .. ',') or '') .. x.id
+                Z.dirty = true
+            end
+            if (x.hpp or 0) > 0 then
+                if not st then   -- first sighting: a spawn spot if none is near
+                    st = {lx = x.x, ly = x.y}
+                    Z.s[x.id] = st
+                    local near = false
+                    for _, p in ipairs(e.spots) do if (p.x - x.x) ^ 2 + (p.y - x.y) ^ 2 < 400 then near = true; break end end
+                    if not near and #e.spots < 60 then
+                        e.spots[#e.spots + 1] = {x = x.x, y = x.y, z = x.z, learned = true}
+                        local l = N.ml_l(Z, e.name)
+                        l.spots = (l.spots ~= '' and (l.spots .. ';') or '') .. string.format('%d,%d,%d', math.floor(x.x + 0.5), math.floor(x.y + 0.5), math.floor((x.z or 0) + 0.5))
+                        Z.dirty = true
+                    end
+                elseif st.died then   -- back after it died
+                    local dt = now - st.died
+                    if dt > 30 and now - (st.wt or 0) <= 4 then   -- you were watching the spot: it just spawned
+                        local l = N.ml_l(Z, e.name)
+                        local s = math.floor(dt + 0.5)
+                        l.resp = (tonumber(l.resp) or 0) > 0 and math.min(l.resp, s) or s
+                        l.respn = (tonumber(l.respn) or 0) + 1
+                        e.resp, e.timed = (e.timed or 0) > l.respn and e.resp or l.resp, math.max(e.timed or 0, l.respn)
+                        Z.dirty = true
+                        dbg(string.format('mobs: %s %d respawned after %d s (timed %d).', e.name, x.id, s, l.respn))
+                    end
+                    st.died, st.lx, st.ly = nil, x.x, x.y
+                elseif (x.x - st.lx) ^ 2 + (x.y - st.ly) ^ 2 > 64 then   -- roaming: note where (6y apart)
+                    st.lx, st.ly = x.x, x.y
+                    local near = false
+                    for _, p in ipairs(e.roam) do if (p.x - x.x) ^ 2 + (p.y - x.y) ^ 2 < 36 then near = true; break end end
+                    if not near and #e.roam < 80 then
+                        e.roam[#e.roam + 1] = {x = x.x, y = x.y}
+                        local l = N.ml_l(Z, e.name)
+                        l.roam = (l.roam ~= '' and (l.roam .. ';') or '') .. string.format('%d,%d', math.floor(x.x + 0.5), math.floor(x.y + 0.5))
+                        Z.dirty = true
+                    end
+                end
+            elseif st and not st.died then
+                st.died, st.dx, st.dy = now, x.x, x.y
+            end
+        end
+    end
+    for id, st in pairs(Z.s) do   -- the spot of a dead one is in sight: watching for it
+        if st.died and not seen[id] and st.dx and (st.dx - me.x) ^ 2 + (st.dy - me.y) ^ 2 < 1600 then st.wt = now end
+    end
+    if Z.dirty and now - Z.t > 120 then Z.t = now; pcall(N.ml_save) end
+end
+windower.register_event('unload', function() pcall(N.ml_save) end)
+windower.register_event('logout', function() pcall(N.ml_save) end)
+-- ---- search / info / farm --------------------------------------------------
+-- mobs whose name hit()s, across all zones (read for this search only)
+function N.mob_matches(hit, max)
+    local text = N.mob_text()
+    local out = {}
+    if not text then return out end
+    local zone
+    for line in text:gmatch('[^\n]+') do
+        local z = line:match('^#(%d+)$')
+        if z then zone = tonumber(z)
+        elseif zone and line:sub(1, 1) ~= '-' and line:sub(1, 1) ~= '#' then
+            local name = line:match('^([^\t]+)\t')
+            if name and hit(name) and res.zones[zone] then
+                local e = N.mob_parse(line, zone)
+                if e and not e.flags:find('N') and #e.spots > 0 then
+                    out[#out + 1] = e
+                    if #out >= max then break end
+                end
+            end
+        end
+    end
+    return out
+end
+function N.mob_find(q)
+    q = tostring(q or ''):lower():gsub('^%s+', ''):gsub('%s+$', '')
+    if q == '' then return nil end
+    local here = N.ml_zone().data
+    local e = here.by[q]
+    if e then return e, {e} end
+    local list = N.mob_matches(function(n) return n:lower() == q end, 20)
+    if #list == 0 then list = N.mob_matches(function(n) return n:lower():find(q, 1, true) ~= nil end, 20) end
+    if #list == 0 then return nil, {} end
+    -- this zone first, then the one with the most spots
+    table.sort(list, function(a, b)
+        if (a.zone == here.zone) ~= (b.zone == here.zone) then return a.zone == here.zone end
+        return #a.spots > #b.spots
+    end)
+    local full = list[1].zone == here.zone and here.by[list[1].name:lower()] or N.mob_zone_read(list[1].zone).by[list[1].name:lower()]
+    return full or list[1], list
+end
+function N.mob_flags_text(f)
+    local t = {}
+    if f:find('A') then t[#t + 1] = 'aggressive' else t[#t + 1] = 'not aggressive' end
+    if f:find('L') then t[#t + 1] = 'links' end
+    local d = {}
+    if f:find('s') then d[#d + 1] = 'sight' end
+    if f:find('h') then d[#d + 1] = 'sound' end
+    if f:find('m') then d[#d + 1] = 'magic' end
+    if f:find('l') then d[#d + 1] = 'low HP' end
+    if f:find('c') then d[#d + 1] = 'scent' end
+    if #d > 0 then t[#t + 1] = 'detects by ' .. table.concat(d, '/') end
+    if f:find('T') then t[#t + 1] = 'TRUE sight/sound' end
+    if f:find('N') then t[#t + 1] = 'NM' end
+    return table.concat(t, ', ')
+end
+function N.mob_info(q, reply)
+    local e, list = N.mob_find(q)
+    if not e then return reply(my_name() .. ': no mob called "' .. tostring(q) .. '" in the mob list.') end
+    local learned = 0
+    for _, p in ipairs(e.spots) do if p.learned then learned = learned + 1 end end
+    reply(string.format('%s: %s -- %s%s, %s. Respawn: %s. %d ID%s, %d spawn spot%s (%d learned here), %d roam point%s.%s',
+        my_name(), e.name, zname(e.zone), e.lmin and string.format(', lv %d-%d', e.lmin, e.lmax) or '', N.mob_flags_text(e.flags or ''),
+        e.resp and string.format('%d:%02d (%s)', math.floor(e.resp / 60), e.resp % 60, (e.timed or 0) > 0 and ('timed ' .. e.timed .. 'x here') or 'server data') or '?',
+        #e.idl, #e.idl == 1 and '' or 's', #e.spots, #e.spots == 1 and '' or 's', learned, #e.roam, #e.roam == 1 and '' or 's',
+        #list > 1 and string.format(' Also in %d other zone%s.', #list - 1, #list == 2 and '' or 's') or ''))
+end
+function N.mob_farm(ctx, words, reply)
+    local ws = {}
+    for _, w in ipairs(words) do ws[#ws + 1] = tostring(w) end
+    local q = table.concat(ws, ' ')
+    local e = N.mob_find(q)
+    if not e or #e.spots == 0 then return false end
+    if N.RF.on then reply(my_name() .. ': farm ' .. N.RF.name .. ' is already running (aa farm stop).'); return true end
+    -- a route through its spots (and roam points), nearest next from the first
+    local pool = {}
+    for _, p in ipairs(e.spots) do pool[#pool + 1] = p end
+    local me = windower.ffxi.get_mob_by_target('me')
+    local cur = (me and zone_id() == e.zone) and {x = me.x, y = me.y} or pool[1]
+    local pts = {}
+    while #pool > 0 and #pts < 25 do
+        local bi, bd = 1, nil
+        for k, p in ipairs(pool) do
+            local d = (p.x - cur.x) ^ 2 + (p.y - cur.y) ^ 2
+            if not bd or d < bd then bi, bd = k, d end
+        end
+        cur = table.remove(pool, bi)
+        pts[#pts + 1] = string.format('%d,%d', math.floor(cur.x + 0.5), math.floor(cur.y + 0.5))
+    end
+    if #pts == 1 then pts[2] = string.format('%d,%d', math.floor(cur.x + 4.5), math.floor(cur.y + 0.5)) end
+    local vname = 'mob:' .. e.name
+    N.RT_VIRT[vname] = {by = 'aa_mobs', legs = {{zone = e.zone, pts = table.concat(pts, ';')}}}
+    N.rf_start(ctx, vname, {vname}, reply)
+    local F = N.RF
+    if not (F and F.on and F.name == vname) then return true end
+    F.mobf = {name = e.name, zone = e.zone, ids = e.ids, resp = e.resp, timed = e.timed or 0}
+    if aa_whitelist_set then aa_whitelist_set({e.name}); F.wl_set = true end
+    reply(string.format('%s: farming %s in %s -- %d spot%s; AA pulls it by name. %s', my_name(), e.name, zname(e.zone), #pts,
+        #pts == 1 and '' or 's', N.mob_flags_text(e.flags or '')))
+    return true
+end
+
 function N.mesh_cmd(reply)
     local M = N.mesh()
     if not M then return reply('nav: mesh is off (nav.mesh = false) or nav_mesh.lua is missing.') end
@@ -9424,6 +9753,7 @@ function aa_farm_command(ctx, words, reply)
         return N.rf_start(ctx, a, words, reply)
     end
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.nm_farm and N.nm_farm(ctx, words, reply) then return end   -- v7.07
+    if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.mob_farm and N.mob_farm(ctx, words, reply) then return end   -- v7.23
     if a == 'beads' or a == 'bead' or a == 'di' then
         -- v6.47 (Mark, 12-22: "a command to start on a certain DI, such as
         -- '//aa farm beads qufim' or '//aa farm beads naga'"): a zone / dragon word

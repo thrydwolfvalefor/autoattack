@@ -68,7 +68,7 @@
 -- ===========================================================================
 AA_UPDATE_FILES = {'autoattack.lua', 'aa_party.lua', 'aa_config_defaults.lua', 'README.md',
                    'nav.lua', 'nav_maps.lua', 'nav_zones.lua', 'nav_npcs.lua',
-                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua', 'aa_navdata.lua', 'nav_mesh.lua', 'aa_nms.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
+                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua', 'aa_navdata.lua', 'nav_mesh.lua', 'aa_nms.lua', 'aa_mobs.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
 -- newest set of files an "aa update" backed up (backups/<file>_v<ver>_pre-update_<stamp>)
 -- whose version isn't skip_ver; nil if none
 function aa_rollback_find(skip_ver)
@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.22'
+_addon.version  = '7.23'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16854,6 +16854,31 @@ v7.22 - Mesh ways keep off the corners they wrap round (Mark, 12-27: "its still
         re-plan got it there. A mesh way's corners sit right on the obstacle's
         edge; each now moves up to 1y away from the obstacle (out of the bend)
         where the legs stay clear. Still straight legs corner to corner.
+v7.23 - The mob list, and AA learning about mobs (Mark, 12-27: "This should be a
+        learning system, that updates its database as more info is learned on
+        NM/Mobs on their pop location, names, IDs, respawn timers, walking
+        paths on where they roam and can be found... etc. Now is the time to
+        build the mob DB too.").
+        * New aa_mobs.lua: every mob in every zone -- 11,231 names in 210
+          zones from the server project's zone data (tools/build_mobs.py):
+          level, aggressive / links / true sight-sound / NM, what it detects
+          by (sight, sound, magic, low HP, scent), respawn, IDs, spawn spots.
+          Only one zone is read at a time (yours, or a search) -- 1.1 MB on
+          disk, nothing kept in memory.
+        * Learning, all the time (nav.mob_learn = false: off): every 3 s AA
+          notes the mobs around you -- new names, new IDs, new spawn spots,
+          where they roam, and respawn times (seen dying at 0%, seen spawning
+          while you watched the spot; the shortest, and how many were timed).
+          Kept per zone in data/mobs/<zone>.lua (only your zone in memory;
+          saved every 2 min, on zone change and unload) and merged into the
+          shipped aa_mobs.lua at every release.
+        * aa nav <mob name>: mob lines in the list ("mob Goblin Shovelman
+          (Oldton Movalpolos, lv 42-43, 2 spots)").
+        * aa farm <mob name>: a route through its spawn spots (nearest
+          first), AA pulls it by name, respawn waiting once timed 3x (as for
+          NMs). NMs and recorded routes still come first.
+        * aa nav mob <name>: what AA knows -- level, aggressive, detection,
+          respawn (timed here or server data), IDs, spots, roam points.
 ]]
 
 
