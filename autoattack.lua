@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.19'
+_addon.version  = '7.20'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16821,6 +16821,23 @@ v7.19 - A mob hitting you from a distance (a caster): AA runs in to melee on the
         (CLOSE-REPULL). Out of melee reach and running allowed
         (move_to_target; 'melee' while aa farm runs): run in first, then the
         fight goes on there.
+v7.20 - aa farm: a respawn time counts after 3 timed pops, and the notes say the
+        plan (Mark, 12-27: "after 3-4 passes on the mobs/nm pops, we should
+        have the timing down / validated, then we can wait at one spawn point
+        until pop. The messaging to the player on timing / testing respawn
+        should include the plan, and how many more pops until script is
+        satisfied, and validated, and then will start waiting for pop instead
+        of traveling back and forth looking for pops").
+        * Each farmed mob needs nav.farm_timed (3) timed pops (died at 0% HP,
+          seen spawning at its spot); the shortest is its respawn time (saved
+          with the count, "respn:<id>", ships with AA).
+        * The notes: "Bugbear Bondman 16822425 died -- timing its respawn (pop
+          2 of 3 to time; AA keeps patrolling so it sees it spawn)", "...
+          respawned 8:34 after it died -- timed pop 2 of 3 (shortest 8:30).
+          respawn times: 16822422 0/3, 16822425 2/3 -- 4 more timed pops
+          needed; until then AA keeps patrolling the spawn spots, then it waits
+          at the spawn that pops next", and "all timed: from now on AA waits at
+          the spawn that pops next".
 ]]
 
 

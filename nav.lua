@@ -82,6 +82,7 @@ local D = {
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
+    farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
@@ -6159,7 +6160,9 @@ function N.rs_setup(F)
         local r = idx[id] or {}
         local ls = tonumber(N.learned['resp:' .. id])
         -- v7.13: conf = seen respawn here (learned); the server data's time alone isn't trusted
-        R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), conf = ls ~= nil, x = r.x, y = r.y}
+        -- v7.20: conf = farm_timed (3) timed pops
+        local n = tonumber(N.learned['respn:' .. id]) or (ls and 1 or 0)
+        R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), n = n, conf = ls ~= nil and n >= N.rs_need(), x = r.x, y = r.y}
     end
     return R
 end
@@ -6179,10 +6182,30 @@ local function mmss(s) s = math.max(0, math.floor(s + 0.5)); return string.forma
 -- in the notes to the character"): what the farm learns about respawns is
 -- told (and logged): deaths being timed, times confirmed or not, and how many
 -- of the farmed mobs have a confirmed time.
+-- v7.20 (Mark, 12-27: "after 3-4 passes on the mobs/nm pops, we should have the
+-- timing down / validated, then we can wait at one spawn point until pop. The
+-- messaging to the player on timing / testing respawn should include the plan,
+-- and how many more pops until script is satisfied, and validated, and then
+-- will start waiting for pop instead of traveling back and forth looking for
+-- pops"): a respawn time counts once nav.farm_timed (3) pops of that mob were
+-- timed (died at 0% HP, seen spawning at its spot); the shortest is used.
+function N.rs_need() return math.max(1, tonumber(opt('farm_timed')) or 3) end
 function N.rs_count(R)
-    local n, c = 0, 0
-    for _, w in pairs(R.watch) do n = n + 1; if w.conf then c = c + 1 end end
-    return string.format('%d of %d respawn times confirmed%s', c, n, c < n and ' -- patrolling to learn the rest' or ' -- waiting at the next spawn from now on')
+    local need, left, parts = N.rs_need(), 0, {}
+    local ids = {}
+    for id in pairs(R.watch) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local w = R.watch[id]
+        local n = math.min(w.n or 0, need)
+        left = left + (need - n)
+        parts[#parts + 1] = string.format('%d %d/%d', id, n, need)
+    end
+    if left == 0 then
+        return 'respawn times: ' .. table.concat(parts, ', ') .. ' -- all timed: from now on AA waits at the spawn that pops next'
+    end
+    return string.format('respawn times: %s -- %d more timed pop%s needed; until then AA keeps patrolling the spawn spots, then it waits at the spawn that pops next',
+        table.concat(parts, ', '), left, left == 1 and '' or 's')
 end
 function N.rs_note(F, text)
     dbg('farm: ' .. text)
@@ -6206,15 +6229,17 @@ function N.rs_tick(F, m)
                     if dt > 30 and now - (w.watch_t or 0) <= 4 then   -- watched its spot: this is when it spawned
                         local old = tonumber(N.learned['resp:' .. x.id])
                         local s = math.floor(dt + 0.5)
-                        if not old or s < old then
-                            N.learned['resp:' .. x.id] = s
-                            pcall(save_learned)
-                        end
-                        w.s, w.conf = math.min(s, old or s), true
-                        N.rs_note(F, string.format('%s %d respawned %s after it died -- respawn time %s, confirmed (%s).',
-                            tostring(x.name), x.id, mmss(dt), mmss(w.s), N.rs_count(R)))
+                        local was = w.conf
+                        w.n = (w.n or 0) + 1
+                        N.learned['resp:' .. x.id] = math.min(s, old or s)
+                        N.learned['respn:' .. x.id] = w.n
+                        pcall(save_learned)
+                        w.s, w.conf = math.min(s, old or s), w.n >= N.rs_need()
+                        N.rs_note(F, string.format('%s %d respawned %s after it died -- timed pop %d of %d%s (shortest %s). %s.',
+                            tostring(x.name), x.id, mmss(dt), math.min(w.n, N.rs_need()), N.rs_need(),
+                            w.n > N.rs_need() and ' (extra)' or '', mmss(w.s), N.rs_count(R)))
                     elseif dt > 30 then
-                        N.rs_note(F, string.format('%s %d is back %s after it died, but it spawned out of sight -- not confirmed (%s).',
+                        N.rs_note(F, string.format('%s %d is back %s after it died, but it spawned out of sight -- not timed. %s.',
                             tostring(x.name), x.id, mmss(dt), N.rs_count(R)))
                     end
                 end
@@ -6223,7 +6248,8 @@ function N.rs_tick(F, m)
             elseif not R.died[x.id] or R.est[x.id] then
                 R.died[x.id], R.est[x.id] = now, nil
                 N.rs_note(F, string.format('%s %d died -- %s.', tostring(x.name), x.id,
-                    w.conf and string.format('respawns in about %s', mmss(w.s or 0)) or 'timing its respawn'))
+                    w.conf and string.format('respawns in about %s', mmss(w.s or 0))
+                    or string.format('timing its respawn (pop %d of %d to time; AA keeps patrolling so it sees it spawn)', math.min((w.n or 0) + 1, N.rs_need()), N.rs_need())))
             end
         end
     end
