@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.29'
+_addon.version  = '7.30'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4623,6 +4623,20 @@ function move_toward_mob(t, stop_at, engaged)
         local d = m.distance and m.distance:sqrt() or 999
         local P0 = mv.path
         local walls = P0 and mv.pi < #P0 and d > 3.0 + (m.model_size or 2.0)   -- v7.25: still round a wall
+        -- v7.30: between a stall's step back and the new way, still behind the
+        -- wall (Oldton 07:40: MOVE-OK at 20.5y right after the step back, and
+        -- AA engaged through the wall)
+        if not P0 and mv.mesh_ok and (mv.pt or 0) == 0 and d > 3.0 + (m.model_size or 2.0) then walls = true end
+        -- v7.30 (Mark, 12-27: "maybe we need to STOP locking onto the target when
+        -- it's several turns away from getting to it"): locked on (engaged), you
+        -- face the mob through the wall and walk the way sideways / backwards --
+        -- slow. The lock comes off while the way still goes round walls, and goes
+        -- back on when you get there.
+        if walls and p.target_locked and now >= (mv.unlock_t or 0) then
+            mv.unlock_t, mv.unlocked = now + 2, m.id
+            cmd('input /lockon')
+            debug_msg('MOVE-MESH: target lock off while the way goes round walls (back on when there).')
+        end
         if d <= stop_at and not walls then
             debug_msg(string.format('MOVE-OK: %s in range at %.1fy after %.1fs (%d stall%s).', tostring(m.name), d,
                 now - mv.start, mv.stucks, mv.stucks == 1 and '' or 's'))
@@ -4703,7 +4717,14 @@ function move_toward_mob(t, stop_at, engaged)
     mv.last = os.clock()  -- v4.26
     if not result then mv.active = false end
     local mf = windower.ffxi.get_mob_by_id(t.id)
-    if mf and mf.hpp and mf.hpp > 0 then face_mob_direct(mf) end
+    -- v7.30: no turning to face it through a wall between runs
+    local round = mv.path and mv.pi < #mv.path
+    if mf and mf.hpp and mf.hpp > 0 and not round then face_mob_direct(mf) end
+    if not result and mv.unlocked == t.id then   -- there: the lock back on (engaged)
+        mv.unlocked = nil
+        local p2 = windower.ffxi.get_player()
+        if p2 and p2.status == 1 and not p2.target_locked and mf and mf.hpp and mf.hpp > 0 then cmd('input /lockon') end
+    end
     if result then aa_quick_next = true end   -- keep moving next tick without a 1s pause
     return result
 end
@@ -17056,6 +17077,18 @@ v7.29 - aa farm <NM> camps on after every kill by default (Mark, 12-27: "the
         keep farming"). "once" stops at the first kill; "keep" / "camp" are
         still taken (no change). The NM up again after a kill is told and
         counted (kill 2, 3 ...).
+v7.30 - No engaging through a wall, no target lock round corners (Mark, 12-27:
+        "its getting stuck on a mob again for a few seconds after it is
+        targetting... maybe we need to STOP locking onto the target when it's
+        several turns away from getting to it"). Oldton 07:40: right after a
+        stall's step back (way being planned again) the "behind walls" check
+        saw no way and said in range -- AA drew weapons at 20.5y through the
+        wall; locked on, you then faced the mob through the wall and walked
+        the way sideways / backwards, slow (10y in 15 s).
+        * Behind walls also while the way is being planned again.
+        * Engaged and the way still goes round walls: the target lock comes
+          off (/lockon) and goes back on when you get there; no turning to
+          face it through a wall between runs. The cursor stays on it.
 ]]
 
 
