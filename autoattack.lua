@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.99'
+_addon.version  = '7.00'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -11498,10 +11498,16 @@ function main_logic_loop(my_gen)
                 local _sw_t   = windower.ffxi.get_mob_by_target('t')
                 local _sw_now = os.clock()
                 if _sw_t and _sw_t.id and _sw_t.hpp and _sw_t.hpp > 0 then
-                    if _sw_t.id ~= stuck_watch_id then
+                    -- v7.00: a respawned mob keeps its ID, and between fights this
+                    -- watchdog doesn't run -- the old start (from the last kill,
+                    -- minutes ago) made STUCK fire the moment we engaged it again
+                    -- (Jagil, 12-27 00:17: engaged at 12y, STUCK 0.3 s later).
+                    -- Restart the timing after any gap in the watch.
+                    if _sw_t.id ~= stuck_watch_id or _sw_now - (aa_sw_last or 0) > 3 then
                         stuck_watch_id = _sw_t.id
                         stuck_watch_start = _sw_now
                     end
+                    aa_sw_last = _sw_now
                     local _sw_dist  = _sw_t.distance and _sw_t.distance:sqrt() or 999
                     local _sw_melee = 3.0 + (_sw_t.model_size or 2.0)
                     local _sw_disabled = false
@@ -16482,6 +16488,13 @@ v6.99 - aa farm <route> keeps running at the mob (Mark, 12-26: "we don't want
           way. Stands still only in melee range, and for 3.5 s after a /ra
           (3 s after a spell) -- moving would cancel it.
         * Engaged on a mob that runs off: it chases it.
+v7.00 - STUCK no longer fires the moment you engage (Mark, 12-27: "'aa stuck' is
+        going off incorrectly, as I havn't even made it all they way to the
+        mob"). Jagil respawns with the same mob ID; the stuck watchdog only runs
+        while engaged, so its timer still held the start from the last Jagil
+        fight 6 minutes earlier, and "no attacks landed for 30s" fired 0.3 s
+        after engaging. The timer now restarts after any gap in the watch
+        (more than 3 s), not only on a new mob ID.
 ]]
 
 
