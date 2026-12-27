@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.18'
+_addon.version  = '7.19'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4200,6 +4200,16 @@ end
 -- have no Provoke (caller falls back to its normal pull_command, never limited).
 close_fight_log = 0
 function close_fight_repull(t, dist, ps, why)
+    -- v7.19 (Mark, 12-27: "right now I am in range of a casting mob that has
+    -- agroed me, but they are casting from a distance.. I need to close the
+    -- distance with mesh nav, into melee range" -- Oldton 06:28: a Goblin
+    -- Shovelman casting from 8.2y, AA only waited for Provoke for a minute):
+    -- out of melee reach and running is allowed (move_to_target, 'melee'
+    -- while aa farm runs): run in on the mesh way, then fight it there
+    local _reach = 3.0 + (t.model_size or 2.0) - 0.5
+    if dist > _reach and move_mode() ~= 'off' then
+        if move_toward_mob(t, _reach - 0.3, true) then return true end
+    end
     local left = provoke_wait_left()
     if not left then return false end
     if dist > PROVOKE_PULL_RANGE then return false end
@@ -16803,6 +16813,14 @@ v7.18 - AA's run at a mob really uses the mesh now (Mark, 12-27: "aa nav is
         mesh job was running, the call failed silently and AA ran straight
         (Oldton 06:27: no MOVE-MESH line, 8 MOVE-STUCKs, MOVE-GIVEUP). Called
         directly now. Look for "MOVE-MESH: N points to <mob>" in the log.
+v7.19 - A mob hitting you from a distance (a caster): AA runs in to melee on the
+        mesh way (Mark, 12-27: "right now I am in range of a casting mob that
+        has agroed me, but they are casting from a distanced.. I need to close
+        the distance with mesh nav, into melee range"). Oldton 06:28: a Goblin
+        Shovelman cast from 8.2y while AA only waited out Provoke's timer
+        (CLOSE-REPULL). Out of melee reach and running allowed
+        (move_to_target; 'melee' while aa farm runs): run in first, then the
+        fight goes on there.
 ]]
 
 
