@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.02'
+_addon.version  = '7.03'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16520,6 +16520,12 @@ v7.02 - aa nav / aa farm walk with PlayerNav's 3D walk meshes (Mark, 12-27:
           the old sidesteps / next point.
         * aa nav mesh: is there a mesh for this zone, are you on it, what
           loading it cost. nav.mesh = false turns it all off.
+v7.03 - aa update: nav_mesh.lua is listed as "mesh=" in manifest.txt (v7.02
+        listed it as "nav=", and v7.01 and older refuse a "nav=" file they
+        don't know -- aa update to v7.02 failed with 'manifest lists
+        "nav_mesh.lua" -- refused'). Older versions skip "mesh="; v7.03
+        downloads it with the rest, and fetches it on its own the first time
+        it needs it if it's missing.
 ]]
 
 

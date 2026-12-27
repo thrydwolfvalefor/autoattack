@@ -5693,6 +5693,10 @@ function N.mesh()
     if opt('mesh') == false then return nil end
     if N.MESH_M == nil then
         local f = loadfile(windower.addon_path .. 'nav_mesh.lua')
+        if not f and aa_shops_fetch then   -- v7.03: missing (updated from v7.01 or older): get it
+            pcall(aa_shops_fetch, 'mesh', 'MESH', 'PlayerNav mesh walker')
+            f = loadfile(windower.addon_path .. 'nav_mesh.lua')
+        end
         N.MESH_M = f and f() or false
     end
     return N.MESH_M or nil
