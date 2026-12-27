@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.39'
+_addon.version  = '7.40'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17221,6 +17221,14 @@ v7.39 - The waiting point between the spots is on the farm route (Mark, 12-27:
         (no mesh: "no way through") and the walk ran straight at it. Now the
         farm route's point (walkable, on the mesh way between the spots) with
         every spot nearest is used; no way to it: waits where it is.
+v7.40 - No more back and forth for a mob at the edge of sight (Mark, 12-27: "mesh
+        pathing appears to have broken, shadow is running back and forth on the
+        same boardwalk"). The placeholder at the west spot was 49.5y away --
+        right at the edge of what the game shows -- and kept dropping out and
+        coming back: the farm went for it, lost it, walked back toward the
+        waiting point, saw it again ... Now the farm keeps going to where it
+        was last seen for 20 s, and a placeholder seen up counts as up (no
+        walk back to the waiting point) until it's seen dead.
 ]]
 
 

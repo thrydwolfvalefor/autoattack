@@ -6527,6 +6527,7 @@ function N.rs_tick(F, m)
                 if R.died[x.id] then pcall(N.rs_mark, x.id, nil) end   -- v7.34: up again: forget it
                 R.died[x.id], R.est[x.id] = nil, nil
                 w.x, w.y, w.alive_t = x.x, x.y, now
+                w.up = now   -- v7.40: up until seen dead
                 R.alive_n = (R.alive_n or 0) + 1   -- v7.38
             elseif not R.died[x.id] or R.est[x.id] then
                 -- v7.27: a death is timed only when it was alive a moment ago (a
@@ -6585,7 +6586,9 @@ function N.rs_tick(F, m)
     if F.nm and opt('farm_ph_slot') ~= false and not R.multi then
         local last, s, alive = nil, nil, false
         for id, w in pairs(R.watch) do
-            if w.alive_t and now - w.alive_t < 5 then alive = true end
+            -- v7.40: seen up (and not seen dead since, 10 min at most): go get it,
+            -- don't walk back to the waiting point when it drops out of sight
+            if w.up and R.died[id] == nil and now - w.up < 600 then alive = true end
             local d = R.died[id]
             if d and not R.est[id] and (not last or d > last) then last = d end
             if w.conf and w.s and w.s > 0 then s = w.s end
@@ -10456,6 +10459,20 @@ function N.rf_loop(F)
                     local seeking = false
                     if not last_busy and not F.approach then
                         local sm, sd, direct = N.rf_seek(F, pts, m)
+                        -- v7.40 (Mark, 12-27: "shadow is running back and forth on the
+                        -- same boardwalk"): a mob at the edge of sight (49.5y) kept
+                        -- dropping out and in -- the farm turned back each time. Now it
+                        -- keeps going to where it was last seen for 20 s.
+                        if sm then F.seek_last = {id = sm.id, x = sm.x, y = sm.y, t = os.clock()}
+                        elseif F.seek_last and os.clock() - F.seek_last.t < 20
+                           and not (F.skip and (F.skip[F.seek_last.id] or 0) > os.clock()) then
+                            local L = F.seek_last
+                            if (L.x - m.x) ^ 2 + (L.y - m.y) ^ 2 < 16 then F.seek_last = nil   -- there, and it isn't
+                            else
+                                sm = {id = L.id, x = L.x, y = L.y, name = 'last seen'}
+                                sd = math.sqrt((L.x - m.x) ^ 2 + (L.y - m.y) ^ 2)
+                            end
+                        end
                         if sm then
                             if direct then   -- v6.95: AA's own target: no detour along the route
                                 if F.seek_id ~= sm.id then F.seek_t0 = nil end
