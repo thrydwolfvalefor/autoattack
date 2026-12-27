@@ -15,7 +15,6 @@ learned = {
     ["escha:enter:126"] = 288,
     ["escha:enter:25"] = 289,
     ["land:voidwatch:4"] = "-398,-417",
-    ["nmph:11:Bugbear Strongman"] = "16822421,16822425,16822458",
     ["nomount:190"] = 1,
     ["nomount:289"] = 1,
     ["npc:112:Trail Markings:135"] = {menu = 205, opt = 0, unk = 0, x = 573, y = -273, tx = 562, ty = -277},
