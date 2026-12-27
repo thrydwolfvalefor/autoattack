@@ -51,7 +51,13 @@ function M.drop()
     collectgarbage('collect')
 end
 -- call often: drops the mesh 60 s after its last use / in another zone
-function M.tick(zone)
+-- v7.35 (Mark, 12-27: "we can keep it loaded while a farm is running, but only
+-- if it doesn't continue to grow"): hold = kept while a farm runs here (no
+-- reload every few minutes). PlayerNav's own caches on it are bounded (64
+-- floor details, one region label per polygon); nav.lua also checks AA's
+-- memory every 10 min while held and drops it if AA grew.
+function M.tick(zone, hold)
+    if C and C.zone == zone and hold then C.t = os.clock(); return end
     if C and (C.zone ~= zone or os.clock() - C.t > M.keep) then M.drop() end
 end
 

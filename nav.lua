@@ -82,6 +82,7 @@ local D = {
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
+    farm_keep_mesh = true,  -- v7.35: the PlayerNav mesh stays loaded while aa farm runs (no reload every few minutes); dropped if AA grows
     farm_mesh_first = true, -- v7.31: aa farm: a mob behind walls isn't targeted till the farm has walked the mesh way to an open line to it
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
     mob_learn     = 'always', -- v7.23 / v7.24 / v7.25: learn mobs into the mob list -- 'always', 'farm' (only while aa farm runs), or false
@@ -3033,7 +3034,28 @@ windower.register_event('prerender', function()
     end
     if N.seek then pcall(seek_tick, now) end
     if N.MW then pcall(N.mw_tick, now) end   -- v7.07: walking to an NM's spawn spot
-    if N.MESH_M and N.MESH_M.tick then pcall(N.MESH_M.tick, zone_id()) end   -- v7.08: drop an unused mesh
+    if N.MESH_M and N.MESH_M.tick then   -- v7.08: drop an unused mesh (v7.35: kept while a farm runs)
+        local F = N.RF
+        local hold = F and F.on and not F.mesh_nohold and opt('farm_keep_mesh') ~= false
+        if hold and N.MESH_M.kept() == zone_id() then
+            -- v7.35: only while it doesn't grow -- AA's memory (after a full
+            -- collect) every 10 min; 6 MB more than the first check: dropped
+            if now >= (F.mem_t or 0) then
+                local first = not F.mem_t
+                F.mem_t = now + (first and 120 or 600)
+                if not first then
+                    collectgarbage('collect')
+                    local kb = math.floor(collectgarbage('count'))
+                    if not F.mem_base then F.mem_base = kb
+                    elseif kb > F.mem_base + 6144 then
+                        F.mesh_nohold = true
+                        dbg(string.format('mesh: AA grew %d KB while the farm kept the mesh -- not keeping it any more (dropped after 60 s idle again).', kb - F.mem_base))
+                    else dbg(string.format('mesh: kept for the farm -- AA %d KB (%+d KB since the first check).', kb, kb - F.mem_base)) end
+                end
+            end
+        end
+        pcall(N.MESH_M.tick, zone_id(), hold and not F.mesh_nohold)
+    end
     if now >= (N.ML_NEXT or 0) then N.ML_NEXT = now + 3; pcall(N.ml_tick, now) end   -- v7.23: mob learning
     if N.STZ and (now - (N.STZ.t or 0) > 60 or N.STZ.zone ~= zone_id()) then N.STZ = nil end   -- v7.24
     local mh = in_mog_house()   -- v5.22

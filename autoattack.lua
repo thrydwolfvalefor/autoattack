@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.34'
+_addon.version  = '7.35'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17173,6 +17173,14 @@ v7.34 - aa farm remembers kill times over a restart (Mark, 12-27: "when I
         real time in data/rs_<char>.lua (6 h); a farm starting again takes
         them back and says so. Not due yet: down (AA waits at the spot when
         all are down); due or past: AA goes to look. Seen alive: dropped.
+v7.35 - The PlayerNav mesh stays loaded while aa farm runs (Mark, 12-27: "we can
+        keep it loaded while a farm is running, but only if it doesn't continue
+        to grow"). Was: dropped 60 s after its last use and loaded again a few
+        minutes later (1.1 s each time) all through a farm. Now kept (about
+        5 MB) for the farm; PlayerNav's caches on it are bounded. AA's memory
+        is checked every 10 min while it's kept (logged); 6 MB more than the
+        first check and it's let go again. Farm stopped / other zone: dropped
+        as before. nav.farm_keep_mesh = false: off.
 ]]
 
 
