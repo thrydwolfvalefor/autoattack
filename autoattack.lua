@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.28'
+_addon.version  = '7.29'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17051,6 +17051,11 @@ v7.28 - Mesh run to a found mob doesn't stall any more (Mark, 12-27: "its gettin
           from there, inside the same run -- no angled detours into the wall.
         * The way's first point (onto the mesh, off a wall's edge) is walked to
           (0.6y), not skipped -- skipping it cut the wall's corner.
+v7.29 - aa farm <NM> camps on after every kill by default (Mark, 12-27: "the
+        default is continuous. No 'camp' or 'keep' toggle should be needed to
+        keep farming"). "once" stops at the first kill; "keep" / "camp" are
+        still taken (no change). The NM up again after a kill is told and
+        counted (kill 2, 3 ...).
 ]]
 
 

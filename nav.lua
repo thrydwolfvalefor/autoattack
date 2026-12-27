@@ -5917,6 +5917,7 @@ end
 --     taken as a placeholder, added to the whitelist, told, and remembered
 --     ("nmph:<zone>:<NM>" in nav_learned -- ships with AA). Stops when the
 --     NM is dead ("keep": keeps camping). aa farm stop / aa stop end it.
+--     (v7.29: camping on is the default; "once" stops at the first kill)
 -- ===========================================================================
 -- v7.08 (Mark, 12-27: "'//aa nav splintered' was just used. Now with mesh
 -- data, can't we walk the character all the way there?"): every aa nav goal --
@@ -6045,9 +6046,14 @@ function N.nm_wl(F)
     return ids
 end
 function N.nm_farm(ctx, words, reply)
-    local ws, keep = {}, false
+    -- v7.29 (Mark, 12-27: "the default is continuous. No 'camp' or 'keep' toggle
+    -- should be needed to keep farming"): keeps camping after a kill; "once"
+    -- stops at the first kill ("keep" / "camp" still accepted, change nothing)
+    local ws, keep = {}, true
     for _, w in ipairs(words) do
-        if tostring(w):lower() == 'keep' then keep = true else ws[#ws + 1] = tostring(w) end
+        local lw = tostring(w):lower()
+        if lw == 'once' then keep = false
+        elseif lw ~= 'keep' and lw ~= 'camp' then ws[#ws + 1] = tostring(w) end
     end
     local q = table.concat(ws, ' '):lower():gsub('^%s+', ''):gsub('%s+$', '')
     if q == '' then return false end
@@ -6082,7 +6088,7 @@ function N.nm_farm(ctx, words, reply)
     local ids = N.nm_wl(F)
     reply(string.format('%s: camping %s in %s -- %d spawn spot%s; AA kills it and its placeholders (%s). %s',
         my_name(), e.name, zname(e.zone), #e.spots, #e.spots == 1 and '' or 's', #ids > 0 and table.concat(ids, ', ') or 'none listed yet',
-        keep and 'Keeps camping after it dies (keep).' or 'Stops when it is dead (add "keep" to keep camping).'))
+        keep and 'Keeps camping after every kill (aa farm stop ends it; add "once" to stop at the first kill).' or 'Stops when it is dead (once).'))
     if #exact > 1 then reply(string.format('%s: %s is in %d zones -- took %s.', my_name(), e.name, #exact, zname(e.zone))) end
     return true
 end
@@ -6095,15 +6101,16 @@ function N.nm_tick(F, m)
         if x.spawn_type == 16 and x.id and x.x then
             if tostring(x.name):lower() == ln then
                 if (x.hpp or 0) > 0 then
-                    if not G.seen[x.id] then
-                        G.seen[x.id] = true
+                    if not G.seen[x.id] or G.dead[x.id] then   -- v7.29: up again after a kill too
+                        G.seen[x.id], G.dead[x.id] = true, nil
                         if F.reply then F.reply(string.format('%s: %s is up! (%dy away)', my_name(), G.name,
                             math.floor(math.sqrt((x.x - m.x) ^ 2 + (x.y - m.y) ^ 2) + 0.5))) end
                     end
                 elseif G.seen[x.id] and not G.dead[x.id] then
                     G.dead[x.id] = true
                     G.kills = (G.kills or 0) + 1
-                    if F.reply then F.reply(string.format('%s: %s is dead%s.', my_name(), G.name, G.keep and ' -- still camping (keep)' or '')) end
+                    if F.reply then F.reply(string.format('%s: %s is dead%s.', my_name(), G.name, G.keep and
+                        string.format(' (kill %d) -- still camping for the next one', G.kills) or '')) end
                     if not G.keep then return true end
                 end
             elseif (x.hpp or 0) > 0 and not G.ph[x.id] then
