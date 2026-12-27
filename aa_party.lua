@@ -1037,6 +1037,13 @@ end
 -- (autoattack.lua: loop off, /attack off). Returns what was stopped.
 local function stop_everything(why)
     local what = {}
+    -- v6.94 (Mark, 12-26: "//aa stop should stop the same as //aa farm stop"):
+    -- aa farm <route> / aa farm beads end too
+    if aa_farm_stop then
+        local ok, rf, fb = pcall(aa_farm_stop, why)
+        if ok and rf then what[#what + 1] = 'farm route' end
+        if ok and fb then what[#what + 1] = 'farm beads' end
+    end
     if aa_nav_stop then
         local ok, r = pcall(aa_nav_stop)
         if ok and r then what[#what + 1] = 'nav' end

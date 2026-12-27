@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.93'
+_addon.version  = '6.94'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16414,6 +16414,12 @@ v6.93 - aa farm <route>: along the route first (Mark, 12-26: "when finding
           right angle), and only from there walks off the route toward it,
           until AA's pull range has it. Gives up after 6 s without getting
           closer or 90 s in all (that mob left alone 60 s).
+v6.94 - aa stop ends the farms (Mark, 12-26: "//aa stop should stop the same
+        as //aa farm stop").
+        * //aa stop, and aa stop by tell / party, now also end aa farm <route>
+          and aa farm beads (walk stopped, whitelist back, summary line) --
+          the same as aa farm stop. The aa stop a farm or aa nav sends itself
+          (to end a fight before a warp) still doesn't.
 ]]
 
 

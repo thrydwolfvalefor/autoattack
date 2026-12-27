@@ -8373,6 +8373,13 @@ function N.rf_start(ctx, name, words, reply)
         #names > 0 and table.concat(names, ', ') or 'the whitelist (mob_whitelist)'))
     coroutine.schedule(function() N.rf_loop(F) end, 1)
 end
+-- v6.94: //aa stop (and tell / party aa stop) ends the farms too -- the same
+-- as aa farm stop. Returns route farm stopped, beads farm stopped.
+function aa_farm_stop(why)
+    local a = N.rf_stop(why or 'aa stop')
+    local b = N.fb_stop()
+    return a, b
+end
 function aa_farm_command(ctx, words, reply)
     local a = (words[1] or ''):lower()
     local F = N.FB
