@@ -5850,8 +5850,9 @@ function N.nm_all()
             local sp = {}
             for x, y in spots:gmatch('(%-?%d+),(%-?%d+)') do sp[#sp + 1] = {x = tonumber(x), y = tonumber(y)} end
             local resp = {}   -- v7.11: placeholder id -> {s = respawn seconds, x, y}
-            for id, s, x, y in tostring(rs or ''):gmatch('(%d+):(%d+):(%-?%d+):(%-?%d+)') do
-                resp[tonumber(id)] = {s = tonumber(s), x = tonumber(x), y = tonumber(y)}
+            for e in tostring(rs or ''):gmatch('[^,]+') do   -- id:secs:x:y[:timed pops] (v7.21)
+                local id, s, x, y, n = e:match('^(%d+):(%d+):(%-?%d+):(%-?%d+):?(%d*)$')
+                if id then resp[tonumber(id)] = {s = tonumber(s), x = tonumber(x), y = tonumber(y), n = tonumber(n) or 0} end
             end
             if #sp > 0 then out[#out + 1] = {name = name, zone = tonumber(z), spots = sp, ph = ph, resp = resp} end
         end
@@ -6071,6 +6072,7 @@ function N.nm_tick(F, m)
                                 table.sort(listed)
                                 N.nm_wl(F)
                                 F.rs = nil   -- v7.11: watch it too
+                                pcall(N.nms_write, x.id, nil, nil, nil, nil, G.name, G.zone)   -- v7.21: into the NM list
                                 local ids = {}
                                 for id, how in pairs(G.ph) do if how == 'learned' then ids[#ids + 1] = id end end
                                 table.sort(ids)
@@ -6162,7 +6164,11 @@ function N.rs_setup(F)
         -- v7.13: conf = seen respawn here (learned); the server data's time alone isn't trusted
         -- v7.20: conf = farm_timed (3) timed pops
         local n = tonumber(N.learned['respn:' .. id]) or (ls and 1 or 0)
-        R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), n = n, conf = ls ~= nil and n >= N.rs_need(), x = r.x, y = r.y}
+        -- v7.21: the NM list carries timed pops too (written by farms here and at release)
+        if (r.n or 0) > n then n, ls = r.n, (ls and math.min(ls, r.s or ls)) or r.s end
+        R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), n = n, conf = ls ~= nil and n >= N.rs_need(),
+                       x = r.x ~= 0 and r.x or nil, y = r.y ~= 0 and r.y or nil}
+        if not R.watch[id].x then R.watch[id].y = nil end
     end
     return R
 end
@@ -6189,6 +6195,57 @@ local function mmss(s) s = math.max(0, math.floor(s + 0.5)); return string.forma
 -- will start waiting for pop instead of traveling back and forth looking for
 -- pops"): a respawn time counts once nav.farm_timed (3) pops of that mob were
 -- timed (died at 0% HP, seen spawning at its spot); the shortest is used.
+-- v7.21 (Mark, 12-27: "once respawn data is confirmed/validated, or as it is
+-- getting more accurate, writes need to happen to the mob/nm DB"): every timed
+-- pop and every learned placeholder is written into aa_nms.lua right away --
+-- the placeholder's respawn time (shortest seen), where it spawns and how many
+-- pops were timed ("id:secs:x:y:pops") -- and also kept in nav_learned, which
+-- the release merges into the shipped aa_nms.lua (so an aa update loses nothing).
+function N.nms_write(id, secs, n, x, y, nm_name, zone)
+    local path = windower.addon_path .. 'aa_nms.lua'
+    local fh = io.open(path, 'rb')
+    if not fh then return end
+    local s = fh:read('*a')
+    fh:close()
+    local idk, hits = tostring(id), 0
+    s = s:gsub('\n"([^\n]*)",', function(body)
+        local f = {}
+        for part in (body .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = part end
+        while #f < 5 do f[#f + 1] = '' end
+        local nm = (f[1]:gsub('\\"', '"'))
+        local mine = nm_name and nm == nm_name and tonumber(f[2]) == zone
+        local inph = (',' .. f[4] .. ','):find(',' .. idk .. ',', 1, true)
+        local inrs = (',' .. f[5]):find(',' .. idk .. ':', 1, true)
+        if not (mine or inph or inrs) then return nil end
+        if not inph then f[4] = (f[4] ~= '' and (f[4] .. ',') or '') .. idk end
+        if secs then
+            local ents, found = {}, false
+            for e in f[5]:gmatch('[^,]+') do
+                if e:match('^(%d+):') == idk then
+                    local p = {}
+                    for v in e:gmatch('[^:]+') do p[#p + 1] = v end
+                    e = string.format('%s:%d:%s:%s:%d', idk, secs, x and tostring(math.floor(x + 0.5)) or (p[3] or '0'),
+                        y and tostring(math.floor(y + 0.5)) or (p[4] or '0'), n or 1)
+                    found = true
+                end
+                ents[#ents + 1] = e
+            end
+            if not found then
+                ents[#ents + 1] = string.format('%s:%d:%d:%d:%d', idk, secs, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5), n or 1)
+            end
+            f[5] = table.concat(ents, ',')
+        end
+        hits = hits + 1
+        return '\n"' .. table.concat(f, '\t', 1, 5) .. '",'
+    end)
+    if hits == 0 then return end
+    local out = io.open(path, 'wb')
+    if not out then return end
+    out:write(s)
+    out:close()
+    dbg(string.format('farm: NM list updated -- %d%s (%d line%s).', id, secs and string.format(' respawn %d s, %d timed', secs, n or 1) or ' placeholder',
+        hits, hits == 1 and '' or 's'))
+end
 function N.rs_need() return math.max(1, tonumber(opt('farm_timed')) or 3) end
 function N.rs_count(R)
     local need, left, parts = N.rs_need(), 0, {}
@@ -6233,7 +6290,9 @@ function N.rs_tick(F, m)
                         w.n = (w.n or 0) + 1
                         N.learned['resp:' .. x.id] = math.min(s, old or s)
                         N.learned['respn:' .. x.id] = w.n
+                        N.learned['resppos:' .. x.id] = string.format('%d,%d', math.floor(x.x + 0.5), math.floor(x.y + 0.5))
                         pcall(save_learned)
+                        pcall(N.nms_write, x.id, math.min(s, old or s), w.n, x.x, x.y, F.nm and F.nm.name, F.nm and F.nm.zone)   -- v7.21
                         w.s, w.conf = math.min(s, old or s), w.n >= N.rs_need()
                         N.rs_note(F, string.format('%s %d respawned %s after it died -- timed pop %d of %d%s (shortest %s). %s.',
                             tostring(x.name), x.id, mmss(dt), math.min(w.n, N.rs_need()), N.rs_need(),

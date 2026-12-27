@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.20'
+_addon.version  = '7.21'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16838,6 +16838,15 @@ v7.20 - aa farm: a respawn time counts after 3 timed pops, and the notes say the
           needed; until then AA keeps patrolling the spawn spots, then it waits
           at the spawn that pops next", and "all timed: from now on AA waits at
           the spawn that pops next".
+v7.21 - Farms write what they learn into the NM list (Mark, 12-27: "once respawn
+        data is confirmed/validated, or as it is getting more accurate, writes
+        need to happen to the mob/nm DB"). Each timed pop updates the
+        placeholder's entry in aa_nms.lua right away -- shortest respawn time,
+        where it spawns, how many pops were timed ("id:secs:x:y:pops") -- and
+        each placeholder learned on a spawn spot is added to its NM's line.
+        The release also merges every PC's learned times into the shipped
+        aa_nms.lua, so other PCs start with validated times (3 timed pops in
+        the list = AA waits for respawns there from the start).
 ]]
 
 
