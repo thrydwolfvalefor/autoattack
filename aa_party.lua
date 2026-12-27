@@ -2314,7 +2314,8 @@ local UPDATE_FILES = {['autoattack.lua'] = true, ['aa_party.lua'] = true,
                       ['nav.lua'] = true, ['nav_maps.lua'] = true, ['nav_zones.lua'] = true,   -- v5.06
                       ['nav_npcs.lua'] = true, ['nav_transports.lua'] = true,   -- v5.11
                       ['aa_shops.lua'] = true,   -- v5.87: aa buy shop list
-                      ['nav_mesh.lua'] = true}   -- v7.03: PlayerNav mesh walker ("mesh=")
+                      ['nav_mesh.lua'] = true,   -- v7.03: PlayerNav mesh walker ("mesh=")
+                      ['aa_nms.lua'] = true}   -- v7.05: NM list for aa nav ("nms=")
 local function ver_cmp(a, b)
     local pa, pb = {}, {}
     for n in tostring(a):gmatch('%d+') do pa[#pa + 1] = tonumber(n) end
@@ -2440,6 +2441,11 @@ local function do_update(ctx, force, ref)
     -- v6.19: "routes=" (aa_routes.lua) -- v6.18 and older skip these lines;
     -- v6.19 then fetches it on its own (aa_routes_fetch)
     for name, size in man:gmatch('routes%s*=%s*([%w_%.%-]+)%s+(%d+)') do
+        if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
+        files[#files + 1] = {name = name, size = tonumber(size)}
+    end
+    -- v7.05: "nms=" (aa_nms.lua, aa nav <NM name>) -- older versions skip it
+    for name, size in man:gmatch('nms%s*=%s*([%w_%.%-]+)%s+(%d+)') do
         if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
         files[#files + 1] = {name = name, size = tonumber(size)}
     end
@@ -2839,6 +2845,16 @@ handle_command = function(ctx, text)
         local mode = aa_running() and tostring(aa_get_mode and aa_get_mode() or 'on'):upper() or 'idle'
         reply(ctx, string.format('%s v%s | %s | %s | %.1f MB', my_name(), tostring(_addon.version), job, mode,
             collectgarbage('count') / 1024))
+    elseif c == 'mem' or c == 'memory' then   -- v7.05: what AA holds right now
+        local before = collectgarbage('count')
+        collectgarbage('collect')
+        local live = collectgarbage('count')
+        local loaded = {}
+        for _, k in ipairs({'items', 'spells', 'job_abilities', 'weapon_skills', 'monster_abilities', 'buffs', 'key_items', 'item_descriptions'}) do
+            if rawget(res, k) ~= nil then loaded[#loaded + 1] = k end
+        end
+        reply(ctx, string.format('%s: AA lua %.1f MB in use (%.1f MB before collecting garbage) | game data loaded: %s', my_name(),
+            live / 1024, before / 1024, #loaded > 0 and table.concat(loaded, ', ') or 'none'))
     elseif c == 'reload' or c == 'rl' then cmd_reload(ctx, w)   -- v4.60
     elseif c == 'update' then cmd_update(ctx, w)                 -- v4.62
     elseif c == 'version' then                                   -- v4.65

@@ -1735,6 +1735,13 @@ local function search_with(q, hit)
         npcs[#npcs + 1] = {label = n.name .. (what and (' [' .. what:sub(1, 24) .. ']') or '') .. ' (' .. zname(n.zone) .. ')',
                            name = n.name, opts = opts, code = string.format('#n%d:%d:%d:%s', n.zone, n.x, n.y, n.name)}
     end
+    -- v7.05: notorious monsters (aa_nms.lua, read for this search only)
+    for _, n in ipairs(N.nm_matches and N.nm_matches(hit, 20) or {}) do
+        local opts = route(n.zone, nil, devs, {x = n.x, y = n.y})
+        if #opts == 0 then opts = {{kind = 'none', to = n.zone, hops = 0, time = math.huge}} end
+        npcs[#npcs + 1] = {label = 'NM ' .. n.name .. ' (' .. zname(n.zone) .. (n.spots > 1 and (', ' .. n.spots .. ' spots') or '') .. ')',
+                           name = n.name, opts = opts, code = string.format('#n%d:%d:%d:%s', n.zone, n.x, n.y, n.name)}
+    end
     local digits = q:find('%d') ~= nil   -- v5.63
     for i, lm in ipairs(LANDMARKS) do
         if hit(lm.label) and (not lm.num or digits) then
@@ -5721,6 +5728,37 @@ function N.mesh_detour(p, why)
     dbg(string.format('mesh: %s -- way to (%.0f, %.0f): %s (%d ms)', why or 'stuck', p.x, p.y,
         w and (#w .. ' legs') or tostring(e), M.last and M.last.ms or 0))
     return w
+end
+-- v7.05 (Mark, 12-27: "//aa nav bugbear strongman"): notorious monsters from
+-- aa_nms.lua (2,268 NMs from the server project's zone data: zone, spawn spots
+-- of the NM and its placeholders, placeholder IDs). Read for one search and
+-- dropped -- nothing kept. Spots are close; IDs may differ from retail.
+function N.nm_list()
+    local chunk = loadfile(windower.addon_path .. 'aa_nms.lua')
+    if not chunk and aa_shops_fetch and not N.NMS_FETCHED then   -- missing (updated from v7.04 or older)
+        N.NMS_FETCHED = true
+        pcall(aa_shops_fetch, 'nms', 'NMS', 'NM list for aa nav')
+        chunk = loadfile(windower.addon_path .. 'aa_nms.lua')
+    end
+    if not chunk then return {} end
+    setfenv(chunk, {})
+    local ok, list = pcall(chunk)
+    return (ok and type(list) == 'table') and list or {}
+end
+function N.nm_matches(hit, max)
+    local out = {}
+    for _, line in ipairs(N.nm_list()) do
+        local name, z, spots, ph = tostring(line):match('^([^\t]+)\t(%d+)\t([^\t]*)\t?(.*)$')
+        if name and hit(name) and res.zones[tonumber(z)] then
+            local x, y = spots:match('^(%-?%d+),(%-?%d+)')
+            if x then
+                local _, semis = spots:gsub(';', '')
+                out[#out + 1] = {name = name, zone = tonumber(z), x = tonumber(x), y = tonumber(y), spots = semis + 1, ph = ph}
+                if #out >= max then break end
+            end
+        end
+    end
+    return out
 end
 function N.mesh_cmd(reply)
     local M = N.mesh()

@@ -68,7 +68,7 @@
 -- ===========================================================================
 AA_UPDATE_FILES = {'autoattack.lua', 'aa_party.lua', 'aa_config_defaults.lua', 'README.md',
                    'nav.lua', 'nav_maps.lua', 'nav_zones.lua', 'nav_npcs.lua',
-                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua', 'aa_navdata.lua', 'nav_mesh.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
+                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua', 'aa_navdata.lua', 'nav_mesh.lua', 'aa_nms.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
 -- newest set of files an "aa update" backed up (backups/<file>_v<ver>_pre-update_<stamp>)
 -- whose version isn't skip_ver; nil if none
 function aa_rollback_find(skip_ver)
@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.04'
+_addon.version  = '7.05'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -213,6 +213,12 @@ function aa_cfg_fmt(v)
     if n == 0 then return '{}' end
     return '{' .. table.concat(parts, ', ') .. ((n > #parts) and ((#parts > 0) and ', ...' or '...') or '') .. '}'
 end
+function aa_cfg_defaults()   -- v7.05
+    local chunk = loadfile(windower.addon_path .. AA_DEFAULTS_FILE)
+    if not chunk then return nil end
+    local ok, cfg = pcall(chunk)
+    return ok and type(cfg) == 'table' and cfg or nil
+end
 function aa_load_config()
     local dir = windower.addon_path
     local function try(name)
@@ -236,7 +242,7 @@ function aa_load_config()
         end
     end
     local def, derr = try(AA_DEFAULTS_FILE)
-    AA_CFG_DEF = def   -- v6.80: update_job_configs() takes a missing job's block from here
+    AA_CFG_DEF = nil   -- v7.05: not kept (170 KB) -- aa_cfg_defaults() reads it when needed (v6.80)
     local cfg, err  = try(AA_CONFIG_FILE)
     if not cfg then
         windower.add_to_chat(167, '[AA] Could not load ' .. AA_CONFIG_FILE .. ': ' .. tostring(err))
@@ -1118,6 +1124,7 @@ function aa_items_disk_load()
         if e == false then
             aa_item_cache[id] = false
         elseif type(e) == 'table' then
+            e.ja, e.jal, e.flags, e.races = nil, nil, nil, nil   -- v7.05: never read (about 1/3 of the cache)
             for k, v in pairs(e) do
                 if type(v) == 'table' and v._set then e[k] = S(v._set) end
             end
@@ -1133,6 +1140,38 @@ function aa_items_disk_load()
     if aa_log then aa_log(2, 'ITEMS: ' .. n .. ' items read from data/aa_items_cache.lua') end
 end
 pcall(aa_items_disk_load)
+-- v7.05 (Mark, 12-27: "Can we limit memory loading to only when necessary? I
+-- want to keep the memory footprint small"): Windower's game data tables stay
+-- loaded for good once anything reads them. AA only needs these now and then:
+-- key_items (aa find, about 1 MB), item_descriptions (10 MB), and
+-- monster_abilities (1 MB) -- for those AA keeps just the names (aa_mab).
+-- Dropped every minute; the next read loads them again.
+function aa_res_release()
+    local n = 0
+    for _, k in ipairs({'key_items', 'item_descriptions', 'monster_abilities'}) do
+        if rawget(res, k) ~= nil then rawset(res, k, nil); n = n + 1 end
+    end
+    return n
+end
+-- monster ability names (mob TP moves): id -> name, about 1/5 of the full table
+AA_MAB = nil
+function aa_mab(id)
+    if not AA_MAB then
+        local t = rawget(res, 'monster_abilities')
+        if not t then
+            local c = loadfile(windower.windower_path .. 'res/monster_abilities.lua')
+            if c then setfenv(c, {}); local ok, r = pcall(c); if ok then t = r end end
+        end
+        local names = {}
+        for k, v in pairs(type(t) == 'table' and t or {}) do
+            if type(v) == 'table' and type(v.en) == 'string' then names[k] = v.en end
+        end
+        if next(names) == nil then local r = res.monster_abilities[id]; return r and r.en end
+        AA_MAB = names
+        rawset(res, 'monster_abilities', nil)
+    end
+    return AA_MAB[tonumber(id) or -1]
+end
 function aa_items_release()
     local full = aa_items_real
     aa_items_real, aa_items_loaded_at = nil, nil
@@ -1180,7 +1219,8 @@ AA_RING_BAGS = {'inventory', 'wardrobe', 'wardrobe2', 'wardrobe3', 'wardrobe4',
                 'wardrobe5', 'wardrobe6', 'wardrobe7', 'wardrobe8'}
 -- v4.61: collect garbage sooner (default pause 200 = wait until memory has
 -- doubled). Lower peaks for a little more GC work.
-collectgarbage('setpause', 150)
+collectgarbage('setpause', 120)   -- v7.05 (was 150): next cycle at 1.2x of what's in use
+collectgarbage('setstepmul', 300)   -- v7.05: each cycle finishes sooner (default 200)
 local extdata = require('extdata')
 local config = require('config')
 -- local packets = require('packets')
@@ -2434,7 +2474,8 @@ function update_job_configs()
     -- v6.80: no block for this job in aa_config.lua -> the one in aa_config_defaults.lua
     -- (a job added by an update, e.g. MNK); WAR's only if neither file has one
     if not job_config[main_job] then
-        local dj = AA_CFG_DEF and AA_CFG_DEF.job_config
+        local _def = aa_cfg_defaults and aa_cfg_defaults()   -- v7.05: read now, not kept
+        local dj = _def and _def.job_config
         if type(dj) == 'table' and type(dj[main_job]) == 'table' then
             job_config[main_job] = aa_cfg_copy(dj[main_job])
             info_msg('No ' .. main_job .. ' block in ' .. AA_CONFIG_FILE .. ' -- using the one in ' .. AA_DEFAULTS_FILE .. '.')
@@ -7384,8 +7425,8 @@ function gsc_on_action(act)
                 tostring(a1.message) .. ' -- not a weapon skill (job ability), ignored.')
         return
     end
-    local r = (cat == 3) and res.weapon_skills[act.param] or res.monster_abilities[act.param]
-    local name = r and r.en
+    local name   -- v7.05: monster abilities from AA's own name list
+    if cat == 3 then local r = res.weapon_skills[act.param]; name = r and r.en else name = aa_mab(act.param) end
     local props = name and gsc_props(name)
     if cat == 3 and name then pcall(gsc_learn_ws, act, name, a1) end   -- v4.90
     if cat == 3 and name then   -- someone's once_per_mob WS landed on this mob
@@ -16537,6 +16578,34 @@ v7.04 - aa farm <route>: get to the route, then farm it (Mark, 12-27: "when
           whole route after landing before the farm began -- now the farm
           takes over as soon as the trip lands, and turns AA's pulling back on
           (the warps had stopped it).
+v7.05 - Memory (Mark, 12-27: "Can we limit memory loading to only when necessary?
+        I want to keep the memory footprint small. Also more importantly, we
+        need accurate garbage collection ... and keep the memory usage from
+        growing over time") + aa nav <NM name>.
+        Measured: AA holds about 8-10 MB (its code 3.3 MB, item cache 1.8 MB,
+        game data 3 MB); HEARTBEAT's 12-23 MB swings were garbage waiting to be
+        collected, the same across 46 hours -- no growth found.
+        * Garbage collected sooner: setpause 120 (was 150), setstepmul 300 --
+          lower peaks. A full collect 8 s after every zone change.
+        * HEARTBEAT collects first: 'AA lua' is what AA really holds, with the
+          figure before collecting next to it.
+        * Game data AA only needs now and then is dropped every minute (the
+          next use reads it again): key items (aa find, 1 MB), item
+          descriptions; monster abilities kept as a name list only (1 MB ->
+          about 0.2 MB).
+        * Item cache: Japanese names, flags and races dropped (never read) --
+          1.8 MB -> about 1.2 MB.
+        * aa_config_defaults.lua is no longer kept after loading (read again
+          only for a job block your aa_config.lua lacks).
+        * aa mem: what AA holds right now (after collecting) and which game
+          data is loaded.
+        * aa nav <NM name> (Mark, 12-27: "//aa nav bugbear strongman"): new
+          aa_nms.lua -- 2,268 notorious monsters (zone, spawn spots of the NM
+          and its placeholders, placeholder IDs) from the server project's
+          zone data (tools/build_nms.py). Read only for a search, then dropped.
+          NM lines show up in the aa nav list ("NM Bugbear Strongman (Oldton
+          Movalpolos, 2 spots)") and go to the first spawn spot the fastest
+          way. Spots are close; IDs may differ from retail.
 ]]
 
 
@@ -17181,6 +17250,7 @@ end)
 -- registered (console: "Unknown event: zone_change"), so none of this ran.
 windower.register_event('zone change', function(new_id, old_id)
     PARTY_BUFFS = {}   -- v4.95
+    coroutine.schedule(function() collectgarbage('collect') end, 8)   -- v7.05: the old zone's garbage
     if auto_attack then
         info_msg('Zone change detected: stopping auto-attack.')
         auto_attack = false
@@ -17485,8 +17555,12 @@ windower.register_event('prerender', function()
         aa_hb_next = now + HEARTBEAT_SECS
         pcall(function()
             local up = now - aa_hb_start
-            debug_msg(string.format('HEARTBEAT up %dh%02dm | AA lua %.0f KB | item list loads %d | dead cursors %d | tgt fallbacks %d | mode %s | auto %s',
-                math.floor(up / 3600), math.floor((up % 3600) / 60), collectgarbage('count'), aa_items_loads or 0,
+            -- v7.05: collect first -- 'AA lua' is what AA really holds (the garbage
+            -- waiting to be collected used to swing it 12-23 MB)
+            local _pre = collectgarbage('count')
+            collectgarbage('collect')
+            debug_msg(string.format('HEARTBEAT up %dh%02dm | AA lua %.0f KB (%.0f KB before collecting) | item list loads %d | dead cursors %d | tgt fallbacks %d | mode %s | auto %s',
+                math.floor(up / 3600), math.floor((up % 3600) / 60), collectgarbage('count'), _pre, aa_items_loads or 0,
                 dead_cursor_count or 0, pkt_fallbacks or 0, tostring(settings and settings.target_mode), tostring(auto_attack)))
         end)
     end
@@ -17495,6 +17569,7 @@ windower.register_event('prerender', function()
     if now >= aa_prune_next then
         aa_prune_next = now + 60
         pcall(prune_blacklists)
+        pcall(aa_res_release)   -- v7.05
     end
     -- v4.61: drop the full item list once it hasn't been used for a while
     if aa_items_loaded_at and (now - aa_items_loaded_at) >= ITEMS_KEEP_SECS then
