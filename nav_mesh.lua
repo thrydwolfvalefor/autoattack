@@ -6,15 +6,27 @@
 -- The meshes (addons/PlayerNav/data/<zone name> - <id>.pnav, baked by
 -- PlayerNavManager) and the mesh reader / A* (addons/PlayerNav/modules/
 -- pnav.lua) are used where they are -- nothing is copied into AA yet.
--- A mesh is loaded only for one job (fill in a route, find a way round
--- something you're stuck on), then dropped: 3-12 MB for well under a
--- second, nothing kept. Loaded by nav.lua only when it needs it.
+--
+-- v7.08: in the game a job took 1.3-2.2 s (not the 20 ms measured outside it)
+-- and froze the game that long. Now:
+--   * the work is cut into slices of about 8 ms with a frame in between (no
+--     freeze) -- in AA's own coroutines, or in the background with a callback;
+--   * the zone's mesh is kept while it's being used and dropped 60 s after
+--     its last use or on a zone change (2-5 MB while you walk / farm with it,
+--     nothing otherwise) -- the next job doesn't load it again.
 -- ===========================================================================
 local M = {}
 local PN = windower.addon_path .. '../PlayerNav/'
-local noop = function() end
 local files = nil
-M.last = nil   -- what the last job did (aa nav mesh shows it)
+local C = nil            -- the kept mesh: {zone, nav, g, t, kb}
+local slice_t, can_yield = 0, false
+M.keep = 60              -- seconds a mesh is kept after its last use
+M.budget = 0.008         -- seconds of work per slice
+M.last = nil             -- what the last job did (aa nav mesh shows it)
+
+local function pause()
+    if can_yield and os.clock() - slice_t > M.budget then coroutine.yield() end
+end
 
 -- the .pnav for a zone ID, or nil
 function M.file(zone)
@@ -30,35 +42,81 @@ function M.file(zone)
     return files[tonumber(zone) or -1]
 end
 function M.has(zone) return M.file(zone) ~= nil end
+function M.kept() return C and C.zone, C and C.kb end
 
--- load the reader + this zone's mesh, run fn(nav, g), drop both.
--- No yields in here (it runs inside pcall).
-function M.with(zone, fn)
-    local path = M.file(zone)
-    if not path then return nil, 'no PlayerNav mesh for zone ' .. tostring(zone) end
-    local t0 = os.clock()
-    local c0 = collectgarbage('count')
-    local ok, res, res2 = pcall(function()
-        local f, e = loadfile(PN .. 'modules/pnav.lua')
-        if not f then error('PlayerNav pnav.lua: ' .. tostring(e), 0) end
-        local nav = f()
-        local g = nav.load(path, noop)
-        if not g then error('could not read ' .. path, 0) end
-        local r1, r2 = fn(nav, g)
-        if nav.clear_cache then nav.clear_cache() end
-        return r1, r2
-    end)
-    local peak = collectgarbage('count') - c0
+function M.drop()
+    if not C then return end
+    if C.nav and C.nav.clear_cache then pcall(C.nav.clear_cache) end
+    C = nil
     collectgarbage('collect')
-    M.last = {ms = math.floor((os.clock() - t0) * 1000 + 0.5), kb = math.floor(peak), ok = ok,
-              left = math.floor(collectgarbage('count') - c0)}
-    if not ok then return nil, tostring(res) end
-    return res, res2
+end
+-- call often: drops the mesh 60 s after its last use / in another zone
+function M.tick(zone)
+    if C and (C.zone ~= zone or os.clock() - C.t > M.keep) then M.drop() end
+end
+
+local function get(zone)
+    if C and C.zone == zone then C.t = os.clock(); return C.nav, C.g end
+    M.drop()
+    local path = M.file(zone)
+    if not path then error('no PlayerNav mesh for zone ' .. tostring(zone), 0) end
+    local c0 = collectgarbage('count')
+    local f, e = loadfile(PN .. 'modules/pnav.lua')
+    if not f then error('PlayerNav pnav.lua: ' .. tostring(e), 0) end
+    local nav = f()
+    local g = nav.load(path, pause)
+    if not g then error('could not read ' .. path, 0) end
+    C = {zone = zone, nav = nav, g = g, t = os.clock(), kb = math.floor(collectgarbage('count') - c0)}
+    return nav, g
+end
+
+-- run fn(nav, g) on the zone's mesh.
+--   done = nil, sleep = true : in an AA coroutine -- slices with frames between, returns the results
+--   done = nil, sleep = nil  : right now in one go (can freeze a moment if the mesh isn't loaded yet)
+--   done = function(r1, r2)  : in the background; done() gets the results (nil, why on a failure)
+function M.with(zone, fn, done, sleep)
+    if not M.has(zone) then
+        local e = 'no PlayerNav mesh for zone ' .. tostring(zone)
+        if done then done(nil, e) end
+        return nil, e
+    end
+    if M.busy and not (done or sleep) then return nil, 'the mesh is busy with another job' end
+    local t0, loaded, co
+    local function begin()
+        t0, loaded = os.clock(), C and C.zone == zone
+        co = coroutine.create(function() local nav, g = get(zone); return fn(nav, g) end)
+        M.busy = true
+    end
+    local slices = 0
+    local function drive(sleepy)
+        if sleepy then while M.busy do coroutine.sleep(0.05) end end   -- one job at a time
+        begin()
+        while true do
+            slice_t, can_yield = os.clock(), sleepy
+            local ok, a, b = coroutine.resume(co)
+            can_yield = false
+            slices = slices + 1
+            if coroutine.status(co) == 'dead' then
+                M.busy = false
+                M.last = {ms = math.floor((os.clock() - t0) * 1000 + 0.5), kb = C and C.kb or 0, ok = ok,
+                          loaded = not loaded, slices = slices}
+                if C then C.t = os.clock() end
+                if not ok then return nil, tostring(a) end
+                return a, b
+            end
+            coroutine.sleep(0.02)
+        end
+    end
+    if done then
+        coroutine.schedule(function() done(drive(true)) end, 0)
+        return
+    end
+    return drive(sleep and true or false)
 end
 
 -- the floor (poly, height) under x,y nearest to height z
 local function floor_at(nav, g, x, y, z)
-    local h = nav.probe(g, {x = x, y = y, z = z}, noop)
+    local h = nav.probe(g, {x = x, y = y, z = z}, pause)
     if h.nearest then return h.nearest, h.z, h.id ~= nil end
 end
 -- straight line a -> b stays on the mesh (no wall / drop / gap)
@@ -69,9 +127,10 @@ local function clear(nav, g, a, b)
     local z = a.z
     for k = 1, n do
         local x, y = a.x + dx * k / n, a.y + dy * k / n
-        local h = nav.probe(g, {x = x, y = y, z = z}, noop)
+        local h = nav.probe(g, {x = x, y = y, z = z}, pause)
         if not h.id then return false end
         z = h.z
+        pause()
     end
     return true, z
 end
@@ -79,17 +138,17 @@ M.clear_line = clear
 -- mesh path a -> b (both {x, y, z}; b.z may be a guess): points after a,
 -- ending at b, smoothed to as few straight legs as the mesh allows.
 local function path(nav, g, a, b)
-    local s = nav.start(g, a, noop)
+    local s = nav.start(g, a, pause)
     local sp = s.id or s.nearest
     local gp, gz = floor_at(nav, g, b.x, b.y, b.z or a.z)
     if not sp or not gp then return nil, 'off the mesh' end
-    local gh = nav.probe(g, {x = b.x, y = b.y, z = gz}, noop)
+    local gh = nav.probe(g, {x = b.x, y = b.y, z = gz}, pause)
     local ps, pg = sp, gp
     if s.id and gh.id and nav.pair then
-        local x1, x2 = nav.pair(g, s, gh, noop)
+        local x1, x2 = nav.pair(g, s, gh, pause)
         if x1 then ps, pg = x1, x2 end
     end
-    local route = nav.plan(g, ps, pg, {x = b.x, y = b.y, z = gz}, noop)
+    local route = nav.plan(g, ps, pg, {x = b.x, y = b.y, z = gz}, pause)
     if not route then return nil, 'no way through' end
     local raw = {{x = a.x, y = a.y, z = a.z}}
     if s.entry then raw[#raw + 1] = {x = s.entry.x, y = s.entry.y, z = s.z} end
@@ -107,15 +166,15 @@ end
 M.path_in = path
 
 -- a way from a (you, with z) to b: list of points after a, or nil, why
-function M.detour(zone, a, b)
-    return M.with(zone, function(nav, g) return path(nav, g, a, b) end)
+function M.detour(zone, a, b, done, sleep)
+    return M.with(zone, function(nav, g) return path(nav, g, a, b) end, done, sleep)
 end
 
 -- fill in a recorded route: wherever the straight line between two points
 -- crosses a wall / gap, the mesh way between them goes in. uses (doors /
 -- NPCs by point index) are moved along, and the legs next to them are left
--- alone (a door isn't on the mesh). Returns new pts, new uses, points added.
-function M.dense(zone, pts, z0, uses)
+-- alone (a door isn't on the mesh). Gives {pts, uses, added}.
+function M.dense(zone, pts, z0, uses, done, sleep)
     uses = uses or {}
     return M.with(zone, function(nav, g)
         local out, nu, added = {}, {}, 0
@@ -139,6 +198,6 @@ function M.dense(zone, pts, z0, uses)
             if uses[k] then nu[#out] = uses[k] end
         end
         return {pts = out, uses = nu, added = added}
-    end)
+    end, done, sleep)
 end
 return M

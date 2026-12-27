@@ -80,6 +80,7 @@ local D = {
     farm_reach    = 30,     -- v6.92: aa farm <route> leaves the route for whitelisted mobs up to this far from it
     farm_move     = 'melee',-- v6.97: move_to_target while aa farm <route> runs (melee = run in and hit it)
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
+    walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
     ring_seconds  = 4,      -- s from /item to the warp (after party.warp_ring_delay)
@@ -2419,7 +2420,8 @@ local function start_seek(name, zone, x, y, ctx, guide)
     N.seek = {name = name, zone = zone, x = x, y = y, ctx = ctx, t_end = os.clock() + opt('seek_timeout'), said = 0, first = true,
               guide = guide}
     -- v7.07: an NM's spawn spot -- AA walks you there (PlayerNav mesh)
-    if not guide and N.mw_nm_start then pcall(N.mw_nm_start, name, zone, x, y, ctx) end
+    -- v7.08: any NPC, and the way into the next zone (guide) too
+    if N.mw_nm_start then pcall(N.mw_nm_start, name, zone, x, y, ctx, guide) end
 end
 -- v5.16: walking on toward the goal: guide to the way into the next zone (every
 -- seek_every s) and keep the goal, so AA carries on after the zone change
@@ -2493,7 +2495,7 @@ local function seek_tick(now)
             end
         end, 0)
     end
-    if sk.first or now - sk.said >= opt('seek_every') then
+    if (sk.first or now - sk.said >= opt('seek_every')) and not N.MW then   -- v7.08: not while AA walks you
         sk.first, sk.said = false, now
         local tx, ty = (mob and mob.x) or sk.x, (mob and mob.y) or sk.y
         if not tx then return end
@@ -2981,6 +2983,7 @@ windower.register_event('prerender', function()
     end
     if N.seek then pcall(seek_tick, now) end
     if N.MW then pcall(N.mw_tick, now) end   -- v7.07: walking to an NM's spawn spot
+    if N.MESH_M and N.MESH_M.tick then pcall(N.MESH_M.tick, zone_id()) end   -- v7.08: drop an unused mesh
     local mh = in_mog_house()   -- v5.22
     if N.mh_exit and N.mh_exit.spot and mh then   -- v5.46: walk to the Mog House door
         local x = N.mh_exit
@@ -5714,26 +5717,68 @@ function N.mesh()
     end
     return N.MESH_M or nil
 end
-function N.mesh_dense(pts, uses, why)
+-- v7.08: in the game a mesh job took 1.3-2.2 s and froze the game that long.
+-- sleep = true: in an AA coroutine, cut into ~8 ms slices with a frame between;
+-- done = function: in the background, done(result) when it's ready. The zone's
+-- mesh is kept while in use (nav_mesh.lua drops it 60 s after its last use).
+local function mesh_note(M)
+    local L = M.last or {}
+    return string.format('%d ms in %d slice%s%s', L.ms or 0, L.slices or 1, (L.slices or 1) == 1 and '' or 's',
+        L.loaded and string.format(', mesh loaded: %d KB', L.kb or 0) or '')
+end
+function N.mesh_dense(pts, uses, why, sleep, done)
     local M = N.mesh()
     local z = zone_id()
-    if not (M and M.has(z) and pts and #pts >= 2) then return pts, uses, 0 end
+    if not (M and M.has(z) and pts and #pts >= 2) then
+        if done then done(nil) end
+        return pts, uses, 0
+    end
     local me = windower.ffxi.get_mob_by_target('me')
-    local r, e = M.dense(z, pts, me and me.z or 0, uses)
-    if not r then dbg('mesh: ' .. tostring(why) .. ' -- ' .. tostring(e)); return pts, uses, 0 end
-    dbg(string.format('mesh: %s -- %d points + %d around walls (%d ms, %d KB for the mesh, dropped)',
-        tostring(why), #pts, r.added, M.last.ms, M.last.kb))
+    local function fin(r, e)
+        if not r then dbg('mesh: ' .. tostring(why) .. ' -- ' .. tostring(e)); return nil end
+        dbg(string.format('mesh: %s -- %d points + %d around walls (%s)', tostring(why), #pts, r.added, mesh_note(M)))
+        return r
+    end
+    if done then
+        M.dense(z, pts, me and me.z or 0, uses, function(r, e) done(fin(r, e)) end)
+        return pts, uses, 0
+    end
+    local r = fin(M.dense(z, pts, me and me.z or 0, uses, nil, sleep))
+    if not r then return pts, uses, 0 end
     return r.pts, r.uses, r.added
 end
-function N.mesh_detour(p, why)
+function N.mesh_detour(p, why, sleep, done)
     local M = N.mesh()
     local z = zone_id()
     local me = windower.ffxi.get_mob_by_target('me')
-    if not (M and me and M.has(z)) then return nil end
-    local w, e = M.detour(z, {x = me.x, y = me.y, z = tonumber(me.z) or 0}, {x = p.x, y = p.y})
-    dbg(string.format('mesh: %s -- way to (%.0f, %.0f): %s (%d ms)', why or 'stuck', p.x, p.y,
-        w and (#w .. ' legs') or tostring(e), M.last and M.last.ms or 0))
-    return w
+    if not (M and me and M.has(z)) then
+        if done then done(nil) end
+        return nil
+    end
+    local function fin(w, e)
+        dbg(string.format('mesh: %s -- way to (%.0f, %.0f): %s (%s)', why or 'stuck', p.x, p.y,
+            w and (#w .. ' legs') or tostring(e), mesh_note(M)))
+        return w
+    end
+    local a, b = {x = me.x, y = me.y, z = tonumber(me.z) or 0}, {x = p.x, y = p.y}
+    if done then
+        M.detour(z, a, b, function(w, e) done(fin(w, e)) end)
+        return nil
+    end
+    return fin(M.detour(z, a, b, nil, sleep))
+end
+-- v7.08: a route walk's points filled in from the mesh in the background
+-- (nearest = the new leg's nearest point, else where rt_start would begin)
+function N.rt_mesh(a, nearest)
+    local li = a.li
+    N.mesh_dense(a.pts, a.uses, 'route ' .. tostring(a.name), nil, function(r)
+        if not r or r.added == 0 or N.RT.run ~= a or a.li ~= li or next(a.used) then return end
+        local m = windower.ffxi.get_mob_by_target('me')
+        if not (m and m.x) then return end
+        a.pts, a.uses = r.pts, r.uses
+        a.pi = nearest and N.rt_nearest(a.pts, m) or N.rt_start(a.pts, a.uses, m)
+        a.best, a.best_t = math.huge, os.clock()
+    end)
 end
 -- v7.05 (Mark, 12-27: "//aa nav bugbear strongman"): notorious monsters from
 -- aa_nms.lua (2,268 NMs from the server project's zone data: zone, spawn spots
@@ -5787,19 +5832,38 @@ end
 --     ("nmph:<zone>:<NM>" in nav_learned -- ships with AA). Stops when the
 --     NM is dead ("keep": keeps camping). aa farm stop / aa stop end it.
 -- ===========================================================================
-function N.mw_nm_start(name, zone, x, y, ctx)
-    if N.RF and N.RF.on then return end   -- the farm does its own walking
+-- v7.08 (Mark, 12-27: "'//aa nav splintered' was just used. Now with mesh
+-- data, can't we walk the character all the way there?"): every aa nav goal --
+-- an NPC, an NM, and the way into the next zone when the trip goes on foot --
+-- is walked to (nav.walk_to = false: AA only points the way, as before).
+-- The way is worked out in the background; a zone line is walked into.
+function N.mw_nm_start(name, zone, x, y, ctx, guide)
+    if N.RF and N.RF.on and not N.RF.travel then return end   -- the farm does its own walking (not on its trip there)
+    if opt('walk_to') == false then return end
     if zone_id() ~= zone or not (x and y) then return end
-    local e = N.nm_find(name, zone)
-    if not e then return end   -- an NPC: AA points the way, as before
+    local kind = guide and 'door' or (N.nm_find(name, zone) and 'nm' or 'npc')
     local m = windower.ffxi.get_mob_by_target('me')
     if not (m and m.x) then return end
     local d = math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2)
-    if d < 6 then return end
-    local w = N.mesh_detour({x = x, y = y}, 'to ' .. name)
-    N.MW = {pts = (w and #w > 0) and w or {{x = x, y = y}}, i = 1, ctx = ctx, name = name, zone = zone, best = math.huge, bt = os.clock()}
-    tell_ctx(ctx, string.format("%s: walking to %s's spawn spot -- %dy, %s.", my_name(), name, math.floor(d + 0.5),
-        (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there'))
+    if d < (kind == 'door' and 2 or 6) then return end
+    if N.MW then windower.ffxi.run(false) end
+    local W = {pts = {{x = x, y = y}}, i = 1, ctx = ctx, name = name, zone = zone, kind = kind, best = math.huge, bt = os.clock()}
+    N.MW = W
+    local what = kind == 'nm' and (name .. "'s spawn spot") or name
+    local M = N.mesh()
+    if M and M.has(zone) then
+        W.wait = true
+        N.mesh_detour({x = x, y = y}, 'to ' .. name, nil, function(w)
+            if N.MW ~= W then return end
+            W.wait = nil
+            W.best, W.bt = math.huge, os.clock()
+            if w and #w > 0 then W.pts, W.i = w, 1 end
+            tell_ctx(ctx, string.format('%s: walking to %s -- %dy, %s.', my_name(), what, math.floor(d + 0.5),
+                (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there (no way found on the mesh)'))
+        end)
+    else
+        tell_ctx(ctx, string.format('%s: walking to %s -- %dy, straight there (no PlayerNav mesh for %s).', my_name(), what, math.floor(d + 0.5), zname(zone)))
+    end
 end
 function N.mw_tick(now)
     local W = N.MW
@@ -5811,35 +5875,63 @@ function N.mw_tick(now)
         N.MW = nil
         return
     end
-    if p.status ~= 0 and p.status ~= 5 and p.status ~= 85 then   -- fighting / resting: wait
+    if W.wait or (p.status ~= 0 and p.status ~= 5 and p.status ~= 85) then   -- working out the way / fighting / resting: wait
         if W.running then windower.ffxi.run(false); W.running = false end
         W.bt = now
         return
     end
+    local what = W.kind == 'nm' and (W.name .. "'s spawn spot") or W.name
+    if W.push then   -- v7.08: walking on into the zone line (the zone change ends it)
+        if now - W.push > 6 then
+            windower.ffxi.run(false)
+            N.MW = nil
+            return tell_ctx(W.ctx, string.format('%s: at %s, but no zone change -- it may be a door to click.', my_name(), what))
+        end
+        windower.ffxi.run(W.pdx, W.pdy)
+        W.running = true
+        return
+    end
+    local stop_at = W.kind == 'npc' and 4 or W.kind == 'door' and 1.5 or 3
     local q = W.pts[W.i]
-    while q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2) < (W.i == #W.pts and 3 or 1.5) do
+    while q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2) < (W.i == #W.pts and stop_at or 1.5) do
         W.i = W.i + 1; q = W.pts[W.i]; W.best, W.bt = math.huge, now
     end
     if not q then
+        if W.kind == 'door' then
+            W.push = now
+            W.pdx, W.pdy = W.ldx or 1, W.ldy or 0
+            windower.ffxi.run(W.pdx, W.pdy)
+            W.running = true
+            return
+        end
         windower.ffxi.run(false)
         N.MW = nil
-        return tell_ctx(W.ctx, string.format("%s: at %s's spawn spot (X %d, Y %d).", my_name(), W.name, math.floor(m.x + 0.5), math.floor(m.y + 0.5)))
+        return tell_ctx(W.ctx, string.format('%s: at %s (X %d, Y %d).', my_name(), what, math.floor(m.x + 0.5), math.floor(m.y + 0.5)))
     end
     local d = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
     if d < W.best - 0.5 then W.best, W.bt = d, now end
     if now - W.bt > 3 then
         local last = W.pts[#W.pts]
-        if not W.re then   -- one new way round from here
-            W.re = true
-            local w = N.mesh_detour(last, 'stuck')
-            if w and #w > 0 then W.pts, W.i, W.best, W.bt = w, 1, math.huge, now; return end
+        local M = N.mesh()
+        if not W.re and M and M.has(W.zone) then   -- one new way round from here (in the background)
+            W.re, W.wait = true, true
+            windower.ffxi.run(false)
+            W.running = false
+            N.mesh_detour(last, 'stuck', nil, function(w)
+                if N.MW ~= W then return end
+                W.wait = nil
+                W.best, W.bt = math.huge, os.clock()
+                if w and #w > 0 then W.pts, W.i = w, 1 end
+            end)
+            return
         end
         windower.ffxi.run(false)
         N.MW = nil
-        return tell_ctx(W.ctx, string.format("%s: stuck %dy from %s's spawn spot -- walk on from here.", my_name(),
-            math.floor(math.sqrt((last.x - m.x) ^ 2 + (last.y - m.y) ^ 2) + 0.5), W.name))
+        return tell_ctx(W.ctx, string.format('%s: stuck %dy from %s -- walk on from here.', my_name(),
+            math.floor(math.sqrt((last.x - m.x) ^ 2 + (last.y - m.y) ^ 2) + 0.5), what))
     end
-    windower.ffxi.run(q.x - m.x, q.y - m.y)
+    W.ldx, W.ldy = q.x - m.x, q.y - m.y
+    windower.ffxi.run(W.ldx, W.ldy)
     W.running = true
 end
 function N.nm_wl(F)
@@ -5965,11 +6057,13 @@ function N.mesh_cmd(reply)
     local f = M.file(z)
     if not f then return reply(string.format('nav: no PlayerNav mesh for %s (zone %d) -- routes here walk straight lines as before.', zname(z), z)) end
     local me = windower.ffxi.get_mob_by_target('me')
-    local h = me and M.with(z, function(nav, g) return nav.probe(g, {x = me.x, y = me.y, z = me.z}, function() end) end)
-    local L = M.last or {}
-    reply(string.format('nav: mesh for %s: %s -- you are %s. Loading it took %d ms and %d KB, then it was dropped (%d KB left over).',
-        zname(z), f:match('[^/\\]+$') or f, h and (h.id and string.format('on it (floor %.1f)', h.z) or 'off it (no floor here)') or '?',
-        L.ms or 0, L.kb or 0, math.max(0, L.left or 0)))
+    if not me then return end
+    M.with(z, function(nav, g) return nav.probe(g, {x = me.x, y = me.y, z = me.z}, function() end) end, function(h)   -- v7.08: in the background
+        local L = M.last or {}
+        reply(string.format('nav: mesh for %s: %s -- you are %s. %s ms (%s); kept %d s after its last use, then dropped.',
+            zname(z), f:match('[^/\\]+$') or f, h and (h.id and string.format('on it (floor %.1f)', h.z) or 'off it (no floor here)') or '?',
+            tostring(L.ms or 0), L.loaded and string.format('loaded it, %d KB', L.kb or 0) or 'it was already loaded', M.keep or 60))
+    end)
 end
 function N.rt_begin(name, ctx)
     local r = N.rt_get(name)
@@ -5978,11 +6072,12 @@ function N.rt_begin(name, ctx)
     local z = zone_id()
     for li, l in ipairs(r.legs) do
         if l.zone == z then
-            local pts, uses = N.mesh_dense(N.rt_pts(l.pts), l.uses or {}, 'route ' .. name)   -- v7.02
+            local pts, uses = N.rt_pts(l.pts), l.uses or {}   -- v7.08: mesh fill-in in the background (N.rt_mesh)
             local pi, part = N.rt_start(pts, uses, m)
             if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
             N.RT.run = {name = name, r = r, li = li, pts = pts, pi = pi, ctx = ctx, best = math.huge, best_t = os.clock(), tries = 0,
                         uses = uses, used = {}}
+            N.rt_mesh(N.RT.run)
             local total = 0
             for _, l2 in ipairs(r.legs) do total = total + #N.rt_pts(l2.pts) end
             if part then tell_ctx(ctx, string.format('%s: route %s -- you are %s, so it starts there.', my_name(), name, part)) end
@@ -6345,9 +6440,10 @@ windower.register_event('prerender', function()
         local nl = a.r.legs[a.li + 1]
         if nl and nl.zone == z then
             if now - (R.zone_t or now) < 2 then return end
-            local np, nu = N.mesh_dense(N.rt_pts(nl.pts), nl.uses or {}, 'route ' .. a.name)   -- v7.02
+            local np, nu = N.rt_pts(nl.pts), nl.uses or {}   -- v7.08: mesh fill-in in the background
             a.li, a.pts, a.uses, a.used = a.li + 1, np, nu, {}
             a.pi = N.rt_nearest(a.pts, m)
+            N.rt_mesh(a, true)
             a.exit, a.best, a.best_t, a.tries, a.det = nil, math.huge, now, 0, nil
             leg = nl
         else
@@ -6440,17 +6536,26 @@ windower.register_event('prerender', function()
     end
     if a.det then a.det = nil; a.best, a.best_t = gd, now end
     if gd < a.best - 1 then a.best, a.best_t = gd, now end
+    if a.mesh_wait then a.best_t = now; return end   -- v7.08: the way round is being worked out
     if now - a.best_t > 2 and not pt.mesh_tried then   -- v7.02: the way round on the mesh first
         pt.mesh_tried = true
-        local w = N.mesh_detour(pt)
-        if w and #w > 1 then
-            local n = #w - 1
-            local nu, nd = {}, {}
-            for k, u in pairs(a.uses) do nu[k >= a.pi and k + n or k] = u end
-            for k, u in pairs(a.used) do nd[k >= a.pi and k + n or k] = u end
-            for k = 1, n do table.insert(a.pts, a.pi + k - 1, {x = w[k].x, y = w[k].y, mesh = true}) end
-            a.uses, a.used = nu, nd
-            a.best, a.best_t = math.huge, now
+        local M = N.mesh()
+        if M and M.has(z) then   -- v7.08: in the background, standing still meanwhile
+            a.mesh_wait = true
+            windower.ffxi.run(false)
+            a.running = false
+            local pi0 = a.pi
+            N.mesh_detour(pt, 'stuck', nil, function(w)
+                a.mesh_wait = nil
+                a.best, a.best_t = math.huge, os.clock()
+                if N.RT.run ~= a or a.pi ~= pi0 or not (w and #w > 1) then return end
+                local n = #w - 1
+                local nu, nd = {}, {}
+                for k, u in pairs(a.uses) do nu[k >= a.pi and k + n or k] = u end
+                for k, u in pairs(a.used) do nd[k >= a.pi and k + n or k] = u end
+                for k = 1, n do table.insert(a.pts, a.pi + k - 1, {x = w[k].x, y = w[k].y, mesh = true}) end
+                a.uses, a.used = nu, nd
+            end)
             return
         end
     end
@@ -8563,7 +8668,7 @@ function N.rf_leg(F)
                         if F.reply then F.reply(string.format('%s: farm %s -- route tidied for the farm: %d of %d points (U-turns at the ends / points under 3y left out).',
                             my_name(), F.name, #c, #pts)) end
                     end
-                    local d, _, added = N.mesh_dense(c, nil, 'farm ' .. F.name)   -- v7.02
+                    local d, _, added = N.mesh_dense(c, nil, 'farm ' .. F.name, true)   -- v7.02 (v7.08: sliced)
                     if added > 0 and F.reply and not F.meshed then
                         F.meshed = true
                         F.reply(string.format('%s: farm %s -- %d point%s added from the PlayerNav mesh to get round walls / water between your points.',
@@ -8667,7 +8772,7 @@ function N.rf_loop(F)
                     local _, fx, fy, h = N.rf_proj(pts, m.x, m.y)
                     F.approach = nil
                     if h > 8 then
-                        local w = N.mesh_detour({x = fx, y = fy}, 'to the route')
+                        local w = N.mesh_detour({x = fx, y = fy}, 'to the route', true)
                         F.approach = (w and #w > 0) and w or {{x = fx, y = fy}}
                         F.ap_i, F.ap_t, F.ap_d = 1, os.clock(), math.huge
                         if F.reply then F.reply(string.format('%s: farm %s -- getting to the route first: %dy away, %s.', my_name(), F.name,
@@ -8829,7 +8934,7 @@ function N.rf_loop(F)
                         else
                             if d < prog_d - 0.5 then prog_t, prog_d = os.clock(), d end
                             if os.clock() - prog_t > 4 then   -- stuck
-                                local w = not p.mesh_tried and N.mesh_detour(p)   -- v7.02: the way round on the mesh
+                                local w = not p.mesh_tried and N.mesh_detour(p, 'stuck', true)   -- v7.02: the way round on the mesh (v7.08: sliced)
                                 p.mesh_tried = true
                                 if w and #w > 1 then
                                     for k = 1, #w - 1 do

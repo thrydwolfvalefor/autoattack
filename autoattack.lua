@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.07'
+_addon.version  = '7.08'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16646,6 +16646,25 @@ v7.07 - NMs: walk to the spawn spot, and aa farm <NM name> (Mark, 12-27, on
           still on a spawn spot (within 5y for 5 s) is taken as a placeholder,
           added to the whitelist, told, and remembered (nav_learned
           "nmph:<zone>:<NM>", ships with AA).
+v7.08 - aa nav walks you all the way (Mark, 12-27: "'//aa nav splintered' was
+        just used. Now with mesh data, can't we walk the character all the
+        way there?").
+        * Every aa nav goal is walked to: after the last warp, AA walks you to
+          the NPC (Splintery Chest) / NM spot, and when the trip goes on foot
+          through zones it walks you into each zone line -- round walls on the
+          PlayerNav mesh. A fight pauses it; stuck: one new way round, then it
+          leaves the rest to you. nav.walk_to = false: AA only points the way,
+          as before. aa stop / aa nav cancel stop it.
+        * aa farm <route / NM> on its trip there: the walking legs are walked
+          too (Mark, 12-27: "i just ran '//aa farm bugbear strongman' and it
+          didn't try to walk me there" -- the trip from Ru'Lude Gardens went
+          on foot and AA only pointed the way).
+        * No more game freezes from the mesh: in the game a mesh job took
+          1.3-2.2 s and froze the game that long (the logs: "1295 ms",
+          "2230 ms"). The work is now cut into ~8 ms slices with a frame in
+          between, or done in the background. The zone's mesh is kept while
+          it's in use (2-5 MB) and dropped 60 s after its last use or on a
+          zone change -- the next job in the zone doesn't load it again.
 ]]
 
 
