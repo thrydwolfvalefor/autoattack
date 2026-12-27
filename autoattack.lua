@@ -68,7 +68,7 @@
 -- ===========================================================================
 AA_UPDATE_FILES = {'autoattack.lua', 'aa_party.lua', 'aa_config_defaults.lua', 'README.md',
                    'nav.lua', 'nav_maps.lua', 'nav_zones.lua', 'nav_npcs.lua',
-                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua', 'aa_navdata.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
+                   'nav_transports.lua', 'aa_shops.lua', 'aa_routes.lua', 'aa_navdata.lua', 'nav_mesh.lua'}   -- v5.06: aa nav files (v5.11: transports, v5.87: aa buy shops, v6.19: routes)
 -- newest set of files an "aa update" backed up (backups/<file>_v<ver>_pre-update_<stamp>)
 -- whose version isn't skip_ver; nil if none
 function aa_rollback_find(skip_ver)
@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.01'
+_addon.version  = '7.02'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16503,6 +16503,23 @@ v7.01 - aa farm <route>: back to the route ahead, not back where you left it
         to the spot on the route as far ahead (in the walking direction) as you
         are off it -- about 45 degrees, 4-30y on -- then walks on from there.
         Under 3y off the route: the nearest point, as before.
+v7.02 - aa nav / aa farm walk with PlayerNav's 3D walk meshes (Mark, 12-27:
+        "I am more interested in utilizing the 3d meshes and navigation
+        knowledge directly into AA somehow, while keeping memory low. I don't
+        care about storage.. just memory"). Test version: the meshes are read
+        from addons/PlayerNav/data (not shipped with AA yet).
+        * New file nav_mesh.lua (uses PlayerNav's modules/pnav.lua reader and
+          A*). A mesh is loaded only for one job and dropped right after:
+          Bibiki Bay 20 ms / about 4-5 MB for that moment, nothing kept.
+        * Routes (aa nav <route>, aa farm <route>): wherever the straight
+          line between two of your points crosses a wall / water / a drop,
+          the way round goes in -- a route can be just a few points (start,
+          a spot or two you want covered, end). Points next to a door / NPC
+          click are left alone.
+        * Stuck on the way to a point: the way round on the mesh first, then
+          the old sidesteps / next point.
+        * aa nav mesh: is there a mesh for this zone, are you on it, what
+          loading it cost. nav.mesh = false turns it all off.
 ]]
 
 
