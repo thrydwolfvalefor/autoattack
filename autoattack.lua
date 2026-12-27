@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.27'
+_addon.version  = '7.28'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4462,7 +4462,7 @@ local function mv_reset(id, d, me)
     mv.best_d = d; mv.best_t = os.clock(); mv.chk_t = os.clock()
     mv.lx, mv.ly, mv.lz = me.x, me.y, me.z or 0
     mv.pts = {}; mv.logged = false
-    mv.path, mv.pi, mv.pt, mv.mesh_no = nil, 1, 0, nil   -- v7.11
+    mv.path, mv.pi, mv.pt, mv.mesh_no, mv.mesh_ok = nil, 1, 0, nil, nil   -- v7.11 / v7.28
 end
 local function mv_giveup(m, why)
     windower.ffxi.run(false)
@@ -4478,8 +4478,20 @@ local function mv_stuck(me, m, d, why)
     -- v7.25: on the mesh way, one stall is a short side step and back on the
     -- way; a second one plans the way again from here (it used to drop the way
     -- at the first -- often a false one -- and run detours at the wall)
-    if mv.path then
-        if mv.stucks >= 2 then mv.path = nil; mv.pt = 0 end
+    if mv.path or (aa_mesh_way and mv.mesh_ok) then
+        -- v7.28 (Mark, 12-27: "its getting stuck when it finds a mob, tried to
+        -- walk directly at it through a wall instead of mesh nav all the way to
+        -- it"): on the mesh way a stall is a short step back and the way planned
+        -- again from there -- no angled detours (they walked you into the wall)
+        mv.path, mv.pt = nil, 0
+        mv.back_until = os.clock() + 0.5
+        mv.detour_until, mv.detour_off = 0, 0
+        mv.pts[#mv.pts + 1] = {x = me.x, y = me.y, side = mv.side, level = 1}
+        if #mv.pts > 12 then table.remove(mv.pts, 1) end
+        debug_msg(string.format('MOVE-STUCK (%s) %d/%d at (%.1f, %.1f, z %.1f), %.1fy from %s -- on the mesh way: a step back, then the way again from there.',
+            why, mv.stucks, MOVE_GIVEUP_STUCKS, me.x, me.y, me.z or 0, d, tostring(m.name)))
+        mv.best_t = os.clock()
+        return
     elseif mv.stucks == 1 and aa_mesh_way then mv.pt = 0 end
     local x, y = me.x, me.y
     local near = nil
@@ -4534,6 +4546,7 @@ function move_toward_mob(t, stop_at, engaged)
             if not w or #w <= 1 then mv.dir_id, mv.dir_t = t.id, os.clock(); return false end
             if mv.id ~= t.id or (os.clock() - (mv.last or 0)) > 3 then mv_reset(t.id, d0, me0) end
             mv.path, mv.pi, mv.pgx, mv.pgy, mv.pt, mv.stucks = w, 1, m0.x, m0.y, os.clock(), 0
+            mv.mesh_ok = true
             mv.last = os.clock()
             debug_msg(string.format('MOVE-MESH: %s is %.1fy away but behind walls -- %d points on the PlayerNav mesh first, then the pull.',
                 tostring(m0.name), d0, #w))
@@ -4550,6 +4563,7 @@ function move_toward_mob(t, stop_at, engaged)
             engaged and ', engaged' or ''))
     end
     mv.active = true
+    mv.burst = true   -- v7.28: the farm's own chase keeps off the controls (nav.lua rf_busy)
     -- v7.11 (Mark, 12-27: "it tried to run straight at the mob/NM when it
     -- spawned.. it got stuck on a wall. It should use Mesh Nav to get to the
     -- mob"): the way there on the PlayerNav mesh (nav.lua aa_mesh_way; nil = no
@@ -4569,6 +4583,7 @@ function move_toward_mob(t, stop_at, engaged)
         local w = aa_mesh_way(m0.x, m0.y, 'run to ' .. tostring(m0.name), m0.z)
         if w then
             mv.path, mv.pi, mv.pgx, mv.pgy = w, 1, m0.x, m0.y
+            mv.mesh_ok = true   -- v7.28
             mv.stucks = 0   -- a new way: its own stall count
             debug_msg(string.format('MOVE-MESH: %d point%s to %s on the PlayerNav mesh.', #w, #w == 1 and '' or 's', tostring(m0.name)))
         end
@@ -4645,6 +4660,18 @@ function move_toward_mob(t, stop_at, engaged)
             end
         end
         if now >= burst_end then break end
+        -- v7.28: the way again, right here (after a stall's step back)
+        if aa_mesh_way and mv.mesh_ok and not mv.path and now >= mv.back_until and (mv.pt or 0) == 0 and d > 4 then
+            windower.ffxi.run(false)
+            mv.pt = os.clock()
+            local w = aa_mesh_way(m.x, m.y, 'run to ' .. tostring(m.name), m.z)
+            if w then
+                mv.path, mv.pi, mv.pgx, mv.pgy = w, 1, m.x, m.y
+                debug_msg(string.format('MOVE-MESH: %d point%s to %s from here.', #w, #w == 1 and '' or 's', tostring(m.name)))
+            end
+            mv.lx, mv.ly, mv.chk_t, mv.best_t = me.x, me.y, os.clock(), os.clock()
+            now = os.clock()
+        end
         -- steer
         local h
         local P = mv.path   -- v7.11: along the mesh way
@@ -4653,7 +4680,8 @@ function move_toward_mob(t, stop_at, engaged)
                 mv.path = nil   -- it moved: planned again next burst
             else
                 local q = P[mv.pi]
-                while q and (q.x - me.x) ^ 2 + (q.y - me.y) ^ 2 < 2.25 do mv.pi = mv.pi + 1; q = P[mv.pi]; mv.best_t = now end
+                -- v7.28: the first point (often onto the mesh from a wall's edge) within 0.6y, the others 1.5y
+                while q and (q.x - me.x) ^ 2 + (q.y - me.y) ^ 2 < (mv.pi == 1 and 0.36 or 2.25) do mv.pi = mv.pi + 1; q = P[mv.pi]; mv.best_t = now end
                 if q then
                     local ax, ay = q.x, q.y
                     if aa_path_ahead then ax, ay = aa_path_ahead(P, mv.pi, me.x, me.y, 2.5) end   -- v7.14: round the bends
@@ -4671,6 +4699,7 @@ function move_toward_mob(t, stop_at, engaged)
         coroutine.sleep(0.1)
     end
     windower.ffxi.run(false)
+    mv.burst = false
     mv.last = os.clock()  -- v4.26
     if not result then mv.active = false end
     local mf = windower.ffxi.get_mob_by_id(t.id)
@@ -17009,6 +17038,19 @@ v7.27 - Respawn validation gets there much quicker (Mark, 12-27: "The LUA should
           entries id:respawn:x:y:validations:resource:v. aa nav mob <name>
           shows both ("respawn 8:05 (4 samples, 1 seen spawning; data says
           14:00 -- off by 5:55) -- validated (3)").
+v7.28 - Mesh run to a found mob doesn't stall any more (Mark, 12-27: "its getting
+        stuck when it finds a mob, tried to walk directly at it through a wall
+        instead of mesh nav all the way to it"). Oldton 07:34: AA's run to the
+        mob (on the mesh) and the farm's own chase both steered you, every
+        0.1 s in turn, in different directions -- you jittered on the spot
+        (0.4y per check), AA called it "blocked" and its angled detours took
+        over, 30 s, give up. Now:
+        * While AA runs at a mob the farm keeps its hands off (from the first
+          moment of the run, not after one burst).
+        * A stall on the mesh way: a short step back and the way planned again
+          from there, inside the same run -- no angled detours into the wall.
+        * The way's first point (onto the mesh, off a wall's edge) is walked to
+          (0.6y), not skipped -- skipping it cut the wall's corner.
 ]]
 
 

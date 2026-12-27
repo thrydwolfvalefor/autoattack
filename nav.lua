@@ -9721,6 +9721,8 @@ function N.rf_busy(F)
         if not t or td <= mr then return 'fighting' end   -- engaged but out of melee reach: keep running at it
     elseif p.status ~= 0 and p.status ~= 5 and p.status ~= 85 then return 'status ' .. tostring(p.status) end   -- 5/85 = mounted
     if AA_NAV_REC then return 'recording a route' end
+    -- v7.28: AA itself is running at a mob (its mesh way): the farm doesn't steer too
+    if mv and mv.active and (mv.burst or os.clock() - (mv.last or 0) < 1.5) then return 'AA running at a mob' end
     if t and td <= mr and (not aa_wl_ok or aa_wl_ok(t)) then
         return 'engaging ' .. tostring(t.name)
     end
