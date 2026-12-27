@@ -10559,6 +10559,25 @@ function N.rf_loop(F)
                     end
                     -- v7.11: everything farmed here is dead: wait at the next one's spot
                     local H = F.hold
+                    -- v7.39 (Mark, 12-27: "when I restart the farm now, its trying to
+                    -- walk through a wall"): the middle between the spots was in a
+                    -- wall (no mesh there) -- wait at the farm route's point (walkable,
+                    -- on the mesh way between the spots) that has every spot nearest
+                    if H and H.id == 'slot' and not H.fixed and pts and #pts > 0 then
+                        H.fixed = true
+                        local best, bx, by
+                        for _, p in ipairs(pts) do
+                            local far = 0
+                            for _, w in pairs(F.rs and F.rs.watch or {}) do
+                                if w.x then far = math.max(far, math.sqrt((w.x - p.x) ^ 2 + (w.y - p.y) ^ 2)) end
+                            end
+                            if not best or far < best then best, bx, by = far, p.x, p.y end
+                        end
+                        if best and best <= 48 then
+                            H.x, H.y, H.planned, H.there = bx, by, nil, nil
+                            dbg(string.format('farm: waiting point between the spots: (%.0f, %.0f) on the route, every spot within %.0fy.', bx, by, best))
+                        end
+                    end
                     if H and not last_busy and not seeking and not F.approach then
                         F.rejoin = nil
                         local hd = math.sqrt((H.x - m.x) ^ 2 + (H.y - m.y) ^ 2)
@@ -10566,6 +10585,8 @@ function N.rf_loop(F)
                             if not H.planned then
                                 H.planned = true
                                 H.path, H.pi, H.bd, H.bt = aa_mesh_way(H.x, H.y, 'to the respawn spot'), 1, math.huge, os.clock()
+                                -- v7.39: no way there on the mesh: not straight at a wall
+                                if not H.path and H.id == 'slot' then H.there = true end
                             end
                             local q = H.path and H.path[H.pi]
                             while q and (q.x - m.x) ^ 2 + (q.y - m.y) ^ 2 < 2.25 do H.pi = H.pi + 1; q = H.path[H.pi]; H.bd, H.bt = math.huge, os.clock() end

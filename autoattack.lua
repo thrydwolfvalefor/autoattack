@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.38'
+_addon.version  = '7.39'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17215,6 +17215,12 @@ v7.38 - One placeholder at either spot: wait where both are in sight (Mark,
         (nav.farm_ph_slot = false: always per spot). A wait at a spot also
         gives up 2 min past its time (then looks for it); a respawn tracker
         error is logged.
+v7.39 - The waiting point between the spots is on the farm route (Mark, 12-27:
+        "when I restart the farm now, its trying to walk through a wall"). The
+        middle between Bugbear Strongman's spots (30, -110) is inside a wall
+        (no mesh: "no way through") and the walk ran straight at it. Now the
+        farm route's point (walkable, on the mesh way between the spots) with
+        every spot nearest is used; no way to it: waits where it is.
 ]]
 
 
