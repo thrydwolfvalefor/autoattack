@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.40'
+_addon.version  = '7.41'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17229,6 +17229,20 @@ v7.40 - No more back and forth for a mob at the edge of sight (Mark, 12-27: "mes
         waiting point, saw it again ... Now the farm keeps going to where it
         was last seen for 20 s, and a placeholder seen up counts as up (no
         walk back to the waiting point) until it's seen dead.
+v7.41 - NM pop list and plans, stage 1 (Mark, 12-27: "add fields for pop item for
+        each nm ... key item or a physical item ... track each nm pop item that
+        mobs or nms give/drop ... '//aa farm Glavoid Shells 50' and the farm
+        function could build a plan").
+        * aa_pops.lua (new, shipped; built by tools/build_pops.py from the
+          server project's data): 215 NMs popped at a ??? (??? IDs and spots,
+          trade items, key items), what every NM drops, which mobs drop pop
+          items, Abyssea NM key item drops (base 20%, red proc: always), and
+          the 13 red proc weapon skills (weapon type, element, skill level,
+          jobs). Read for one command and dropped.
+        * aa pops <item | key item | NM>: what drops it, how its NM pops, what
+          drops those -- with what you have (every bag, key items) and the
+          order to go. aa farm <pop item> [count] shows the same plan for now
+          (walking it for you is the next stage).
 ]]
 
 

@@ -7550,6 +7550,181 @@ function N.stealth_stop_at()
     return fight + 1, string.format('%s%d, fights through lv %d', lv < 99 and 'lv ' or 'ML ', lv < 99 and lv or ml, fight)
 end
 function aa_zone_name(id) return zname(id) end   -- v7.33: aa where <friend> (aa_party.lua)
+-- ===========================================================================
+-- v7.41 (Mark, 12-27: "add fields for pop item for each nm ... if the nm pop
+-- is a key item or a physical item ... track each nm pop item that mobs or
+-- nms give/drop ... The goal of this would be to run a command such as
+-- '//aa farm Glavoid Shells 50' and the farm function could build a plan"):
+-- stage 1 -- the pop list (aa_pops.lua, built from the server project's data)
+-- and the plan: aa pops <item | key item | NM> shows what drops it, how its
+-- NM pops (??? spots, trade items, key items), what drops those, round and
+-- round, with what you have (every bag, key items) and the order to go.
+-- Read for one command and dropped -- nothing kept.
+-- ===========================================================================
+function N.pops_read()
+    local path = windower.addon_path .. 'aa_pops.lua'
+    local c = loadfile(path)
+    if not c and aa_shops_fetch and not N.POPS_FETCHED then
+        N.POPS_FETCHED = true
+        pcall(aa_shops_fetch, 'pops', 'POPS', 'NM pop list')
+        c = loadfile(path)
+    end
+    if not c then return nil end
+    setfenv(c, {})
+    local ok, txt = pcall(c)
+    if not ok or type(txt) ~= 'string' then return nil end
+    local P = {nm = {}, drop = {}, red = {}, iname = {}, kname = {}, by_item = {}, by_ki = {}}
+    local function ids(s) local t = {}; for v in tostring(s or ''):gmatch('%d+') do t[#t + 1] = tonumber(v) end; return t end
+    for line in txt:gmatch('[^\n]+') do
+        local f = {}
+        for v in (line .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = v end
+        if f[1] == 'N' then
+            local pos = {}
+            for x, y, z in tostring(f[5] or ''):gmatch('(%-?%d+),(%-?%d+),(%-?%d+)') do pos[#pos + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(z)} end
+            P.nm[#P.nm + 1] = {name = f[2], zone = tonumber(f[3]), qm = ids(f[4]), pos = pos, items = ids(f[6]), kis = ids(f[7])}
+        elseif f[1] == 'D' then
+            local d = {name = f[2], zone = tonumber(f[3]), nm = f[4] == '1', items = {}, kis = ids(f[6]), atma = ids(f[7])}
+            for id, ch in tostring(f[5] or ''):gmatch('(%d+):(%a+)') do
+                d.items[#d.items + 1] = {id = tonumber(id), ch = ch}
+                local l = P.by_item[tonumber(id)] or {}
+                l[#l + 1] = {d = d, ch = ch}
+                P.by_item[tonumber(id)] = l
+            end
+            for _, k in ipairs(d.kis) do local l = P.by_ki[k] or {}; l[#l + 1] = {d = d}; P.by_ki[k] = l end
+            P.drop[#P.drop + 1] = d
+        elseif f[1] == 'R' then P.red[#P.red + 1] = {ws = f[2], skill = f[3], element = f[4], level = tonumber(f[5]), jobs = f[6]}
+        elseif f[1] == 'I' then P.iname[tonumber(f[2])] = f[3]
+        elseif f[1] == 'K' then P.kname[tonumber(f[2])] = f[3] end
+    end
+    return P
+end
+function N.pops_pretty(key)
+    return (tostring(key or '?'):gsub('_', ' '):gsub('(%a)([%w\']*)', function(a, b) return a:upper() .. b end))
+end
+function N.pops_norm(s) return (tostring(s or ''):lower():gsub('[^%w]', '')) end
+-- what you have: item id -> {total, where = 'inventory 1, safe 2'}; key items set
+function N.pops_have()
+    local items, kis = {}, {}
+    for bag, b in pairs(windower.ffxi.get_items() or {}) do
+        if type(b) == 'table' and bag ~= 'temporary' and bag ~= 'treasure' then
+            for i = 1, (tonumber(b.max) or 80) do
+                local x = b[i]
+                if type(x) == 'table' and (x.id or 0) > 0 and x.id ~= 65535 then
+                    local e = items[x.id] or {n = 0, bags = {}}
+                    e.n = e.n + (x.count or 1)
+                    e.bags[bag] = (e.bags[bag] or 0) + (x.count or 1)
+                    items[x.id] = e
+                end
+            end
+        end
+    end
+    for _, id in ipairs((windower.ffxi.get_key_items and windower.ffxi.get_key_items()) or {}) do kis[id] = true end
+    return items, kis
+end
+-- aa pops <thing>: the plan
+function N.pops_plan(P, q, items, kis)
+    local nq = N.pops_norm(q)
+    local nqs = nq:gsub('s$', '')
+    local kind, id, nmname
+    for i, k in pairs(P.iname) do local nk = N.pops_norm(k); if nk == nq or nk == nqs then kind, id = 'item', i end end
+    if not kind then for k, key in pairs(P.kname) do local nk = N.pops_norm(key); if nk == nq or nk == nqs then kind, id = 'ki', k end end end
+    if not kind then
+        for _, n in ipairs(P.nm) do if N.pops_norm(n.name) == nq then kind, nmname = 'nm', n.name end end
+        for _, d in ipairs(P.drop) do if d.nm and N.pops_norm(d.name) == nq then kind, nmname = 'nm', d.name end end
+    end
+    if not kind then   -- part of a name
+        for i, k in pairs(P.iname) do if N.pops_norm(k):find(nqs, 1, true) then kind, id = 'item', i; break end end
+    end
+    if not kind then return nil end
+    local lines, order, seen = {}, {}, {}
+    local function add(depth, s) lines[#lines + 1] = string.rep('  ', depth) .. s end
+    local RANK = {A = 1, VC = 2, C = 3, U = 4, R = 5, VR = 6, SR = 7, UR = 8}
+    local CHN = {A = 'always', VC = 'very common', C = 'common', U = 'uncommon', R = 'rare', VR = 'very rare', SR = 'super rare', UR = 'ultra rare'}
+    local function have_item(i)
+        local e = items[i]
+        if not e then return 'none' end
+        local w = {}
+        for b, n in pairs(e.bags) do w[#w + 1] = b .. ' ' .. n end
+        table.sort(w)
+        return string.format('have %d: %s', e.n, table.concat(w, ', '))
+    end
+    local nm_step, item_step
+    nm_step = function(name, zone, depth)
+        local key = 'nm:' .. name
+        if seen[key] then add(depth, N.pops_pretty(name) .. ': see above.'); return end
+        seen[key] = true
+        local pop
+        for _, n in ipairs(P.nm) do if n.name == name and (not zone or n.zone == zone) then pop = n; break end end
+        if not pop then
+            add(depth, string.format('%s (%s): not popped -- it spawns on its own (aa farm %s camps it).', N.pops_pretty(name), zname(zone or 0), N.pops_pretty(name)))
+            order[#order + 1] = 'kill ' .. N.pops_pretty(name) .. ' (spawns on its own)'
+            return
+        end
+        local where = pop.pos[1] and string.format('??? at (%d, %d, %d)%s', pop.pos[1].x, pop.pos[1].y, pop.pos[1].z,
+            #pop.pos > 1 and string.format(' (+%d more spot%s)', #pop.pos - 1, #pop.pos == 2 and '' or 's') or '') or '??? (spot not known)'
+        add(depth, string.format('%s (%s): pops at %s', N.pops_pretty(name), zname(pop.zone), where))
+        for _, k in ipairs(pop.kis) do
+            local ok = kis[k]
+            add(depth + 1, string.format('key item %s: %s', N.pops_pretty(P.kname[k]), ok and 'HAVE' or 'MISSING'))
+            if not ok then
+                local src = P.by_ki[k] or {}
+                if #src == 0 then add(depth + 2, '(no known source)') end
+                for _, s in ipairs(src) do
+                    add(depth + 2, string.format('<- %s drops it (key item: 20%%, red proc: always)', N.pops_pretty(s.d.name)))
+                    nm_step(s.d.name, s.d.zone, depth + 3)
+                end
+            end
+        end
+        for _, i in ipairs(pop.items) do
+            local e = items[i]
+            add(depth + 1, string.format('trade %s: %s%s', N.pops_pretty(P.iname[i]), e and 'HAVE' or 'MISSING', e and (' (' .. have_item(i) .. ')') or ''))
+            if not e then item_step(i, depth + 2, true) end
+        end
+        order[#order + 1] = string.format('pop %s at its ??? (%s)', N.pops_pretty(name), zname(pop.zone))
+    end
+    item_step = function(i, depth, quiet)
+        local key = 'item:' .. i
+        if seen[key] then add(depth, N.pops_pretty(P.iname[i]) .. ': see above.'); return end
+        seen[key] = true
+        if not quiet then add(depth, string.format('%s (%s)', N.pops_pretty(P.iname[i]), have_item(i))) end
+        local src = {}
+        for _, s in ipairs(P.by_item[i] or {}) do src[#src + 1] = s end
+        table.sort(src, function(a, b) return (RANK[a.ch] or 9) < (RANK[b.ch] or 9) end)
+        if #src == 0 then add(depth + 1, '(no known source)') end
+        local shown = {}
+        for _, s in ipairs(src) do
+            if not shown[s.d.name] and #shown < 3 then
+                shown[s.d.name] = true
+                shown[#shown + 1] = true
+                add(depth + 1, string.format('<- %s%s drops it (%s)', N.pops_pretty(s.d.name), s.d.nm and ' (NM)' or '', CHN[s.ch] or s.ch))
+                if s.d.nm then nm_step(s.d.name, s.d.zone, depth + 2)
+                else order[#order + 1] = string.format('kill %s (%s) for %s', N.pops_pretty(s.d.name), zname(s.d.zone), N.pops_pretty(P.iname[i])) end
+            end
+        end
+    end
+    if kind == 'item' then item_step(id, 0)
+    elseif kind == 'ki' then
+        add(0, string.format('key item %s: %s', N.pops_pretty(P.kname[id]), kis[id] and 'HAVE' or 'MISSING'))
+        for _, s in ipairs(P.by_ki[id] or {}) do add(1, '<- ' .. N.pops_pretty(s.d.name) .. ' drops it (20%, red proc: always)'); nm_step(s.d.name, s.d.zone, 2) end
+    else nm_step(nmname, nil, 0) end
+    return lines, order
+end
+function aa_pops_command(ctx, words, reply)
+    local q = table.concat(words or {}, ' '):gsub('^%s+', ''):gsub('%s+$', '')
+    q = q:gsub('%s+%d+$', '')   -- a count (aa farm <item> 50) isn't part of the name
+    if q == '' then return reply(my_name() .. ': aa pops <item | key item | NM> -- what drops it, how its NM pops, what you have, the order to go.') end
+    local P = N.pops_read()
+    if not P then return reply(my_name() .. ': the pop list (aa_pops.lua) is missing -- aa update.') end
+    local items, kis = N.pops_have()
+    local lines, order = N.pops_plan(P, q, items, kis)
+    if not lines then return reply(string.format('%s: "%s" is not in the pop list (NMs popped at a ???, their pop items / key items, NM drops).', my_name(), q)) end
+    reply(string.format('%s: plan for %s --', my_name(), q))
+    for _, l in ipairs(lines) do reply(l) end
+    if #order > 0 then
+        reply('Order:')
+        for k, o in ipairs(order) do reply(string.format('  %d. %s', k, o)) end
+    end
+end
 -- v7.25: the sync folder (nav.sync_dir) -- every PC's learning in one place
 function N.sync_dir()
     local d = opt('sync_dir')
@@ -10768,6 +10943,20 @@ function aa_farm_command(ctx, words, reply)
     end
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.rt_get(a) then   -- v6.91: aa farm <route>
         return N.rf_start(ctx, a, words, reply)
+    end
+    -- v7.41: aa farm <pop item | key item> [count] -- the plan (walking it: the next stage)
+    if a ~= '' and N.pops_read then
+        local q = table.concat(words, ' '):gsub('%s+%d+$', '')
+        local nq = N.pops_norm(q)
+        local nqs = nq:gsub('s$', '')
+        local P = N.pops_read()
+        local hit = false
+        for _, k in pairs(P and P.iname or {}) do local nk = N.pops_norm(k); if nk == nq or nk == nqs then hit = true; break end end
+        for _, k in pairs(P and P.kname or {}) do local nk = N.pops_norm(k); if nk == nq or nk == nqs then hit = true; break end end
+        if hit then
+            aa_pops_command(ctx, words, reply)
+            return reply(my_name() .. ': aa farm for a pop chain -- the plan above; walking it for you is the next stage being built (aa pops <item> shows it any time).')
+        end
     end
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.nm_farm and N.nm_farm(ctx, words, reply) then return end   -- v7.07
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.mob_farm and N.mob_farm(ctx, words, reply) then return end   -- v7.23

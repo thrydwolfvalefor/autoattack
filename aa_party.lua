@@ -2360,7 +2360,8 @@ local UPDATE_FILES = {['autoattack.lua'] = true, ['aa_party.lua'] = true,
                       ['aa_shops.lua'] = true,   -- v5.87: aa buy shop list
                       ['nav_mesh.lua'] = true,   -- v7.03: PlayerNav mesh walker ("mesh=")
                       ['aa_nms.lua'] = true,   -- v7.05: NM list for aa nav ("nms=")
-                      ['aa_mobs.lua'] = true}   -- v7.23: mob list ("mobs=")
+                      ['aa_mobs.lua'] = true,   -- v7.23: mob list ("mobs=")
+                      ['aa_pops.lua'] = true}   -- v7.41: NM pops / drops ("pops=")
 local function ver_cmp(a, b)
     local pa, pb = {}, {}
     for n in tostring(a):gmatch('%d+') do pa[#pa + 1] = tonumber(n) end
@@ -2486,6 +2487,11 @@ local function do_update(ctx, force, ref)
     -- v6.19: "routes=" (aa_routes.lua) -- v6.18 and older skip these lines;
     -- v6.19 then fetches it on its own (aa_routes_fetch)
     for name, size in man:gmatch('routes%s*=%s*([%w_%.%-]+)%s+(%d+)') do
+        if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
+        files[#files + 1] = {name = name, size = tonumber(size)}
+    end
+    -- v7.41: "pops=" (aa_pops.lua) -- older versions skip it
+    for name, size in man:gmatch('pops%s*=%s*([%w_%.%-]+)%s+(%d+)') do
         if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
         files[#files + 1] = {name = name, size = tonumber(size)}
     end
@@ -2881,6 +2887,14 @@ handle_command = function(ctx, text)
         else
             reply(ctx, my_name() .. ': aa find is not loaded (nav.lua missing -- "aa update force").')
         end
+    elseif c == 'pops' then   -- v7.41: aa pops <item | key item | NM> (nav.lua)
+        local words = {}
+        for i = 2, #raw do words[#words + 1] = raw[i] end
+        if aa_pops_command then
+            aa_pops_command(ctx, words, function(t)
+                if ctx.src == 'party' then windower.add_to_chat(207, '[AA] ' .. t) else reply(ctx, t) end
+            end)
+        else reply(ctx, my_name() .. ': aa pops is not loaded (nav.lua missing -- "aa update force").') end
     elseif c == 'farm' then   -- v6.44: nav.lua (aa farm beads: Domain Invasion dragons)
         local words = {}
         for i = 2, #raw do words[#words + 1] = raw[i] end
