@@ -3109,7 +3109,7 @@ windower.register_event('prerender', function()
                         a.pi = a.pi + 1; pt = a.path[a.pi]
                         a.best, a.best_t = math.huge, now
                     end
-                    if pt then gx, gy = pt.x, pt.y else a.path = nil end
+                    if pt then gx, gy = aa_path_ahead(a.path, a.pi, m.x, m.y, 2.5) else a.path = nil end   -- v7.14: round the bends
                 end
                 crumb(a, m)
                 if not a.start then   -- v5.43
@@ -5803,7 +5803,7 @@ function N.mesh_detour(p, why, sleep, done)
             w and (#w .. ' legs') or tostring(e), mesh_note(M)))
         return w
     end
-    local a, b = {x = me.x, y = me.y, z = tonumber(me.z) or 0}, {x = p.x, y = p.y}
+    local a, b = {x = me.x, y = me.y, z = tonumber(me.z) or 0}, {x = p.x, y = p.y, z = tonumber(p.z)}   -- v7.14: the goal's height when known
     if done then
         M.detour(z, a, b, function(w, e) done(fin(w, e)) end)
         return nil
@@ -5981,7 +5981,8 @@ function N.mw_tick(now)
         return tell_ctx(W.ctx, string.format('%s: stuck %dy from %s -- walk on from here.', my_name(),
             math.floor(math.sqrt((last.x - m.x) ^ 2 + (last.y - m.y) ^ 2) + 0.5), what))
     end
-    W.ldx, W.ldy = q.x - m.x, q.y - m.y
+    local ax, ay = aa_path_ahead(W.pts, W.i, m.x, m.y, 2.5)   -- v7.14: round the bends
+    W.ldx, W.ldy = ax - m.x, ay - m.y
     windower.ffxi.run(W.ldx, W.ldy)
     W.running = true
 end
@@ -6241,11 +6242,24 @@ end
 -- the mob"): the way to x, y on the mesh for AA's own running at a mob
 -- (move_toward_mob) and the farm's chase. In a coroutine (sliced; the mesh is
 -- kept while in use). nil: no mesh here / no way (run straight).
-function aa_mesh_way(x, y, why)
+-- v7.14 (Mark, 12-27: "the mesh nav still needs to curving, around corners
+-- instead of 90 degree turns"): walkers steer at a point L yalms ahead along
+-- the way, not at its next corner -- every bend is taken in a curve.
+function aa_path_ahead(P, i, x, y, L)
+    local px, py, left, k = x, y, L or 2.5, i
+    while P[k] do
+        local q = P[k]
+        local d = math.sqrt((q.x - px) ^ 2 + (q.y - py) ^ 2)
+        if d >= left then return px + (q.x - px) * left / d, py + (q.y - py) * left / d end
+        left, px, py, k = left - d, q.x, q.y, k + 1
+    end
+    return px, py
+end
+function aa_mesh_way(x, y, why, z)
     if opt('mesh') == false then return nil end
     local M = N.mesh and N.mesh()
     if not (M and M.has(zone_id())) then return nil end
-    local w = N.mesh_detour({x = x, y = y}, why or 'chase', true)
+    local w = N.mesh_detour({x = x, y = y, z = z}, why or 'chase', true)
     return (w and #w > 0) and w or nil
 end
 function N.mesh_cmd(reply)
@@ -9114,7 +9128,10 @@ function N.rf_loop(F)
                                     end
                                     local q = P and P.pts[P.i]
                                     while q and (q.x - m.x) ^ 2 + (q.y - m.y) ^ 2 < 2.25 do P.i = P.i + 1; q = P.pts[P.i]; F.seek_t = os.clock() end
-                                    if q then windower.ffxi.run(q.x - m.x, q.y - m.y) else windower.ffxi.run(tx - m.x, ty - m.y) end
+                                    if q then
+                                        local ax, ay = aa_path_ahead(P.pts, P.i, m.x, m.y, 2.5)   -- v7.14: round the bends
+                                        windower.ffxi.run(ax - m.x, ay - m.y)
+                                    else windower.ffxi.run(tx - m.x, ty - m.y) end
                                 end
                                 F.running = true
                                 F.phase = string.format('going to %s (%.0fy, %s)', tostring(sm.name), sd, what)
@@ -9158,6 +9175,7 @@ function N.rf_loop(F)
                             local qd = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
                             if qd < H.bd - 0.5 then H.bd, H.bt = qd, os.clock() end
                             if os.clock() - H.bt > 6 then H.there = true end   -- can't get closer: wait here
+                            if H.path and H.path[H.pi] then q = {}; q.x, q.y = aa_path_ahead(H.path, H.pi, m.x, m.y, 2.5) end   -- v7.14
                             windower.ffxi.run(q.x - m.x, q.y - m.y)
                             F.running = true
                             F.phase = string.format("to %s's spawn spot (%.0fy) -- it respawns %s %s", tostring(H.name), hd,

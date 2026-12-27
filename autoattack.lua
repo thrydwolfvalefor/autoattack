@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.13'
+_addon.version  = '7.14'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4465,6 +4465,7 @@ local function mv_giveup(m, why)
 end
 local function mv_stuck(me, m, d, why)
     mv.stucks = mv.stucks + 1
+    if mv.path or (mv.stucks == 1 and aa_mesh_way) then mv.path = nil; mv.pt = 0 end   -- v7.14: plan the mesh way again from here
     local x, y = me.x, me.y
     local near = nil
     for _, pt in ipairs(mv.pts) do
@@ -4516,14 +4517,17 @@ function move_toward_mob(t, stop_at, engaged)
     -- spawned.. it got stuck on a wall. It should use Mesh Nav to get to the
     -- mob"): the way there on the PlayerNav mesh (nav.lua aa_mesh_way; nil = no
     -- mesh here, run straight). Planned again when the mob has moved 6y.
-    if aa_mesh_way and not mv.path and not mv.mesh_no and d0 > 6 and (os.clock() - (mv.pt or 0)) > 3 then
+    -- v7.14 (Mark, 12-27: "got stuck again when targetting mob/nm, it stopped
+    -- mesh navigating... keep on that till it gets TO the mob"): planned again
+    -- every 3 s while there's no way yet (a failed plan used to end it for this
+    -- mob), with the mob's height
+    if aa_mesh_way and not mv.path and d0 > 4 and (os.clock() - (mv.pt or 0)) > 3 then
         mv.pt = os.clock()
-        local ok, w = pcall(aa_mesh_way, m0.x, m0.y, 'run to ' .. tostring(m0.name))
+        local ok, w = pcall(aa_mesh_way, m0.x, m0.y, 'run to ' .. tostring(m0.name), m0.z)
         if ok and w then
             mv.path, mv.pi, mv.pgx, mv.pgy = w, 1, m0.x, m0.y
-            debug_msg(string.format('MOVE-MESH: %d leg%s to %s on the PlayerNav mesh.', #w, #w == 1 and '' or 's', tostring(m0.name)))
-        else
-            mv.mesh_no = true
+            mv.stucks = 0   -- a new way: its own stall count
+            debug_msg(string.format('MOVE-MESH: %d point%s to %s on the PlayerNav mesh.', #w, #w == 1 and '' or 's', tostring(m0.name)))
         end
     end
     local burst_end = os.clock() + MOVE_BURST
@@ -4594,7 +4598,11 @@ function move_toward_mob(t, stop_at, engaged)
             else
                 local q = P[mv.pi]
                 while q and (q.x - me.x) ^ 2 + (q.y - me.y) ^ 2 < 2.25 do mv.pi = mv.pi + 1; q = P[mv.pi]; mv.best_t = now end
-                if q then h = math.atan2(q.y - me.y, q.x - me.x) else mv.path = nil end
+                if q then
+                    local ax, ay = q.x, q.y
+                    if aa_path_ahead then ax, ay = aa_path_ahead(P, mv.pi, me.x, me.y, 2.5) end   -- v7.14: round the bends
+                    h = math.atan2(ay - me.y, ax - me.x)
+                else mv.path = nil end
             end
         end
         h = h or math.atan2(m.y - me.y, m.x - me.x)
@@ -16750,6 +16758,20 @@ v7.13 - Farms only wait for CONFIRMED respawn times (Mark, 12-27: "my
         walking back and forth) instead of waiting; then it waits at the next
         one's spot. Each confirmed time is the shortest seen. Already learned
         here: Bugbear Bondman 16822425, 8:34.
+v7.14 - Mesh running fixed in Oldton, and rounder turns (Mark, 12-27: "got stuck
+        again when targetting mob/nm, it stopped mesh navigating... keep on
+        that till it gets TO the mob. Also the mesh nav still needs to curving,
+        around corners instead of 90 degree turns").
+        * Oldton 06:18: every mesh way from (34.8,-101) was "no way through" --
+          the only mesh over that spot is a ceiling 43y up, and AA started the
+          way there. A start (or goal) now counts only at your (its) height;
+          else the nearest covered spot at that height. Mobs' heights are used.
+        * AA's run at a mob plans the mesh way again every 3 s until it has
+          one (a failed plan used to end it for that mob), and again from
+          where you are after a stall, before the sidestep angles.
+        * Every mesh walker (AA's run at a mob, the farm's chase and waits, aa
+          nav walking, the walk to a warp NPC) steers at a point 2.5y ahead
+          along the way instead of at the next corner -- bends are curves.
 ]]
 
 

@@ -152,8 +152,12 @@ end
 -- ending at b, smoothed to as few straight legs as the mesh allows.
 local function path(nav, g, a, b)
     local s = nav.start(g, a, pause)
-    local sp = s.id or s.nearest
+    -- v7.14: only a floor at your height counts (Oldton 06:18: the only mesh
+    -- above the spot you stood on was a ceiling 43y up, so every way was "no
+    -- way through"); else the nearest covered spot at your height (onto)
+    local sp = s.id or ((s.nearest and s.z and math.abs(s.z - (a.z or s.z)) < 4) and s.nearest or nil)
     local gp, gz = floor_at(nav, g, b.x, b.y, b.z or a.z)
+    if gp and b.z and gz and math.abs(gz - b.z) >= 4 then gp = nil end
     if not sp then   -- v7.09: start from the nearest covered spot
         local x, y, z = onto(nav, g, a.x, a.y, a.z ~= 0 and a.z or nil)
         if x then
