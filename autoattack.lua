@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.36'
+_addon.version  = '7.37'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17190,6 +17190,20 @@ v7.36 - The farm's waiting pattern catches pops sooner (Mark, 12-27: "we just
         * A pop due while it's busy at the other end stays "down, due" -- given
           up only once you've stood at that spot a minute past its time (or 10
           min past), not 90 s after its time wherever you were.
+v7.37 - aa farm <NM> farms only the NM's listed placeholders (Mark, 12-27:
+        "'adds' or additional mobs in the fights are getting added the
+        placeholders for the mobs/NMS. we don't want that. We do want to kill
+        them if they aggro the player, but we don't want to add any additional
+        mobs to the farming plan"). A mob standing on an NM's spawn spot isn't
+        added as a placeholder any more (nav.farm_learn_ph = true: as before);
+        adds that aggro are still fought. Bugbear Strongman reset to its BG
+        Wiki placeholders: 16822421 (I-11), 16822426 (J-11) -- the extra
+        Bugbear Bondmen (16822422, 16822425, 16822458) are out of its plan.
+        The placeholders AA had learned that way are dropped (once, from
+        nav_learned too). What does still get added (Mark, 12:54: "only ...
+        if ... the mob or NM is spotted under a new ID"): the NM / the farmed
+        mob seen under an ID its data doesn't have goes into its mob data (the
+        mob learning), and aa farm <mob> watches it too.
 ]]
 
 

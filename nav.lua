@@ -82,6 +82,7 @@ local D = {
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
+    farm_learn_ph = false,  -- v7.37: a mob standing on an NM's spawn spot is NOT added as a placeholder (true: it is, as before)
     farm_keep_mesh = true,  -- v7.35: the PlayerNav mesh stays loaded while aa farm runs (no reload every few minutes); dropped if AA grows
     farm_mesh_first = true, -- v7.31: aa farm: a mob behind walls isn't targeted till the farm has walked the mesh way to an open line to it
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
@@ -641,6 +642,15 @@ local function load_char()
         end
     end
     for k, v in pairs(N.learned) do if type(v) == 'table' then add_route(k, v) end end   -- v5.22
+    -- v7.37: placeholders AA "learned" (any mob on the NM's spot) are out of the
+    -- plans -- dropped at load (saved back without them)
+    if opt('farm_learn_ph') ~= true then
+        local gone = 0
+        for k in pairs(N.learned) do
+            if type(k) == 'string' and k:find('^nmph:') then N.learned[k] = nil; gone = gone + 1 end
+        end
+        if gone > 0 then pcall(save_learned) end
+    end
 end
 N.reload_char = load_char
 local function locked(e)
@@ -6115,7 +6125,9 @@ function N.nm_farm(ctx, words, reply)
     local ph = {}
     for id in tostring(e.ph or ''):gmatch('%d+') do ph[tonumber(id)] = 'list' end
     local lk = 'nmph:' .. e.zone .. ':' .. e.name
-    for id in tostring(N.learned[lk] or ''):gmatch('%d+') do ph[tonumber(id)] = 'learned' end
+    if opt('farm_learn_ph') == true then   -- v7.37: only the NM list's placeholders
+        for id in tostring(N.learned[lk] or ''):gmatch('%d+') do ph[tonumber(id)] = 'learned' end
+    end
     N.rf_start(ctx, vname, {vname}, reply)
     local F = N.RF
     if not (F and F.on and F.name == vname) then return true end
@@ -6152,6 +6164,20 @@ function N.nm_tick(F, m)
                 for k, s in ipairs(G.spots) do
                     if (x.x - s.x) ^ 2 + (x.y - s.y) ^ 2 <= 25 then
                         local c = G.cand[x.id]
+                        -- v7.37 (Mark, 12-27: "'adds' or additional mobs in the fights are
+                        -- getting added the placeholders ... we don't want that. We do want
+                        -- to kill them if they aggro the player, but we don't want to add
+                        -- any additional mobs to the farming plan"): off unless
+                        -- nav.farm_learn_ph = true -- the plan is the NM list's placeholders
+                        if opt('farm_learn_ph') ~= true then
+                            if not G.told_cand then G.told_cand = {} end
+                            if not G.told_cand[x.id] then
+                                G.told_cand[x.id] = true
+                                dbg(string.format('farm: %s %d is on %s\'s spawn spot %d -- not a listed placeholder, not added (nav.farm_learn_ph).',
+                                    tostring(x.name), x.id, G.name, k))
+                            end
+                            break
+                        end
                         if c and (x.x - c.x) ^ 2 + (x.y - c.y) ^ 2 <= 1 then
                             if now - c.t >= 5 then
                                 G.ph[x.id], G.cand[x.id] = 'learned', nil
@@ -6460,6 +6486,15 @@ function N.rs_tick(F, m)
     end
     for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
         local w = x.id and R.watch[x.id]
+        -- v7.37 (Mark, 12-27: "The only time we should be added to the Farm Plan /
+        -- DB information, is if in our running around the mob or NM is spotted
+        -- under a new ID"): aa farm <mob> -- that mob under an ID not watched yet
+        if not w and x.id and x.x and F.mobf and x.spawn_type == 16 and tostring(x.name) == F.mobf.name then
+            w = {name = x.name, s = F.mobf.resp, n = F.mobf.timed or 0}
+            R.watch[x.id] = w
+            N.rs_fill(R, w)
+            N.rs_note(F, string.format('%s seen under a new ID (%d) -- added to the farm and its mob data.', tostring(x.name), x.id))
+        end
         if w and x.x then
             seen[x.id] = true
             if not w.name or now - (w.rec_t or 0) > 30 then w.name = x.name; N.rs_fill(R, w) end
