@@ -83,7 +83,9 @@ local D = {
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
-    mob_learn     = 'farm', -- v7.23 / v7.24: learn mobs into the mob list -- 'farm' (only while aa farm runs), 'always', or false
+    mob_learn     = 'always', -- v7.23 / v7.24 / v7.25: learn mobs into the mob list -- 'always', 'farm' (only while aa farm runs), or false
+    sync_dir      = [[C:\Users\thryd\OneDrive\Games\FFXI\mob data sync]],   -- v7.25: every PC's learning goes here too (shared, merged at release)
+    stealth_stop_level = 120, -- v7.25: no Sneak / Invisible and a mob this level or higher on the way: aa nav / farm trips stop (unless "force")
     stealth       = true,   -- v7.24: aa nav / aa farm trips use Sneak / Invisible past mobs that would aggro (false: never)
     stealth_gap   = 10,     -- v7.24: a mob this many levels (or more) under yours doesn't aggro (too weak)
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
@@ -2904,7 +2906,9 @@ local function run_option(o, ctx, label, code, keep_goal)
                     coroutine.schedule(function()
                         N.trust_gate(ctx)   -- v7.10: a field zone: Trusts first
                         if N.armed ~= a then return end
-                        a.stealth = N.stealth_gate(ctx, tx, ty)   -- v7.24
+                        local md, bl, info = N.stealth_gate(ctx, tx, ty, nil, N.nav_force)   -- v7.24 / v7.25
+                        if bl then walk_stop(a); N.armed = nil; return end
+                        a.stealth, a.st_info = md, info
                         a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
                         N.mesh_detour({x = tx, y = ty}, 'to the ' .. dev_name(o), nil, function(w)
                             if N.armed ~= a then return end
@@ -3110,7 +3114,10 @@ windower.register_event('prerender', function()
             a.mesh_wait = true
             if a.running then windower.ffxi.run(false); a.running = false end
             coroutine.schedule(function()
-                N.stealth_apply(a.ctx, a.stealth, 'it wore off')
+                if N.stealth_keep(a.ctx, a.stealth, a.st_info, N.nav_force) then
+                    if N.armed == a then walk_stop(a); N.armed = nil end
+                    return
+                end
                 a.mesh_wait = nil
                 a.best, a.best_t = math.huge, os.clock()
             end, 0)
@@ -3380,6 +3387,13 @@ end
 -- ctx = {src = 'local' | 'party' | 'tell', sender}; reply(text) answers the sender
 function aa_nav_command(ctx, words, reply)
     if opt('enabled') == false then return reply(my_name() .. ': nav is off (nav.enabled = false).') end
+    -- v7.25: "aa nav <place> force" -- go on without Sneak / Invisible whatever is on the way
+    do
+        local keep, force = {}, false
+        for _, w in ipairs(words or {}) do if tostring(w):lower() == 'force' then force = true else keep[#keep + 1] = w end end
+        if force or #keep > 0 then N.nav_force = force end
+        words = keep
+    end
     if not N.char then load_char() end
     ctx = {src = ctx.src, sender = ctx.sender, self = ctx.self, reply = reply}
     local q = table.concat(words or {}, ' ')
@@ -5927,7 +5941,11 @@ function N.mw_nm_start(name, zone, x, y, ctx, guide)
     local what = kind == 'nm' and (name .. "'s spawn spot") or name
     coroutine.schedule(function()
         N.trust_gate(ctx)   -- v7.10: Trusts first (a zone where they can be called)
-        if N.MW == W then W.stealth = N.stealth_gate(ctx, x, y) end   -- v7.24
+        if N.MW == W then   -- v7.24 / v7.25: stop when it isn't safe without it
+            local md, bl, info = N.stealth_gate(ctx, x, y, nil, N.nav_force)
+            if bl then N.MW = nil; return end
+            W.stealth, W.st_info = md, info
+        end
         if N.MW ~= W then return end
         local M = N.mesh()
         if not (M and M.has(zone)) then
@@ -5966,7 +5984,10 @@ function N.mw_tick(now)
             W.wait = true
             if W.running then windower.ffxi.run(false); W.running = false end
             coroutine.schedule(function()
-                N.stealth_apply(W.ctx, W.stealth, 'it wore off')
+                if N.stealth_keep(W.ctx, W.stealth, W.st_info, N.nav_force) then
+                    if N.MW == W then windower.ffxi.run(false); N.MW = nil end
+                    return
+                end
                 if N.MW == W then W.wait = nil; W.best, W.bt = math.huge, os.clock() end
             end, 0)
             return
@@ -6111,6 +6132,7 @@ function N.nm_tick(F, m)
                                 N.nm_wl(F)
                                 F.rs = nil   -- v7.11: watch it too
                                 pcall(N.nms_write, x.id, nil, nil, nil, nil, G.name, G.zone)   -- v7.21: into the NM list
+                                pcall(N.sync_nav_save)   -- v7.25
                                 local ids = {}
                                 for id, how in pairs(G.ph) do if how == 'learned' then ids[#ids + 1] = id end end
                                 table.sort(ids)
@@ -6182,6 +6204,7 @@ end
 -- until it shows (90 s past its time at most); AA pulls it there.
 -- ===========================================================================
 function N.rs_setup(F)
+    if not F.sync_loaded then F.sync_loaded = true; pcall(N.sync_nav_load) end   -- v7.25: the other PCs' timed pops
     local ids = {}
     if F.nm then for id in pairs(F.nm.ph) do ids[id] = true end
     elseif F.mobf then   -- v7.23: aa farm <mob>: its IDs, its respawn (by name)
@@ -6338,6 +6361,7 @@ function N.rs_tick(F, m)
                         N.learned['resppos:' .. x.id] = string.format('%d,%d', math.floor(x.x + 0.5), math.floor(x.y + 0.5))
                         pcall(save_learned)
                         pcall(N.nms_write, x.id, math.min(s, old or s), w.n, x.x, x.y, F.nm and F.nm.name, F.nm and F.nm.zone)   -- v7.21
+                        pcall(N.sync_nav_save)   -- v7.25
                         w.s, w.conf = math.min(s, old or s), w.n >= N.rs_need()
                         if F.mobf then   -- v7.23: a mob farm times the name, not each ID
                             F.mobf.timed = (F.mobf.timed or 0) + 1
@@ -6507,6 +6531,27 @@ function N.mob_zone_read(zone, text)
         end
         N.mob_merge(e, l)
     end
+    -- v7.25: the other PCs' learning for this zone (sync folder)
+    local d = N.sync_dir and N.sync_dir()
+    if d and windower.get_dir then
+        for _, fname in pairs(windower.get_dir(d) or {}) do
+            fname = tostring(fname)
+            local who = fname:match('^mobs_(.+)_' .. zone .. '%.lua$')
+            if who and who ~= my_name() then
+                local c2 = loadfile(d .. fname)
+                local ok2, L2 = false, nil
+                if c2 then setfenv(c2, {}); ok2, L2 = pcall(c2) end
+                for name, l in pairs((ok2 and type(L2) == 'table') and L2 or {}) do
+                    local e = out.by[name:lower()]
+                    if not e then
+                        e = {name = name, zone = zone, flags = '', ids = {}, idl = {}, spots = {}, roam = {}, timed = 0, new = true}
+                        out.list[#out.list + 1] = e; out.by[name:lower()] = e
+                    end
+                    N.mob_merge(e, l)
+                end
+            end
+        end
+    end
     return out
 end
 function N.mob_merge(e, l)
@@ -6530,20 +6575,21 @@ function N.ml_save()
     Z.dirty = false
     local dir = windower.addon_path .. 'data/mobs/'
     if windower.create_dir and not (windower.dir_exists and windower.dir_exists(dir)) then pcall(windower.create_dir, dir) end
-    local fh = io.open(dir .. Z.zone .. '.lua', 'w')
-    if not fh then return end
-    fh:write(string.format('-- AutoAttack: what AA learned about the mobs in %s (zone %d). Merged into aa_mobs.lua at release.\nreturn {\n',
-        zname(Z.zone), Z.zone))
+    local out = {string.format('-- AutoAttack: what AA learned about the mobs in %s (zone %d) -- %s. Merged into aa_mobs.lua at release.\nreturn {',
+        zname(Z.zone), Z.zone, my_name())}
     local names = {}
     for n in pairs(Z.data.learned) do names[#names + 1] = n end
     table.sort(names)
     for _, n in ipairs(names) do
         local l = Z.data.learned[n]
-        fh:write(string.format('    [%q] = {ids = %q, spots = %q, roam = %q, resp = %d, respn = %d},\n', n, l.ids or '', l.spots or '',
-            l.roam or '', tonumber(l.resp) or 0, tonumber(l.respn) or 0))
+        out[#out + 1] = string.format('    [%q] = {ids = %q, spots = %q, roam = %q, resp = %d, respn = %d},', n, l.ids or '', l.spots or '',
+            l.roam or '', tonumber(l.resp) or 0, tonumber(l.respn) or 0)
     end
-    fh:write('}\n')
-    fh:close()
+    out[#out + 1] = '}\n'
+    local text = table.concat(out, '\n')
+    local fh = io.open(dir .. Z.zone .. '.lua', 'w')
+    if fh then fh:write(text); fh:close() end
+    pcall(N.sync_write, 'mobs_' .. my_name() .. '_' .. Z.zone .. '.lua', text)   -- v7.25: the sync folder
 end
 function N.ml_zone()
     local z = zone_id()
@@ -6763,8 +6809,11 @@ function N.stealth_ok(mode)
     if mode:find('invis') and not N.st_has(69) then return false end
     return true
 end
--- what the way from you to (tx, ty) [through pts] needs: 'sneak' / 'invis' / 'sneak invis' / nil, and why
-function N.stealth_need(tx, ty, pts)
+-- what the way from you to (tx, ty) [through pts] needs: mode ('sneak' / 'invis' /
+-- 'sneak invis' / nil), why, true sight/sound names, and info {sneak = top level
+-- of the sound mobs, invis = top level of the sight mobs}. skip: names (lower
+-- case) not to hide from (the ones being farmed).
+function N.stealth_need(tx, ty, pts, skip)
     if opt('stealth') == false or not N.mob_zone_read then return nil end
     local p = windower.ffxi.get_player()
     local me = windower.ffxi.get_mob_by_target('me')
@@ -6775,7 +6824,6 @@ function N.stealth_need(tx, ty, pts)
     local S = N.STZ
     if not (S and S.zone == z) then S = {zone = z, data = N.mob_zone_read(z)}; N.STZ = S end
     S.t = os.clock()
-    -- points along the way, every 10y
     local way, prev = {}, {x = me.x, y = me.y}
     local list = {}
     for _, q in ipairs(pts or {}) do list[#list + 1] = q end
@@ -6788,9 +6836,11 @@ function N.stealth_need(tx, ty, pts)
         prev = q
     end
     local sneak, invis, why, tru = false, false, {}, {}
+    local info = {sneak = 0, invis = 0, sneak_who = nil, invis_who = nil}
     for _, e in ipairs(S.data.list or {}) do
         local f = e.flags or ''
-        if f:find('A') and (e.lmax or lvl) + gap >= lvl and (f:find('s') or f:find('h') or f:find('T')) then
+        if f:find('A') and (e.lmax or lvl) + gap >= lvl and (f:find('s') or f:find('h') or f:find('T'))
+           and not (skip and skip[e.name:lower()]) then
             local near = false
             for _, src in ipairs({e.spots or {}, e.roam or {}}) do
                 for _, sp in ipairs(src) do
@@ -6802,9 +6852,15 @@ function N.stealth_need(tx, ty, pts)
                 if near then break end
             end
             if near then
-                local by = {}
-                if f:find('s') then invis = true; by[#by + 1] = 'sight' end
-                if f:find('h') then sneak = true; by[#by + 1] = 'sound' end
+                local by, top = {}, e.lmax or e.lmin or 0
+                if f:find('s') then
+                    invis = true; by[#by + 1] = 'sight'
+                    if top >= info.invis then info.invis, info.invis_who = top, e.name end
+                end
+                if f:find('h') then
+                    sneak = true; by[#by + 1] = 'sound'
+                    if top >= info.sneak then info.sneak, info.sneak_who = top, e.name end
+                end
                 if f:find('T') then tru[#tru + 1] = e.name end
                 if #why < 4 then why[#why + 1] = string.format('%s (%s%s)', e.name, table.concat(by, '/'),
                     e.lmin and string.format(', lv %d-%d', e.lmin, e.lmax) or '') end
@@ -6812,7 +6868,8 @@ function N.stealth_need(tx, ty, pts)
         end
     end
     local mode = (sneak and invis) and 'sneak invis' or sneak and 'sneak' or invis and 'invis' or nil
-    return mode, table.concat(why, ', '), tru
+    info.why = table.concat(why, ', ')
+    return mode, info.why, tru, info
 end
 -- put them on and wait (15 s at most). In a coroutine.
 function N.stealth_apply(ctx, mode, why)
@@ -6830,15 +6887,110 @@ function N.stealth_apply(ctx, mode, why)
     end
     return N.stealth_ok(mode)
 end
--- before a walk: work it out and put it on; gives the mode to keep up (or nil)
-function N.stealth_gate(ctx, tx, ty, pts)
-    local mode, why, tru = N.stealth_need(tx, ty, pts)
+-- v7.25 (Mark, 12-27: "if out of tools we want to stop the walking... if I will
+-- get agro from lvl 85 or 115 mobs, and I am ML 50, just keep going if out of
+-- tools.. script will detect agro and fight the mobs... but if over 119, we want
+-- to stop the navigating if out of tools, unless force command is sent"): after
+-- a failed Sneak / Invisible -- true = stop (a mob of nav.stealth_stop_level
+-- (120) or higher would see / hear you, and no force)
+function N.stealth_blocked(ctx, mode, info, force)
+    if not mode or N.stealth_ok(mode) then return false end
+    info = info or {}
+    local stop = tonumber(opt('stealth_stop_level')) or 120
+    local miss, top, who = {}, 0, nil
+    if mode:find('sneak') and not N.st_has(71) then
+        miss[#miss + 1] = 'Sneak'
+        if (info.sneak or 0) > top then top, who = info.sneak, info.sneak_who end
+    end
+    if mode:find('invis') and not N.st_has(69) then
+        miss[#miss + 1] = 'Invisible'
+        if (info.invis or 0) > top then top, who = info.invis, info.invis_who end
+    end
+    if top >= stop and not force then
+        tell_ctx(ctx, string.format('%s: STOPPED -- no %s (no spell, Spectral Jig or %s) and %s (lv %d) is on the way. aa buy pots, or add "force" to go anyway.',
+            my_name(), table.concat(miss, ' / '), table.concat(miss, ' / '):gsub('Sneak', 'Silent Oil'):gsub('Invisible', 'Prism Powder'), tostring(who), top))
+        return true
+    end
+    tell_ctx(ctx, string.format('%s: no %s -- going on anyway (the strongest on the way is lv %d%s; AA fights what aggroes).',
+        my_name(), table.concat(miss, ' / '), top, force and ', force' or ''))
+    return false
+end
+-- before a walk: work it out and put it on; gives the mode to keep up (or nil),
+-- true when the walk must stop, and the info for later checks
+function N.stealth_gate(ctx, tx, ty, pts, force, skip)
+    local mode, why, tru, info = N.stealth_need(tx, ty, pts, skip)
     if tru and #tru > 0 then
         tell_ctx(ctx, string.format('%s: careful -- %s on the way see / hear through Sneak and Invisible.', my_name(), table.concat(tru, ', ')))
     end
-    if not mode then return nil end
+    if not mode then return nil, false, info end
     N.stealth_apply(ctx, mode, why)
-    return mode
+    if N.stealth_blocked(ctx, mode, info, force) then return mode, true, info end
+    return mode, false, info
+end
+-- keep it up on the way (in a coroutine): true = stop
+function N.stealth_keep(ctx, mode, info, force)
+    if not mode or N.stealth_ok(mode) then return false end
+    N.stealth_apply(ctx, mode, 'it wore off')
+    return N.stealth_blocked(ctx, mode, info, force)
+end
+-- v7.25: the sync folder (nav.sync_dir) -- every PC's learning in one place
+function N.sync_dir()
+    local d = opt('sync_dir')
+    if type(d) ~= 'string' or d == '' then return nil end
+    if not d:find('[/\\]$') then d = d .. '\\' end
+    return d
+end
+function N.sync_write(name, text)
+    local d = N.sync_dir()
+    if not d then return end
+    local fh = io.open(d .. name, 'w')
+    if not fh then return end
+    fh:write(text)
+    fh:close()
+end
+-- this PC's NM learning (placeholders, respawn times) to the sync folder
+function N.sync_nav_save()
+    local keys = {}
+    for k in pairs(N.learned) do
+        if k:find('^resp:') or k:find('^respn:') or k:find('^resppos:') or k:find('^nmph:') then keys[#keys + 1] = k end
+    end
+    table.sort(keys)
+    local out = {'-- AutoAttack: NM learning from ' .. my_name() .. ' (merged into the shipped lists at release)', 'return {'}
+    for _, k in ipairs(keys) do
+        local v = N.learned[k]
+        out[#out + 1] = string.format('    [%q] = %s,', k, type(v) == 'number' and string.format('%d', v) or string.format('%q', tostring(v)))
+    end
+    out[#out + 1] = '}'
+    N.sync_write('nav_' .. my_name() .. '.lua', table.concat(out, '\n') .. '\n')
+end
+-- the other PCs' NM learning: better (more timed pops) wins
+function N.sync_nav_load()
+    local d = N.sync_dir()
+    if not (d and windower.get_dir) then return end
+    for _, n in pairs(windower.get_dir(d) or {}) do
+        n = tostring(n)
+        if n:find('^nav_.+%.lua$') and n ~= 'nav_' .. my_name() .. '.lua' then
+            local c = loadfile(d .. n)
+            local ok, t = false, nil
+            if c then setfenv(c, {}); ok, t = pcall(c) end
+            if ok and type(t) == 'table' then
+                for k, v in pairs(t) do
+                    local id = k:match('^respn:(%d+)$')
+                    if id and tonumber(v) and tonumber(v) > (tonumber(N.learned[k]) or 0) then
+                        N.learned[k] = tonumber(v)
+                        if t['resp:' .. id] then N.learned['resp:' .. id] = t['resp:' .. id] end
+                        if t['resppos:' .. id] then N.learned['resppos:' .. id] = t['resppos:' .. id] end
+                    elseif k:find('^nmph:') and type(v) == 'string' then
+                        local have = tostring(N.learned[k] or '')
+                        for i in v:gmatch('%d+') do
+                            if not (',' .. have .. ','):find(',' .. i .. ',', 1, true) then have = (have ~= '' and (have .. ',') or '') .. i end
+                        end
+                        N.learned[k] = have
+                    end
+                end
+            end
+        end
+    end
 end
 function N.mesh_cmd(reply)
     local M = N.mesh()
@@ -7239,6 +7391,43 @@ windower.register_event('prerender', function()
         else
             N.rt_stop()
             return tell_ctx(a.ctx, string.format('%s: route %s stopped -- %s is not on it.', my_name(), a.name, zname(z)))
+        end
+    end
+    -- v7.25 (Mark, 12-27: "//aa nav king1 -- add stealth tactics to nav routes"):
+    -- each leg: Sneak / Invisible for the rest of it if the mobs on it need it
+    if a.st_wait then
+        if a.running then windower.ffxi.run(false); a.running = false end
+        a.best_t = now
+        return
+    end
+    if opt('stealth') ~= false and a.st_leg ~= (a.li .. ':' .. z) and not a.busy then
+        a.st_leg, a.st_wait = a.li .. ':' .. z, true
+        if a.running then windower.ffxi.run(false); a.running = false end
+        coroutine.schedule(function()
+            local rest = {}
+            for k = a.pi, #a.pts do rest[#rest + 1] = a.pts[k] end
+            local last = rest[#rest] or a.pts[#a.pts]
+            local md, bl, info = nil, false, nil
+            if last then md, bl, info = N.stealth_gate(a.ctx, last.x, last.y, rest, N.nav_force) end
+            a.st_wait = nil
+            if bl then if N.RT.run == a then N.rt_stop() end; return end
+            a.stealth, a.st_info = md, info
+            a.best, a.best_t = math.huge, os.clock()
+        end, 0)
+        return
+    end
+    if a.stealth and now >= (a.st_chk or 0) and not a.busy then
+        a.st_chk = now + 2
+        if not N.stealth_ok(a.stealth) then
+            a.st_wait = true
+            if a.running then windower.ffxi.run(false); a.running = false end
+            coroutine.schedule(function()
+                local bl = N.stealth_keep(a.ctx, a.stealth, a.st_info, N.nav_force)
+                a.st_wait = nil
+                if bl and N.RT.run == a then N.rt_stop() end
+                a.best, a.best_t = math.huge, os.clock()
+            end, 0)
+            return
         end
     end
     if a.busy then   -- clicking a door / answering its menu
@@ -9576,7 +9765,9 @@ function N.rf_loop(F)
                         local w = N.mesh_detour({x = fx, y = fy}, 'to the route', true)
                         F.approach = (w and #w > 0) and w or {{x = fx, y = fy}}
                         F.ap_i, F.ap_t, F.ap_d = 1, os.clock(), math.huge
-                        F.stealth = N.stealth_gate(F.ctx, fx, fy, F.approach)   -- v7.24
+                        local md, bl, info = N.stealth_gate(F.ctx, fx, fy, F.approach, F.force)   -- v7.24 / v7.25
+                        if bl then N.rf_stop('not safe without Sneak / Invisible'); break end
+                        F.stealth, F.st_info = md, info
                         if F.reply then F.reply(string.format('%s: farm %s -- getting to the route first: %dy away, %s.', my_name(), F.name,
                             math.floor(h + 0.5), (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there')) end
                     end
@@ -9626,10 +9817,33 @@ function N.rf_loop(F)
                         end
                     end
                     -- v7.04: still getting to the route
+                    -- v7.25 (Mark, 12-27: "once on the farming area and actively farming
+                    -- mobs/NMS, only stealth if stealth command was sent"): aa farm <x>
+                    -- stealth -- the route's mobs that would aggro (not the ones farmed)
+                    if F.st_farm and not last_busy and not F.approach and os.clock() >= (F.st_chk2 or 0) then
+                        F.st_chk2 = os.clock() + 2
+                        if F.st_zone ~= zone_id() and #pts > 0 then
+                            F.st_zone = zone_id()
+                            local skip = {}
+                            for _, n in ipairs(F.wl_names or {}) do skip[tostring(n):lower()] = true end
+                            for _, n in ipairs(type(mob_whitelist) == 'table' and mob_whitelist or {}) do skip[tostring(n):lower()] = true end
+                            if F.nm then skip[F.nm.name:lower()] = true end
+                            if F.mobf then skip[F.mobf.name:lower()] = true end
+                            local why
+                            F.st_mode, why = N.stealth_need(pts[#pts].x, pts[#pts].y, pts, skip)
+                            F.st_why = why
+                            if F.reply then F.reply(string.format('%s: farm %s -- stealth: %s.', my_name(), F.name,
+                                F.st_mode and (F.st_mode .. ' kept up between fights (' .. tostring(why) .. ')') or 'nothing here needs it')) end
+                        end
+                        if F.st_mode and not N.stealth_ok(F.st_mode) then
+                            N.stealth_apply(F.ctx, F.st_mode, F.st_why)
+                            m = windower.ffxi.get_mob_by_target('me') or m
+                        end
+                    end
                     if F.approach and not last_busy and F.stealth and os.clock() >= (F.st_chk or 0) then   -- v7.24: wore off: on again
                         F.st_chk = os.clock() + 2
                         if not N.stealth_ok(F.stealth) then
-                            N.stealth_apply(F.ctx, F.stealth, 'it wore off')
+                            if N.stealth_keep(F.ctx, F.stealth, F.st_info, F.force) then N.rf_stop('not safe without Sneak / Invisible'); break end
                             F.ap_t = os.clock()
                             m = windower.ffxi.get_mob_by_target('me') or m
                         end
@@ -9834,6 +10048,10 @@ function N.rf_start(ctx, name, words, reply)
         aa_whitelist_set(names)
         F.wl_set = true
     end
+    local nx = N.FARM_NEXT or {}   -- v7.25
+    N.FARM_NEXT = nil
+    F.st_farm, F.force, F.wl_names = nx.stealth, nx.force, names
+    N.nav_force = nx.force and true or false
     N.RF = F
     -- v6.97 (Mark, 12-26: "script is finding Jagil, targetting, but not running
     -- in close enough to pull right away.. its waiting a long time and
@@ -9855,6 +10073,17 @@ function aa_farm_stop(why)
     return a, b
 end
 function aa_farm_command(ctx, words, reply)
+    -- v7.25: "aa farm <x> stealth" (keep Sneak / Invisible up while farming, as
+    -- the mobs there need) and "force" (the trip goes on without them)
+    do
+        local keep, st, fo = {}, false, false
+        for _, w in ipairs(words or {}) do
+            local lw = tostring(w):lower()
+            if lw == 'stealth' then st = true elseif lw == 'force' then fo = true else keep[#keep + 1] = w end
+        end
+        words = keep
+        N.FARM_NEXT = {stealth = st, force = fo}
+    end
     local a = (words[1] or ''):lower()
     local F = N.FB
     if a == 'next' or a == 'skip' or N.FB_WORD[a] then

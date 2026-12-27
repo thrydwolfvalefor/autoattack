@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.24'
+_addon.version  = '7.25'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4475,7 +4475,12 @@ local function mv_giveup(m, why)
 end
 local function mv_stuck(me, m, d, why)
     mv.stucks = mv.stucks + 1
-    if mv.path or (mv.stucks == 1 and aa_mesh_way) then mv.path = nil; mv.pt = 0 end   -- v7.14: plan the mesh way again from here
+    -- v7.25: on the mesh way, one stall is a short side step and back on the
+    -- way; a second one plans the way again from here (it used to drop the way
+    -- at the first -- often a false one -- and run detours at the wall)
+    if mv.path then
+        if mv.stucks >= 2 then mv.path = nil; mv.pt = 0 end
+    elseif mv.stucks == 1 and aa_mesh_way then mv.pt = 0 end
     local x, y = me.x, me.y
     local near = nil
     for _, pt in ipairs(mv.pts) do
@@ -4512,7 +4517,29 @@ function move_toward_mob(t, stop_at, engaged)
     local m0  = windower.ffxi.get_mob_by_id(t.id)
     if not me0 or not me0.x or not m0 or not m0.x then return false end
     local d0 = m0.distance and m0.distance:sqrt() or 999
-    if d0 <= stop_at then return false end
+    -- v7.25 (Mark, 12-27: "have the mesh nav continue to go until we have reached
+    -- the mob or we have reached the closest we can get to the mob by using the
+    -- mesh nav, and only then look at pulling and closing more distance"):
+    -- in pull range isn't enough while the mesh way still goes round a wall --
+    -- walk it until the last leg (a straight, open line to the mob) or melee
+    local melee = 3.0 + (m0.model_size or 2.0)
+    if d0 <= melee then return false end
+    if d0 <= stop_at then
+        if not aa_mesh_way or not coroutine.running() then return false end
+        local on_way = mv.id == t.id and mv.path and mv.pi < #mv.path and (os.clock() - (mv.last or 0)) <= 3
+        if not on_way then
+            -- straight line already known for this mob here: pull
+            if mv.dir_id == t.id and os.clock() - (mv.dir_t or 0) < 4 then return false end
+            local w = aa_mesh_way(m0.x, m0.y, 'pull check ' .. tostring(m0.name), m0.z)
+            if not w or #w <= 1 then mv.dir_id, mv.dir_t = t.id, os.clock(); return false end
+            if mv.id ~= t.id or (os.clock() - (mv.last or 0)) > 3 then mv_reset(t.id, d0, me0) end
+            mv.path, mv.pi, mv.pgx, mv.pgy, mv.pt, mv.stucks = w, 1, m0.x, m0.y, os.clock(), 0
+            mv.last = os.clock()
+            debug_msg(string.format('MOVE-MESH: %s is %.1fy away but behind walls -- %d points on the PlayerNav mesh first, then the pull.',
+                tostring(m0.name), d0, #w))
+        end
+    end
+    mv.dir_id = nil
     -- v4.26: also restart when this mob's last run ended 3s+ ago (a proximity
     -- scan / engage can take over mid-run without MOVE-OK clearing mv.id, and
     -- the old mv.start then made MOVE-GIVEUP fire on the very next run).
@@ -4546,6 +4573,16 @@ function move_toward_mob(t, stop_at, engaged)
             debug_msg(string.format('MOVE-MESH: %d point%s to %s on the PlayerNav mesh.', #w, #w == 1 and '' or 's', tostring(m0.name)))
         end
     end
+    -- v7.25: the stall check starts from here and now. It used to compare with
+    -- where you stood before the pause (the loop tick, planning the mesh way),
+    -- so the first check said "blocked" at once and threw the new way away
+    -- (Oldton 07:05: MOVE-MESH then MOVE-STUCK 1/8 at +0.000, over and over)
+    do
+        local me1 = windower.ffxi.get_mob_by_target('me') or me0
+        local gap = os.clock() - math.max(mv.chk_t or 0, mv.last or 0)
+        if gap > 0 and mv.best_t then mv.best_t = mv.best_t + gap end
+        mv.lx, mv.ly, mv.lz, mv.chk_t = me1.x, me1.y, me1.z or 0, os.clock()
+    end
     local burst_end = os.clock() + MOVE_BURST
     local result = true
     while true do
@@ -4569,13 +4606,16 @@ function move_toward_mob(t, stop_at, engaged)
             result = false; break
         end
         local d = m.distance and m.distance:sqrt() or 999
-        if d <= stop_at then
+        local P0 = mv.path
+        local walls = P0 and mv.pi < #P0 and d > 3.0 + (m.model_size or 2.0)   -- v7.25: still round a wall
+        if d <= stop_at and not walls then
             debug_msg(string.format('MOVE-OK: %s in range at %.1fy after %.1fs (%d stall%s).', tostring(m.name), d,
                 now - mv.start, mv.stucks, mv.stucks == 1 and '' or 's'))
             mv.id = 0; result = false; break
         end
-        if (now - mv.start) > MOVE_MAX_TIME then
-            result = mv_giveup(m, string.format('still %.1fy away after %.0fs', d, MOVE_MAX_TIME)); break
+        local maxt = mv.path and MOVE_MAX_TIME * 3 or MOVE_MAX_TIME   -- v7.25: a long mesh way gets longer
+        if (now - mv.start) > maxt then
+            result = mv_giveup(m, string.format('still %.1fy away after %.0fs', d, maxt)); break
         end
         -- progress toward the mob
         if d < mv.best_d - 1.0 then
@@ -4592,7 +4632,7 @@ function move_toward_mob(t, stop_at, engaged)
             if now >= mv.back_until then
                 if moved < MOVE_STUCK_MIN then
                     mv_stuck(me, m, d, dz > 0.3 and 'blocked, slope' or 'blocked')
-                elseif (now - mv.best_t) >= MOVE_NOPROGRESS and now >= mv.detour_until then
+                elseif (now - mv.best_t) >= (mv.path and MOVE_NOPROGRESS * 2 or MOVE_NOPROGRESS) and now >= mv.detour_until then   -- v7.25: round a wall the mob gets farther for a while
                     mv_stuck(me, m, d, 'no progress')
                 end
             end
@@ -11288,7 +11328,14 @@ function main_logic_loop(my_gen)
 						-- v2.97: pull_aborted flag gates /attack on so a range-miss doesn't
 						-- silently engage a mob that's already out of pull range.
 						local pull_aborted = false
-						if dist > melee_range then
+						-- v7.25 (Mark, 12-27): in pull range but behind a wall: walk the
+						-- PlayerNav mesh way in first, pull from its last (open) leg
+						if dist > melee_range and move_mode() ~= 'off' and autoattack_type == 'pull'
+						   and move_toward_mob(target, pull_dist - MOVE_STOP_MARGIN, false) then
+							pull_aborted = true
+							if target.id == stale_pull_id and stale_pull_count > 0 then stale_pull_count = stale_pull_count - 1 end
+							if pull_in.id == target.id then pull_in.since = os.clock() end
+						elseif dist > melee_range then
                             -- v2.58: pre-pull face is unconditional. WS lockout removed --
                             -- it applies to try_face_mob() during combat, not pull setup.
                             -- Without a guaranteed face, /ra fires blind when a WS just
@@ -16899,6 +16946,40 @@ v7.24 - Sneak / Invisible on the way, and mob learning only while farming.
           them back on if they wear off on the way. True sight / sound mobs
           are named ("careful -- ..."). After the Trusts are called.
           nav.stealth = false: never.
+v7.25 - Sync folder, stealth on routes / farms, and stop when it isn't safe (Mark,
+        12-27).
+        * Mob learning always on again (nav.mob_learn = 'always').
+        * Sync folder (nav.sync_dir, default C:\Users\thryd\OneDrive\Games\
+          FFXI\mob data sync): every PC also writes its mob learning there
+          (mobs_<char>_<zone>.lua) and its NM learning (nav_<char>.lua --
+          placeholders, timed respawns). A zone's mob data takes in the other
+          PCs' files; a farm takes the other PCs' timed pops; the release
+          merges the whole folder into the shipped lists.
+        * aa farm <x> stealth ("only as needed based on the mobs in the
+          path"): Sneak / Invisible kept up between fights for the route's
+          mobs that would aggro you -- not the ones farmed. Without "stealth",
+          none while farming (only on the trip there).
+        * aa nav <route> (king1 ...): each leg checks its mobs and puts on
+          Sneak / Invisible before walking it, and again if they wear off.
+        * Out of tools ("this could be very dangerous ... if over 119, we want
+          to stop the navigating if out of tools, unless force command is
+          sent"): if Sneak / Invisible can't be put on and a mob of level 120+
+          (nav.stealth_stop_level) on the way would see / hear you, aa nav /
+          the farm's trip STOPS and says why ("no Sneak ... Goblin X (lv 125)
+          is on the way. aa buy pots, or add force"). Lower: it goes on and AA
+          fights what aggroes. aa nav <place> force / aa farm <x> force: go on
+          anyway.
+        * Mesh walk to the mob all the way (Mark, 12-27: "continue to go until we
+          have reached the mob or ... the closest we can get to the mob by using
+          the mesh nav, and only then look at pulling"): the mesh way was thrown
+          away the moment it was planned -- the stall check compared with where
+          you stood before the pause, said "blocked", and ran detours at the
+          wall (Oldton 07:05: MOVE-MESH, then MOVE-STUCK 1/8 at +0.000). The
+          check starts fresh each run now; one stall on the way is a side step
+          and back on it, a second plans it again. And a mob in pull range but
+          behind a wall isn't pulled from there any more: AA walks the mesh way
+          until its last leg (an open line to the mob) and pulls from there
+          ("MOVE-MESH: X is 13.2y away but behind walls -- N points ... first").
 ]]
 
 
