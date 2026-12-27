@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.11'
+_addon.version  = '7.12'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16732,6 +16732,12 @@ v7.11 - Farms wait for respawns, and running at a mob goes round walls.
           farm's chase follow the PlayerNav mesh way (MOVE-MESH in the log),
           planned again when the mob moves 6y; no mesh: straight, as before.
           While AA itself runs at the mob, the farm leaves it the steering.
+v7.12 - Rounder walking on the mesh (Mark, 12-27: "can we make the Mesh walking
+        a little less straight edges, and make them more natural that a player
+        would walk?"). Every bend of a PlayerNav mesh way is now a short curve
+        (up to 3.5y each side of the corner, through 3 points) wherever the
+        mesh is clear for it -- a tight spot keeps its corner. All mesh walking
+        gets it: aa nav, routes, farms, chases, AA's run at a mob.
 ]]
 
 
