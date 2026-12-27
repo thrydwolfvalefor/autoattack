@@ -8142,6 +8142,15 @@ function N.rf_busy(F)
     if t and td <= mr and (not aa_wl_ok or aa_wl_ok(t)) then
         return 'engaging ' .. tostring(t.name)
     end
+    -- v7.01: got to the mob the farm went for, before AA targets it: wait
+    -- there (10 s at most -- then it's skipped) rather than head back
+    local s = F.seek_id and windower.ffxi.get_mob_by_id(F.seek_id)
+    if s and (s.hpp or 0) > 0 and s.x and not (F.skip and F.skip[s.id] and os.clock() < F.skip[s.id]) then
+        local me = windower.ffxi.get_mob_by_target('me')
+        if me and math.sqrt((s.x - me.x) ^ 2 + (s.y - me.y) ^ 2) <= 3.0 + (tonumber(s.model_size) or 2.0) then
+            return 'engaging ' .. tostring(s.name), s.id
+        end
+    end
     return nil
 end
 -- v6.99: a /ra or a spell stops when you move -- hold the farm's running for
@@ -8259,6 +8268,38 @@ function N.rf_nearest(pts, m)
     end
     return bi
 end
+-- v7.01 (Mark, 12-27: "to make the move back from the fight back to the route
+-- look more natural, instead of trying to go back to the point of leaving the
+-- route, try to go back to the route ahead of where you left ... taking a
+-- similar slope to return to the route and not back-tracking the angle you
+-- left the route"): the spot on the route s yards on (in the walking
+-- direction) from the spot nearest you. Returns x, y and the next point after it.
+function N.rf_ahead(pts, u, dir, s)
+    local k = math.max(1, math.min(#pts - 1, math.floor(u)))
+    local f = math.max(0, math.min(1, u - k))
+    local x, y = pts[k].x + f * (pts[k + 1].x - pts[k].x), pts[k].y + f * (pts[k + 1].y - pts[k].y)
+    local j = dir > 0 and math.floor(u + 1e-6) + 1 or math.ceil(u - 1e-6) - 1
+    while j >= 1 and j <= #pts do
+        local q = pts[j]
+        local seg = math.sqrt((q.x - x) ^ 2 + (q.y - y) ^ 2)
+        if seg >= s then
+            return x + (q.x - x) * s / seg, y + (q.y - y) * s / seg, j
+        end
+        s, x, y = s - seg, q.x, q.y
+        j = j + dir
+    end
+    j = math.max(1, math.min(#pts, j))
+    return pts[j].x, pts[j].y, j
+end
+-- back to the route after a fight / a seek: ahead by as far as you are off it
+-- (about 45 degrees), 4..30y. Sets F.rejoin; returns the next point index.
+function N.rf_rejoin(F, pts, m, dir)
+    local u, _, _, h = N.rf_proj(pts, m.x, m.y)
+    if h < 3 then F.rejoin = nil; return N.rf_nearest(pts, m) end
+    local x, y, j = N.rf_ahead(pts, u, dir, math.max(4, math.min(30, h)))
+    F.rejoin = {x = x, y = y, t = os.clock(), d = math.huge}
+    return j
+end
 function N.rf_stop(why)
     local F = N.RF
     if not F.on then return false end
@@ -8330,7 +8371,7 @@ function N.rf_loop(F)
                         else
                             if F.in_fight then F.kills = (F.kills or 0) + 1; F.in_fight = false end
                             last_busy = nil
-                            i = N.rf_nearest(pts, m)   -- back to the route, same way as before
+                            i = N.rf_rejoin(F, pts, m, dir)   -- v7.01: back to the route ahead, same way as before
                             prog_t, prog_d = os.clock(), math.huge
                         end
                     end
@@ -8389,11 +8430,28 @@ function N.rf_loop(F)
                             end
                         elseif F.seek_id then
                             F.seek_id, F.seek_t0 = nil, nil
-                            i = N.rf_nearest(pts, m)   -- gone / pulled: back to the route from here
+                            i = N.rf_rejoin(F, pts, m, dir)   -- gone / pulled: back to the route ahead (v7.01)
                             prog_t, prog_d = os.clock(), math.huge
                         end
                     end
-                    if not last_busy and not seeking then
+                    if seeking then F.rejoin = nil end
+                    local rj = not last_busy and not seeking and F.rejoin
+                    if rj then   -- v7.01: slanting back to the route ahead
+                        local dx, dy = rj.x - m.x, rj.y - m.y
+                        local d = math.sqrt(dx * dx + dy * dy)
+                        if d < 1.5 then F.rejoin = nil
+                        else
+                            if d < rj.d - 0.5 then rj.d, rj.t = d, os.clock() end
+                            if os.clock() - rj.t > 4 then F.rejoin = nil   -- can't get there: the route points
+                            else
+                                windower.ffxi.run(dx, dy)
+                                F.running = true
+                                F.phase = string.format('back to the route ahead (%.0fy)', d)
+                            end
+                        end
+                        prog_t, prog_d = os.clock(), math.huge
+                    end
+                    if not last_busy and not seeking and not F.rejoin then
                         local p = pts[i]
                         local dx, dy = p.x - m.x, p.y - m.y
                         local d = math.sqrt(dx * dx + dy * dy)

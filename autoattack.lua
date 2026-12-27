@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.00'
+_addon.version  = '7.01'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16495,6 +16495,14 @@ v7.00 - STUCK no longer fires the moment you engage (Mark, 12-27: "'aa stuck' is
         fight 6 minutes earlier, and "no attacks landed for 30s" fired 0.3 s
         after engaging. The timer now restarts after any gap in the watch
         (more than 3 s), not only on a new mob ID.
+v7.01 - aa farm <route>: back to the route ahead, not back where you left it
+        (Mark, 12-27: "instead of trying to go back to the point of leaving the
+        route, try to go back to the route ahead of where you left ... taking a
+        similar slope to return to the route and not back-tracking the angle you
+        left the route"). After a fight (or a mob that got away), the farm runs
+        to the spot on the route as far ahead (in the walking direction) as you
+        are off it -- about 45 degrees, 4-30y on -- then walks on from there.
+        Under 3y off the route: the nearest point, as before.
 ]]
 
 
