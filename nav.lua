@@ -82,6 +82,7 @@ local D = {
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
+    farm_ph_slot  = true,   -- v7.38: an NM's placeholders that are never up together = one placeholder that pops at either spot: wait where both spots are in sight
     farm_learn_ph = false,  -- v7.37: a mob standing on an NM's spawn spot is NOT added as a placeholder (true: it is, as before)
     farm_keep_mesh = true,  -- v7.35: the PlayerNav mesh stays loaded while aa farm runs (no reload every few minutes); dropped if AA grows
     farm_mesh_first = true, -- v7.31: aa farm: a mob behind walls isn't targeted till the farm has walked the mesh way to an open line to it
@@ -6473,6 +6474,7 @@ function N.rs_tick(F, m)
     if not next(R.watch) then return end
     local now = os.clock()
     local seen = {}
+    R.alive_n = 0   -- v7.38: how many of them are up right now
     -- v7.32: every watched one takes its name's respawn record, also before it's
     -- seen; one not seen yet takes the name the others share (an NM's placeholders)
     if now >= (R.fill_t or 0) then
@@ -6525,6 +6527,7 @@ function N.rs_tick(F, m)
                 if R.died[x.id] then pcall(N.rs_mark, x.id, nil) end   -- v7.34: up again: forget it
                 R.died[x.id], R.est[x.id] = nil, nil
                 w.x, w.y, w.alive_t = x.x, x.y, now
+                R.alive_n = (R.alive_n or 0) + 1   -- v7.38
             elseif not R.died[x.id] or R.est[x.id] then
                 -- v7.27: a death is timed only when it was alive a moment ago (a
                 -- dead one still in the list after a reload isn't "died now")
@@ -6570,6 +6573,44 @@ function N.rs_tick(F, m)
                 pcall(N.rs_mark, id, nil)
             end
         elseif not d then w.at_t = nil end
+    end
+    -- v7.38 (Mark, 12-27: "is shadow stuck.. it keeps saying 0.00 ... but is still
+    -- there"): Bugbear Strongman's two placeholders are one placeholder that
+    -- pops at the west OR the east spot (never both), 14:03 after the last
+    -- placeholder kill -- AA stood at the spot of the one that didn't pop. Now,
+    -- for an NM whose placeholders are never up together: after a placeholder
+    -- kill, wait where every placeholder spot is in sight (45y), and go to
+    -- whichever pops. Two up at once (independent placeholders): as before.
+    if (R.alive_n or 0) >= 2 then R.multi = true end
+    if F.nm and opt('farm_ph_slot') ~= false and not R.multi then
+        local last, s, alive = nil, nil, false
+        for id, w in pairs(R.watch) do
+            if w.alive_t and now - w.alive_t < 5 then alive = true end
+            local d = R.died[id]
+            if d and not R.est[id] and (not last or d > last) then last = d end
+            if w.conf and w.s and w.s > 0 then s = w.s end
+        end
+        if not alive and last and s and now < last + s + 150 then
+            local cx, cy, n = 0, 0, 0
+            for _, w in pairs(R.watch) do if w.x then cx, cy, n = cx + w.x, cy + w.y, n + 1 end end
+            if n >= 2 then
+                cx, cy = cx / n, cy / n
+                local far = 0
+                for _, w in pairs(R.watch) do if w.x then far = math.max(far, math.sqrt((w.x - cx) ^ 2 + (w.y - cy) ^ 2)) end end
+                if far <= 45 then
+                    local nt0 = last + s
+                    if not (F.hold and F.hold.id == 'slot') then
+                        F.hold = {id = 'slot', x = cx, y = cy}
+                        F.hold_said = 0
+                        N.rs_note(F, string.format('the placeholder pops at either spawn spot %s -- waiting between them (both in sight, %.0fy at most) and going to whichever it is.',
+                            nt0 > now and ('in ' .. N.ms(nt0 - now)) or 'any moment now', far))
+                    end
+                    F.hold.t, F.hold.est, F.hold.name = nt0, nil, 'the placeholder (either spot)'
+                    return
+                end
+            end
+        end
+        if F.hold and F.hold.id == 'slot' then F.hold = nil; F.hold_done = true end
     end
     local nt, nid, wait_ok, best = nil, nil, true, nil
     for id, w in pairs(R.watch) do
@@ -10278,7 +10319,8 @@ function N.rf_loop(F)
         end
         if m and os.clock() >= (F.rs_next or 0) then   -- v7.11: respawn times
             F.rs_next = os.clock() + 2
-            pcall(N.rs_tick, F, m)
+            local ok, err = pcall(N.rs_tick, F, m)
+            if not ok and tostring(err) ~= F.rs_err then F.rs_err = tostring(err); dbg('farm: respawn tracker error: ' .. tostring(err)) end   -- v7.38
         end
         if F.hold_done and pts and m and m.x then F.hold_done = nil; i = N.rf_nearest(pts, m) end
         local R = N.RT
@@ -10538,6 +10580,12 @@ function N.rf_loop(F)
                                 H.est and 'within' or 'in', mmss(H.t - os.clock()))
                         else
                             H.there = true
+                            -- v7.38: 2 min past its time at the spot and nothing: look for it
+                            if H.id ~= 'slot' and H.t and os.clock() > H.t + 120 and F.rs and F.rs.died then
+                                F.rs.died[H.id], F.rs.est[H.id] = nil, nil
+                                pcall(N.rs_mark, H.id, nil)
+                                F.hold, F.hold_done = nil, true
+                            end
                             if F.running then windower.ffxi.run(false); F.running = false end
                             F.phase = string.format('waiting for %s to respawn -- %s%s', tostring(H.name), H.est and 'at most ' or '', mmss(H.t - os.clock()))
                         end

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.37'
+_addon.version  = '7.38'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17204,6 +17204,17 @@ v7.37 - aa farm <NM> farms only the NM's listed placeholders (Mark, 12-27:
         if ... the mob or NM is spotted under a new ID"): the NM / the farmed
         mob seen under an ID its data doesn't have goes into its mob data (the
         mob learning), and aa farm <mob> watches it too.
+v7.38 - One placeholder at either spot: wait where both are in sight (Mark,
+        12-27: "is shadow stuck.. it keeps saying 0.00 most at the spawn time,
+        but is still there"). Bugbear Strongman's placeholder pops at the west
+        OR the east spot, 14:03 after the last placeholder kill; AA stood at
+        the spot of the ID that didn't pop and never gave it up. Now, for an
+        NM whose placeholders are never up together: after a placeholder kill
+        AA waits between the spots (every one in sight, 45y at most) and goes
+        to whichever pops. Two up at once: per spot as before
+        (nav.farm_ph_slot = false: always per spot). A wait at a spot also
+        gives up 2 min past its time (then looks for it); a respawn tracker
+        error is logged.
 ]]
 
 
