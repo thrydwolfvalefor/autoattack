@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.96'
+_addon.version  = '6.97'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16451,6 +16451,14 @@ v6.96 - No more standing next to the mob (Mark, 12-26: "a large gap of
           inside it (MELEE-STEP-IN), again every 6 s while it still misses.
         * /targetoff every 1.5 s with nothing on the cursor (5 minutes of it
           in the log) -- only sent when something is targeted now.
+v6.97 - aa farm <route> runs in to the mob (Mark, 12-26: "script is finding
+        Jagil, targetting, but not running in close enough to pull right
+        away.. its waiting a long time and stareing").
+        * move_to_target is 'off' by default, so AA stood where the farm
+          stopped (17-23y) and tried /ra / Provoke from there -- Provoke
+          failed, 20 s pull-in timeouts, 30 s blacklists. While aa farm
+          <route> runs, move_to_target = nav.farm_move ('melee': run in and
+          hit it); aa farm stop / aa stop puts the old one back.
 ]]
 
 

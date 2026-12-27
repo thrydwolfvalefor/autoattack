@@ -78,6 +78,7 @@ local D = {
     prefer_warp   = {["Behemoth's Dominion"] = 'unity'},
     zone_settle   = 3,      -- v6.85: s to wait after a zone has loaded before the next warp of a trip
     farm_reach    = 30,     -- v6.92: aa farm <route> leaves the route for whitelisted mobs up to this far from it
+    farm_move     = 'melee',-- v6.97: move_to_target while aa farm <route> runs (melee = run in and hit it)
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
     ring_seconds  = 4,      -- s from /item to the warp (after party.warp_ring_delay)
@@ -8221,6 +8222,7 @@ function N.rf_stop(why)
     if not F.on then return false end
     F.on = false
     windower.ffxi.run(false)
+    if F.move_was ~= nil then move_to_target = F.move_was; F.move_was = nil end   -- v6.97
     if F.wl_set and aa_whitelist_set then pcall(aa_whitelist_set, nil) end
     windower.send_command('aa stop')
     if F.reply then F.reply(string.format('%s: farm %s stopped (%s) -- %d mob%s, %d lap%s.', my_name(), F.name, why or 'aa farm stop',
@@ -8394,6 +8396,13 @@ function N.rf_start(ctx, name, words, reply)
         F.wl_set = true
     end
     N.RF = F
+    -- v6.97 (Mark, 12-26: "script is finding Jagil, targetting, but not running
+    -- in close enough to pull right away.. its waiting a long time and
+    -- stareing"): move_to_target is 'off' by default, so AA stood where it
+    -- was and tried /ra or Provoke from 17-23y (Provoke failed, pull-in
+    -- timeouts). While the farm runs: nav.farm_move ('melee') -- run in and hit.
+    F.move_was = move_to_target or 'off'
+    move_to_target = opt('farm_move') or 'melee'
     windower.send_command('aa pull roam')
     reply(string.format('%s: farm %s -- walking it back and forth, AA pulls %s; aa farm stop ends it.', my_name(), name,
         #names > 0 and table.concat(names, ', ') or 'the whitelist (mob_whitelist)'))
