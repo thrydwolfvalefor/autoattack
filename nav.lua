@@ -2875,6 +2875,29 @@ local function run_option(o, ctx, label, code, keep_goal)
             N.armed = {o = o, ctx = ctx, label = label, t_end = os.clock() + opt('arm_timeout'),
                        walk = walk, best = o.dev.dist, best_t = os.clock()}
             arm_path(N.armed)   -- v5.34
+            -- v7.09 (Mark, 12-27: "nope, still not walking me there" -- the trip to
+            -- Oldton began at the Survival Guide in Ru'Lude Gardens, over walk_range
+            -- (50y) away, so AA only said where it was): farther than walk_range,
+            -- AA walks you there too, on the PlayerNav mesh way (worked out in the
+            -- background; the nearer walk_range rule stays for zones without a mesh)
+            if not walk and opt('walk_to') ~= false and N.mesh and N.mesh() and N.mesh().has(zone_id()) then
+                local a = N.armed
+                local dm = resolve_dev(o)
+                local tx, ty = dm and dm.x or (o.dev.spot and o.dev.spot.x), dm and dm.y or (o.dev.spot and o.dev.spot.y)
+                if tx and ty then
+                    a.mesh_wait = true
+                    a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
+                    N.mesh_detour({x = tx, y = ty}, 'to the ' .. dev_name(o), nil, function(w)
+                        if N.armed ~= a then return end
+                        a.mesh_wait = nil
+                        a.walk, a.best, a.best_t = true, math.huge, os.clock()
+                        if w and #w > 0 then a.path, a.pi = w, 1 end
+                        tell_ctx(ctx, string.format('%s: %s -- walking to the %s (%dy, %s), then warping.', my_name(), label, dev_name(o),
+                            math.floor(o.dev.dist + 0.5), (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there'))
+                    end)
+                    return tell_ctx(ctx, string.format('%s: %s -- the %s is %dy away; working out the way there.', my_name(), label, dev_name(o), math.floor(o.dev.dist + 0.5)))
+                end
+            end
             if walk then
                 return tell_ctx(ctx, string.format('%s: %s -- walking to the %s (%dy), then warping.',
                     my_name(), label, dev_name(o), math.floor(o.dev.dist + 0.5)))
@@ -3060,6 +3083,9 @@ windower.register_event('prerender', function()
                 tell_ctx(a.ctx, my_name() .. ': at the ' .. mob.name .. ' -- warping to ' .. a.label .. '.')
                 start_device(a.o, a.ctx)
             end, 0.5)
+        elseif a.mesh_wait then   -- v7.09: the mesh way is being worked out
+            a.best_t = now
+            if a.running then windower.ffxi.run(false); a.running = false end
         elseif a.walk and N.mount_wanted(d - range) then   -- v6.42: ride there
             a.best_t = now
             a.running = false
@@ -3094,7 +3120,18 @@ windower.register_event('prerender', function()
                 else
                     if a.det then a.det = nil; a.best, a.best_t = gd, now end
                     if gd < a.best - 1 then a.best, a.best_t = gd, now end
-                    if now - a.best_t > 1.5 then
+                    local MM = N.mesh and N.mesh()
+                    if now - a.best_t > 1.5 and not a.mesh_re and MM and MM.has(zone_id()) then
+                        -- v7.09: stuck -- the way round on the mesh first (in the background)
+                        a.mesh_re, a.mesh_wait = true, true
+                        windower.ffxi.run(false)
+                        a.running = false
+                        N.mesh_detour({x = tx, y = ty}, 'stuck on the way to the ' .. dev_name(a.o), nil, function(w)
+                            a.mesh_wait = nil
+                            a.best, a.best_t = math.huge, os.clock()
+                            if N.armed == a and w and #w > 0 then a.path, a.pi = w, 1 end
+                        end)
+                    elseif now - a.best_t > 1.5 then
                         -- stuck (not 1y closer in 1.5s): go around, right first
                         a.tries = (a.tries or 0) + 1
                         a.needed = true

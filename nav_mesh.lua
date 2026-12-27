@@ -135,12 +135,43 @@ local function clear(nav, g, a, b)
     return true, z
 end
 M.clear_line = clear
+-- v7.09: a spot just off the mesh (an NPC by a wall, you in a doorway -- the
+-- mesh keeps a margin from walls): the nearest covered spot within 8y
+local function onto(nav, g, x, y, z)
+    for r = 1, 8 do
+        for k = 0, 11 do
+            local th = k * math.pi / 6
+            local px, py = x + r * math.cos(th), y + r * math.sin(th)
+            local h = nav.probe(g, {x = px, y = py, z = z or 0}, pause)
+            if h.nearest and (not z or math.abs(h.z - z) < 4) then return px, py, h.z end
+        end
+        pause()
+    end
+end
 -- mesh path a -> b (both {x, y, z}; b.z may be a guess): points after a,
 -- ending at b, smoothed to as few straight legs as the mesh allows.
 local function path(nav, g, a, b)
     local s = nav.start(g, a, pause)
     local sp = s.id or s.nearest
     local gp, gz = floor_at(nav, g, b.x, b.y, b.z or a.z)
+    if not sp then   -- v7.09: start from the nearest covered spot
+        local x, y, z = onto(nav, g, a.x, a.y, a.z ~= 0 and a.z or nil)
+        if x then
+            local rest, why = path(nav, g, {x = x, y = y, z = z}, b)
+            if not rest then return nil, why end
+            table.insert(rest, 1, {x = x, y = y, z = z})
+            return rest
+        end
+    end
+    if not gp then   -- v7.09: end at the nearest covered spot, then straight on to b
+        local x, y, z = onto(nav, g, b.x, b.y, b.z)
+        if x and sp then
+            local rest, why = path(nav, g, a, {x = x, y = y, z = z})
+            if not rest then return nil, why end
+            rest[#rest + 1] = {x = b.x, y = b.y, z = z}
+            return rest
+        end
+    end
     if not sp or not gp then return nil, 'off the mesh' end
     local gh = nav.probe(g, {x = b.x, y = b.y, z = gz}, pause)
     local ps, pg = sp, gp

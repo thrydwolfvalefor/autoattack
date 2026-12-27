@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.08'
+_addon.version  = '7.09'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16665,6 +16665,14 @@ v7.08 - aa nav walks you all the way (Mark, 12-27: "'//aa nav splintered' was
           between, or done in the background. The zone's mesh is kept while
           it's in use (2-5 MB) and dropped 60 s after its last use or on a
           zone change -- the next job in the zone doesn't load it again.
+v7.09 - aa nav walks you to a warp NPC / Survival Guide / Home Point that is
+        far away too (Mark, 12-27: "nope, still not walking me there" --
+        aa farm bugbear strongman in Ru'Lude Gardens: the trip began at the
+        Survival Guide, over walk_range (50y) away, so AA only said "walk to
+        the Survival Guide"). Farther than walk_range in a zone with a
+        PlayerNav mesh, AA works out the way in the background and walks you
+        there, then warps. Stuck on the way: the mesh way round first, then
+        the old sidesteps. nav.walk_to = false: as before.
 ]]
 
 

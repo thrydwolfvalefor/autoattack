@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **7.08** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **7.09** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v7.09:** `aa nav` / `aa farm` trips walk you to a far warp NPC / Survival Guide / Home Point too (PlayerNav mesh), not just within 50y.
 * **v7.08:** `aa nav` walks you all the way -- to the NPC / NM after the last warp, and into each zone line on foot -- on the PlayerNav mesh; mesh work no longer freezes the game (sliced / in the background, mesh kept 60 s while in use).
 * **v7.07:** `aa nav <NM name>` walks you to the spawn spot on the PlayerNav mesh; `aa farm <NM name> [keep]` camps it -- kills the NM and its placeholders (placeholders standing on the spawn spots are learned), stops when it's dead.
 * **v7.06:** No more weapons out / away / out again when a mob you killed respawns: its respawn (same ID) is treated as a new fight.
