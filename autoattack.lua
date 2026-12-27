@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.26'
+_addon.version  = '7.27'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16989,6 +16989,26 @@ v7.26 - Sneak / Invisible only as aggro mobs come up (Mark, 12-27: "only use
         (nav.stealth_radius) -- by the mob list's spots / roam or the mob
         itself standing there. Worn off past them: left off till the next one.
         Out of tools: the same rule as v7.25 (lv 120+ stops unless force).
+v7.27 - Respawn validation gets there much quicker (Mark, 12-27: "The LUA should
+        not have to SEE the mob spawn to perfectly validate the time. If we
+        have a kill time, and a spotted again time, that is close enough for
+        another validation").
+        * Killed -> seen back again counts (it respawned that long ago OR
+          SOONER); seen spawning is exact. The respawn is the shortest; every
+          sample within 20% (1 min at least) of it, and the resource time when
+          it agrees, is a validation. 3 (nav.farm_timed) = validated: the
+          farm waits at the next spawn.
+        * By mob name: an NM's placeholders (Bugbear Bondman x4) share one
+          respawn, so every PH kill adds to the same count. The mob learning
+          (always on) adds samples outside farms too; the sync folder shares
+          them between PCs.
+        * Fixed: after a reload, mobs already dead counted as "died now".
+        * The lists keep the resource time apart: aa_mobs.lua field 4 =
+          resource (never overwritten), 9 = seen samples ("485e,490" -- e =
+          seen spawning), 10 = "v" validated, 7 = validations; aa_nms.lua
+          entries id:respawn:x:y:validations:resource:v. aa nav mob <name>
+          shows both ("respawn 8:05 (4 samples, 1 seen spawning; data says
+          14:00 -- off by 5:55) -- validated (3)").
 ]]
 
 

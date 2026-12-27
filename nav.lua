@@ -5886,8 +5886,9 @@ function N.nm_all()
             for x, y in spots:gmatch('(%-?%d+),(%-?%d+)') do sp[#sp + 1] = {x = tonumber(x), y = tonumber(y)} end
             local resp = {}   -- v7.11: placeholder id -> {s = respawn seconds, x, y}
             for e in tostring(rs or ''):gmatch('[^,]+') do   -- id:secs:x:y[:timed pops] (v7.21)
-                local id, s, x, y, n = e:match('^(%d+):(%d+):(%-?%d+):(%-?%d+):?(%d*)$')
-                if id then resp[tonumber(id)] = {s = tonumber(s), x = tonumber(x), y = tonumber(y), n = tonumber(n) or 0} end
+                local id, s, x, y, n, r0, v = e:match('^(%d+):(%d+):(%-?%d+):(%-?%d+):?(%d*):?(%d*):?(%a*)$')   -- v7.27: :resource:v
+                if id then resp[tonumber(id)] = {s = tonumber(s), x = tonumber(x), y = tonumber(y), n = tonumber(n) or 0,
+                    res = tonumber(r0) or (n == '' and tonumber(s)) or nil, v = v == 'v'} end
             end
             if #sp > 0 then out[#out + 1] = {name = name, zone = tonumber(z), spots = sp, ph = ph, resp = resp} end
         end
@@ -6197,7 +6198,7 @@ function N.rs_setup(F)
         local R = {watch = {}, died = {}, est = {}}
         local need = N.rs_need()
         for id in pairs(F.mobf.ids or {}) do
-            R.watch[id] = {s = F.mobf.resp, n = F.mobf.timed or 0, conf = F.mobf.resp ~= nil and (F.mobf.timed or 0) >= need}
+            R.watch[id] = {s = F.mobf.resp, n = F.mobf.timed or 0, conf = F.mobf.resp ~= nil and (F.mobf.timed or 0) >= need, name = F.mobf.name}
         end
         return R
     elseif not F.wl_set then
@@ -6255,7 +6256,7 @@ local function mmss(s) s = math.max(0, math.floor(s + 0.5)); return string.forma
 -- the placeholder's respawn time (shortest seen), where it spawns and how many
 -- pops were timed ("id:secs:x:y:pops") -- and also kept in nav_learned, which
 -- the release merges into the shipped aa_nms.lua (so an aa update loses nothing).
-function N.nms_write(id, secs, n, x, y, nm_name, zone)
+function N.nms_write(id, secs, n, x, y, nm_name, zone, res, valid)
     local path = windower.addon_path .. 'aa_nms.lua'
     local fh = io.open(path, 'rb')
     if not fh then return end
@@ -6278,14 +6279,18 @@ function N.nms_write(id, secs, n, x, y, nm_name, zone)
                 if e:match('^(%d+):') == idk then
                     local p = {}
                     for v in e:gmatch('[^:]+') do p[#p + 1] = v end
-                    e = string.format('%s:%d:%s:%s:%d', idk, secs, x and tostring(math.floor(x + 0.5)) or (p[3] or '0'),
-                        y and tostring(math.floor(y + 0.5)) or (p[4] or '0'), n or 1)
+                    -- v7.27: the resource time is kept apart (field 6); an entry
+                    -- never learned (4 fields) has it as its time
+                    local r0 = p[6] or (#p <= 4 and p[2]) or tostring(math.floor(tonumber(res) or 0))
+                    e = string.format('%s:%d:%s:%s:%d:%s:%s', idk, secs, x and tostring(math.floor(x + 0.5)) or (p[3] or '0'),
+                        y and tostring(math.floor(y + 0.5)) or (p[4] or '0'), n or 1, r0, valid and 'v' or '')
                     found = true
                 end
                 ents[#ents + 1] = e
             end
             if not found then
-                ents[#ents + 1] = string.format('%s:%d:%d:%d:%d', idk, secs, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5), n or 1)
+                ents[#ents + 1] = string.format('%s:%d:%d:%d:%d:%d:%s', idk, secs, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5), n or 1,
+                    math.floor(tonumber(res) or 0), valid and 'v' or '')
             end
             f[5] = table.concat(ents, ',')
         end
@@ -6301,26 +6306,42 @@ function N.nms_write(id, secs, n, x, y, nm_name, zone)
         hits, hits == 1 and '' or 's'))
 end
 function N.rs_need() return math.max(1, tonumber(opt('farm_timed')) or 3) end
+-- v7.27: by mob name (the placeholders of one NM share a respawn)
 function N.rs_count(R)
-    local need, left, parts = N.rs_need(), 0, {}
+    local need, left, parts, byn, order = N.rs_need(), 0, {}, {}, {}
     local ids = {}
     for id in pairs(R.watch) do ids[#ids + 1] = id end
     table.sort(ids)
     for _, id in ipairs(ids) do
         local w = R.watch[id]
-        local n = math.min(w.n or 0, need)
+        local k = w.name or tostring(id)
+        if not byn[k] then byn[k] = {n = 0}; order[#order + 1] = k end
+        if (w.n or 0) >= byn[k].n then byn[k].n, byn[k].s = w.n or 0, w.s end
+    end
+    for _, k in ipairs(order) do
+        local b = byn[k]
+        local n = math.min(b.n, need)
         left = left + (need - n)
-        parts[#parts + 1] = string.format('%d %d/%d', id, n, need)
+        parts[#parts + 1] = string.format('%s %d/%d%s', k, n, need, b.s and (' (' .. N.ms(b.s) .. ')') or '')
     end
     if left == 0 then
-        return 'respawn times: ' .. table.concat(parts, ', ') .. ' -- all timed: from now on AA waits at the spawn that pops next'
+        return 'respawn times: ' .. table.concat(parts, ', ') .. ' -- validated: from now on AA waits at the spawn that pops next'
     end
-    return string.format('respawn times: %s -- %d more timed pop%s needed; until then AA keeps patrolling the spawn spots, then it waits at the spawn that pops next',
+    return string.format('respawn times: %s -- %d more validation%s needed (every kill seen back again counts); until then AA keeps patrolling the spawn spots, then it waits at the spawn that pops next',
         table.concat(parts, ', '), left, left == 1 and '' or 's')
 end
 function N.rs_note(F, text)
     dbg('farm: ' .. text)
     if F.reply then F.reply(string.format('%s: farm %s -- %s', my_name(), tostring(F.name), text)) end
+end
+-- a watched mob's name is known: its time from the name's record
+function N.rs_fill(R, w)
+    if not w.name then return end
+    local Z = N.ml_zone()
+    local rec = N.rsp_rec(Z, w.name, R.watch)
+    w.rec_t = os.clock()
+    if rec.s then w.s, w.n, w.conf = rec.s, rec.n, rec.v end
+    return rec
 end
 function N.rs_tick(F, m)
     if not F.rs then F.rs = N.rs_setup(F) end
@@ -6332,45 +6353,45 @@ function N.rs_tick(F, m)
         local w = x.id and R.watch[x.id]
         if w and x.x then
             seen[x.id] = true
-            w.name = x.name
+            if not w.name or now - (w.rec_t or 0) > 30 then w.name = x.name; N.rs_fill(R, w) end
             if (x.hpp or 0) > 0 then
                 local d = R.died[x.id]
-                if d and not R.est[x.id] then
+                if d and not R.est[x.id] and now - d > 30 then
                     local dt = now - d
-                    if dt > 30 and now - (w.watch_t or 0) <= 4 then   -- watched its spot: this is when it spawned
-                        local old = tonumber(N.learned['resp:' .. x.id])
-                        local s = math.floor(dt + 0.5)
-                        local was = w.conf
-                        w.n = (w.n or 0) + 1
-                        N.learned['resp:' .. x.id] = math.min(s, old or s)
-                        N.learned['respn:' .. x.id] = w.n
+                    local exact = now - (w.watch_t or 0) <= 4   -- watched its spot: this is when it spawned
+                    local Z = N.ml_zone()
+                    local rec = N.rsp_add(Z, x.name, x.id, dt, exact)
+                    -- every watched one of this name takes it
+                    for _, ww in pairs(R.watch) do
+                        if ww.name == x.name and rec.s then ww.s, ww.n, ww.conf = rec.s, rec.n, rec.v end
+                    end
+                    if rec.s then
+                        N.learned['resp:' .. x.id] = rec.s
+                        N.learned['respn:' .. x.id] = rec.n
                         N.learned['resppos:' .. x.id] = string.format('%d,%d', math.floor(x.x + 0.5), math.floor(x.y + 0.5))
                         pcall(save_learned)
-                        pcall(N.nms_write, x.id, math.min(s, old or s), w.n, x.x, x.y, F.nm and F.nm.name, F.nm and F.nm.zone)   -- v7.21
-                        pcall(N.sync_nav_save)   -- v7.25
-                        w.s, w.conf = math.min(s, old or s), w.n >= N.rs_need()
-                        if F.mobf then   -- v7.23: a mob farm times the name, not each ID
-                            F.mobf.timed = (F.mobf.timed or 0) + 1
-                            F.mobf.resp = math.min(F.mobf.resp or s, s)
-                            for _, ww in pairs(R.watch) do
-                                ww.n, ww.s, ww.conf = F.mobf.timed, F.mobf.resp, F.mobf.timed >= N.rs_need()
-                            end
-                        end
-                        N.rs_note(F, string.format('%s %d respawned %s after it died -- timed pop %d of %d%s (shortest %s). %s.',
-                            tostring(x.name), x.id, mmss(dt), math.min(w.n, N.rs_need()), N.rs_need(),
-                            w.n > N.rs_need() and ' (extra)' or '', mmss(w.s), N.rs_count(R)))
-                    elseif dt > 30 then
-                        N.rs_note(F, string.format('%s %d is back %s after it died, but it spawned out of sight -- not timed. %s.',
-                            tostring(x.name), x.id, mmss(dt), N.rs_count(R)))
+                        pcall(N.nms_write, x.id, rec.s, rec.n, x.x, x.y, F.nm and F.nm.name, F.nm and F.nm.zone, rec.res, rec.v)
+                        pcall(N.sync_nav_save)
                     end
+                    pcall(N.ml_save)
+                    N.rs_note(F, string.format('%s %d is back %s after it died (%s). %s: %s. %s.',
+                        tostring(x.name), x.id, N.ms(dt), exact and 'seen spawning' or ('spawned out of sight -- counts as ' .. N.ms(dt) .. ' or less'),
+                        tostring(x.name), N.rsp_text(rec), N.rs_count(R)))
                 end
                 R.died[x.id], R.est[x.id] = nil, nil
-                w.x, w.y = x.x, x.y
+                w.x, w.y, w.alive_t = x.x, x.y, now
             elseif not R.died[x.id] or R.est[x.id] then
-                R.died[x.id], R.est[x.id] = now, nil
-                N.rs_note(F, string.format('%s %d died -- %s.', tostring(x.name), x.id,
-                    w.conf and string.format('respawns in about %s', mmss(w.s or 0))
-                    or string.format('timing its respawn (pop %d of %d to time; AA keeps patrolling so it sees it spawn)', math.min((w.n or 0) + 1, N.rs_need()), N.rs_need())))
+                -- v7.27: a death is timed only when it was alive a moment ago (a
+                -- dead one still in the list after a reload isn't "died now")
+                if w.alive_t and now - w.alive_t < 10 then
+                    R.died[x.id], R.est[x.id] = now, nil
+                    N.rs_note(F, string.format('%s %d died -- %s.', tostring(x.name), x.id,
+                        w.conf and string.format('respawns in about %s (validated)', N.ms(w.s or 0))
+                        or string.format('timing it: %s; AA keeps patrolling -- seeing it back (or spawning) counts', w.s and ('so far ' .. N.ms(w.s) .. ', ' .. math.min(w.n or 0, N.rs_need()) .. ' of ' .. N.rs_need() .. ' validations') or 'not timed yet')))
+                    w.alive_t = nil
+                elseif not R.died[x.id] then
+                    R.died[x.id], R.est[x.id] = now, true   -- dead, time unknown
+                end
             end
         end
     end
@@ -6380,7 +6401,7 @@ function N.rs_tick(F, m)
             if not R.died[id] then R.died[id], R.est[id] = now, true end   -- dead, time unknown
         end
     end
-    -- wait only when every one is dead with a confirmed time
+    -- wait only when every one is dead with a validated time
     local nt, nid, wait_ok = nil, nil, true
     for id, w in pairs(R.watch) do
         local d = R.died[id]
@@ -6399,6 +6420,112 @@ function N.rs_tick(F, m)
         if F.hold then F.hold = nil; F.hold_done = true end
         if nid and now >= nt + 90 then R.died[nid], R.est[nid] = nil, nil end   -- didn't show there: look again
     end
+end
+-- ===========================================================================
+-- v7.27 (Mark, 12-27: "The LUA should not have to SEE the mob spawn to
+-- perfectly validate the time. If we have a kill time, and a spotted again
+-- time, that is close enough for another validation ... note in the database
+-- the original spawn time from resources, vs the farmed/seen spawn times, and
+-- then also if we have seen/farmed a validation of the spawn times... we just
+-- need to get to the validation quicker"):
+--   * every "killed -> seen again" is a sample: the respawn is that long OR
+--     SHORTER (seen spawning: exactly that). The respawn is the shortest sample.
+--   * a sample within 20% (1 min at least) of the shortest backs it up; so does
+--     the resource time (the server data) when it agrees. nav.farm_timed (3)
+--     of them = validated.
+--   * pooled by mob name -- the placeholders of one NM are one mob (Bugbear
+--     Bondman x4 times one respawn), and every farm / mob learning adds to it.
+--   * kept per name in the mob data: samples ("485e,490,520" -- e = seen
+--     spawning), shortest, validations, validated; the shipped lists keep the
+--     resource time apart (aa_mobs.lua: field 4 = resource, 9 = samples, 10 =
+--     "v"; aa_nms.lua: id:respawn:x:y:validations:resource:v).
+-- ===========================================================================
+function N.ms(s) s = math.max(0, math.floor((tonumber(s) or 0) + 0.5)); return string.format('%d:%02d', math.floor(s / 60), s % 60) end
+function N.rsp_parse(s)
+    local L = {}
+    for v, e in tostring(s or ''):gmatch('(%d+)(e?)') do L[#L + 1] = {v = tonumber(v), e = e == 'e'} end
+    return L
+end
+function N.rsp_str(L)
+    local t = {}
+    for _, q in ipairs(L) do t[#t + 1] = q.v .. (q.e and 'e' or '') end
+    return table.concat(t, ',')
+end
+-- the same sample from two places (this PC's file and the shipped / other PCs'
+-- list) counts once: per value, the most either has
+function N.rsp_union(A, B)
+    local ca, cb, keys = {}, {}, {}
+    for _, q in ipairs(A or {}) do local k = q.v .. (q.e and 'e' or ''); ca[k] = (ca[k] or 0) + 1; keys[k] = q end
+    for _, q in ipairs(B or {}) do local k = q.v .. (q.e and 'e' or ''); cb[k] = (cb[k] or 0) + 1; keys[k] = q end
+    local L = {}
+    for k, q in pairs(keys) do for _ = 1, math.max(ca[k] or 0, cb[k] or 0) do L[#L + 1] = {v = q.v, e = q.e} end end
+    table.sort(L, function(a, b) return a.v < b.v end)
+    while #L > 12 do table.remove(L) end
+    return L
+end
+function N.rsp_tol(s) return math.max(60, math.floor(s * 0.2 + 0.5)) end
+-- shortest, validations, validated, resource agrees (true / false / nil)
+function N.rsp_eval(L, res)
+    local s
+    for _, q in ipairs(L or {}) do if not s or q.v < s then s = q.v end end
+    if not s then return nil, 0, false, nil end
+    local tol, n = N.rsp_tol(s), 0
+    for _, q in ipairs(L) do if q.v <= s + tol then n = n + 1 end end
+    local ok
+    res = tonumber(res)
+    if res and res > 0 then ok = math.abs(res - s) <= tol; if ok then n = n + 1 end end
+    return s, n, n >= N.rs_need(), ok
+end
+-- the respawn record of a mob name in the zone's mob data
+function N.rsp_rec(Z, name, seed_ids)
+    local e = Z.data.by[tostring(name):lower()]
+    local l = N.ml_l(Z, e and e.name or name)
+    if not l.respl or l.respl == '' then   -- timed before v7.27: by ID / old fields
+        local L = {}
+        if (tonumber(l.resp) or 0) > 0 and (tonumber(l.respn) or 0) > 0 then
+            for _ = 1, math.min(3, tonumber(l.respn)) do L[#L + 1] = {v = tonumber(l.resp), e = true} end
+        end
+        for id in pairs(seed_ids or {}) do
+            local s, n = tonumber(N.learned['resp:' .. id]), tonumber(N.learned['respn:' .. id]) or 0
+            if s and s > 0 and n > 0 then for _ = 1, math.min(3, n) do L[#L + 1] = {v = s, e = true} end end
+        end
+        if #L > 0 then l.respl = N.rsp_str(L); Z.dirty = true end
+    end
+    local L = N.rsp_union(N.rsp_parse(l.respl), e and e.rsl)
+    local res = e and e.res
+    local s, n, v, ok = N.rsp_eval(L, res)
+    return {L = L, s = s, n = n, v = v, res = res, resok = ok, l = l, e = e, name = e and e.name or name}
+end
+-- a killed -> seen again (exact: seen spawning). Once per death (a farm and the
+-- mob learning both see it). Gives the record and whether it was added.
+function N.rsp_add(Z, name, id, dt, exact)
+    N.RSPD = N.RSPD or {}
+    local now = os.clock()
+    if N.RSPD[id] and now - N.RSPD[id] < 60 then return N.rsp_rec(Z, name), false end
+    N.RSPD[id] = now
+    local R0 = N.rsp_rec(Z, name)
+    local L = N.rsp_parse(R0.l.respl)
+    L[#L + 1] = {v = math.floor(dt + 0.5), e = exact and true or false}
+    L = N.rsp_union(L, nil)
+    R0.l.respl = N.rsp_str(L)
+    local R = N.rsp_rec(Z, name)
+    R.l.resp, R.l.respn, R.l.respv = R.s or 0, R.n, R.v and 1 or 0
+    if R.e then R.e.resp, R.e.timed, R.e.v = R.s, R.n, R.v end
+    Z.dirty = true
+    dbg(string.format('mobs: %s %d back %s after it died (%s) -- %s.', tostring(name), id, N.ms(dt),
+        exact and 'seen spawning' or 'out of sight: at most that', N.rsp_text(R)))
+    return R, true
+end
+function N.rsp_text(R)
+    if not R.s then return 'respawn not timed yet' .. (R.res and R.res > 0 and (' (data says ' .. N.ms(R.res) .. ')') or '') end
+    local ex = 0
+    for _, q in ipairs(R.L) do if q.e then ex = ex + 1 end end
+    local data = ''
+    if R.res and R.res > 0 then
+        data = string.format('; data says %s%s', N.ms(R.res), R.resok and ' -- agrees' or (' -- off by ' .. N.ms(math.abs(R.res - R.s))))
+    end
+    return string.format('respawn %s (%d sample%s, %d seen spawning%s) -- %s', N.ms(R.s), #R.L, #R.L == 1 and '' or 's', ex, data,
+        R.v and string.format('validated (%d)', R.n) or string.format('%d of %d validations', R.n, N.rs_need()))
 end
 -- v7.11 (Mark, 12-27: "I noticed that is tried to run straight at the mob/NM
 -- when it spawed.. it got stuck on a wall. It should use Mesh Nav to get the
@@ -6476,6 +6603,15 @@ function N.mob_parse(line, zone)
     if not f[1] or f[1] == '' then return nil end
     local e = {name = f[1], zone = zone, flags = f[3] or '', resp = tonumber(f[4]), ids = {}, idl = {}, spots = {}, roam = {},
                timed = tonumber(f[7]) or 0}
+    -- v7.27: field 4 = the resource time; 9 = seen samples; 10 = "v" validated
+    e.res = tonumber(f[4])
+    if f[9] and f[9] ~= '' then
+        e.rsl = N.rsp_parse(f[9])
+        local s, n, v = N.rsp_eval(e.rsl, e.res)
+        if s then e.resp, e.timed, e.v = s, n, v end
+    else
+        e.timed = 0   -- the resource time alone: not validated
+    end
     local a, b = tostring(f[2] or ''):match('^(%d+)%-(%d+)$')
     e.lmin, e.lmax = tonumber(a), tonumber(b)
     for r in tostring(f[5] or ''):gmatch('[^,]+') do
@@ -6549,9 +6685,17 @@ function N.mob_merge(e, l)
         e.spots[#e.spots + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(z), learned = true}
     end
     for x, y in tostring(l.roam or ''):gmatch('(%-?%d+),(%-?%d+)') do e.roam[#e.roam + 1] = {x = tonumber(x), y = tonumber(y)} end
-    if tonumber(l.resp) and (tonumber(l.respn) or 0) > 0 then
-        if (tonumber(l.respn) or 0) >= (e.timed or 0) or not e.resp then e.resp = tonumber(l.resp) end
-        e.timed = math.max(e.timed or 0, tonumber(l.respn) or 0)
+    -- v7.27: respawn samples (this PC's and the others')
+    local L
+    if l.respl and l.respl ~= '' then L = N.rsp_parse(l.respl)
+    elseif (tonumber(l.resp) or 0) > 0 and (tonumber(l.respn) or 0) > 0 then
+        L = {}
+        for _ = 1, math.min(3, tonumber(l.respn)) do L[#L + 1] = {v = tonumber(l.resp), e = true} end
+    end
+    if L then
+        e.rsl = N.rsp_union(e.rsl, L)
+        local s, n, v = N.rsp_eval(e.rsl, e.res)
+        if s then e.resp, e.timed, e.v = s, n, v end
     end
 end
 -- ---- learning ------------------------------------------------------------
@@ -6568,8 +6712,8 @@ function N.ml_save()
     table.sort(names)
     for _, n in ipairs(names) do
         local l = Z.data.learned[n]
-        out[#out + 1] = string.format('    [%q] = {ids = %q, spots = %q, roam = %q, resp = %d, respn = %d},', n, l.ids or '', l.spots or '',
-            l.roam or '', tonumber(l.resp) or 0, tonumber(l.respn) or 0)
+        out[#out + 1] = string.format('    [%q] = {ids = %q, spots = %q, roam = %q, resp = %d, respn = %d, respl = %q, respv = %d},', n, l.ids or '', l.spots or '',
+            l.roam or '', tonumber(l.resp) or 0, tonumber(l.respn) or 0, l.respl or '', tonumber(l.respv) or 0)
     end
     out[#out + 1] = '}\n'
     local text = table.concat(out, '\n')
@@ -6634,15 +6778,8 @@ function N.ml_tick(now)
                     end
                 elseif st.died then   -- back after it died
                     local dt = now - st.died
-                    if dt > 30 and now - (st.wt or 0) <= 4 then   -- you were watching the spot: it just spawned
-                        local l = N.ml_l(Z, e.name)
-                        local s = math.floor(dt + 0.5)
-                        l.resp = (tonumber(l.resp) or 0) > 0 and math.min(l.resp, s) or s
-                        l.respn = (tonumber(l.respn) or 0) + 1
-                        e.resp, e.timed = (e.timed or 0) > l.respn and e.resp or l.resp, math.max(e.timed or 0, l.respn)
-                        Z.dirty = true
-                        dbg(string.format('mobs: %s %d respawned after %d s (timed %d).', e.name, x.id, s, l.respn))
-                    end
+                    -- v7.27: seen back = a sample (seen spawning: exact; else at most dt)
+                    if dt > 30 then N.rsp_add(Z, e.name, x.id, dt, now - (st.wt or 0) <= 4) end
                     st.died, st.lx, st.ly = nil, x.x, x.y
                 elseif (x.x - st.lx) ^ 2 + (x.y - st.ly) ^ 2 > 64 then   -- roaming: note where (6y apart)
                     st.lx, st.ly = x.x, x.y
@@ -6729,7 +6866,12 @@ function N.mob_info(q, reply)
     for _, p in ipairs(e.spots) do if p.learned then learned = learned + 1 end end
     reply(string.format('%s: %s -- %s%s, %s. Respawn: %s. %d ID%s, %d spawn spot%s (%d learned here), %d roam point%s.%s',
         my_name(), e.name, zname(e.zone), e.lmin and string.format(', lv %d-%d', e.lmin, e.lmax) or '', N.mob_flags_text(e.flags or ''),
-        e.resp and string.format('%d:%02d (%s)', math.floor(e.resp / 60), e.resp % 60, (e.timed or 0) > 0 and ('timed ' .. e.timed .. 'x here') or 'server data') or '?',
+        (function()   -- v7.27
+            local L = e.rsl or {}
+            if #L == 0 then return e.res and (N.ms(e.res) .. ' (resource data; not seen yet)') or '?' end
+            local s, n, v, ok = N.rsp_eval(L, e.res)
+            return N.rsp_text({L = L, s = s, n = n, v = v, res = e.res, resok = ok})
+        end)(),
         #e.idl, #e.idl == 1 and '' or 's', #e.spots, #e.spots == 1 and '' or 's', learned, #e.roam, #e.roam == 1 and '' or 's',
         #list > 1 and string.format(' Also in %d other zone%s.', #list - 1, #list == 2 and '' or 's') or ''))
 end
