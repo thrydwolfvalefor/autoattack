@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.15'
+_addon.version  = '7.16'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16777,6 +16777,12 @@ v7.15 - Mesh walking back to straight legs, corners only a little rounded (Mark,
         degree version, but just try to smooth the corners a little"). The
         bend curves are at most 1.25y each side of a corner (v7.12: 3.5y) and
         walkers steer 1y ahead (v7.14: 2.5y) -- nav.path_ahead to change it.
+v7.16 - aa farm tells you what it learns about respawns (Mark, 12-27: "as
+        'farm xxxxx' is learning spawn times, please notate in the notes to the
+        character"): "Bugbear Bondman 16822422 died -- timing its respawn",
+        "... respawned 8:34 after it died -- respawn time 8:34, confirmed (1 of
+        2 respawn times confirmed -- patrolling to learn the rest)", or "...
+        spawned out of sight -- not confirmed". Also in the log.
 ]]
 
 

@@ -6175,6 +6175,19 @@ local function mmss(s) s = math.max(0, math.floor(s + 0.5)); return string.forma
 -- when it spawned). The server data's time (Bugbear Bondman 14 min; it was
 -- 8:34 here) and "wasn't there when I passed" deaths only keep it patrolling.
 -- Each confirmed time is the shortest seen (respawns vary a little).
+-- v7.16 (Mark, 12-27: "as 'farm xxxxx' is learning spawn times, please notate
+-- in the notes to the character"): what the farm learns about respawns is
+-- told (and logged): deaths being timed, times confirmed or not, and how many
+-- of the farmed mobs have a confirmed time.
+function N.rs_count(R)
+    local n, c = 0, 0
+    for _, w in pairs(R.watch) do n = n + 1; if w.conf then c = c + 1 end end
+    return string.format('%d of %d respawn times confirmed%s', c, n, c < n and ' -- patrolling to learn the rest' or ' -- waiting at the next spawn from now on')
+end
+function N.rs_note(F, text)
+    dbg('farm: ' .. text)
+    if F.reply then F.reply(string.format('%s: farm %s -- %s', my_name(), tostring(F.name), text)) end
+end
 function N.rs_tick(F, m)
     if not F.rs then F.rs = N.rs_setup(F) end
     local R = F.rs
@@ -6198,17 +6211,19 @@ function N.rs_tick(F, m)
                             pcall(save_learned)
                         end
                         w.s, w.conf = math.min(s, old or s), true
-                        dbg(string.format('farm: %s %d respawned %s after it died (seen at its spot) -- respawn time %s, confirmed.',
-                            tostring(x.name), x.id, mmss(dt), mmss(w.s)))
+                        N.rs_note(F, string.format('%s %d respawned %s after it died -- respawn time %s, confirmed (%s).',
+                            tostring(x.name), x.id, mmss(dt), mmss(w.s), N.rs_count(R)))
                     elseif dt > 30 then
-                        dbg(string.format('farm: %s %d back %s after it died, but not seen spawning -- respawn time not confirmed.',
-                            tostring(x.name), x.id, mmss(dt)))
+                        N.rs_note(F, string.format('%s %d is back %s after it died, but it spawned out of sight -- not confirmed (%s).',
+                            tostring(x.name), x.id, mmss(dt), N.rs_count(R)))
                     end
                 end
                 R.died[x.id], R.est[x.id] = nil, nil
                 w.x, w.y = x.x, x.y
-            elseif not R.died[x.id] then
+            elseif not R.died[x.id] or R.est[x.id] then
                 R.died[x.id], R.est[x.id] = now, nil
+                N.rs_note(F, string.format('%s %d died -- %s.', tostring(x.name), x.id,
+                    w.conf and string.format('respawns in about %s', mmss(w.s or 0)) or 'timing its respawn'))
             end
         end
     end
