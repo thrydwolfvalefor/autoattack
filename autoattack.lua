@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.98'
+_addon.version  = '6.99'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16470,6 +16470,18 @@ v6.98 - aa farm <route> tidies the route (Mark, 12-26: "I rerecorded again,
           than 120 degrees) at either end is cut off -- it walks end to end and
           turns round there. Says so once when it changed something. The saved
           route itself (aa nav) is unchanged.
+v6.99 - aa farm <route> keeps running at the mob (Mark, 12-26: "we don't want
+        the character to stop running when it finds a mob while farming on a
+        route, we want to just target it, run towards it from the route as
+        needed, pull as soon as it is in range of provoke, or ranged attack if
+        further away, and continue to attack/run towards it as needed ... no
+        stopping of the route/run just to look at it and not doing anything").
+        * The farm no longer stops when a mob is targeted / in pull range: it
+          runs at AA's target (or the nearest whitelisted mob) all the way to
+          melee range (3 + its size); AA provokes / shoots / engages on the
+          way. Stands still only in melee range, and for 3.5 s after a /ra
+          (3 s after a spell) -- moving would cancel it.
+        * Engaged on a mob that runs off: it chases it.
 ]]
 
 

@@ -8126,25 +8126,33 @@ function N.rf_busy(F)
     if not p then return 'no player' end
     local pr = tonumber(aa_pull_dist) or 17.8
     local t, td = N.rf_target(p)
+    -- v6.99 (Mark, 12-26: "we don't want the character to stop running when it
+    -- finds a mob while farming on a route, we want to just target it, run
+    -- towards it from the route as needed, pull as soon as it is in range of
+    -- provoke, or ranged attack if further away, and continue to attack/run
+    -- towards it as needed ... no stopping of the route/run just to look at it"):
+    -- the farm only stands still in melee range (or while a /ra or spell goes
+    -- off); everything else is running at the mob -- AA provokes / shoots /
+    -- engages on the way.
+    local mr = t and (3.0 + (tonumber(t.model_size) or 2.0) - 0.8) or 3
     if p.status == 1 then
-        if not (t and td > pr - 1) then return 'fighting' end   -- engaged on a mob still out of pull range: walk in
+        if not t or td <= mr then return 'fighting' end   -- engaged but out of melee reach: keep running at it
     elseif p.status ~= 0 and p.status ~= 5 and p.status ~= 85 then return 'status ' .. tostring(p.status) end   -- 5/85 = mounted
     if AA_NAV_REC then return 'recording a route' end
-    if t and td <= pr - 1 and (not aa_wl_ok or aa_wl_ok(t)) then
-        return 'pulling ' .. tostring(t.name)
-    end
-    local reach = pr - 1
-    local ids = hs_party_sets and select(1, hs_party_sets(p)) or {}
-    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
-        if m.spawn_type == 16 and (m.hpp or 0) > 0 and m.valid_target and m.distance
-           and m.distance:sqrt() <= reach and (not aa_wl_ok or aa_wl_ok(m))
-           and (m.claim_id == 0 or (ids and ids[m.claim_id]))
-           and not (F.skip and F.skip[m.id] and os.clock() < F.skip[m.id]) then
-            return 'mob in range: ' .. tostring(m.name), m.id
-        end
+    if t and td <= mr and (not aa_wl_ok or aa_wl_ok(t)) then
+        return 'engaging ' .. tostring(t.name)
     end
     return nil
 end
+-- v6.99: a /ra or a spell stops when you move -- hold the farm's running for
+-- that long (AA's own commands come through 'outgoing text' too)
+N.RF_HOLD = 0
+windower.register_event('outgoing text', function(original)
+    if not (N.RF and N.RF.on) then return end
+    local s = tostring(original or ''):lower()
+    if s:find('^/ra') or s:find('^/range') or s:find('^/shoot') then N.RF_HOLD = os.clock() + 3.5
+    elseif s:find('^/ma ') or s:find('^/magic') or s:find('^/ni') or s:find('^/so ') or s:find('^/song') then N.RF_HOLD = os.clock() + 3 end
+end)
 -- v6.92 (Mark, 12-26: "I need the farm route function to go off route up to
 -- 20-30 yalms for pulling the whitelisted mobs"): a whitelisted mob up to
 -- nav.farm_reach (30) yalms from the route, but outside pull range: walk to it
@@ -8158,7 +8166,8 @@ function N.rf_seek(F, pts, m)
     local best, bd = nil, math.huge
     -- v6.95: the mob AA has targeted (or is engaged on) but can't pull yet: straight at it
     local t, td = N.rf_target(p)
-    if t and td > pr - 1.5 and td <= reach + pr + 15 and (not aa_wl_ok or aa_wl_ok(t))
+    local tmr = t and (3.0 + (tonumber(t.model_size) or 2.0) - 0.8) or 3   -- v6.99: run in to melee, not just pull range
+    if t and td > tmr and td <= reach + pr + 15 and (not aa_wl_ok or aa_wl_ok(t))
        and not (F.skip and F.skip[t.id] and os.clock() < F.skip[t.id]) then
         return t, td, true
     end
@@ -8173,7 +8182,7 @@ function N.rf_seek(F, pts, m)
                 local o = (mob.x - q.x) ^ 2 + (mob.y - q.y) ^ 2
                 if o < off then off = o end
             end
-            if math.sqrt(off) <= reach and d > pr - 1.5 and d <= reach + pr + 10 then
+            if math.sqrt(off) <= reach and d > 3 and d <= reach + pr + 10 then   -- v6.99: in pull range too
                 local better = not best
                 if best then better = aa_wl_better and aa_wl_better(mob, d, best, bd) or (not aa_wl_better and d < bd) end
                 if better then best, bd = mob, d end
@@ -8365,13 +8374,16 @@ function N.rf_loop(F)
                             end
                             local gk = what == 'off the route' and sd or (uf > up and uf - up or up - uf) * 1000 + gd
                             if gk < F.seek_d - 0.5 then F.seek_d, F.seek_t = gk, os.clock() end
-                            if os.clock() - F.seek_t > 6 or os.clock() - F.seek_t0 > 90 then   -- can't get closer: leave it 60 s
+                            if os.clock() - F.seek_t > (direct and 10 or 6) or os.clock() - F.seek_t0 > 90 then   -- can't get closer: leave it 60 s
                                 F.skip = F.skip or {}
                                 F.skip[sm.id] = os.clock() + 60
                                 F.seek_id, F.seek_t0 = nil, nil
                             else
                                 seeking = true
-                                if gd > 0.3 then windower.ffxi.run(tx - m.x, ty - m.y) end
+                                if os.clock() < (N.RF_HOLD or 0) then   -- v6.99: a /ra or spell is going off
+                                    windower.ffxi.run(false)
+                                    F.seek_t = os.clock()
+                                elseif gd > 0.3 then windower.ffxi.run(tx - m.x, ty - m.y) end
                                 F.running = true
                                 F.phase = string.format('going to %s (%.0fy, %s)', tostring(sm.name), sd, what)
                             end
