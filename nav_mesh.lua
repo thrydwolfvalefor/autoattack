@@ -198,7 +198,7 @@ local function path(nav, g, a, b)
     end
     -- v7.12 (Mark, 12-27: "can we make the Mesh walking a little less straight
     -- edges, and make them more natural that a player would walk?"): round
-    -- every bend -- a short curve (up to 3.5y each side of the corner, 3
+    -- every bend -- a short curve (v7.15: up to 1.25y each side of the corner, 3
     -- points) where the mesh is clear for it; a tight spot keeps its corner
     local pts = {raw[1]}
     for k = 1, #out do pts[#pts + 1] = out[k] end
@@ -210,7 +210,7 @@ local function path(nav, g, a, b)
         if B then
             local la = math.sqrt((A.x - P.x) ^ 2 + (A.y - P.y) ^ 2)
             local lb = math.sqrt((B.x - P.x) ^ 2 + (B.y - P.y) ^ 2)
-            local cut = math.min(3.5, 0.4 * la, 0.4 * lb)
+            local cut = math.min(1.25, 0.3 * la, 0.3 * lb)   -- v7.15: just a little (was 3.5)
             if cut > 0.5 then
                 local z = P.z
                 local a = {x = P.x + (A.x - P.x) * cut / la, y = P.y + (A.y - P.y) * cut / la, z = z}

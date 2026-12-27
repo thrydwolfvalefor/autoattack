@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.14'
+_addon.version  = '7.15'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16772,6 +16772,11 @@ v7.14 - Mesh running fixed in Oldton, and rounder turns (Mark, 12-27: "got stuck
         * Every mesh walker (AA's run at a mob, the farm's chase and waits, aa
           nav walking, the walk to a warp NPC) steers at a point 2.5y ahead
           along the way instead of at the next corner -- bends are curves.
+v7.15 - Mesh walking back to straight legs, corners only a little rounded (Mark,
+        12-27: "on the mesh walking, go back to the straight lines and 90
+        degree version, but just try to smooth the corners a little"). The
+        bend curves are at most 1.25y each side of a corner (v7.12: 3.5y) and
+        walkers steer 1y ahead (v7.14: 2.5y) -- nav.path_ahead to change it.
 ]]
 
 
