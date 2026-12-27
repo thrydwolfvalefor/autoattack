@@ -1,15 +1,15 @@
 # AutoAttack release manifest -- read by "aa update"
-version=6.94
-file=autoattack.lua 976394
+version=6.95
+file=autoattack.lua 977071
 file=aa_party.lua 236253
 file=aa_config_defaults.lua 128221
-file=README.md 138833
-extra=aa_knowledge.lua 141290
-nav=nav.lua 443063
+file=README.md 138956
+extra=aa_knowledge.lua 141452
+nav=nav.lua 444643
 nav=nav_maps.lua 185735
 nav=nav_zones.lua 23705
 nav=nav_npcs.lua 348822
 nav=nav_transports.lua 11875
 shops=aa_shops.lua 39122
-routes=aa_routes.lua 4157
-navdata=aa_navdata.lua 6969
+routes=aa_routes.lua 4455
+navdata=aa_navdata.lua 7009

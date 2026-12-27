@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.94'
+_addon.version  = '6.95'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16420,6 +16420,15 @@ v6.94 - aa stop ends the farms (Mark, 12-26: "//aa stop should stop the same
           and aa farm beads (walk stopped, whitelist back, summary line) --
           the same as aa farm stop. The aa stop a farm or aa nav sends itself
           (to end a fight before a warp) still doesn't.
+v6.95 - aa farm <route>: walk into pull range, no waiting (Mark, 12-26: "when
+        character sees the target, it stops like 30 yards away, then walks
+        towards it 2 yards at a time.. every few seconds ... we want to walk
+        into PULL range, pull and kill.. none of this waiting crap").
+        * AA targets / engages a mob up to ~30y away but only pulls inside
+          pull range (24.9y); the farm took that as pulling / fighting and
+          stood still (only AA's short "run toward it" steps moved you). Now
+          the farm stops only when the mob is 1y inside pull range -- until
+          then it walks straight at AA's target, then AA pulls and kills.
 ]]
 
 

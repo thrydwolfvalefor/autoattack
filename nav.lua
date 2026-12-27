@@ -8107,18 +8107,32 @@ end
 -- nearest route point, the same way it was going. aa farm stop ends it.
 -- ===========================================================================
 N.RF = {on = false}
+-- v6.95 (Mark, 12-26: "when character sees the target, it stops like 30 yards
+-- away, then walks towards it 2 yards at a time.. every few seconds ... we want
+-- to walk into PULL range, pull and kill.. none of this waiting crap"): AA
+-- targets (and even engages) a mob up to ~30y away but only pulls inside its
+-- pull range (24.9y) -- the farm counted that as "pulling" / "fighting" and
+-- stood still, AA waited for the mob to come closer. Now the farm only stands
+-- still once the mob is 1y inside pull range; until then it walks straight at
+-- it (rf_seek: AA's current target first).
+function N.rf_target(p)
+    local t = windower.ffxi.get_mob_by_target('t')
+    if t and t.spawn_type == 16 and (t.hpp or 0) > 0 and t.distance and tonumber(t.x) then return t, t.distance:sqrt() end
+    return nil
+end
 function N.rf_busy(F)
     local p = windower.ffxi.get_player()
     if not p then return 'no player' end
-    if p.status == 1 then return 'fighting' end
-    if p.status ~= 0 and p.status ~= 5 and p.status ~= 85 then return 'status ' .. tostring(p.status) end   -- 5/85 = mounted
+    local pr = tonumber(aa_pull_dist) or 17.8
+    local t, td = N.rf_target(p)
+    if p.status == 1 then
+        if not (t and td > pr - 1) then return 'fighting' end   -- engaged on a mob still out of pull range: walk in
+    elseif p.status ~= 0 and p.status ~= 5 and p.status ~= 85 then return 'status ' .. tostring(p.status) end   -- 5/85 = mounted
     if AA_NAV_REC then return 'recording a route' end
-    local t = windower.ffxi.get_mob_by_target('t')
-    if t and t.spawn_type == 16 and (t.hpp or 0) > 0 and t.distance and t.distance:sqrt() < 30
-       and (not aa_wl_ok or aa_wl_ok(t)) then
+    if t and td <= pr - 1 and (not aa_wl_ok or aa_wl_ok(t)) then
         return 'pulling ' .. tostring(t.name)
     end
-    local reach = (tonumber(aa_pull_dist) or 17.8) + 1
+    local reach = pr - 1
     local ids = hs_party_sets and select(1, hs_party_sets(p)) or {}
     for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
         if m.spawn_type == 16 and (m.hpp or 0) > 0 and m.valid_target and m.distance
@@ -8141,6 +8155,12 @@ function N.rf_seek(F, pts, m)
     local p = windower.ffxi.get_player()
     local ids = (p and hs_party_sets and select(1, hs_party_sets(p))) or {}
     local best, bd = nil, math.huge
+    -- v6.95: the mob AA has targeted (or is engaged on) but can't pull yet: straight at it
+    local t, td = N.rf_target(p)
+    if t and td > pr - 1.5 and td <= reach + pr + 15 and (not aa_wl_ok or aa_wl_ok(t))
+       and not (F.skip and F.skip[t.id] and os.clock() < F.skip[t.id]) then
+        return t, td, true
+    end
     for _, mob in pairs(windower.ffxi.get_mob_array() or {}) do
         if mob.spawn_type == 16 and (mob.hpp or 0) > 0 and mob.valid_target and tonumber(mob.x)
            and (not aa_wl_ok or aa_wl_ok(mob))
@@ -8152,7 +8172,7 @@ function N.rf_seek(F, pts, m)
                 local o = (mob.x - q.x) ^ 2 + (mob.y - q.y) ^ 2
                 if o < off then off = o end
             end
-            if math.sqrt(off) <= reach and d > pr and d <= reach + pr + 10 then
+            if math.sqrt(off) <= reach and d > pr - 1.5 and d <= reach + pr + 10 then
                 local better = not best
                 if best then better = aa_wl_better and aa_wl_better(mob, d, best, bd) or (not aa_wl_better and d < bd) end
                 if better then best, bd = mob, d end
@@ -8273,8 +8293,13 @@ function N.rf_loop(F)
                     -- v6.92: a whitelisted mob off the route (up to farm_reach): go get it
                     local seeking = false
                     if not last_busy then
-                        local sm, sd = N.rf_seek(F, pts, m)
+                        local sm, sd, direct = N.rf_seek(F, pts, m)
                         if sm then
+                            if direct then   -- v6.95: AA's own target: no detour along the route
+                                if F.seek_id ~= sm.id then F.seek_t0 = nil end
+                                F.seek_id = F.seek_id == sm.id and F.seek_id or nil
+                                F.seek_direct = sm.id
+                            end
                             -- v6.93 (Mark, 12-26: "stop on the part of the path that is
                             -- perpendicular and closest to the mob, and only THEN go off the
                             -- path as needed to pull the mob"): along the route to the spot
@@ -8283,6 +8308,7 @@ function N.rf_loop(F)
                             local up = N.rf_proj(pts, m.x, m.y)
                             local tx, ty, what
                             if F.seek_id ~= sm.id then F.seek_off = false end
+                            if direct then F.seek_off = true end
                             -- at the foot (or as near as the route gets): off the route from
                             -- here on, for this mob
                             if F.seek_off or math.sqrt((fx - m.x) ^ 2 + (fy - m.y) ^ 2) <= 2 or math.abs(uf - up) < 0.05 then
