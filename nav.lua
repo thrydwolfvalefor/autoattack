@@ -86,7 +86,9 @@ local D = {
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
     mob_learn     = 'always', -- v7.23 / v7.24 / v7.25: learn mobs into the mob list -- 'always', 'farm' (only while aa farm runs), or false
     sync_dir      = [[C:\Users\thryd\OneDrive\Games\FFXI\mob data sync]],   -- v7.25: every PC's learning goes here too (shared, merged at release)
-    stealth_stop_level = 120, -- v7.25: no Sneak / Invisible and a mob this level or higher on the way: aa nav / farm trips stop (unless "force")
+    stealth_stop_level = 'auto', -- v7.25 / v7.33: no Sneak / Invisible and a mob above what you can fight on the way: aa nav / farm trips stop (unless "force"). 'auto' = by master level (below), or a level (120 = stop at 120+)
+    stealth_fight_ml30 = 119, -- v7.33: master level 30-50: fights through mobs up to this level
+    stealth_fight_ml0  = 115, -- v7.33: master level below 30: up to this level (below 99: up to your level)
     stealth       = true,   -- v7.24: aa nav / aa farm trips use Sneak / Invisible past mobs that would aggro (false: never)
     stealth_ahead = 15,     -- v7.26: Sneak / Invisible go on when a mob that would aggro is this far along the way ...
     stealth_radius = 22,    -- v7.26: ... and within this of it (spots / roam in the mob list, or the mob itself)
@@ -3403,8 +3405,17 @@ function aa_nav_command(ctx, words, reply)
         if N.cur then release_menu(N.cur); N.cur = nil end
         N.pending, N.goal, N.seek = nil, nil, nil
         if N.MW then windower.ffxi.run(false); N.MW = nil end   -- v7.07
+        N.FG = nil   -- v7.33
         if N.rt_stop then N.rt_stop() end   -- v6.11
         return reply(my_name() .. ': nav cancelled.')
+    end
+    -- v7.33: aa nav <friend> -- ask where they are, go there, follow as they move
+    do
+        local fr = aa_friend_resolve and aa_friend_resolve(q)
+        if fr then
+            if fr == my_name() then return reply(my_name() .. ': that is you.') end
+            return N.friend_go(ctx, fr, reply, N.nav_force)
+        end
     end
     if N.rt_cmd and N.rt_cmd(ctx, q, low, reply) then return end   -- v6.11: aa nav rec / pt / <your route>
     local is_code = q:match('^#[zl]%d+$') or q:match('^#n%d+:')
@@ -7067,7 +7078,7 @@ end
 function N.stealth_blocked(ctx, mode, info, force)
     if not mode or N.stealth_ok(mode) then return false end
     info = info or {}
-    local stop = tonumber(opt('stealth_stop_level')) or 120
+    local stop, how = N.stealth_stop_at()   -- v7.33: by master level
     local miss, top, who = {}, 0, nil
     if mode:find('sneak') and not N.st_has(71) then
         miss[#miss + 1] = 'Sneak'
@@ -7078,12 +7089,13 @@ function N.stealth_blocked(ctx, mode, info, force)
         if (info.invis or 0) > top then top, who = info.invis, info.invis_who end
     end
     if top >= stop and not force then
-        tell_ctx(ctx, string.format('%s: STOPPED -- no %s (no spell, Spectral Jig or %s) and %s (lv %d) is on the way. aa buy pots, or add "force" to go anyway.',
-            my_name(), table.concat(miss, ' / '), table.concat(miss, ' / '):gsub('Sneak', 'Silent Oil'):gsub('Invisible', 'Prism Powder'), tostring(who), top))
+        tell_ctx(ctx, string.format('%s: STOPPED -- no %s (no spell, Spectral Jig or %s) and %s (lv %d) is on the way%s. aa buy pots, or add "force" to go anyway.',
+            my_name(), table.concat(miss, ' / '), (table.concat(miss, ' / '):gsub('Sneak', 'Silent Oil'):gsub('Invisible', 'Prism Powder')), tostring(who), top,
+            how and (' -- too strong (' .. how .. ')') or ''))
         return true
     end
-    tell_ctx(ctx, string.format('%s: no %s -- going on anyway (the strongest on the way is lv %d%s; AA fights what aggroes).',
-        my_name(), table.concat(miss, ' / '), top, force and ', force' or ''))
+    tell_ctx(ctx, string.format('%s: no %s -- going on anyway (the strongest on the way is lv %d%s%s; AA fights what aggroes).',
+        my_name(), table.concat(miss, ' / '), top, how and ('; ' .. how) or '', force and ', force' or ''))
     return false
 end
 -- before a walk: work it out and put it on; gives the mode to keep up (or nil),
@@ -7268,6 +7280,101 @@ function aa_target_hold(t)
     end
     return hold
 end
+-- ===========================================================================
+-- v7.33 (Mark, 12-27: "next function, is the ability to get x y z from
+-- another friend ... and then mesh nav to their location"):
+--   aa nav <friend> (Shadow / Myth / Scrach / Vayne, nick or name or its
+--   start): asks that character's AA by /tell where it is (zone, x, y, z,
+--   moving or not), takes the trip there (warps / zones, as for any place)
+--   and walks the PlayerNav mesh to them; while you go it asks again (or
+--   watches them once they're in sight) and follows when they move. Ends
+--   within 4y of them. aa nav stop ends it. Only friends (party.friends)
+--   answer, and only to friends.
+-- ===========================================================================
+function N.friend_go(ctx, name, reply, force)
+    local G = {name = name, ctx = ctx, t = os.clock(), force = force}
+    N.FG = G
+    local function go_code()
+        local code = string.format('#n%d:%d:%d:%s', G.zone, math.floor(G.x + 0.5), math.floor(G.y + 0.5), name)
+        local w = {code}
+        if G.force then w[2] = 'force' end
+        aa_nav_command(ctx, w, reply)
+    end
+    coroutine.schedule(function()
+        reply(string.format('%s: asking %s where they are ...', my_name(), name))
+        local a = aa_friend_pos and aa_friend_pos(name)
+        if N.FG ~= G then return end
+        if not a then
+            N.FG = nil
+            return reply(string.format('%s: no answer from %s (offline, or no AA running there).', my_name(), name))
+        end
+        G.zone, G.x, G.y = a.z, a.x, a.y
+        reply(string.format('%s: %s is in %s at (%.0f, %.0f, z %.0f)%s -- going there.', my_name(), name, zname(a.z), a.x, a.y, a.h or 0,
+            a.v == 1 and ', moving (I follow as they go)' or ''))
+        go_code()
+        while N.FG == G do
+            coroutine.sleep(3)
+            if N.FG ~= G then return end
+            if os.clock() - G.t > 1200 then N.FG = nil; return reply(my_name() .. ': gave up going to ' .. name .. ' (20 min).') end
+            local here = zone_id()
+            local fm = windower.ffxi.get_mob_by_name and windower.ffxi.get_mob_by_name(name)
+            local me = windower.ffxi.get_mob_by_target('me')
+            if fm and fm.x and me and me.x and here == G.zone then
+                local d = math.sqrt((fm.x - me.x) ^ 2 + (fm.y - me.y) ^ 2)
+                if d <= 4 then
+                    N.FG = nil
+                    if N.MW then windower.ffxi.run(false); N.MW = nil end
+                    N.seek = nil
+                    return reply(string.format('%s: with %s (%.1fy).', my_name(), name, d))
+                end
+                if (fm.x - G.x) ^ 2 + (fm.y - G.y) ^ 2 > 16 or (not N.MW and d > 6) then   -- moved, or the walk ended short
+                    G.x, G.y = fm.x, fm.y
+                    pcall(N.mw_nm_start, name, here, fm.x, fm.y, ctx)
+                end
+            elseif os.clock() >= (G.ask_t or 0) and not N.cur then
+                G.ask_t = os.clock() + (here == G.zone and 8 or 20)
+                local b = aa_friend_pos and aa_friend_pos(name)
+                if b and N.FG == G then
+                    if b.z ~= G.zone then
+                        G.zone, G.x, G.y = b.z, b.x, b.y
+                        reply(string.format('%s: %s is in %s now -- going there.', my_name(), name, zname(b.z)))
+                        go_code()
+                    elseif here == b.z and ((b.x - G.x) ^ 2 + (b.y - G.y) ^ 2 > 36 or not N.MW) then
+                        G.x, G.y = b.x, b.y
+                        pcall(N.mw_nm_start, name, here, b.x, b.y, ctx)
+                    end
+                end
+            end
+        end
+    end, 0)
+end
+-- v7.33 (Mark, 12-27: "If Master Leveled 30-50, can fight through 119 mobs or
+-- below for nav. If ML less than 30, can fight through 115 mobs or below"):
+-- your master level (char stats packet 0x061, byte 0x65)
+function N.my_ml()
+    if N.ML_T and os.clock() - N.ML_T < 60 then return N.ML end
+    N.ML_T = os.clock()
+    local ok, data = pcall(windower.packets.last_incoming, 0x061)
+    if ok and type(data) == 'string' and #data >= 0x66 then N.ML = data:byte(0x66) end
+    return N.ML
+end
+windower.register_event('incoming chunk', function(id, data)
+    if id == 0x061 and #data >= 0x66 then N.ML, N.ML_T = data:byte(0x66), os.clock() end
+end)
+-- the first mob level that stops a trip with no Sneak / Invisible
+function N.stealth_stop_at()
+    local v = opt('stealth_stop_level')
+    if tonumber(v) then return tonumber(v), nil end
+    local p = windower.ffxi.get_player()
+    local lv = p and tonumber(p.main_job_level) or 99
+    local ml = N.my_ml() or 0
+    local fight
+    if lv < 99 then fight = math.min(tonumber(opt('stealth_fight_ml0')) or 115, lv)   -- below 99: mobs up to your level
+    elseif ml >= 30 then fight = tonumber(opt('stealth_fight_ml30')) or 119
+    else fight = tonumber(opt('stealth_fight_ml0')) or 115 end
+    return fight + 1, string.format('%s%d, fights through lv %d', lv < 99 and 'lv ' or 'ML ', lv < 99 and lv or ml, fight)
+end
+function aa_zone_name(id) return zname(id) end   -- v7.33: aa where <friend> (aa_party.lua)
 -- v7.25: the sync folder (nav.sync_dir) -- every PC's learning in one place
 function N.sync_dir()
     local d = opt('sync_dir')

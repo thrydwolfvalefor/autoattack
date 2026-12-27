@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.32'
+_addon.version  = '7.33'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17151,6 +17151,20 @@ v7.32 - The farm waits at the spawn spot again once the respawn is validated
           by then + the respawn at the latest.
         * Says so when it starts waiting ("all 4 placeholders are dead ...
           waiting at X's spawn spot; it is back in 6:12").
+v7.33 - aa nav <friend> and the master-level rule for walking without Sneak /
+        Invisible (Mark, 12-27).
+        * aa nav myth / shadow / scrach (scrache, scrachee ...) / vayne: asks
+          that character's AA by /tell where it is (zone, X Y Z, moving or
+          not), takes the trip (warps / zones) and walks the PlayerNav mesh to
+          them; follows as they move (asks again every 8-20 s, or watches them
+          once in sight); ends within 4y. aa nav stop ends it.
+        * aa where <friend>: their zone and X / Y / Z (by /tell or /p, or
+          typed). Only friends answer, and only to friends.
+        * Out of Sneak / Invisible tools on a trip: stop or fight through by
+          your master level (nav.stealth_stop_level = 'auto'): ML 30-50 fights
+          through mobs up to lv 119, ML 0-29 up to lv 115, below 99 up to your
+          level; stronger on the way = STOPPED (says why) unless "force". Your
+          master level is read from the char stats packet.
 ]]
 
 

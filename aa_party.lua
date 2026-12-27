@@ -445,6 +445,34 @@ local function ask(g, name, verb, args)
     return nil
 end
 
+-- v7.33: a friend by name, nickname or the start of either (4+ letters:
+-- "scrache" = Scracheebrat); nil if none / more than one
+function aa_friend_resolve(word)
+    word = tostring(word or ''):lower():gsub('^%s+', ''):gsub('%s+$', '')
+    if word == '' or word:find('%s') then return nil end
+    local map = friend_map()
+    if map[word] then return map[word] end
+    if my_name():lower() == word then return my_name() end
+    if #word < 4 then return nil end
+    local hit
+    for k, name in pairs(map) do
+        if k:sub(1, #word) == word then
+            if hit and hit ~= name then return nil end
+            hit = name
+        end
+    end
+    return hit
+end
+-- v7.33: where is that friend? {z, x, y, h, v (1 = moving)} or nil (in a coroutine)
+function aa_friend_pos(name)
+    local a = ask(P.gen, name, 'pos')
+    if not a then return nil end
+    local t = {}
+    for k, v in a:gmatch('(%a)(%-?[%d%.]+)') do t[k] = tonumber(v) end
+    if not (t.z and t.x and t.y) then return nil end
+    return t
+end
+
 -- where is <name>? {zone, p (0 no party | 1 Trusts only | 2 with players), e, l}
 local function where(g, name)
     if name == my_name() then
@@ -2101,6 +2129,15 @@ local function handle_proto(sender, text)
         return
     end
     coroutine.schedule(function()
+        if verb == 'pos' then   -- v7.33: where am I (aa nav <friend> / aa where <friend>)
+            local m1 = windower.ffxi.get_mob_by_target('me')
+            if not (m1 and m1.x) then return end
+            coroutine.sleep(0.5)
+            local m2 = windower.ffxi.get_mob_by_target('me') or m1
+            local mv = ((m2.x - m1.x) ^ 2 + (m2.y - m1.y) ^ 2 > 0.09) and 1 or 0
+            tell(sender, string.format('aa~r %s z%d x%.1f y%.1f h%.1f v%d', n, zone_id(), m2.x, m2.y, m2.z or 0, mv))
+            return
+        end
         if verb == 'q' then
             local pstate = has_players() and 2 or (trust_count() > 0 and 1 or 0)
             local _al = alliance_state()   -- v5.76: " a1" = in an alliance (older AAs ignore it)
@@ -2703,6 +2740,13 @@ handle_command = function(ctx, text)
     elseif c == 'fight' then do_fight(ctx)
     elseif c == 'stop' then do_stop(ctx)
     elseif c == 'stack' then cmd_stack(ctx, w)
+    elseif c == 'where' and w[2] then   -- v7.33: aa where <friend>
+        local who = aa_friend_resolve(w[2])
+        if not who then return reply(ctx, my_name() .. ': ' .. w[2] .. ' is not on the friend list.') end
+        local a = aa_friend_pos(who)
+        if not a then return reply(ctx, my_name() .. ': no answer from ' .. who .. '.') end
+        local zn = aa_zone_name and aa_zone_name(a.z) or ('zone ' .. a.z)
+        return reply(ctx, string.format('%s is in %s at X %.1f  Y %.1f  Z %.1f%s.', who, zn, a.x, a.y, a.h or 0, a.v == 1 and ' (moving)' or ''))
     elseif c == 'follow' then cmd_follow(ctx, w)
     elseif c == 'unfollow' then
         P.follow, P.follow_fight = nil, false; run_stop()
