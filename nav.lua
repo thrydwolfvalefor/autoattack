@@ -82,6 +82,7 @@ local D = {
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
+    farm_mesh_first = true, -- v7.31: aa farm: a mob behind walls isn't targeted till the farm has walked the mesh way to an open line to it
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
     mob_learn     = 'always', -- v7.23 / v7.24 / v7.25: learn mobs into the mob list -- 'always', 'farm' (only while aa farm runs), or false
     sync_dir      = [[C:\Users\thryd\OneDrive\Games\FFXI\mob data sync]],   -- v7.25: every PC's learning goes here too (shared, merged at release)
@@ -3008,6 +3009,7 @@ end)
 
 local next_tick, next_scan = 0, 0
 windower.register_event('prerender', function()
+    if N.trail_tick then N.trail_tick() end   -- v7.31: the way you came (unstick)
     if N.rows_layout and N.gui then N.rows_layout() end   -- v5.31
     local bw = N.buy_watch   -- v5.32: the key item showed up after a menu choice: that choice buys it
     if bw then
@@ -7151,6 +7153,96 @@ function N.stealth_jit(S, ctx, force, ahead, skip)
     end, 0)
     return 'wait'
 end
+-- ===========================================================================
+-- v7.31 (Mark, 12-27: "I need it to NOT lock onto the mob until the mesh walk
+-- navigates all the way to the mob, and is sure its the closest the mesh path
+-- goes to the mob, and then target / pull / walk extra to the mob"):
+--   * while aa farm runs, AA doesn't target a mob that's behind walls (its
+--     mesh way from here has a corner). The farm walks the mesh way to it
+--     (farm chase), and once the line to the mob is open (one straight leg,
+--     the closest the way gets), AA targets / pulls / walks in. A mob that's
+--     fighting or claimed (on you, too) is never held. nav.farm_mesh_first =
+--     false: off.
+--   * unstick: wedged (Oldton 07:48-10:57: 3 hours in a pocket off the mesh at
+--     (34.7, -101.5), 32 give-ups) -- back along the way you came (the last
+--     ~5y you walked: open by definition), then the way again.
+-- ===========================================================================
+N.TRAIL = {}
+function N.trail_tick()
+    if N.TRAIL_PAUSE then return end
+    local now = os.clock()
+    if now < (N.TRAIL_T or 0) then return end
+    N.TRAIL_T = now + 0.25
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x) then return end
+    local T = N.TRAIL
+    local q = T[#T]
+    if q and (q.z0 ~= zone_id()) then for k = #T, 1, -1 do T[k] = nil end; q = nil end
+    if not q or (me.x - q.x) ^ 2 + (me.y - q.y) ^ 2 >= 1 then
+        T[#T + 1] = {x = me.x, y = me.y, z0 = zone_id()}
+        if #T > 40 then table.remove(T, 1) end
+    end
+end
+-- back along the trail `dist` yalms (in a coroutine). true = walked back
+function aa_trail_back(dist, why)
+    local me = windower.ffxi.get_mob_by_target('me')
+    local T = N.TRAIL
+    if not (me and me.x) or #T < 2 or not coroutine.running() then return false end
+    local pts, acc, px, py, kmin = {}, 0, me.x, me.y, nil
+    for k = #T, 1, -1 do
+        local q = T[k]
+        local d = math.sqrt((q.x - px) ^ 2 + (q.y - py) ^ 2)
+        if d >= 0.8 then
+            acc = acc + d
+            pts[#pts + 1] = q
+            px, py, kmin = q.x, q.y, k
+            if acc >= (dist or 5) then break end
+        end
+    end
+    if #pts == 0 then return false end
+    dbg(string.format('unstick (%s): wedged at (%.1f, %.1f) -- back %.0fy along the way you came, then the way again.', tostring(why), me.x, me.y, acc))
+    N.TRAIL_PAUSE = true
+    local t0, i = os.clock(), 1
+    while i <= #pts and os.clock() - t0 < 5 do
+        me = windower.ffxi.get_mob_by_target('me')
+        if not (me and me.x) then break end
+        local q = pts[i]
+        if (q.x - me.x) ^ 2 + (q.y - me.y) ^ 2 < 0.64 then i = i + 1
+        else
+            windower.ffxi.run(q.x - me.x, q.y - me.y)
+            coroutine.sleep(0.1)
+        end
+    end
+    windower.ffxi.run(false)
+    for k = #T, kmin or (#T + 1), -1 do T[k] = nil end   -- walked back over: the trail ends here
+    N.TRAIL_PAUSE = nil
+    return true
+end
+-- set_target asks: hold this mob (behind walls, the farm walks there first)?
+function aa_target_hold(t)
+    local F = N.RF
+    if not (F and F.on) or opt('farm_mesh_first') == false then return false end
+    if not (aa_mesh_way and coroutine.running() and t and t.x) then return false end
+    local p = windower.ffxi.get_player()
+    if not p or p.status == 1 then return false end   -- engaged: AA decides
+    if (t.claim_id or 0) ~= 0 or t.status == 1 then return false end   -- fighting / claimed: never held
+    local d = t.distance and math.sqrt(t.distance) or 99
+    if d <= 3.0 + (tonumber(t.model_size) or 2.0) then return false end
+    N.TH = N.TH or {}
+    local c = N.TH[t.id]
+    local now = os.clock()
+    if c and now - c.t < 2 and (c.x - t.x) ^ 2 + (c.y - t.y) ^ 2 < 4 then return c.hold end
+    local cnt = 0
+    for id, e in pairs(N.TH) do cnt = cnt + 1; if now - e.t > 60 then N.TH[id] = nil end end
+    local w = aa_mesh_way(t.x, t.y, 'farm: is ' .. tostring(t.name) .. ' behind walls', t.z)
+    local hold = (w and #w > 1) and true or false
+    N.TH[t.id] = {t = os.clock(), x = t.x, y = t.y, hold = hold}
+    if hold and not (c and c.hold) then
+        N.rs_note(F, string.format('%s (%.0fy) is behind walls -- walking the mesh way to it first (%d legs), then AA targets and pulls.',
+            tostring(t.name), d, #w))
+    end
+    return hold
+end
 -- v7.25: the sync folder (nav.sync_dir) -- every PC's learning in one place
 function N.sync_dir()
     local d = opt('sync_dir')
@@ -10107,6 +10199,17 @@ function N.rf_loop(F)
                                 elseif mv and mv.active and os.clock() - (mv.last or 0) < 3 then   -- v7.11: AA is running at it itself
                                     F.seek_t = os.clock()
                                 elseif gd > 0.3 then   -- v7.11: round walls on the mesh
+                                    -- v7.31: not moving 2 s running: back along the way you came, the way again
+                                    if os.clock() - (F.ch_t or 0) >= 1 then
+                                        if F.ch_x and F.running and (m.x - F.ch_x) ^ 2 + (m.y - F.ch_y) ^ 2 < 0.09 then F.ch_n = (F.ch_n or 0) + 1 else F.ch_n = 0 end
+                                        F.ch_x, F.ch_y, F.ch_t = m.x, m.y, os.clock()
+                                        if F.ch_n >= 2 then
+                                            F.ch_n = 0
+                                            if aa_trail_back(5, 'farm chase') then F.cpath, F.cpath_t, F.seek_t = nil, 0, os.clock() end
+                                            m = windower.ffxi.get_mob_by_target('me') or m
+                                            F.ch_x, F.ch_y, F.ch_t = m.x, m.y, os.clock()
+                                        end
+                                    end
                                     local P = F.cpath
                                     if (not P or (P.gx - tx) ^ 2 + (P.gy - ty) ^ 2 > 36) and os.clock() - (F.cpath_t or 0) > 3 then
                                         F.cpath_t = os.clock()
@@ -10116,7 +10219,8 @@ function N.rf_loop(F)
                                         m = windower.ffxi.get_mob_by_target('me') or m
                                     end
                                     local q = P and P.pts[P.i]
-                                    while q and (q.x - m.x) ^ 2 + (q.y - m.y) ^ 2 < 2.25 do P.i = P.i + 1; q = P.pts[P.i]; F.seek_t = os.clock() end
+                                    -- v7.31: the first point (onto the mesh off a wall) within 0.6y
+                                    while q and (q.x - m.x) ^ 2 + (q.y - m.y) ^ 2 < (P.i == 1 and 0.36 or 2.25) do P.i = P.i + 1; q = P.pts[P.i]; F.seek_t = os.clock() end
                                     if q then
                                         local ax, ay = aa_path_ahead(P.pts, P.i, m.x, m.y, 2.5)   -- v7.14: round the bends
                                         windower.ffxi.run(ax - m.x, ay - m.y)

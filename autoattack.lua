@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.30'
+_addon.version  = '7.31'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -1729,6 +1729,16 @@ function set_target(mob_id, ignore_quiet)  -- v4.20: ignore_quiet = hot switch o
     -- temporarily blacklisted mob, whichever path asked for it.
     if is_mob_name_blacklisted(target.name, target.id) then
         debug_msg('TARGET-SKIP ' .. _name .. ' (' .. target.id .. '): on mob_blacklist.')
+        return false
+    end
+    -- v7.31 (Mark, 12-27): aa farm -- behind walls: not targeted till the farm has
+    -- walked the mesh way to an open line to it (nav.lua aa_target_hold)
+    if not ignore_quiet and aa_target_hold and aa_target_hold(target) then
+        aa_th_log = aa_th_log or {}
+        if os.clock() >= (aa_th_log[target.id] or 0) then
+            aa_th_log[target.id] = os.clock() + 10
+            debug_msg('TARGET-HOLD ' .. _name .. ' (' .. target.id .. '): behind walls -- the farm walks the mesh way to it first.')
+        end
         return false
     end
     if is_cant_target_blocked(target.id) then
@@ -4483,13 +4493,29 @@ local function mv_stuck(me, m, d, why)
         -- walk directly at it through a wall instead of mesh nav all the way to
         -- it"): on the mesh way a stall is a short step back and the way planned
         -- again from there -- no angled detours (they walked you into the wall)
-        mv.path, mv.pt = nil, 0
-        mv.back_until = os.clock() + 0.5
-        mv.detour_until, mv.detour_off = 0, 0
+        -- v7.31 (Oldton 07:48-10:57: the step back went away from the way, into
+        -- a pocket off the mesh, 3 hours): a stall again near an earlier one =
+        -- wedged: back along the way you came (open by definition), then the way
+        -- again; a first stall: a side step off the way's heading, way kept
+        local again = false
+        for _, pt in ipairs(mv.pts) do
+            if (pt.x - me.x) ^ 2 + (pt.y - me.y) ^ 2 <= 4.0 then again = true end
+        end
         mv.pts[#mv.pts + 1] = {x = me.x, y = me.y, side = mv.side, level = 1}
         if #mv.pts > 12 then table.remove(mv.pts, 1) end
-        debug_msg(string.format('MOVE-STUCK (%s) %d/%d at (%.1f, %.1f, z %.1f), %.1fy from %s -- on the mesh way: a step back, then the way again from there.',
-            why, mv.stucks, MOVE_GIVEUP_STUCKS, me.x, me.y, me.z or 0, d, tostring(m.name)))
+        if again then
+            debug_msg(string.format('MOVE-STUCK (%s) %d/%d at (%.1f, %.1f, z %.1f), %.1fy from %s -- wedged: back along the way you came, then the way again.',
+                why, mv.stucks, MOVE_GIVEUP_STUCKS, me.x, me.y, me.z or 0, d, tostring(m.name)))
+            mv.unstick = true
+            mv.path, mv.pt = nil, 0
+            mv.detour_until, mv.detour_off = 0, 0
+        else
+            mv.side = -(mv.side or 1)
+            mv.detour_off = math.rad(80) * mv.side
+            mv.detour_until = os.clock() + 0.6
+            debug_msg(string.format('MOVE-STUCK (%s) %d/%d at (%.1f, %.1f, z %.1f), %.1fy from %s -- on the mesh way: a side step (%s), way kept.',
+                why, mv.stucks, MOVE_GIVEUP_STUCKS, me.x, me.y, me.z or 0, d, tostring(m.name), mv.side > 0 and 'left' or 'right'))
+        end
         mv.best_t = os.clock()
         return
     elseif mv.stucks == 1 and aa_mesh_way then mv.pt = 0 end
@@ -4658,7 +4684,7 @@ function move_toward_mob(t, stop_at, engaged)
             local moved = math.sqrt(dx * dx + dy * dy)
             local dz = math.abs((me.z or 0) - (mv.lz or 0))
             mv.lx, mv.ly, mv.lz, mv.chk_t = me.x, me.y, me.z or 0, now
-            if now >= mv.back_until then
+            if now >= mv.back_until and not (mv.path and now < mv.detour_until) then   -- v7.31: not during a side step on the way
                 if moved < MOVE_STUCK_MIN then
                     mv_stuck(me, m, d, dz > 0.3 and 'blocked, slope' or 'blocked')
                 elseif (now - mv.best_t) >= (mv.path and MOVE_NOPROGRESS * 2 or MOVE_NOPROGRESS) and now >= mv.detour_until then   -- v7.25: round a wall the mob gets farther for a while
@@ -4674,6 +4700,15 @@ function move_toward_mob(t, stop_at, engaged)
             end
         end
         if now >= burst_end then break end
+        -- v7.31: wedged: back along the way you came first
+        if mv.unstick then
+            mv.unstick = nil
+            windower.ffxi.run(false)
+            if aa_trail_back then aa_trail_back(5, 'run to ' .. tostring(m.name)) end
+            me = windower.ffxi.get_mob_by_target('me') or me
+            mv.lx, mv.ly, mv.chk_t, mv.best_t = me.x, me.y, os.clock(), os.clock()
+            now = os.clock()
+        end
         -- v7.28: the way again, right here (after a stall's step back)
         if aa_mesh_way and mv.mesh_ok and not mv.path and now >= mv.back_until and (mv.pt or 0) == 0 and d > 4 then
             windower.ffxi.run(false)
@@ -17089,6 +17124,21 @@ v7.30 - No engaging through a wall, no target lock round corners (Mark, 12-27:
         * Engaged and the way still goes round walls: the target lock comes
           off (/lockon) and goes back on when you get there; no turning to
           face it through a wall between runs. The cursor stays on it.
+v7.31 - aa farm: mesh walk first, target after (Mark, 12-27: "I need it to NOT
+        lock onto the mob until the mesh walk navigates all the way to the mob,
+        and is sure its the closest the mesh path goes to the mob, and then
+        target / pull / walk extra to the mob"). Oldton 07:48-10:57: wedged in
+        a pocket off the mesh at (34.7, -101.5) for 3 hours (32 give-ups) --
+        the v7.28 step back went away from the way, deeper into the pocket.
+        * While a farm runs, a mob behind walls (its mesh way from you has a
+          corner) isn't targeted (TARGET-HOLD): the farm walks the mesh way to
+          it, and when the line to it is open AA targets, pulls, walks in. A
+          mob fighting / claimed (on you too) is never held. nav.farm_mesh_first
+          = false turns it off.
+        * Wedged (a stall again where it stalled before, or the farm chase not
+          moving for 2 s): back along the way you came (the last ~5y you
+          walked), then the mesh way again. A first stall on the way is a side
+          step, the way kept. No more step back away from the way.
 ]]
 
 
