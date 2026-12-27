@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.12'
+_addon.version  = '7.13'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16738,6 +16738,18 @@ v7.12 - Rounder walking on the mesh (Mark, 12-27: "can we make the Mesh walking
         (up to 3.5y each side of the corner, through 3 points) wherever the
         mesh is clear for it -- a tight spot keeps its corner. All mesh walking
         gets it: aa nav, routes, farms, chases, AA's run at a mob.
+v7.13 - Farms only wait for CONFIRMED respawn times (Mark, 12-27: "my
+        character says its still waiting for respawn, but one bugbear already
+        respawned about 5m left the timer ... Probably need shadow to be mesh
+        naving back and forth on new mob farmings to validate and confirm spawn
+        times. Once they are confirmed and known, then waiting for spawn would
+        be advised"). The server data said 14 min for Bugbear Bondman; it came
+        back after 8:34. Now a respawn time counts only once AA has seen it
+        here: the mob died at 0% HP, and it appeared while you were within 40y
+        of its spot. Until every watched mob has one, the farm patrols (mesh
+        walking back and forth) instead of waiting; then it waits at the next
+        one's spot. Each confirmed time is the shortest seen. Already learned
+        here: Bugbear Bondman 16822425, 8:34.
 ]]
 
 

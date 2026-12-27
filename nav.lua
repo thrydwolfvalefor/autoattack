@@ -6156,11 +6156,23 @@ function N.rs_setup(F)
     for id in pairs(ids) do
         local r = idx[id] or {}
         local ls = tonumber(N.learned['resp:' .. id])
-        R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), x = r.x, y = r.y}
+        -- v7.13: conf = seen respawn here (learned); the server data's time alone isn't trusted
+        R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), conf = ls ~= nil, x = r.x, y = r.y}
     end
     return R
 end
 local function mmss(s) s = math.max(0, math.floor(s + 0.5)); return string.format('%d:%02d', math.floor(s / 60), s % 60) end
+-- v7.13 (Mark, 12-27: "my character says its still waiting for respawn, but
+-- one bugbear already respawned about 5m left the timer, and shadow is still
+-- sitting there waiting at one of the spawn points instead of looking.
+-- Probably need shadow to be mesh naving back and forth on new mob farmings to
+-- validate and confirm spawn times. Once they are confirmed and known, then
+-- waiting for spawn would be advised"): the farm only waits when every mob it
+-- watches has a CONFIRMED respawn time -- seen here: died at 0% HP, and seen
+-- appearing while you were within 40y of its spot (so the first sighting is
+-- when it spawned). The server data's time (Bugbear Bondman 14 min; it was
+-- 8:34 here) and "wasn't there when I passed" deaths only keep it patrolling.
+-- Each confirmed time is the shortest seen (respawns vary a little).
 function N.rs_tick(F, m)
     if not F.rs then F.rs = N.rs_setup(F) end
     local R = F.rs
@@ -6173,13 +6185,22 @@ function N.rs_tick(F, m)
             seen[x.id] = true
             w.name = x.name
             if (x.hpp or 0) > 0 then
-                if R.died[x.id] and not R.est[x.id] then   -- learn its respawn time
-                    local dt = now - R.died[x.id]
-                    if dt > 30 then
-                        w.s = math.floor(dt + 0.5)
-                        N.learned['resp:' .. x.id] = w.s
-                        pcall(save_learned)
-                        dbg(string.format('farm: %s %d respawned %s after it died -- kept.', tostring(x.name), x.id, mmss(dt)))
+                local d = R.died[x.id]
+                if d and not R.est[x.id] then
+                    local dt = now - d
+                    if dt > 30 and now - (w.watch_t or 0) <= 4 then   -- watched its spot: this is when it spawned
+                        local old = tonumber(N.learned['resp:' .. x.id])
+                        local s = math.floor(dt + 0.5)
+                        if not old or s < old then
+                            N.learned['resp:' .. x.id] = s
+                            pcall(save_learned)
+                        end
+                        w.s, w.conf = math.min(s, old or s), true
+                        dbg(string.format('farm: %s %d respawned %s after it died (seen at its spot) -- respawn time %s, confirmed.',
+                            tostring(x.name), x.id, mmss(dt), mmss(w.s)))
+                    elseif dt > 30 then
+                        dbg(string.format('farm: %s %d back %s after it died, but not seen spawning -- respawn time not confirmed.',
+                            tostring(x.name), x.id, mmss(dt)))
                     end
                 end
                 R.died[x.id], R.est[x.id] = nil, nil
@@ -6189,27 +6210,27 @@ function N.rs_tick(F, m)
             end
         end
     end
-    for id, w in pairs(R.watch) do   -- at its spot and it isn't there: dead, time unknown
-        if not seen[id] and not R.died[id] and w.x and (w.x - m.x) ^ 2 + (w.y - m.y) ^ 2 < 900 then
-            R.died[id], R.est[id] = now, true
-        end
-    end
-    local nt, nid, alive = nil, nil, false
     for id, w in pairs(R.watch) do
-        if w.s and w.s > 0 then
-            local d = R.died[id]
-            if not d then alive = true; break end
-            local tt = d + w.s
-            if not nt or tt < nt then nt, nid = tt, id end
+        if not seen[id] and w.x and (w.x - m.x) ^ 2 + (w.y - m.y) ^ 2 < 1600 then
+            w.watch_t = now   -- its spot is in sight and it isn't there
+            if not R.died[id] then R.died[id], R.est[id] = now, true end   -- dead, time unknown
         end
     end
-    if not alive and nid and now < nt + 90 and R.watch[nid].x then
+    -- wait only when every one is dead with a confirmed time
+    local nt, nid, wait_ok = nil, nil, true
+    for id, w in pairs(R.watch) do
+        local d = R.died[id]
+        if not (w.conf and w.s and w.s > 0 and d and not R.est[id]) then wait_ok = false; break end
+        local tt = d + w.s
+        if not nt or tt < nt then nt, nid = tt, id end
+    end
+    if wait_ok and nid and now < nt + 90 and R.watch[nid].x then
         local w = R.watch[nid]
         if not (F.hold and F.hold.id == nid) then
             F.hold = {id = nid, x = w.x, y = w.y}
             F.hold_said = 0
         end
-        F.hold.t, F.hold.est, F.hold.name = nt, R.est[nid], w.name or 'its placeholder'
+        F.hold.t, F.hold.est, F.hold.name = nt, nil, w.name or 'its placeholder'
     else
         if F.hold then F.hold = nil; F.hold_done = true end
         if nid and now >= nt + 90 then R.died[nid], R.est[nid] = nil, nil end   -- didn't show there: look again
