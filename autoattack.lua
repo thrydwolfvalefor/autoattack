@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.25'
+_addon.version  = '7.26'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16980,6 +16980,15 @@ v7.25 - Sync folder, stealth on routes / farms, and stop when it isn't safe (Mar
           behind a wall isn't pulled from there any more: AA walks the mesh way
           until its last leg (an open line to the mob) and pulls from there
           ("MOVE-MESH: X is 13.2y away but behind walls -- N points ... first").
+v7.26 - Sneak / Invisible only as aggro mobs come up (Mark, 12-27: "only use
+        tools when getting to mobs that have ability to agro, not for the full
+        route"). Every walk (aa nav <route>, NM / mob walks, the walk to a warp
+        NPC, getting to a farm route, and aa farm <x> stealth in the farm area)
+        looks 15y ahead on its way every second (nav.stealth_ahead) and puts
+        them on only when a mob that would aggro you is within 22y of that
+        (nav.stealth_radius) -- by the mob list's spots / roam or the mob
+        itself standing there. Worn off past them: left off till the next one.
+        Out of tools: the same rule as v7.25 (lv 120+ stops unless force).
 ]]
 
 
