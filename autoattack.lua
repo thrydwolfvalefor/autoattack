@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.17'
+_addon.version  = '7.18'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4523,8 +4523,14 @@ function move_toward_mob(t, stop_at, engaged)
     -- mob), with the mob's height
     if aa_mesh_way and not mv.path and d0 > 4 and (os.clock() - (mv.pt or 0)) > 3 then
         mv.pt = os.clock()
-        local ok, w = pcall(aa_mesh_way, m0.x, m0.y, 'run to ' .. tostring(m0.name), m0.z)
-        if ok and w then
+        -- v7.18 (Mark, 12-27: "aa nav is STILL walking directly to the MOB/NM
+        -- instead of mesh pathing, and the player is getting stuck"): called
+        -- straight, not in pcall -- the mesh work pauses between slices
+        -- (coroutine.sleep), and a pause inside pcall is an error, so every
+        -- run whose mesh wasn't loaded / was busy silently ran straight
+        -- (Oldton 06:27: no MOVE-MESH, 8 MOVE-STUCKs). aa_mesh_way doesn't throw.
+        local w = aa_mesh_way(m0.x, m0.y, 'run to ' .. tostring(m0.name), m0.z)
+        if w then
             mv.path, mv.pi, mv.pgx, mv.pgy = w, 1, m0.x, m0.y
             mv.stucks = 0   -- a new way: its own stall count
             debug_msg(string.format('MOVE-MESH: %d point%s to %s on the PlayerNav mesh.', #w, #w == 1 and '' or 's', tostring(m0.name)))
@@ -16789,6 +16795,14 @@ v7.17 - Mesh walking back to the original (Mark, 12-27: "okay, that nav is
         (v7.14/7.15) -- straight legs corner to corner, as in v7.09-7.11.
         Kept: the v7.14 height fix (no "no way through" under ceilings) and
         re-planning until AA reaches the mob.
+v7.18 - AA's run at a mob really uses the mesh now (Mark, 12-27: "aa nav is
+        STILL walking directly to the MOB/NM instead of mesh pathing, and the
+        player is getting stuck"). The mesh way was asked for inside pcall;
+        the mesh work pauses a frame between slices, which isn't allowed
+        inside pcall, so whenever the zone's mesh wasn't loaded yet or another
+        mesh job was running, the call failed silently and AA ran straight
+        (Oldton 06:27: no MOVE-MESH line, 8 MOVE-STUCKs, MOVE-GIVEUP). Called
+        directly now. Look for "MOVE-MESH: N points to <mob>" in the log.
 ]]
 
 

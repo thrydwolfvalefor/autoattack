@@ -6282,7 +6282,7 @@ function aa_path_ahead(P, i, x, y, L)
     return px, py
 end
 function aa_mesh_way(x, y, why, z)
-    if opt('mesh') == false then return nil end
+    if opt('mesh') == false or not coroutine.running() then return nil end   -- v7.18: only where it may pause
     local M = N.mesh and N.mesh()
     if not (M and M.has(zone_id())) then return nil end
     local w = N.mesh_detour({x = x, y = y, z = z}, why or 'chase', true)
