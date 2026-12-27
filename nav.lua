@@ -6232,7 +6232,11 @@ function N.rs_setup(F)
         if (r.n or 0) > n then n, ls = r.n, (ls and math.min(ls, r.s or ls)) or r.s end
         R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), n = n, conf = ls ~= nil and n >= N.rs_need(),
                        x = r.x ~= 0 and r.x or nil, y = r.y ~= 0 and r.y or nil}
-        if not R.watch[id].x then R.watch[id].y = nil end
+        if not R.watch[id].x then   -- v7.32: where a farm saw it (resppos:) when the NM list has no spot
+            local xy = {}
+            for v in tostring(N.learned['resppos:' .. id] or ''):gmatch('%-?%d+') do xy[#xy + 1] = tonumber(v) end
+            if #xy >= 2 then R.watch[id].x, R.watch[id].y = xy[1], xy[2] else R.watch[id].y = nil end
+        end
     end
     return R
 end
@@ -6358,6 +6362,17 @@ function N.rs_tick(F, m)
     if not next(R.watch) then return end
     local now = os.clock()
     local seen = {}
+    -- v7.32: every watched one takes its name's respawn record, also before it's
+    -- seen; one not seen yet takes the name the others share (an NM's placeholders)
+    if now >= (R.fill_t or 0) then
+        R.fill_t = now + 10
+        local one, many = nil, false
+        for _, w in pairs(R.watch) do if w.name then if one and one ~= w.name then many = true end; one = one or w.name end end
+        for _, w in pairs(R.watch) do
+            if not w.name and one and not many then w.name = one end
+            if w.name and now - (w.rec_t or 0) > 30 then N.rs_fill(R, w) end
+        end
+    end
     for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
         local w = x.id and R.watch[x.id]
         if w and x.x then
@@ -6411,12 +6426,22 @@ function N.rs_tick(F, m)
         end
     end
     -- wait only when every one is dead with a validated time
+    -- v7.32 (Mark, 12-27: "once the spawn timers have been verified, that we
+    -- can let the player stand at one of the spawn points for the repop timer"):
+    -- a death AA didn't see (its spot empty when you came by) counts too -- it
+    -- died before that, so it's back by then + the respawn at the latest
     local nt, nid, wait_ok = nil, nil, true
     for id, w in pairs(R.watch) do
         local d = R.died[id]
-        if not (w.conf and w.s and w.s > 0 and d and not R.est[id]) then wait_ok = false; break end
+        if not (w.conf and w.s and w.s > 0 and d) then wait_ok = false; break end
         local tt = d + w.s
         if not nt or tt < nt then nt, nid = tt, id end
+    end
+    if wait_ok and nid and not (F.hold and F.hold.id == nid) and now < nt + 90 then
+        local w = R.watch[nid]
+        N.rs_note(F, string.format('all %d placeholders / targets are dead and the respawn is validated -- waiting at %s\'s spawn spot; it is back %s %s.',
+            (function() local c = 0; for _ in pairs(R.watch) do c = c + 1 end; return c end)(), tostring(w.name or nid),
+            R.est[nid] and 'within' or 'in', N.ms(nt - now)))
     end
     if wait_ok and nid and now < nt + 90 and R.watch[nid].x then
         local w = R.watch[nid]
@@ -6424,7 +6449,7 @@ function N.rs_tick(F, m)
             F.hold = {id = nid, x = w.x, y = w.y}
             F.hold_said = 0
         end
-        F.hold.t, F.hold.est, F.hold.name = nt, nil, w.name or 'its placeholder'
+        F.hold.t, F.hold.est, F.hold.name = nt, R.est[nid], w.name or 'its placeholder'
     else
         if F.hold then F.hold = nil; F.hold_done = true end
         if nid and now >= nt + 90 then R.died[nid], R.est[nid] = nil, nil end   -- didn't show there: look again

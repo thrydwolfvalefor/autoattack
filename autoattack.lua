@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.31'
+_addon.version  = '7.32'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17139,6 +17139,18 @@ v7.31 - aa farm: mesh walk first, target after (Mark, 12-27: "I need it to NOT
           moving for 2 s): back along the way you came (the last ~5y you
           walked), then the mesh way again. A first stall on the way is a side
           step, the way kept. No more step back away from the way.
+v7.32 - The farm waits at the spawn spot again once the respawn is validated
+        (Mark, 12-27: "I thought that once the spawn timers have been verified,
+        that we can let the player stand at one of the spawn points for the
+        repop timer to come up ... Are we not doing that anymore?"). It never
+        did here: it needed every placeholder seen dying, and two of the four
+        Bugbear Bondmen have no spot in the NM list, so their deaths were never
+        known.
+        * A placeholder's spot also comes from where farms saw it (learned).
+        * A death not seen (its spot empty when you came by) counts: it's back
+          by then + the respawn at the latest.
+        * Says so when it starts waiting ("all 4 placeholders are dead ...
+          waiting at X's spawn spot; it is back in 6:12").
 ]]
 
 
