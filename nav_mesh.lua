@@ -198,6 +198,28 @@ local function path(nav, g, a, b)
     end
     -- v7.17 (Mark, 12-27: "please go back to original mesh version... smoothing
     -- the corners is NOT working"): straight legs corner to corner, as in v7.09
+    -- v7.22 (Mark, 12-27: "its still getting stuck when a mob is found"): a
+    -- corner the way wraps round sits right on the obstacle's edge, and you
+    -- bump it -- each corner moves up to 1y away from the obstacle (out of the
+    -- bend), only where the legs to and from it stay clear. Still straight legs.
+    local prev = {x = a.x, y = a.y, z = a.z}
+    for k = 1, #out - 1 do
+        local P, B = out[k], out[k + 1]
+        local ux, uy = prev.x - P.x, prev.y - P.y
+        local vx, vy = B.x - P.x, B.y - P.y
+        local lu, lv = math.sqrt(ux * ux + uy * uy), math.sqrt(vx * vx + vy * vy)
+        if lu > 0.5 and lv > 0.5 then
+            local bx, by = ux / lu + vx / lv, uy / lu + vy / lv   -- into the bend (toward the obstacle)
+            local lb = math.sqrt(bx * bx + by * by)
+            if lb > 0.05 then
+                for _, push in ipairs({1.0, 0.5}) do
+                    local Q = {x = P.x - bx / lb * push, y = P.y - by / lb * push, z = P.z}
+                    if clear(nav, g, prev, Q) and clear(nav, g, Q, B) then out[k] = Q; P = Q; break end
+                end
+            end
+        end
+        prev = P
+    end
     return out
 end
 M.path_in = path

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.21'
+_addon.version  = '7.22'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16847,6 +16847,13 @@ v7.21 - Farms write what they learn into the NM list (Mark, 12-27: "once respawn
         The release also merges every PC's learned times into the shipped
         aa_nms.lua, so other PCs start with validated times (3 timed pops in
         the list = AA waits for respawns there from the start).
+v7.22 - Mesh ways keep off the corners they wrap round (Mark, 12-27: "its still
+        getting stuck when a mob is found, instead of mesh naving all the way
+        to the mob"). Oldton 06:35: the run went the mesh way (MOVE-MESH) but
+        bumped a wall corner on it (MOVE-STUCK at 66.5,-105.6) before the
+        re-plan got it there. A mesh way's corners sit right on the obstacle's
+        edge; each now moves up to 1y away from the obstacle (out of the bend)
+        where the legs stay clear. Still straight legs corner to corner.
 ]]
 
 
