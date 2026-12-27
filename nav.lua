@@ -6329,6 +6329,58 @@ function N.nms_write(id, secs, n, x, y, nm_name, zone, res, valid)
     dbg(string.format('farm: NM list updated -- %d%s (%d line%s).', id, secs and string.format(' respawn %d s, %d timed', secs, n or 1) or ' placeholder',
         hits, hits == 1 and '' or 's'))
 end
+-- v7.34 (Mark, 12-27: "when I restarted autoattack, it didn't remember the
+-- kill times from the previous run ... it doesn't assume the mobs are down or
+-- up, but tracks based on last known kill, and then if the time is up from
+-- that time, it starts looking for the mobs"): every death the farm notes
+-- (seen dying, or its spot found empty) is kept with the real time in
+-- data/rs_<char>.lua; a farm starting again takes them back (up to 6 h old).
+-- Not due yet: down, AA waits. Due / past: AA goes to look. Seen alive: dropped.
+function N.rs_file() return windower.addon_path .. 'data/rs_' .. my_name() .. '.lua' end
+function N.rs_saved()
+    if N.RSS and N.RSS_who == my_name() then return N.RSS end
+    local c = loadfile(N.rs_file())
+    local ok, t = false, nil
+    if c then setfenv(c, {}); ok, t = pcall(c) end
+    N.RSS, N.RSS_who = (ok and type(t) == 'table') and t or {}, my_name()
+    return N.RSS
+end
+-- est: nil = alive / look again (forget it), true / false = died (not seen / seen)
+function N.rs_mark(id, est, ago)
+    local S = N.rs_saved()
+    if est == nil then
+        if not S[id] then return end
+        S[id] = nil
+    else
+        S[id] = {t = os.time() - math.floor(ago or 0), e = est and 1 or 0, z = zone_id()}
+    end
+    local now, out = os.time(), {'-- AutoAttack: when the farm last saw these mobs die (aa farm remembers them over a restart)', 'return {'}
+    for k, v in pairs(S) do
+        if now - (v.t or 0) > 6 * 3600 then S[k] = nil
+        else out[#out + 1] = string.format('    [%d] = {t = %d, e = %d, z = %d},', k, v.t, v.e or 0, v.z or 0) end
+    end
+    out[#out + 1] = '}\n'
+    local fh = io.open(N.rs_file(), 'w')
+    if fh then fh:write(table.concat(out, '\n')); fh:close() end
+end
+function N.rs_restore(F, R)
+    local S = N.rs_saved()
+    local nowt, c, n, parts = os.time(), os.clock(), 0, {}
+    for id in pairs(R.watch) do
+        local v = S[id]
+        if v and (v.z or 0) == zone_id() and nowt - v.t < 6 * 3600 then
+            R.died[id] = c - (nowt - v.t)
+            R.est[id] = (v.e == 1) or nil
+            n = n + 1
+            parts[#parts + 1] = string.format('%d died %s ago%s', id, N.ms(nowt - v.t), v.e == 1 and ' (at the latest)' or '')
+        end
+    end
+    if n > 0 then
+        table.sort(parts)
+        N.rs_note(F, string.format('remembered from before the restart: %s. Those not due yet are left down; due ones AA goes to look for.',
+            table.concat(parts, ', ')))
+    end
+end
 function N.rs_need() return math.max(1, tonumber(opt('farm_timed')) or 3) end
 -- v7.27: by mob name (the placeholders of one NM share a respawn)
 function N.rs_count(R)
@@ -6368,7 +6420,7 @@ function N.rs_fill(R, w)
     return rec
 end
 function N.rs_tick(F, m)
-    if not F.rs then F.rs = N.rs_setup(F) end
+    if not F.rs then F.rs = N.rs_setup(F); pcall(N.rs_restore, F, F.rs) end   -- v7.34: kill times from before a restart
     local R = F.rs
     if not next(R.watch) then return end
     local now = os.clock()
@@ -6413,6 +6465,7 @@ function N.rs_tick(F, m)
                         tostring(x.name), x.id, N.ms(dt), exact and 'seen spawning' or ('spawned out of sight -- counts as ' .. N.ms(dt) .. ' or less'),
                         tostring(x.name), N.rsp_text(rec), N.rs_count(R)))
                 end
+                if R.died[x.id] then pcall(N.rs_mark, x.id, nil) end   -- v7.34: up again: forget it
                 R.died[x.id], R.est[x.id] = nil, nil
                 w.x, w.y, w.alive_t = x.x, x.y, now
             elseif not R.died[x.id] or R.est[x.id] then
@@ -6420,12 +6473,14 @@ function N.rs_tick(F, m)
                 -- dead one still in the list after a reload isn't "died now")
                 if w.alive_t and now - w.alive_t < 10 then
                     R.died[x.id], R.est[x.id] = now, nil
+                    pcall(N.rs_mark, x.id, false)   -- v7.34
                     N.rs_note(F, string.format('%s %d died -- %s.', tostring(x.name), x.id,
                         w.conf and string.format('respawns in about %s (validated)', N.ms(w.s or 0))
                         or string.format('timing it: %s; AA keeps patrolling -- seeing it back (or spawning) counts', w.s and ('so far ' .. N.ms(w.s) .. ', ' .. math.min(w.n or 0, N.rs_need()) .. ' of ' .. N.rs_need() .. ' validations') or 'not timed yet')))
                     w.alive_t = nil
                 elseif not R.died[x.id] then
                     R.died[x.id], R.est[x.id] = now, true   -- dead, time unknown
+                    pcall(N.rs_mark, x.id, true)   -- v7.34
                 end
             end
         end
@@ -6433,7 +6488,7 @@ function N.rs_tick(F, m)
     for id, w in pairs(R.watch) do
         if not seen[id] and w.x and (w.x - m.x) ^ 2 + (w.y - m.y) ^ 2 < 1600 then
             w.watch_t = now   -- its spot is in sight and it isn't there
-            if not R.died[id] then R.died[id], R.est[id] = now, true end   -- dead, time unknown
+            if not R.died[id] then R.died[id], R.est[id] = now, true; pcall(N.rs_mark, id, true) end   -- dead, time unknown (v7.34: kept)
         end
     end
     -- wait only when every one is dead with a validated time
@@ -6463,7 +6518,7 @@ function N.rs_tick(F, m)
         F.hold.t, F.hold.est, F.hold.name = nt, R.est[nid], w.name or 'its placeholder'
     else
         if F.hold then F.hold = nil; F.hold_done = true end
-        if nid and now >= nt + 90 then R.died[nid], R.est[nid] = nil, nil end   -- didn't show there: look again
+        if nid and now >= nt + 90 then R.died[nid], R.est[nid] = nil, nil; pcall(N.rs_mark, nid, nil) end   -- didn't show there: look again
     end
 end
 -- ===========================================================================

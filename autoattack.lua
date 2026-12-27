@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.33'
+_addon.version  = '7.34'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17165,6 +17165,14 @@ v7.33 - aa nav <friend> and the master-level rule for walking without Sneak /
           through mobs up to lv 119, ML 0-29 up to lv 115, below 99 up to your
           level; stronger on the way = STOPPED (says why) unless "force". Your
           master level is read from the char stats packet.
+v7.34 - aa farm remembers kill times over a restart (Mark, 12-27: "when I
+        restarted autoattack, it didn't remember the kill times from the
+        previous run ... tracks based on last known kill, and then if the time
+        is up from that time, it starts looking for the mobs"). Every death
+        the farm notes (seen dying, or its spot found empty) is kept with the
+        real time in data/rs_<char>.lua (6 h); a farm starting again takes
+        them back and says so. Not due yet: down (AA waits at the spot when
+        all are down); due or past: AA goes to look. Seen alive: dropped.
 ]]
 
 
