@@ -5843,11 +5843,15 @@ end
 function N.nm_all()
     local out = {}
     for _, line in ipairs(N.nm_list()) do
-        local name, z, spots, ph = tostring(line):match('^([^\t]+)\t(%d+)\t([^\t]*)\t?(.*)$')
+        local name, z, spots, ph, rs = tostring(line):match('^([^\t]+)\t(%d+)\t([^\t]*)\t?([^\t]*)\t?(.*)$')
         if name then
             local sp = {}
             for x, y in spots:gmatch('(%-?%d+),(%-?%d+)') do sp[#sp + 1] = {x = tonumber(x), y = tonumber(y)} end
-            if #sp > 0 then out[#out + 1] = {name = name, zone = tonumber(z), spots = sp, ph = ph} end
+            local resp = {}   -- v7.11: placeholder id -> {s = respawn seconds, x, y}
+            for id, s, x, y in tostring(rs or ''):gmatch('(%d+):(%d+):(%-?%d+):(%-?%d+)') do
+                resp[tonumber(id)] = {s = tonumber(s), x = tonumber(x), y = tonumber(y)}
+            end
+            if #sp > 0 then out[#out + 1] = {name = name, zone = tonumber(z), spots = sp, ph = ph, resp = resp} end
         end
     end
     return out
@@ -6063,6 +6067,7 @@ function N.nm_tick(F, m)
                                 for id, how in pairs(G.ph) do if how == 'list' then listed[#listed + 1] = id end end
                                 table.sort(listed)
                                 N.nm_wl(F)
+                                F.rs = nil   -- v7.11: watch it too
                                 local ids = {}
                                 for id, how in pairs(G.ph) do if how == 'learned' then ids[#ids + 1] = id end end
                                 table.sort(ids)
@@ -6117,6 +6122,110 @@ function N.trust_gate(ctx)
         if not p or p.status == 1 or aa_trusts_short() <= 0 then break end
         coroutine.sleep(1)
     end
+end
+-- ===========================================================================
+-- v7.11 (Mark, 12-27: "also make note and use of the respawn time for enemies
+-- being farmed.. no need to run around when the new Placeholder/NM has not
+-- spawned. If there is a 14 m spawn time, can wait 14m for the timer and then
+-- move to across the needed paths to find the mobs/NM" / "also give a
+-- heartbeat update every minute so we can see that its waiting"):
+-- the farm watches the mobs it farms by ID (aa farm <NM>: the placeholders;
+-- aa farm <route>: the IDs in mob_whitelist) that have a respawn time (the
+-- server data in aa_nms.lua, or learned: death -> seen again, "resp:<id>" in
+-- nav_learned, ships with AA). A death is noted when AA sees it at 0% HP, or
+-- when you are within 30y of its spot and it isn't there (then it respawns
+-- within its time). Once every one of them is dead, the farm goes to the
+-- spot of the next one to respawn and waits there -- a line every minute --
+-- until it shows (90 s past its time at most); AA pulls it there.
+-- ===========================================================================
+function N.rs_setup(F)
+    local ids = {}
+    if F.nm then for id in pairs(F.nm.ph) do ids[id] = true end
+    elseif not F.wl_set then
+        for _, n in ipairs(type(mob_whitelist) == 'table' and mob_whitelist or {}) do
+            local v = tonumber(n)
+            if v and v >= 0x1000000 then ids[v] = true end
+        end
+    end
+    if not next(ids) then return {watch = {}, died = {}, est = {}} end
+    local idx = {}
+    for _, e in ipairs(N.nm_all()) do
+        for id, r in pairs(e.resp or {}) do if ids[id] then idx[id] = r end end
+    end
+    local R = {watch = {}, died = {}, est = {}}
+    for id in pairs(ids) do
+        local r = idx[id] or {}
+        local ls = tonumber(N.learned['resp:' .. id])
+        R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), x = r.x, y = r.y}
+    end
+    return R
+end
+local function mmss(s) s = math.max(0, math.floor(s + 0.5)); return string.format('%d:%02d', math.floor(s / 60), s % 60) end
+function N.rs_tick(F, m)
+    if not F.rs then F.rs = N.rs_setup(F) end
+    local R = F.rs
+    if not next(R.watch) then return end
+    local now = os.clock()
+    local seen = {}
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        local w = x.id and R.watch[x.id]
+        if w and x.x then
+            seen[x.id] = true
+            w.name = x.name
+            if (x.hpp or 0) > 0 then
+                if R.died[x.id] and not R.est[x.id] then   -- learn its respawn time
+                    local dt = now - R.died[x.id]
+                    if dt > 30 then
+                        w.s = math.floor(dt + 0.5)
+                        N.learned['resp:' .. x.id] = w.s
+                        pcall(save_learned)
+                        dbg(string.format('farm: %s %d respawned %s after it died -- kept.', tostring(x.name), x.id, mmss(dt)))
+                    end
+                end
+                R.died[x.id], R.est[x.id] = nil, nil
+                w.x, w.y = x.x, x.y
+            elseif not R.died[x.id] then
+                R.died[x.id], R.est[x.id] = now, nil
+            end
+        end
+    end
+    for id, w in pairs(R.watch) do   -- at its spot and it isn't there: dead, time unknown
+        if not seen[id] and not R.died[id] and w.x and (w.x - m.x) ^ 2 + (w.y - m.y) ^ 2 < 900 then
+            R.died[id], R.est[id] = now, true
+        end
+    end
+    local nt, nid, alive = nil, nil, false
+    for id, w in pairs(R.watch) do
+        if w.s and w.s > 0 then
+            local d = R.died[id]
+            if not d then alive = true; break end
+            local tt = d + w.s
+            if not nt or tt < nt then nt, nid = tt, id end
+        end
+    end
+    if not alive and nid and now < nt + 90 and R.watch[nid].x then
+        local w = R.watch[nid]
+        if not (F.hold and F.hold.id == nid) then
+            F.hold = {id = nid, x = w.x, y = w.y}
+            F.hold_said = 0
+        end
+        F.hold.t, F.hold.est, F.hold.name = nt, R.est[nid], w.name or 'its placeholder'
+    else
+        if F.hold then F.hold = nil; F.hold_done = true end
+        if nid and now >= nt + 90 then R.died[nid], R.est[nid] = nil, nil end   -- didn't show there: look again
+    end
+end
+-- v7.11 (Mark, 12-27: "I noticed that is tried to run straight at the mob/NM
+-- when it spawed.. it got stuck on a wall. It should use Mesh Nav to get the
+-- the mob"): the way to x, y on the mesh for AA's own running at a mob
+-- (move_toward_mob) and the farm's chase. In a coroutine (sliced; the mesh is
+-- kept while in use). nil: no mesh here / no way (run straight).
+function aa_mesh_way(x, y, why)
+    if opt('mesh') == false then return nil end
+    local M = N.mesh and N.mesh()
+    if not (M and M.has(zone_id())) then return nil end
+    local w = N.mesh_detour({x = x, y = y}, why or 'chase', true)
+    return (w and #w > 0) and w or nil
 end
 function N.mesh_cmd(reply)
     local M = N.mesh()
@@ -8814,6 +8923,11 @@ function N.rf_loop(F)
             local ok, done = pcall(N.nm_tick, F, m)
             if ok and done then N.rf_stop(F.nm.name .. ' is dead'); break end
         end
+        if m and os.clock() >= (F.rs_next or 0) then   -- v7.11: respawn times
+            F.rs_next = os.clock() + 2
+            pcall(N.rs_tick, F, m)
+        end
+        if F.hold_done and pts and m and m.x then F.hold_done = nil; i = N.rf_nearest(pts, m) end
         local R = N.RT
         if R.run and R.run.name == F.name and F.travel then
             -- v7.04 (Mark, 12-27: "when doing '//aa farm serra1' the goal would be
@@ -8966,7 +9080,21 @@ function N.rf_loop(F)
                                 if os.clock() < (N.RF_HOLD or 0) then   -- v6.99: a /ra or spell is going off
                                     windower.ffxi.run(false)
                                     F.seek_t = os.clock()
-                                elseif gd > 0.3 then windower.ffxi.run(tx - m.x, ty - m.y) end
+                                elseif mv and mv.active and os.clock() - (mv.last or 0) < 3 then   -- v7.11: AA is running at it itself
+                                    F.seek_t = os.clock()
+                                elseif gd > 0.3 then   -- v7.11: round walls on the mesh
+                                    local P = F.cpath
+                                    if (not P or (P.gx - tx) ^ 2 + (P.gy - ty) ^ 2 > 36) and os.clock() - (F.cpath_t or 0) > 3 then
+                                        F.cpath_t = os.clock()
+                                        local w = aa_mesh_way(tx, ty, 'farm chase')
+                                        F.cpath = w and {pts = w, i = 1, gx = tx, gy = ty} or nil
+                                        P = F.cpath
+                                        m = windower.ffxi.get_mob_by_target('me') or m
+                                    end
+                                    local q = P and P.pts[P.i]
+                                    while q and (q.x - m.x) ^ 2 + (q.y - m.y) ^ 2 < 2.25 do P.i = P.i + 1; q = P.pts[P.i]; F.seek_t = os.clock() end
+                                    if q then windower.ffxi.run(q.x - m.x, q.y - m.y) else windower.ffxi.run(tx - m.x, ty - m.y) end
+                                end
                                 F.running = true
                                 F.phase = string.format('going to %s (%.0fy, %s)', tostring(sm.name), sd, what)
                             end
@@ -8993,7 +9121,37 @@ function N.rf_loop(F)
                         end
                         prog_t, prog_d = os.clock(), math.huge
                     end
-                    if not last_busy and not seeking and not F.rejoin and not F.approach then
+                    -- v7.11: everything farmed here is dead: wait at the next one's spot
+                    local H = F.hold
+                    if H and not last_busy and not seeking and not F.approach then
+                        F.rejoin = nil
+                        local hd = math.sqrt((H.x - m.x) ^ 2 + (H.y - m.y) ^ 2)
+                        if hd > 3 and not H.there then
+                            if not H.planned then
+                                H.planned = true
+                                H.path, H.pi, H.bd, H.bt = aa_mesh_way(H.x, H.y, 'to the respawn spot'), 1, math.huge, os.clock()
+                            end
+                            local q = H.path and H.path[H.pi]
+                            while q and (q.x - m.x) ^ 2 + (q.y - m.y) ^ 2 < 2.25 do H.pi = H.pi + 1; q = H.path[H.pi]; H.bd, H.bt = math.huge, os.clock() end
+                            q = q or {x = H.x, y = H.y}
+                            local qd = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
+                            if qd < H.bd - 0.5 then H.bd, H.bt = qd, os.clock() end
+                            if os.clock() - H.bt > 6 then H.there = true end   -- can't get closer: wait here
+                            windower.ffxi.run(q.x - m.x, q.y - m.y)
+                            F.running = true
+                            F.phase = string.format("to %s's spawn spot (%.0fy) -- it respawns %s %s", tostring(H.name), hd,
+                                H.est and 'within' or 'in', mmss(H.t - os.clock()))
+                        else
+                            H.there = true
+                            if F.running then windower.ffxi.run(false); F.running = false end
+                            F.phase = string.format('waiting for %s to respawn -- %s%s', tostring(H.name), H.est and 'at most ' or '', mmss(H.t - os.clock()))
+                        end
+                        if os.clock() >= (F.hold_said or 0) then   -- a line every minute
+                            F.hold_said = os.clock() + 60
+                            if F.reply then F.reply(string.format('%s: farm %s -- %s.', my_name(), F.name, F.phase)) end
+                        end
+                    end
+                    if not last_busy and not seeking and not F.rejoin and not F.approach and not F.hold then
                         local p = pts[i]
                         local dx, dy = p.x - m.x, p.y - m.y
                         local d = math.sqrt(dx * dx + dy * dy)

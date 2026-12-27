@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.10'
+_addon.version  = '7.11'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4452,6 +4452,7 @@ local function mv_reset(id, d, me)
     mv.best_d = d; mv.best_t = os.clock(); mv.chk_t = os.clock()
     mv.lx, mv.ly, mv.lz = me.x, me.y, me.z or 0
     mv.pts = {}; mv.logged = false
+    mv.path, mv.pi, mv.pt, mv.mesh_no = nil, 1, 0, nil   -- v7.11
 end
 local function mv_giveup(m, why)
     windower.ffxi.run(false)
@@ -4511,6 +4512,20 @@ function move_toward_mob(t, stop_at, engaged)
             engaged and ', engaged' or ''))
     end
     mv.active = true
+    -- v7.11 (Mark, 12-27: "it tried to run straight at the mob/NM when it
+    -- spawned.. it got stuck on a wall. It should use Mesh Nav to get to the
+    -- mob"): the way there on the PlayerNav mesh (nav.lua aa_mesh_way; nil = no
+    -- mesh here, run straight). Planned again when the mob has moved 6y.
+    if aa_mesh_way and not mv.path and not mv.mesh_no and d0 > 6 and (os.clock() - (mv.pt or 0)) > 3 then
+        mv.pt = os.clock()
+        local ok, w = pcall(aa_mesh_way, m0.x, m0.y, 'run to ' .. tostring(m0.name))
+        if ok and w then
+            mv.path, mv.pi, mv.pgx, mv.pgy = w, 1, m0.x, m0.y
+            debug_msg(string.format('MOVE-MESH: %d leg%s to %s on the PlayerNav mesh.', #w, #w == 1 and '' or 's', tostring(m0.name)))
+        else
+            mv.mesh_no = true
+        end
+    end
     local burst_end = os.clock() + MOVE_BURST
     local result = true
     while true do
@@ -4571,7 +4586,18 @@ function move_toward_mob(t, stop_at, engaged)
         end
         if now >= burst_end then break end
         -- steer
-        local h = math.atan2(m.y - me.y, m.x - me.x)
+        local h
+        local P = mv.path   -- v7.11: along the mesh way
+        if P then
+            if (m.x - (mv.pgx or m.x)) ^ 2 + (m.y - (mv.pgy or m.y)) ^ 2 > 36 then
+                mv.path = nil   -- it moved: planned again next burst
+            else
+                local q = P[mv.pi]
+                while q and (q.x - me.x) ^ 2 + (q.y - me.y) ^ 2 < 2.25 do mv.pi = mv.pi + 1; q = P[mv.pi]; mv.best_t = now end
+                if q then h = math.atan2(q.y - me.y, q.x - me.x) else mv.path = nil end
+            end
+        end
+        h = h or math.atan2(m.y - me.y, m.x - me.x)
         if now < mv.back_until then
             h = h + math.pi
         elseif now < mv.detour_until then
@@ -16684,6 +16710,28 @@ v7.10 - Trusts before walking on (Mark, 12-27: "don't forget that in order to
           trusts) and waits until they're out (45 s at most; a fight ends the
           wait), then walks on. Once per zone for the farm.
         * nav.trusts_first = false turns it off.
+v7.11 - Farms wait for respawns, and running at a mob goes round walls.
+        * Respawn times (Mark, 12-27: "make note and use of the respawn time for
+          enemies being farmed.. no need to run around when the new
+          Placeholder/NM has not spawned. If there is a 14 m spawn time, can
+          wait 14m ..." / "also give a heartbeat update every minute so we can
+          see that its waiting"): aa farm <NM> watches the placeholders, aa
+          farm <route> the IDs in mob_whitelist, that have a respawn time --
+          from the server data (aa_nms.lua now has each placeholder's respawn
+          and spot: Bugbear Bondman 14 min, Jagil 5 min) or learned (death ->
+          seen again; nav_learned "resp:<id>", ships with AA). A death is
+          noted at 0% HP, or when you are within 30y of its spot and it isn't
+          there. Once every one is dead, the farm goes to the spot of the next
+          to respawn and waits there, a line every minute ("waiting for Bugbear
+          Bondman to respawn -- 11:42"), until it shows (90 s past its time at
+          most); AA pulls it there.
+        * Mesh running (Mark, 12-27: "it tried to run straight at the mob/NM
+          when it spawned.. it got stuck on a wall. It should use Mesh Nav to
+          get to the mob" -- Oldton log 05:58: 8 MOVE-STUCKs on a wall 14y from
+          a Bugbear Bondman): AA's own run at a mob (move_to_target) and the
+          farm's chase follow the PlayerNav mesh way (MOVE-MESH in the log),
+          planned again when the mob moves 6y; no mesh: straight, as before.
+          While AA itself runs at the mob, the farm leaves it the steering.
 ]]
 
 
