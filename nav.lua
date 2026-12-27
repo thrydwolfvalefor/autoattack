@@ -2418,6 +2418,8 @@ end
 local function start_seek(name, zone, x, y, ctx, guide)
     N.seek = {name = name, zone = zone, x = x, y = y, ctx = ctx, t_end = os.clock() + opt('seek_timeout'), said = 0, first = true,
               guide = guide}
+    -- v7.07: an NM's spawn spot -- AA walks you there (PlayerNav mesh)
+    if not guide and N.mw_nm_start then pcall(N.mw_nm_start, name, zone, x, y, ctx) end
 end
 -- v5.16: walking on toward the goal: guide to the way into the next zone (every
 -- seek_every s) and keep the goal, so AA carries on after the zone change
@@ -2972,12 +2974,13 @@ windower.register_event('prerender', function()
     end
     local now = os.clock()
     if now < next_tick then return end
-    next_tick = now + ((N.armed and N.armed.walk) and 0.1 or 0.5)
+    next_tick = now + ((N.armed and N.armed.walk) and 0.1 or N.MW and 0.2 or 0.5)   -- v7.07: N.MW
     if now >= next_scan then
         next_scan = now + 60
         pcall(npc_scan)
     end
     if N.seek then pcall(seek_tick, now) end
+    if N.MW then pcall(N.mw_tick, now) end   -- v7.07: walking to an NM's spawn spot
     local mh = in_mog_house()   -- v5.22
     if N.mh_exit and N.mh_exit.spot and mh then   -- v5.46: walk to the Mog House door
         local x = N.mh_exit
@@ -3294,6 +3297,7 @@ function aa_nav_stop()
     N.armed = nil
     if N.cur then release_menu(N.cur); N.cur = nil end
     N.pending, N.goal, N.seek = nil, nil, nil
+    if N.MW then windower.ffxi.run(false); N.MW = nil; busy = true end   -- v7.07
     gui_close()
     if aa_trade_stop and aa_trade_stop() then busy = true end   -- v5.49
     if N.rt_stop and N.rt_stop() then busy = true end   -- v6.11: a route walk
@@ -3315,6 +3319,7 @@ function aa_nav_command(ctx, words, reply)
         N.armed = nil
         if N.cur then release_menu(N.cur); N.cur = nil end
         N.pending, N.goal, N.seek = nil, nil, nil
+        if N.MW then windower.ffxi.run(false); N.MW = nil end   -- v7.07
         if N.rt_stop then N.rt_stop() end   -- v6.11
         return reply(my_name() .. ': nav cancelled.')
     end
@@ -5545,8 +5550,9 @@ function N.rt_base_info()
     if not N.RT.base_ok then return n, 'aa_routes.lua does not load on this PC -- aa update fixes it' end
     return n, string.format('aa_routes.lua (shipped with v%s): %d routes', tostring(v or '?'), n)
 end
+N.RT_VIRT = {}   -- v7.07: routes made on the fly (aa farm <NM name>)
 function N.rt_get(name)
-    return N.rt_load()[name] or N.rt_base()[name]
+    return N.RT_VIRT[name] or N.rt_load()[name] or N.rt_base()[name]
 end
 function N.rt_save()
     local all = N.rt_load()
@@ -5744,6 +5750,198 @@ function N.nm_list()
     setfenv(chunk, {})
     local ok, list = pcall(chunk)
     return (ok and type(list) == 'table') and list or {}
+end
+-- v7.07: the NM list as entries {name, zone, spots = {{x, y}}, ph = "id,id"}
+function N.nm_all()
+    local out = {}
+    for _, line in ipairs(N.nm_list()) do
+        local name, z, spots, ph = tostring(line):match('^([^\t]+)\t(%d+)\t([^\t]*)\t?(.*)$')
+        if name then
+            local sp = {}
+            for x, y in spots:gmatch('(%-?%d+),(%-?%d+)') do sp[#sp + 1] = {x = tonumber(x), y = tonumber(y)} end
+            if #sp > 0 then out[#out + 1] = {name = name, zone = tonumber(z), spots = sp, ph = ph} end
+        end
+    end
+    return out
+end
+function N.nm_find(name, zone)
+    local ln = tostring(name or ''):lower()
+    for _, e in ipairs(N.nm_all()) do
+        if e.name:lower() == ln and (not zone or e.zone == zone) then return e end
+    end
+end
+-- ===========================================================================
+-- v7.07 (Mark, 12-27, on "the walk to an NM's spawn spot doesn't use the
+-- PlayerNav maps yet" and "aa farm <NM name> isn't built": "can we work on
+-- these?"):
+--   * aa nav <NM name>: once the trip lands in the NM's zone, AA walks you to
+--     its spawn spot -- the way round on the PlayerNav mesh (straight there
+--     without a mesh); a fight pauses it; stuck: one new way round, then it
+--     leaves the rest to you.
+--   * aa farm <NM name> [keep]: gets there (trip + mesh), walks between the
+--     NM's spawn spots (its placeholders' spots), AA kills the NM and its
+--     placeholders (whitelist: the NM by name first, then the placeholder
+--     IDs). The list's placeholder IDs come from the server project and may
+--     be off: a mob that stands still on a spawn spot (within 5y, 5 s) is
+--     taken as a placeholder, added to the whitelist, told, and remembered
+--     ("nmph:<zone>:<NM>" in nav_learned -- ships with AA). Stops when the
+--     NM is dead ("keep": keeps camping). aa farm stop / aa stop end it.
+-- ===========================================================================
+function N.mw_nm_start(name, zone, x, y, ctx)
+    if N.RF and N.RF.on then return end   -- the farm does its own walking
+    if zone_id() ~= zone or not (x and y) then return end
+    local e = N.nm_find(name, zone)
+    if not e then return end   -- an NPC: AA points the way, as before
+    local m = windower.ffxi.get_mob_by_target('me')
+    if not (m and m.x) then return end
+    local d = math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2)
+    if d < 6 then return end
+    local w = N.mesh_detour({x = x, y = y}, 'to ' .. name)
+    N.MW = {pts = (w and #w > 0) and w or {{x = x, y = y}}, i = 1, ctx = ctx, name = name, zone = zone, best = math.huge, bt = os.clock()}
+    tell_ctx(ctx, string.format("%s: walking to %s's spawn spot -- %dy, %s.", my_name(), name, math.floor(d + 0.5),
+        (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there'))
+end
+function N.mw_tick(now)
+    local W = N.MW
+    if not W then return end
+    local p = windower.ffxi.get_player()
+    local m = windower.ffxi.get_mob_by_target('me')
+    if not (p and m and m.x) or zone_id() ~= W.zone then
+        if W.running then windower.ffxi.run(false) end
+        N.MW = nil
+        return
+    end
+    if p.status ~= 0 and p.status ~= 5 and p.status ~= 85 then   -- fighting / resting: wait
+        if W.running then windower.ffxi.run(false); W.running = false end
+        W.bt = now
+        return
+    end
+    local q = W.pts[W.i]
+    while q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2) < (W.i == #W.pts and 3 or 1.5) do
+        W.i = W.i + 1; q = W.pts[W.i]; W.best, W.bt = math.huge, now
+    end
+    if not q then
+        windower.ffxi.run(false)
+        N.MW = nil
+        return tell_ctx(W.ctx, string.format("%s: at %s's spawn spot (X %d, Y %d).", my_name(), W.name, math.floor(m.x + 0.5), math.floor(m.y + 0.5)))
+    end
+    local d = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
+    if d < W.best - 0.5 then W.best, W.bt = d, now end
+    if now - W.bt > 3 then
+        local last = W.pts[#W.pts]
+        if not W.re then   -- one new way round from here
+            W.re = true
+            local w = N.mesh_detour(last, 'stuck')
+            if w and #w > 0 then W.pts, W.i, W.best, W.bt = w, 1, math.huge, now; return end
+        end
+        windower.ffxi.run(false)
+        N.MW = nil
+        return tell_ctx(W.ctx, string.format("%s: stuck %dy from %s's spawn spot -- walk on from here.", my_name(),
+            math.floor(math.sqrt((last.x - m.x) ^ 2 + (last.y - m.y) ^ 2) + 0.5), W.name))
+    end
+    windower.ffxi.run(q.x - m.x, q.y - m.y)
+    W.running = true
+end
+function N.nm_wl(F)
+    local list = {F.nm.name}
+    local ids = {}
+    for id in pairs(F.nm.ph) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do list[#list + 1] = tostring(id) end
+    if aa_whitelist_set then aa_whitelist_set(list); F.wl_set = true end
+    return ids
+end
+function N.nm_farm(ctx, words, reply)
+    local ws, keep = {}, false
+    for _, w in ipairs(words) do
+        if tostring(w):lower() == 'keep' then keep = true else ws[#ws + 1] = tostring(w) end
+    end
+    local q = table.concat(ws, ' '):lower():gsub('^%s+', ''):gsub('%s+$', '')
+    if q == '' then return false end
+    local exact, hits = {}, {}
+    for _, e in ipairs(N.nm_all()) do
+        local ln = e.name:lower()
+        if ln == q then exact[#exact + 1] = e elseif ln:find(q, 1, true) then hits[#hits + 1] = e end
+    end
+    local list = #exact > 0 and exact or hits
+    if #list == 0 then return false end
+    if #list > 1 and #exact == 0 then
+        local names = {}
+        for i = 1, math.min(8, #list) do names[#names + 1] = list[i].name .. ' (' .. zname(list[i].zone) .. ')' end
+        reply(string.format('%s: %d NMs match "%s": %s%s -- aa farm <full name>.', my_name(), #list, q, table.concat(names, ', '), #list > 8 and ' ...' or ''))
+        return true
+    end
+    local e = list[1]
+    if N.RF.on then reply(my_name() .. ': farm ' .. N.RF.name .. ' is already running (aa farm stop).'); return true end
+    local pts = {}
+    for _, s in ipairs(e.spots) do pts[#pts + 1] = string.format('%d,%d', s.x, s.y) end
+    if #e.spots == 1 then pts[2] = string.format('%d,%d', e.spots[1].x + 4, e.spots[1].y) end
+    local vname = 'nm:' .. e.name
+    N.RT_VIRT[vname] = {by = 'aa_nms', legs = {{zone = e.zone, pts = table.concat(pts, ';')}}}
+    local ph = {}
+    for id in tostring(e.ph or ''):gmatch('%d+') do ph[tonumber(id)] = 'list' end
+    local lk = 'nmph:' .. e.zone .. ':' .. e.name
+    for id in tostring(N.learned[lk] or ''):gmatch('%d+') do ph[tonumber(id)] = 'learned' end
+    N.rf_start(ctx, vname, {vname}, reply)
+    local F = N.RF
+    if not (F and F.on and F.name == vname) then return true end
+    F.nm = {name = e.name, zone = e.zone, spots = e.spots, ph = ph, keep = keep, seen = {}, dead = {}, cand = {}, lkey = lk}
+    local ids = N.nm_wl(F)
+    reply(string.format('%s: camping %s in %s -- %d spawn spot%s; AA kills it and its placeholders (%s). %s',
+        my_name(), e.name, zname(e.zone), #e.spots, #e.spots == 1 and '' or 's', #ids > 0 and table.concat(ids, ', ') or 'none listed yet',
+        keep and 'Keeps camping after it dies (keep).' or 'Stops when it is dead (add "keep" to keep camping).'))
+    if #exact > 1 then reply(string.format('%s: %s is in %d zones -- took %s.', my_name(), e.name, #exact, zname(e.zone))) end
+    return true
+end
+function N.nm_tick(F, m)
+    local G = F.nm
+    if zone_id() ~= G.zone then return false end
+    local now = os.clock()
+    local ln = G.name:lower()
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and x.id and x.x then
+            if tostring(x.name):lower() == ln then
+                if (x.hpp or 0) > 0 then
+                    if not G.seen[x.id] then
+                        G.seen[x.id] = true
+                        if F.reply then F.reply(string.format('%s: %s is up! (%dy away)', my_name(), G.name,
+                            math.floor(math.sqrt((x.x - m.x) ^ 2 + (x.y - m.y) ^ 2) + 0.5))) end
+                    end
+                elseif G.seen[x.id] and not G.dead[x.id] then
+                    G.dead[x.id] = true
+                    G.kills = (G.kills or 0) + 1
+                    if F.reply then F.reply(string.format('%s: %s is dead%s.', my_name(), G.name, G.keep and ' -- still camping (keep)' or '')) end
+                    if not G.keep then return true end
+                end
+            elseif (x.hpp or 0) > 0 and not G.ph[x.id] then
+                for k, s in ipairs(G.spots) do
+                    if (x.x - s.x) ^ 2 + (x.y - s.y) ^ 2 <= 25 then
+                        local c = G.cand[x.id]
+                        if c and (x.x - c.x) ^ 2 + (x.y - c.y) ^ 2 <= 1 then
+                            if now - c.t >= 5 then
+                                G.ph[x.id], G.cand[x.id] = 'learned', nil
+                                local listed = {}
+                                for id, how in pairs(G.ph) do if how == 'list' then listed[#listed + 1] = id end end
+                                table.sort(listed)
+                                N.nm_wl(F)
+                                local ids = {}
+                                for id, how in pairs(G.ph) do if how == 'learned' then ids[#ids + 1] = id end end
+                                table.sort(ids)
+                                N.learned[G.lkey] = table.concat(ids, ',')
+                                pcall(save_learned)
+                                if F.reply then F.reply(string.format("%s: %s %d stands on %s's spawn spot %d -- taken as a placeholder and added (the list had %s).",
+                                    my_name(), tostring(x.name), x.id, G.name, k, #listed > 0 and table.concat(listed, ', ') or 'none')) end
+                            end
+                        else
+                            G.cand[x.id] = {x = x.x, y = x.y, t = now}
+                        end
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return false
 end
 function N.nm_matches(hit, max)
     local out = {}
@@ -8438,6 +8636,11 @@ function N.rf_loop(F)
         coroutine.sleep(0.25)
         if not (N.RF == F and F.on) then break end
         local m = windower.ffxi.get_mob_by_target('me')
+        if F.nm and m and os.clock() >= (F.nm.next or 0) then   -- v7.07: aa farm <NM name>
+            F.nm.next = os.clock() + 2
+            local ok, done = pcall(N.nm_tick, F, m)
+            if ok and done then N.rf_stop(F.nm.name .. ' is dead'); break end
+        end
         local R = N.RT
         if R.run and R.run.name == F.name and F.travel then
             -- v7.04 (Mark, 12-27: "when doing '//aa farm serra1' the goal would be
@@ -8733,6 +8936,7 @@ function aa_farm_command(ctx, words, reply)
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.rt_get(a) then   -- v6.91: aa farm <route>
         return N.rf_start(ctx, a, words, reply)
     end
+    if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.nm_farm and N.nm_farm(ctx, words, reply) then return end   -- v7.07
     if a == 'beads' or a == 'bead' or a == 'di' then
         -- v6.47 (Mark, 12-22: "a command to start on a certain DI, such as
         -- '//aa farm beads qufim' or '//aa farm beads naga'"): a zone / dragon word

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.05'
+_addon.version  = '7.07'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -4276,6 +4276,7 @@ provoke_last = {id = 0, time = 0}              -- v4.38: last CONFIRMED Provoke 
 -- rounds -- the swings weren't going to the mob in front of us.
 REENGAGE_WHEN_STUCK = true
 REENGAGE_WAIT       = 15.0
+PULL_STATE_GAP      = 10.0   -- v7.06: same mob ID not fought for this long = a new fight (respawn)
 -- v4.37: after a STEP-IN, go back to the exact spot you stood on before it,
 -- as soon as a melee round lands on that mob (or it dies / you switch
 -- targets). Once per mob (STEP_IN_RETURN_MAX); a mob that still can't be hit
@@ -5565,11 +5566,23 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
     if autoattack_type ~= 'pull' then return end
     local t = windower.ffxi.get_mob_by_target('t')
     if not t or not t.id or not t.hpp or t.hpp <= 0 then return end
+    -- v7.06: a respawn has the same ID as the one you killed. Not fought for
+    -- PULL_STATE_GAP seconds = a new fight: start its timers over (below).
+    if pull_state.id == t.id then
+        local _gap = os.clock() - (pull_state.seen or 0)
+        if pull_state.seen and _gap >= PULL_STATE_GAP then
+            debug_msg('NEW FIGHT: ' .. (t.name or '?') .. ' (' .. t.id .. ') last fought ' ..
+                      string.format('%.0f', _gap) .. 's ago -- timers start over.')
+            pull_state.id = 0
+        end
+        pull_state.seen = os.clock()
+    end
     if not fp_pull_ok(t) then return end  -- v4.54: party not full, mob not on the party
     if pull_in_check(t, pull_dist, true) then return end  -- v3.99
     local now = os.clock()
     local ps = pull_state
     if ps.id ~= t.id then
+        ps.seen = now                         -- v7.06
         ps.id = t.id; ps.engaged_at = now; ps.last_pull = 0; ps.pulls = 0; ps.far_logged = 0; ps.melee_face = 0
         ps.reach = nil
         ps.reengages = 0; ps.reengage_at = 0  -- v4.35
@@ -16606,6 +16619,33 @@ v7.05 - Memory (Mark, 12-27: "Can we limit memory loading to only when necessary
           NM lines show up in the aa nav list ("NM Bugbear Strongman (Oldton
           Movalpolos, 2 spots)") and go to the first spawn spot the fastest
           way. Spots are close; IDs may differ from retail.
+v7.06 - Weapons out, away, out again on a respawn (Mark, 12-27: "Jagil was found and
+        Shadow pulled out weapons with it targetted, and then shadow put the
+        weapons away, and then pulled them back out, and then attacked").
+        The 01:31:28 Jagil was the respawn of the one killed 321s earlier, with
+        the same ID (16793645), so AA took it for the same fight: RE-ENGAGE saw
+        "no melee round in 321s" 0.3s after engaging and sent /attack off,
+        /attack on. The same on nearly every respawn of a mob that was also the
+        last one fought.
+        * Not fought for PULL_STATE_GAP (10s) = a new fight: all its timers
+          start over (NEW FIGHT in the log). RE-ENGAGE still fires after
+          REENGAGE_WAIT (15s) of really not hitting. MELEE-STEP-IN and
+          MELEE-STALL used the same old time and are fixed with it.
+v7.07 - NMs: walk to the spawn spot, and aa farm <NM name> (Mark, 12-27, on
+        "the walk to an NM's spawn spot doesn't use the PlayerNav maps yet" and
+        "aa farm <NM name> isn't built": "can we work on these?").
+        * aa nav <NM name>: once the trip lands in the NM's zone, AA walks you
+          to its spawn spot -- round walls on the PlayerNav mesh (straight
+          without one). A fight pauses it; stuck: one new way round, then it
+          leaves the rest to you. aa stop / aa nav cancel stop it.
+        * aa farm <NM name> [keep]: gets there (trip, then the mesh), walks
+          between the NM's spawn spots, and AA kills the NM (whitelisted by
+          name, first) and its placeholders (by ID). "<NM> is up!" when it
+          shows; stops when it is dead ("keep" keeps camping).
+        * The placeholder IDs from the server data may be off: a mob standing
+          still on a spawn spot (within 5y for 5 s) is taken as a placeholder,
+          added to the whitelist, told, and remembered (nav_learned
+          "nmph:<zone>:<NM>", ships with AA).
 ]]
 
 
