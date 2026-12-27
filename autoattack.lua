@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.35'
+_addon.version  = '7.36'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17181,6 +17181,15 @@ v7.35 - The PlayerNav mesh stays loaded while aa farm runs (Mark, 12-27: "we can
         is checked every 10 min while it's kept (logged); 6 MB more than the
         first check and it's let go again. Farm stopped / other zone: dropped
         as before. nav.farm_keep_mesh = false: off.
+v7.36 - The farm's waiting pattern catches pops sooner (Mark, 12-27: "we just
+        want the most efficient waiting pattern to catch the mob when it pops,
+        or closest to that").
+        * The spot it goes to is the one it can be at soonest after the pop:
+          the later of the pop time and when you'd get there (the walk
+          counted; nearer first when it's close), and it sets off right away.
+        * A pop due while it's busy at the other end stays "down, due" -- given
+          up only once you've stood at that spot a minute past its time (or 10
+          min past), not 90 s after its time wherever you were.
 ]]
 
 

@@ -6518,20 +6518,40 @@ function N.rs_tick(F, m)
     -- can let the player stand at one of the spawn points for the repop timer"):
     -- a death AA didn't see (its spot empty when you came by) counts too -- it
     -- died before that, so it's back by then + the respawn at the latest
-    local nt, nid, wait_ok = nil, nil, true
+    -- v7.36 (Mark, 12-27: "we just want the most efficient waiting pattern to
+    -- catch the mob when it pops, or closest to that"):
+    --   * the spot to go to is the one AA can be at soonest after its pop --
+    --     the later of its time and when you'd get there (the walk counted),
+    --     nearer first when close -- and AA sets off for it right away;
+    --   * a pop due while AA is busy elsewhere stays "down, due": it is only
+    --     given up once you have stood at its spot a minute past its time (or
+    --     10 min past) -- not 90 s after its time wherever you were
+    for id, w in pairs(R.watch) do
+        local d = R.died[id]
+        if d and w.s and w.s > 0 and now >= d + w.s and w.x then
+            if (w.x - m.x) ^ 2 + (w.y - m.y) ^ 2 < 144 then w.at_t = w.at_t or now end
+            if (w.at_t and now - w.at_t >= 60) or now >= d + w.s + 600 then
+                R.died[id], R.est[id], w.at_t = nil, nil, nil   -- not there: look for it
+                pcall(N.rs_mark, id, nil)
+            end
+        elseif not d then w.at_t = nil end
+    end
+    local nt, nid, wait_ok, best = nil, nil, true, nil
     for id, w in pairs(R.watch) do
         local d = R.died[id]
         if not (w.conf and w.s and w.s > 0 and d) then wait_ok = false; break end
         local tt = d + w.s
-        if not nt or tt < nt then nt, nid = tt, id end
+        local trav = w.x and math.sqrt((w.x - m.x) ^ 2 + (w.y - m.y) ^ 2) * 1.3 / 5 or 0   -- the walk there (s)
+        local sc = math.max(tt, now + trav) + trav * 0.25
+        if not best or sc < best then best, nt, nid = sc, tt, id end
     end
-    if wait_ok and nid and not (F.hold and F.hold.id == nid) and now < nt + 90 then
+    if wait_ok and nid and not (F.hold and F.hold.id == nid) then
         local w = R.watch[nid]
         N.rs_note(F, string.format('all %d placeholders / targets are dead and the respawn is validated -- waiting at %s\'s spawn spot; it is back %s %s.',
             (function() local c = 0; for _ in pairs(R.watch) do c = c + 1 end; return c end)(), tostring(w.name or nid),
-            R.est[nid] and 'within' or 'in', N.ms(nt - now)))
+            R.est[nid] and 'within' or (nt <= now and 'up already --' or 'in'), nt <= now and 'going now' or N.ms(nt - now)))
     end
-    if wait_ok and nid and now < nt + 90 and R.watch[nid].x then
+    if wait_ok and nid and R.watch[nid].x then
         local w = R.watch[nid]
         if not (F.hold and F.hold.id == nid) then
             F.hold = {id = nid, x = w.x, y = w.y}
@@ -6540,7 +6560,6 @@ function N.rs_tick(F, m)
         F.hold.t, F.hold.est, F.hold.name = nt, R.est[nid], w.name or 'its placeholder'
     else
         if F.hold then F.hold = nil; F.hold_done = true end
-        if nid and now >= nt + 90 then R.died[nid], R.est[nid] = nil, nil; pcall(N.rs_mark, nid, nil) end   -- didn't show there: look again
     end
 end
 -- ===========================================================================

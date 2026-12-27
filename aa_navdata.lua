@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v7.35 -- built by make_release.py
+-- AutoAttack: learned nav / trade data shipped with v7.36 -- built by make_release.py
 -- from: GitHub aa_navdata.lua (71 + 0), aa_navdata.lua (71 + 0), nav_learned.lua (98), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "7.35",
+version = "7.36",
 learned = {
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
@@ -15,7 +15,7 @@ learned = {
     ["escha:enter:126"] = 288,
     ["escha:enter:25"] = 289,
     ["land:voidwatch:4"] = "-398,-417",
-    ["nmph:11:Bugbear Strongman"] = "16822421,16822425",
+    ["nmph:11:Bugbear Strongman"] = "16822421,16822425,16822458",
     ["nomount:190"] = 1,
     ["nomount:289"] = 1,
     ["npc:112:Trail Markings:135"] = {menu = 205, opt = 0, unk = 0, x = 573, y = -273, tx = 562, ty = -277},
@@ -72,8 +72,8 @@ learned = {
     ["resp:16822422"] = 843,
     ["resp:16822425"] = 843,
     ["respn:16822421"] = 4,
-    ["respn:16822422"] = 8,
-    ["respn:16822425"] = 7,
+    ["respn:16822422"] = 10,
+    ["respn:16822425"] = 9,
     ["resppos:16822421"] = "-1,-98",
     ["resppos:16822422"] = "-1,-101",
     ["resppos:16822425"] = "58,-122",
