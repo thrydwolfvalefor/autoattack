@@ -8161,6 +8161,21 @@ function N.rf_seek(F, pts, m)
     end
     return best, bd
 end
+-- v6.93: where on the route (u = segment k + fraction, 1 .. #pts) the point
+-- x, y is closest -- its perpendicular foot -- and that foot's x, y.
+function N.rf_proj(pts, x, y)
+    local bu, bx, by, bd = 1, pts[1].x, pts[1].y, math.huge
+    for k = 1, #pts - 1 do
+        local a, b = pts[k], pts[k + 1]
+        local vx, vy = b.x - a.x, b.y - a.y
+        local l2 = vx * vx + vy * vy
+        local f = l2 > 0 and math.max(0, math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / l2)) or 0
+        local fx, fy = a.x + f * vx, a.y + f * vy
+        local d = (x - fx) ^ 2 + (y - fy) ^ 2
+        if d < bd then bu, bx, by, bd = k + f, fx, fy, d end
+    end
+    return bu, bx, by, math.sqrt(bd)
+end
 function N.rf_leg(F)
     local r = N.rt_get(F.name)
     if not r then return nil end
@@ -8260,20 +8275,47 @@ function N.rf_loop(F)
                     if not last_busy then
                         local sm, sd = N.rf_seek(F, pts, m)
                         if sm then
-                            if F.seek_id ~= sm.id then F.seek_id, F.seek_t, F.seek_d, F.seek_t0 = sm.id, os.clock(), sd, os.clock() end
-                            if sd < F.seek_d - 0.5 then F.seek_d, F.seek_t = sd, os.clock() end
-                            if os.clock() - F.seek_t > 6 or os.clock() - F.seek_t0 > 45 then   -- can't get closer: leave it 60 s
+                            -- v6.93 (Mark, 12-26: "stop on the part of the path that is
+                            -- perpendicular and closest to the mob, and only THEN go off the
+                            -- path as needed to pull the mob"): along the route to the spot
+                            -- on it nearest the mob, then straight to the mob
+                            local uf, fx, fy = N.rf_proj(pts, sm.x, sm.y)
+                            local up = N.rf_proj(pts, m.x, m.y)
+                            local tx, ty, what
+                            if F.seek_id ~= sm.id then F.seek_off = false end
+                            -- at the foot (or as near as the route gets): off the route from
+                            -- here on, for this mob
+                            if F.seek_off or math.sqrt((fx - m.x) ^ 2 + (fy - m.y) ^ 2) <= 2 or math.abs(uf - up) < 0.05 then
+                                F.seek_off = true
+                                tx, ty, what = sm.x, sm.y, 'off the route'
+                            elseif uf > up then
+                                local k = math.floor(up + 0.02) + 1
+                                if k >= uf then tx, ty = fx, fy else tx, ty = pts[k].x, pts[k].y end
+                                what = 'along the route first'
+                            else
+                                local k = math.ceil(up - 0.02) - 1
+                                if k <= uf or k < 1 then tx, ty = fx, fy else tx, ty = pts[k].x, pts[k].y end
+                                what = 'along the route first'
+                            end
+                            local gd = math.sqrt((tx - m.x) ^ 2 + (ty - m.y) ^ 2)
+                            if F.seek_id ~= sm.id or F.seek_what ~= what then
+                                if F.seek_id ~= sm.id or not F.seek_t0 then F.seek_t0 = os.clock() end
+                                F.seek_id, F.seek_what, F.seek_t, F.seek_d = sm.id, what, os.clock(), math.huge
+                            end
+                            local gk = what == 'off the route' and sd or (uf > up and uf - up or up - uf) * 1000 + gd
+                            if gk < F.seek_d - 0.5 then F.seek_d, F.seek_t = gk, os.clock() end
+                            if os.clock() - F.seek_t > 6 or os.clock() - F.seek_t0 > 90 then   -- can't get closer: leave it 60 s
                                 F.skip = F.skip or {}
                                 F.skip[sm.id] = os.clock() + 60
-                                F.seek_id = nil
+                                F.seek_id, F.seek_t0 = nil, nil
                             else
                                 seeking = true
-                                windower.ffxi.run(sm.x - m.x, sm.y - m.y)
+                                if gd > 0.3 then windower.ffxi.run(tx - m.x, ty - m.y) end
                                 F.running = true
-                                F.phase = string.format('going to %s (%.0fy, off the route)', tostring(sm.name), sd)
+                                F.phase = string.format('going to %s (%.0fy, %s)', tostring(sm.name), sd, what)
                             end
                         elseif F.seek_id then
-                            F.seek_id = nil
+                            F.seek_id, F.seek_t0 = nil, nil
                             i = N.rf_nearest(pts, m)   -- gone / pulled: back to the route from here
                             prog_t, prog_d = os.clock(), math.huge
                         end

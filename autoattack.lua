@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.92'
+_addon.version  = '6.93'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16405,6 +16405,15 @@ v6.92 - aa farm <route> leaves the route for mobs (Mark, 12-26: "I need the
           has it, then AA pulls; after the fight back to the nearest route
           point. Highest on the whitelist first, then the nearest. No closer
           for 6 s (or 45 s in all): left alone for 60 s.
+v6.93 - aa farm <route>: along the route first (Mark, 12-26: "when finding
+        a whitelist mob while farming on a nav path, stop on the part of the
+        path that is perpendicular and closest to the mob, and only THEN go
+        off the path as needed to pull the mob").
+        * A mob off the route: the farm keeps to the route up to the spot on
+          it nearest the mob (where a line from the mob meets the route at a
+          right angle), and only from there walks off the route toward it,
+          until AA's pull range has it. Gives up after 6 s without getting
+          closer or 90 s in all (that mob left alone 60 s).
 ]]
 
 
