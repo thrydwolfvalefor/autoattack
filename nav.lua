@@ -83,7 +83,9 @@ local D = {
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
-    mob_learn     = true,   -- v7.23: learn the mobs around you (names, IDs, spawn spots, roaming, respawns) into the mob list
+    mob_learn     = 'farm', -- v7.23 / v7.24: learn mobs into the mob list -- 'farm' (only while aa farm runs), 'always', or false
+    stealth       = true,   -- v7.24: aa nav / aa farm trips use Sneak / Invisible past mobs that would aggro (false: never)
+    stealth_gap   = 10,     -- v7.24: a mob this many levels (or more) under yours doesn't aggro (too weak)
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
@@ -2902,6 +2904,7 @@ local function run_option(o, ctx, label, code, keep_goal)
                     coroutine.schedule(function()
                         N.trust_gate(ctx)   -- v7.10: a field zone: Trusts first
                         if N.armed ~= a then return end
+                        a.stealth = N.stealth_gate(ctx, tx, ty)   -- v7.24
                         a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
                         N.mesh_detour({x = tx, y = ty}, 'to the ' .. dev_name(o), nil, function(w)
                             if N.armed ~= a then return end
@@ -3025,6 +3028,7 @@ windower.register_event('prerender', function()
     if N.MW then pcall(N.mw_tick, now) end   -- v7.07: walking to an NM's spawn spot
     if N.MESH_M and N.MESH_M.tick then pcall(N.MESH_M.tick, zone_id()) end   -- v7.08: drop an unused mesh
     if now >= (N.ML_NEXT or 0) then N.ML_NEXT = now + 3; pcall(N.ml_tick, now) end   -- v7.23: mob learning
+    if N.STZ and (now - (N.STZ.t or 0) > 60 or N.STZ.zone ~= zone_id()) then N.STZ = nil end   -- v7.24
     local mh = in_mog_house()   -- v5.22
     if N.mh_exit and N.mh_exit.spot and mh then   -- v5.46: walk to the Mog House door
         local x = N.mh_exit
@@ -3101,6 +3105,15 @@ windower.register_event('prerender', function()
                 tell_ctx(a.ctx, my_name() .. ': at the ' .. mob.name .. ' -- warping to ' .. a.label .. '.')
                 start_device(a.o, a.ctx)
             end, 0.5)
+        elseif a.walk and a.stealth and now >= (a.st_chk or 0) and (function() a.st_chk = now + 2; return not N.stealth_ok(a.stealth) end)() then
+            -- v7.24: Sneak / Invisible wore off on the way: on again
+            a.mesh_wait = true
+            if a.running then windower.ffxi.run(false); a.running = false end
+            coroutine.schedule(function()
+                N.stealth_apply(a.ctx, a.stealth, 'it wore off')
+                a.mesh_wait = nil
+                a.best, a.best_t = math.huge, os.clock()
+            end, 0)
         elseif a.mesh_wait then   -- v7.09: the mesh way is being worked out
             a.best_t = now
             if a.running then windower.ffxi.run(false); a.running = false end
@@ -5914,6 +5927,7 @@ function N.mw_nm_start(name, zone, x, y, ctx, guide)
     local what = kind == 'nm' and (name .. "'s spawn spot") or name
     coroutine.schedule(function()
         N.trust_gate(ctx)   -- v7.10: Trusts first (a zone where they can be called)
+        if N.MW == W then W.stealth = N.stealth_gate(ctx, x, y) end   -- v7.24
         if N.MW ~= W then return end
         local M = N.mesh()
         if not (M and M.has(zone)) then
@@ -5945,6 +5959,18 @@ function N.mw_tick(now)
         if W.running then windower.ffxi.run(false); W.running = false end
         W.bt = now
         return
+    end
+    if W.stealth and now >= (W.st_chk or 0) then   -- v7.24: Sneak / Invisible wore off: on again
+        W.st_chk = now + 2
+        if not N.stealth_ok(W.stealth) then
+            W.wait = true
+            if W.running then windower.ffxi.run(false); W.running = false end
+            coroutine.schedule(function()
+                N.stealth_apply(W.ctx, W.stealth, 'it wore off')
+                if N.MW == W then W.wait = nil; W.best, W.bt = math.huge, os.clock() end
+            end, 0)
+            return
+        end
     end
     local what = W.kind == 'nm' and (W.name .. "'s spawn spot") or W.name
     if W.push then   -- v7.08: walking on into the zone line (the zone change ends it)
@@ -6534,6 +6560,14 @@ function N.ml_l(Z, name)   -- this PC's learned record for a name
 end
 function N.ml_tick(now)
     if opt('mob_learn') == false then return end
+    -- v7.24 (Mark, 12-27: "The constant tracking of mob IDs and information ...
+    -- I am wondering if that has a memory impact... maybe it should only do that
+    -- when actually farming a mob?"): only while aa farm runs ('always' to keep
+    -- learning); otherwise the zone's mob data is saved and dropped
+    if opt('mob_learn') ~= 'always' and not (N.RF and N.RF.on) then
+        if N.MLZ then pcall(N.ml_save); N.MLZ = nil end
+        return
+    end
     local me = windower.ffxi.get_mob_by_target('me')
     if not (me and me.x) then return end
     local Z = N.ml_zone()
@@ -6702,6 +6736,110 @@ function N.mob_farm(ctx, words, reply)
     return true
 end
 
+-- ===========================================================================
+-- v7.24 (Mark, 12-27: "can the nav path take into account mobs that would aggro
+-- that I am not hunting, and if they would agro to the player based on their
+-- level, use sneak & or invis to appropriately hide themself from the mobs?" /
+-- "Yes please build the sneak/invis part for //aa nav, //aa farm, and similar
+-- activities"): before AA walks you somewhere (aa nav to an NPC / NM / zone
+-- line / far warp NPC, aa farm's walk to its route), the mob list for the zone
+-- says which aggressive mobs spawn or roam within 25y of the way, and which of
+-- them would aggro you (not 10+ levels under you, nav.stealth_gap): sight ->
+-- Invisible, sound -> Sneak (aa sneak / aa invis / aa sneak invis: spells,
+-- Spectral Jig or Silent Oil / Prism Powder). AA waits until they're on, and
+-- puts them back on if they wear off on the way. True sight / sound mobs are
+-- named (nothing hides you from those). nav.stealth = false: never.
+-- ===========================================================================
+function N.st_has(id)
+    local p = windower.ffxi.get_player()
+    for _, b in ipairs(p and p.buffs or {}) do if b == id then return true end end
+    return false
+end
+function N.stealth_ok(mode)
+    if not mode then return true end
+    local pl = windower.ffxi.get_player()
+    if pl and (pl.status == 5 or pl.status == 85) then return true end   -- mounted: mobs don't aggro you
+    if mode:find('sneak') and not N.st_has(71) then return false end
+    if mode:find('invis') and not N.st_has(69) then return false end
+    return true
+end
+-- what the way from you to (tx, ty) [through pts] needs: 'sneak' / 'invis' / 'sneak invis' / nil, and why
+function N.stealth_need(tx, ty, pts)
+    if opt('stealth') == false or not N.mob_zone_read then return nil end
+    local p = windower.ffxi.get_player()
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (p and me and me.x and tx and ty) then return nil end
+    local lvl = tonumber(p.main_job_level) or 99
+    local gap = tonumber(opt('stealth_gap')) or 10
+    local z = zone_id()
+    local S = N.STZ
+    if not (S and S.zone == z) then S = {zone = z, data = N.mob_zone_read(z)}; N.STZ = S end
+    S.t = os.clock()
+    -- points along the way, every 10y
+    local way, prev = {}, {x = me.x, y = me.y}
+    local list = {}
+    for _, q in ipairs(pts or {}) do list[#list + 1] = q end
+    list[#list + 1] = {x = tx, y = ty}
+    way[1] = prev
+    for _, q in ipairs(list) do
+        local d = math.sqrt((q.x - prev.x) ^ 2 + (q.y - prev.y) ^ 2)
+        local n = math.max(1, math.ceil(d / 10))
+        for k = 1, n do way[#way + 1] = {x = prev.x + (q.x - prev.x) * k / n, y = prev.y + (q.y - prev.y) * k / n} end
+        prev = q
+    end
+    local sneak, invis, why, tru = false, false, {}, {}
+    for _, e in ipairs(S.data.list or {}) do
+        local f = e.flags or ''
+        if f:find('A') and (e.lmax or lvl) + gap >= lvl and (f:find('s') or f:find('h') or f:find('T')) then
+            local near = false
+            for _, src in ipairs({e.spots or {}, e.roam or {}}) do
+                for _, sp in ipairs(src) do
+                    for _, w in ipairs(way) do
+                        if (sp.x - w.x) ^ 2 + (sp.y - w.y) ^ 2 < 625 then near = true; break end
+                    end
+                    if near then break end
+                end
+                if near then break end
+            end
+            if near then
+                local by = {}
+                if f:find('s') then invis = true; by[#by + 1] = 'sight' end
+                if f:find('h') then sneak = true; by[#by + 1] = 'sound' end
+                if f:find('T') then tru[#tru + 1] = e.name end
+                if #why < 4 then why[#why + 1] = string.format('%s (%s%s)', e.name, table.concat(by, '/'),
+                    e.lmin and string.format(', lv %d-%d', e.lmin, e.lmax) or '') end
+            end
+        end
+    end
+    local mode = (sneak and invis) and 'sneak invis' or sneak and 'sneak' or invis and 'invis' or nil
+    return mode, table.concat(why, ', '), tru
+end
+-- put them on and wait (15 s at most). In a coroutine.
+function N.stealth_apply(ctx, mode, why)
+    if not mode or N.stealth_ok(mode) then return true end
+    windower.ffxi.run(false)
+    tell_ctx(ctx, string.format('%s: %s for the walk -- %s.', my_name(), mode == 'sneak invis' and 'Sneak + Invisible' or
+        mode == 'sneak' and 'Sneak' or 'Invisible', tostring(why)))
+    send('aa ' .. mode)
+    local t0 = os.clock()
+    while os.clock() - t0 < 15 do
+        coroutine.sleep(1)
+        if N.stealth_ok(mode) then return true end
+        local p = windower.ffxi.get_player()
+        if not p or p.status == 1 then break end
+    end
+    return N.stealth_ok(mode)
+end
+-- before a walk: work it out and put it on; gives the mode to keep up (or nil)
+function N.stealth_gate(ctx, tx, ty, pts)
+    local mode, why, tru = N.stealth_need(tx, ty, pts)
+    if tru and #tru > 0 then
+        tell_ctx(ctx, string.format('%s: careful -- %s on the way see / hear through Sneak and Invisible.', my_name(), table.concat(tru, ', ')))
+    end
+    if not mode then return nil end
+    N.stealth_apply(ctx, mode, why)
+    return mode
+end
 function N.mesh_cmd(reply)
     local M = N.mesh()
     if not M then return reply('nav: mesh is off (nav.mesh = false) or nav_mesh.lua is missing.') end
@@ -9438,6 +9576,7 @@ function N.rf_loop(F)
                         local w = N.mesh_detour({x = fx, y = fy}, 'to the route', true)
                         F.approach = (w and #w > 0) and w or {{x = fx, y = fy}}
                         F.ap_i, F.ap_t, F.ap_d = 1, os.clock(), math.huge
+                        F.stealth = N.stealth_gate(F.ctx, fx, fy, F.approach)   -- v7.24
                         if F.reply then F.reply(string.format('%s: farm %s -- getting to the route first: %dy away, %s.', my_name(), F.name,
                             math.floor(h + 0.5), (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there')) end
                     end
@@ -9487,6 +9626,14 @@ function N.rf_loop(F)
                         end
                     end
                     -- v7.04: still getting to the route
+                    if F.approach and not last_busy and F.stealth and os.clock() >= (F.st_chk or 0) then   -- v7.24: wore off: on again
+                        F.st_chk = os.clock() + 2
+                        if not N.stealth_ok(F.stealth) then
+                            N.stealth_apply(F.ctx, F.stealth, 'it wore off')
+                            F.ap_t = os.clock()
+                            m = windower.ffxi.get_mob_by_target('me') or m
+                        end
+                    end
                     if F.approach and not last_busy then
                         local q = F.approach[F.ap_i]
                         local qd = q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
@@ -9497,7 +9644,7 @@ function N.rf_loop(F)
                         end
                         if q and qd < F.ap_d - 0.5 then F.ap_d, F.ap_t = qd, os.clock() end
                         if not q or os.clock() - F.ap_t > 6 then   -- there (or stuck: the farm walk takes over)
-                            F.approach = nil
+                            F.approach, F.stealth = nil, nil
                             i = N.rf_nearest(pts, m)
                             prog_t, prog_d = os.clock(), math.huge
                         else

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.23'
+_addon.version  = '7.24'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16879,6 +16879,26 @@ v7.23 - The mob list, and AA learning about mobs (Mark, 12-27: "This should be a
           NMs). NMs and recorded routes still come first.
         * aa nav mob <name>: what AA knows -- level, aggressive, detection,
           respawn (timed here or server data), IDs, spots, roam points.
+v7.24 - Sneak / Invisible on the way, and mob learning only while farming.
+        * Mob learning (Mark, 12-27: "The constant tracking of mob IDs and
+          information ... I am wondering if that has a memory impact... maybe
+          it should only do that when actually farming a mob?"): now only
+          while aa farm runs (nav.mob_learn = 'farm'; 'always' / false). When
+          no farm runs, the zone's mob data is saved and dropped.
+        * Sneak / Invisible (Mark, 12-27: "use sneak & or invis to
+          appropriately hide themself from the mobs" / "Yes please build the
+          sneak/invis part for //aa nav, //aa farm, and similar activities"):
+          before AA walks you somewhere -- aa nav to an NPC / NM / zone line /
+          far warp NPC, aa farm's walk to its route -- the zone's mob list says
+          which aggressive mobs spawn or roam within 25y of the way and would
+          aggro you (not 10+ levels under you, nav.stealth_gap): sight ->
+          Invisible, sound -> Sneak, put on with aa sneak / aa invis / aa sneak
+          invis (spells, Spectral Jig or Silent Oil / Prism Powder). AA waits
+          until they're on (15 s at most), tells you why ("Sneak + Invisible
+          for the walk -- Goblin Shovelman (sight, lv 42-43) ..."), and puts
+          them back on if they wear off on the way. True sight / sound mobs
+          are named ("careful -- ..."). After the Trusts are called.
+          nav.stealth = false: never.
 ]]
 
 
