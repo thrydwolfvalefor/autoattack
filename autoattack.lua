@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.03'
+_addon.version  = '7.04'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -16526,6 +16526,17 @@ v7.03 - aa update: nav_mesh.lua is listed as "mesh=" in manifest.txt (v7.02
         "nav_mesh.lua" -- refused'). Older versions skip "mesh="; v7.03
         downloads it with the rest, and fetches it on its own the first time
         it needs it if it's missing.
+v7.04 - aa farm <route>: get to the route, then farm it (Mark, 12-27: "when
+        doing '//aa farm serra1' the goal would be 1. use path to get to serra1
+        route 2. begin farming serra1 route").
+        * In the route's zone but away from it (over 8y): the PlayerNav mesh
+          way to the spot on the route nearest you (straight there without a
+          mesh), then the farm starts. Stuck 6 s on the way: the farm walk
+          takes over.
+        * In another zone: the trip there (aa nav <route>) used to walk the
+          whole route after landing before the farm began -- now the farm
+          takes over as soon as the trip lands, and turns AA's pulling back on
+          (the warps had stopped it).
 ]]
 
 

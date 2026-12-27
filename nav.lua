@@ -5712,13 +5712,13 @@ function N.mesh_dense(pts, uses, why)
         tostring(why), #pts, r.added, M.last.ms, M.last.kb))
     return r.pts, r.uses, r.added
 end
-function N.mesh_detour(p)
+function N.mesh_detour(p, why)
     local M = N.mesh()
     local z = zone_id()
     local me = windower.ffxi.get_mob_by_target('me')
     if not (M and me and M.has(z)) then return nil end
-    local w, e = M.detour(z, {x = me.x, y = me.y, z = me.z}, {x = p.x, y = p.y})
-    dbg(string.format('mesh: stuck -- way round to (%.0f, %.0f): %s (%d ms)', p.x, p.y,
+    local w, e = M.detour(z, {x = me.x, y = me.y, z = tonumber(me.z) or 0}, {x = p.x, y = p.y})
+    dbg(string.format('mesh: %s -- way to (%.0f, %.0f): %s (%d ms)', why or 'stuck', p.x, p.y,
         w and (#w .. ' legs') or tostring(e), M.last and M.last.ms or 0))
     return w
 end
@@ -8401,7 +8401,16 @@ function N.rf_loop(F)
         if not (N.RF == F and F.on) then break end
         local m = windower.ffxi.get_mob_by_target('me')
         local R = N.RT
-        if R.run or R.resume then
+        if R.run and R.run.name == F.name and F.travel then
+            -- v7.04 (Mark, 12-27: "when doing '//aa farm serra1' the goal would be
+            -- 1. use path to get to serra1 route 2. begin farming serra1 route"):
+            -- the trip there has landed and started walking the route -- the farm
+            -- takes over from here (it used to walk the whole route first)
+            N.rt_stop(true)
+            F.travel, pts = nil, nil
+            send('aa pull roam')   -- the trip's warps stopped AA's loop
+            F.phase = 'at the route'
+        elseif R.run or R.resume then
             F.phase = 'getting to the route'
         elseif not m or not tonumber(m.x) then
             F.phase = 'waiting'
@@ -8412,6 +8421,17 @@ function N.rf_loop(F)
                     i = N.rf_nearest(pts, m)
                     dir = (i >= #pts) and -1 or 1
                     wrong_since = nil
+                    -- v7.04: away from the route: the PlayerNav mesh way to the spot on
+                    -- it nearest you first (straight there when there's no mesh)
+                    local _, fx, fy, h = N.rf_proj(pts, m.x, m.y)
+                    F.approach = nil
+                    if h > 8 then
+                        local w = N.mesh_detour({x = fx, y = fy}, 'to the route')
+                        F.approach = (w and #w > 0) and w or {{x = fx, y = fy}}
+                        F.ap_i, F.ap_t, F.ap_d = 1, os.clock(), math.huge
+                        if F.reply then F.reply(string.format('%s: farm %s -- getting to the route first: %dy away, %s.', my_name(), F.name,
+                            math.floor(h + 0.5), (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there')) end
+                    end
                 end
             end
             if not pts then
@@ -8421,6 +8441,7 @@ function N.rf_loop(F)
                     if travel_tries >= 3 then N.rf_stop('could not get to the route'); break end
                     travel_tries, wrong_since = travel_tries + 1, os.clock()
                     F.phase = 'going to the route'
+                    F.travel = true   -- v7.04
                     pcall(N.rt_go, F.name, F.ctx)
                 end
             else
@@ -8456,9 +8477,29 @@ function N.rf_loop(F)
                             prog_t, prog_d = os.clock(), math.huge
                         end
                     end
+                    -- v7.04: still getting to the route
+                    if F.approach and not last_busy then
+                        local q = F.approach[F.ap_i]
+                        local qd = q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
+                        if q and qd < 1.5 then
+                            F.ap_i, F.ap_t, F.ap_d = F.ap_i + 1, os.clock(), math.huge
+                            q = F.approach[F.ap_i]
+                            qd = q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
+                        end
+                        if q and qd < F.ap_d - 0.5 then F.ap_d, F.ap_t = qd, os.clock() end
+                        if not q or os.clock() - F.ap_t > 6 then   -- there (or stuck: the farm walk takes over)
+                            F.approach = nil
+                            i = N.rf_nearest(pts, m)
+                            prog_t, prog_d = os.clock(), math.huge
+                        else
+                            windower.ffxi.run(q.x - m.x, q.y - m.y)
+                            F.running = true
+                            F.phase = string.format('getting to the route (leg %d of %d, %.0fy)', F.ap_i, #F.approach, qd)
+                        end
+                    end
                     -- v6.92: a whitelisted mob off the route (up to farm_reach): go get it
                     local seeking = false
-                    if not last_busy then
+                    if not last_busy and not F.approach then
                         local sm, sd, direct = N.rf_seek(F, pts, m)
                         if sm then
                             if direct then   -- v6.95: AA's own target: no detour along the route
@@ -8532,7 +8573,7 @@ function N.rf_loop(F)
                         end
                         prog_t, prog_d = os.clock(), math.huge
                     end
-                    if not last_busy and not seeking and not F.rejoin then
+                    if not last_busy and not seeking and not F.rejoin and not F.approach then
                         local p = pts[i]
                         local dx, dy = p.x - m.x, p.y - m.y
                         local d = math.sqrt(dx * dx + dy * dy)
