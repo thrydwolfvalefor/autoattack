@@ -1,4 +1,4 @@
--- AutoAttack group skillchain knowledge (master) v6.95 -- built by make_release.py
+-- AutoAttack group skillchain knowledge (master) v6.96 -- built by make_release.py
 -- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +2 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "6.95",
+version = "6.96",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -59,7 +59,7 @@ ws = {
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 2, a = 0.488, t = 1795947820},
     ["Red Lotus Blade"] = {n = 34, a = 0.810, t = 0},
-    ["Rudra's Storm"] = {n = 1773454, a = 9.699, t = 1798334878},
+    ["Rudra's Storm"] = {n = 1773455, a = 9.766, t = 1798345481},
     ["Savage Blade"] = {n = 37931, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 10, a = 0.851, t = 1796097577},
     ["Seraph Strike"] = {n = 27, a = 0.280, t = 0},
@@ -732,6 +732,7 @@ wsm = {
     ["Rudra's Storm@Black Triple Stars"] = {n = 1, a = 14.457, t = 1798334878},
     ["Rudra's Storm@Boggart"] = {n = 1, a = 12.489, t = 1798315629},
     ["Rudra's Storm@Demisang Deleterious"] = {n = 9, a = 5.929, t = 1797069320},
+    ["Rudra's Storm@Jagil"] = {n = 1, a = 13.021, t = 1798345481},
     ["Rudra's Storm@Locus Dire Bat"] = {n = 1549261, a = 9.222, t = 1798312724},
     ["Rudra's Storm@Midnight Wings"] = {n = 1, a = 29.778, t = 1798322250},
     ["Rudra's Storm@Npfundlwa"] = {n = 5, a = 16.319, t = 1796090869},
@@ -1637,7 +1638,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 12},
-  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85506},
+  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85507},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 10},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 4},
@@ -1979,6 +1980,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Black Triple Stars", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Boggart", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Demisang Deleterious", 3},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Jagil", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Locus Dire Bat", 82304},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Midnight Wings", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Npfundlwa", 5},

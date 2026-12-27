@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '6.95'
+_addon.version  = '6.96'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -5644,6 +5644,18 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
         local idle = now - ref
         -- v4.38: MELEE-PROVOKE and STEP-IN moved above (melee_trouble_step).
         if idle < MELEE_HIT_WAIT then return end
+        -- v6.96 (Mark, 12-26: "a large gap of time, 10-20s, where the mob is
+        -- targeted and character is just targetted, but not pulling the mob"):
+        -- Jagil at 5.0y counted as melee range (3 + its size) but no melee round
+        -- landed for minutes (21:54-22:05) -- AA only faced it and waited.
+        -- No contact for 6 s in "melee range": step in to 1.5y inside it.
+        if idle >= 6 and dist > math.max(1.5, mr - 1.5) + 0.3 and (now - (ps.step_in_at or 0)) >= 6 then
+            ps.step_in_at = now
+            info_msg('MELEE-STEP-IN: ' .. (t.name or '?') .. ' at ' .. string.format('%.1f', dist) ..
+                     'y, no melee round in ' .. string.format('%.0f', idle) .. 's -- stepping in to ' ..
+                     string.format('%.1f', math.max(1.5, mr - 1.5)) .. 'y.')
+            if step_toward(t, math.max(1.5, mr - 1.5), true) then ps.melee_face = now; return end
+        end
         if idle >= MELEE_STALL_LIMIT and fighting_trust then
             -- v4.01: it is fighting a Trust next to us -- never blacklist; step in.
             if step_toward(t, math.max(1.5, mr - 1.0)) then ps.melee_face = now; return end
@@ -11274,7 +11286,7 @@ function main_logic_loop(my_gen)
 					if target and target.id and is_mob_name_blacklisted(target.name, target.id) then
 						debug_msg('Cursor on blacklisted mob ' .. (target.name or '?') .. ' (ID ' .. target.id .. '). /targetoff.')
 					end
-					cmd('input /targetoff')
+					if target then cmd('input /targetoff') end   -- v6.96: nothing on the cursor = nothing to clear (was every 1.5 s)
 				end	
 				
 				-- target = windower.ffxi.get_mob_by_target('t')
@@ -16429,6 +16441,16 @@ v6.95 - aa farm <route>: walk into pull range, no waiting (Mark, 12-26: "when
           stood still (only AA's short "run toward it" steps moved you). Now
           the farm stops only when the mob is 1y inside pull range -- until
           then it walks straight at AA's target, then AA pulls and kills.
+v6.96 - No more standing next to the mob (Mark, 12-26: "a large gap of
+        time, 10-20s, where the mob is targeted and character is just
+        targetted, but not pulling the mob").
+        * Log 21:54-22:05 (farm serra1): engaged on Jagil at 5.0y -- melee
+          range by the numbers (3 + its size) -- but no melee round landed for
+          330 s; AA only faced it, every ability waited for the first round.
+          Now: no melee round for 6 s in "melee range" -> step in to 1.5y
+          inside it (MELEE-STEP-IN), again every 6 s while it still misses.
+        * /targetoff every 1.5 s with nothing on the cursor (5 minutes of it
+          in the log) -- only sent when something is targeted now.
 ]]
 
 
