@@ -6161,6 +6161,9 @@ function N.nm_tick(F, m)
                     G.kills = (G.kills or 0) + 1
                     if F.reply then F.reply(string.format('%s: %s is dead%s.', my_name(), G.name, G.keep and
                         string.format(' (kill %d) -- still camping for the next one', G.kills) or '')) end
+                    -- v7.46: the NM took the placeholder's slot -- its death starts the slot's
+                    -- respawn (Strongman 18:12 east -> 18:26 west, 14:03 later, logs 12-27)
+                    if F.rs then F.rs.nm_died = now end
                     if not G.keep then return true end
                 end
             elseif (x.hpp or 0) > 0 and not G.ph[x.id] then
@@ -6595,6 +6598,7 @@ function N.rs_tick(F, m)
             if d and not R.est[id] and (not last or d > last) then last = d end
             if w.conf and w.s and w.s > 0 then s = w.s end
         end
+        if R.nm_died and (not last or R.nm_died > last) then last = R.nm_died end   -- v7.46
         if not alive and last and s and now < last + s + 150 then
             local cx, cy, n = 0, 0, 0
             for _, w in pairs(R.watch) do if w.x then cx, cy, n = cx + w.x, cy + w.y, n + 1 end end

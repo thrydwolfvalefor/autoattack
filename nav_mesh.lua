@@ -15,8 +15,18 @@
 --     its last use or on a zone change (2-5 MB while you walk / farm with it,
 --     nothing otherwise) -- the next job doesn't load it again.
 -- ===========================================================================
+-- v7.46 (Mark, 12-27: "copy the needed data into the AA folder so that 3d mesh
+-- walking can work without a PlayerNav folder or install"): AA keeps its own
+-- copy -- autoattack/mesh/ (the reader: pnav.lua + 4 helpers, from PlayerNav,
+-- used with its author's OK) and autoattack/mesh/data/<zone id>.pnav (the
+-- meshes). A zone's mesh that isn't there is downloaded from AA's GitHub the
+-- first time it's needed (one file, 0.1-2.4 MB) and kept; the reader too.
+-- addons/PlayerNav is still used when it's there and AA's copy isn't.
 local M = {}
 local PN = windower.addon_path .. '../PlayerNav/'
+local AAM = windower.addon_path .. 'mesh/'
+M.none = {}              -- zones with no mesh on GitHub either (this session)
+M.LIB = {'pnav.lua', 'pnav_detail.lua', 'pnav_codec.lua', 'gate_routes.lua', 'terrain_avoid.lua'}
 local files = nil
 local C = nil            -- the kept mesh: {zone, nav, g, t, kb}
 local slice_t, can_yield = 0, false
@@ -32,16 +42,74 @@ end
 function M.file(zone)
     if not files then
         files = {}
-        local list = windower.get_dir and windower.get_dir(PN .. 'data/')
-        for _, n in pairs(type(list) == 'table' and list or {}) do
-            n = tostring(n)
-            local id = n:match(' %- (%d+)%.pnav$') or n:match('^(%d+)%.pnav$')
-            if id then files[tonumber(id)] = PN .. 'data/' .. n end
+        for _, dir in ipairs({PN .. 'data/', AAM .. 'data/'}) do   -- AA's own copy wins (read last)
+            local list = windower.get_dir and windower.get_dir(dir)
+            for _, n in pairs(type(list) == 'table' and list or {}) do
+                n = tostring(n)
+                local id = n:match(' %- (%d+)%.pnav$') or n:match('^(%d+)%.pnav$')
+                if id then files[tonumber(id)] = dir .. n end
+            end
         end
     end
     return files[tonumber(zone) or -1]
 end
-function M.has(zone) return M.file(zone) ~= nil end
+-- v7.46: true also when it can be downloaded (not known missing yet)
+function M.has(zone)
+    if M.file(zone) then return true end
+    local z = tonumber(zone) or 0
+    return z > 0 and aa_http_get ~= nil and not M.none[z]
+end
+local function base_url()
+    return (aa_update_url and aa_update_url()) or 'https://raw.githubusercontent.com/thrydwolfvalefor/autoattack/main/'
+end
+local function save(path, body)
+    local fh = io.open(path, 'wb')
+    if not fh then return false end
+    fh:write(body)
+    fh:close()
+    return true
+end
+local function mkdirs()
+    if windower.dir_exists and windower.create_dir then
+        if not windower.dir_exists(AAM) then windower.create_dir(AAM) end
+        if not windower.dir_exists(AAM .. 'data') then windower.create_dir(AAM .. 'data') end
+    end
+end
+local function exists(p)
+    if windower.file_exists then return windower.file_exists(p) end
+    local fh = io.open(p, 'rb')
+    if fh then fh:close(); return true end
+    return false
+end
+-- the mesh reader: AA's copy, else PlayerNav's, else download AA's copy
+function M.reader()
+    if exists(AAM .. 'pnav.lua') then return AAM .. 'pnav.lua' end
+    if exists(PN .. 'modules/pnav.lua') then return PN .. 'modules/pnav.lua' end
+    if not aa_http_get then return nil, 'no mesh reader (aa update)' end
+    mkdirs()
+    for _, n in ipairs(M.LIB) do
+        if not exists(AAM .. n) then
+            local body, e = aa_http_get(base_url() .. 'mesh/' .. n)
+            if not body or not loadstring(body) then return nil, 'mesh reader ' .. n .. ': ' .. tostring(e or 'not a Lua file') end
+            if not save(AAM .. n, body) then return nil, 'could not write ' .. AAM .. n end
+        end
+    end
+    return AAM .. 'pnav.lua'
+end
+-- download a zone's mesh into autoattack/mesh/data (nil when GitHub has none)
+function M.fetch(zone)
+    local z = tonumber(zone) or -1
+    if M.none[z] or not aa_http_get then return nil, 'no mesh for zone ' .. z end
+    local body, e = aa_http_get(base_url() .. 'mesh/data/' .. z .. '.pnav')
+    if not body or #body < 64 then M.none[z] = true; return nil, 'no mesh for zone ' .. z .. ' (' .. tostring(e or 'empty') .. ')' end
+    mkdirs()
+    local path = AAM .. 'data/' .. z .. '.pnav'
+    if not save(path, body) then M.none[z] = true; return nil, 'could not write ' .. path end
+    M.file(z)
+    files[z] = path
+    windower.add_to_chat(207, string.format('[AA] mesh: downloaded the walk mesh for zone %d (%d KB) -- kept in autoattack/mesh/data.', z, math.floor(#body / 1024)))
+    return path
+end
 function M.kept() return C and C.zone, C and C.kb end
 
 function M.drop()
@@ -65,10 +133,16 @@ local function get(zone)
     if C and C.zone == zone then C.t = os.clock(); return C.nav, C.g end
     M.drop()
     local path = M.file(zone)
-    if not path then error('no PlayerNav mesh for zone ' .. tostring(zone), 0) end
+    if not path then
+        local why
+        path, why = M.fetch(zone)   -- v7.46
+        if not path then error(why or ('no mesh for zone ' .. tostring(zone)), 0) end
+    end
     local c0 = collectgarbage('count')
-    local f, e = loadfile(PN .. 'modules/pnav.lua')
-    if not f then error('PlayerNav pnav.lua: ' .. tostring(e), 0) end
+    local rp, re = M.reader()   -- v7.46: AA's copy first
+    if not rp then error(tostring(re), 0) end
+    local f, e = loadfile(rp)
+    if not f then error('mesh reader pnav.lua: ' .. tostring(e), 0) end
     local nav = f()
     local g = nav.load(path, pause)
     if not g then error('could not read ' .. path, 0) end
@@ -82,7 +156,7 @@ end
 --   done = function(r1, r2)  : in the background; done() gets the results (nil, why on a failure)
 function M.with(zone, fn, done, sleep)
     if not M.has(zone) then
-        local e = 'no PlayerNav mesh for zone ' .. tostring(zone)
+        local e = 'no mesh for zone ' .. tostring(zone)
         if done then done(nil, e) end
         return nil, e
     end

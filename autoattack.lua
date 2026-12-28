@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.45'
+_addon.version  = '7.46'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17309,6 +17309,22 @@ v7.45 - Pop farm: other steps while a timed NM respawns; any NM drop (Mark,
           (3,867 drop lines from the server data, popped and placeholder NMs),
           pop items and key items. data/pops_extra.lua (a Lua file returning the lines,
           the same format) adds NMs, ??? spots and drops of your own.
+v7.46 - Meshes in AA; NM drops complete; NM kill restarts the slot (Mark,
+        12-27: "review the functionality of AA farm Bugbear Strongman ...
+        review the mobs and NM DBs ... copy the needed data into the AA folder
+        so that 3d mesh walking can work without a PlayerNav folder").
+        * 3D mesh walking without PlayerNav: AA's own copy in autoattack/mesh
+          (the reader, 5 files) and autoattack/mesh/data/<zone>.pnav (289
+          zones, 174 MB on GitHub). A zone's mesh that isn't on this PC yet is
+          downloaded the first time it's needed and kept. PlayerNav's folder
+          is still used if AA's copy is missing.
+        * aa_pops.lua: NM drops were missing every item the server's script
+          enum doesn't name (gear: Bugbear Strongman's Aikido Koshita and
+          Shinimusha Haidate). Built from the item table now: 4,541 NM drops
+          (was 2,722), 2,126 item names.
+        * aa farm <NM>: the NM's death restarts its placeholder slot's
+          respawn (Bugbear Strongman: one slot that pops at either spot) --
+          AA waits between the spots for it, not at a stale placeholder time.
 ]]
 
 

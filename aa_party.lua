@@ -2386,6 +2386,13 @@ local function http_get(url, extra)
     if code ~= 200 then return nil, 'HTTP ' .. tostring(code) end
     return table.concat(out)
 end
+-- v7.46: nav_mesh.lua downloads zone meshes / its reader from the same place
+aa_http_get = http_get
+aa_update_url = function()
+    local b = opt('update_url') or UPDATE_URL
+    if b:sub(-1) ~= '/' then b = b .. '/' end
+    return b
+end
 -- v4.79: raw.githubusercontent.com keeps .../main/ files for 5 minutes
 -- (cache-control max-age=300; a ?query doesn't get past it), so right after a
 -- release "aa version" said the old version was newest (Mark, 11-18 21:46).
