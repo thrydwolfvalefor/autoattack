@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.77'
+_addon.version  = '7.78'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17573,6 +17573,19 @@ v7.77 - Every zone line ships (Mark, 12-28: "its standing right outside the
         zone lines (135 pairs: Sauromugue J-10 <-> Garlaige I-5 among them)
         now ship in nav_zones.lua (doors2), from the same zone-line table,
         and each trip uses the one nearest to you.
+v7.78 - Home Point kept right (Mark, 12-28: "why did it use Instant Warp instead of
+        Warp Ring?"). An Instant Warp that didn't go off (cast while Trusts
+        were being called) left AA waiting to learn your home, and walking
+        into Garlaige Citadel then became "home" -- so "Instant Warp ->
+        Garlaige Citadel" looked faster than walking in. Now only a warp of
+        yours that went off, into a zone with a Home Point, sets your home;
+        a home with no Home Point is dropped at load (set again by the next
+        Warp Ring / Instant Warp).
+        Gates in the way (Mark: "aa nav didn't open banishing gate #3. Please
+        add that"): when an AA walk is stuck within 6y of a Banishing Gate (or
+        any gate / door / lever you've opened by hand in that zone), AA clicks
+        it and answers its menu the way you did by hand. The first time, its
+        menu stays on screen for you to answer once; AA learns it.
 ]]
 
 

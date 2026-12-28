@@ -845,7 +845,19 @@ local function spell_ok(name)
     if (p.vitals and p.vitals.mp or 0) < (sp.mp_cost or 0) then return false end
     return true, sp
 end
-local function item_dest(d) if d == 'home' then return N.home end return d end
+-- v7.78: zones with a Home Point (where Warp / Warp Ring / Instant Warp can take you);
+-- a "home" with none (Garlaige Citadel, learned by mistake) isn't used
+function N.hp_zone(z)
+    for _, e in ipairs(BY_MAP['homepoints'] or {}) do if e.zone_id == z then return true end end
+    return false
+end
+local function item_dest(d)
+    if d == 'home' then
+        if N.home and BY_MAP['homepoints'] and not N.hp_zone(N.home) then return nil end
+        return N.home
+    end
+    return d
+end
 -- v5.33: rings / items on their reuse timer are left out (Mark: Warp Ring first,
 -- the conflux back to Xarcabard [S] when it's on cooldown). AA notes every
 -- use (action packet, also by hand / aa warp) and a ring that didn't go off.
@@ -3194,6 +3206,7 @@ end)
 local next_tick, next_scan = 0, 0
 windower.register_event('prerender', function()
     if N.trail_tick then N.trail_tick() end   -- v7.31: the way you came (unstick)
+    if N.gate_tick then N.gate_tick() end   -- v7.78: a gate in the way
     do   -- v7.76: where you were last (the zone line you walk through)
         local mp = windower.ffxi.get_mob_by_target('me')
         if mp and tonumber(mp.x) then
@@ -3533,9 +3546,18 @@ windower.register_event('zone change', function(new_id, old_id)
             end, 6)
         end
     end
-    if AA_NAV_EXPECT_HOME and os.clock() - AA_NAV_EXPECT_HOME < 120 and (not pd or pd.home) then
+    -- v7.78 (Mark, 12-28: "why did it use Instant Warp instead of Warp Ring?"): an
+    -- Instant Warp that didn't go off (Trusts being called) left this waiting,
+    -- and you walking into Garlaige Citadel made THAT your home -- after which
+    -- "Instant Warp -> Garlaige Citadel" beat walking in. Now only a warp of
+    -- yours that went off (item / spell in the last 60 s) into a zone with a
+    -- Home Point sets it.
+    if AA_NAV_EXPECT_HOME and os.clock() - AA_NAV_EXPECT_HOME < 120 and (not pd or pd.home)
+       and N.self_warp_t and os.clock() - N.self_warp_t < 60 and N.hp_zone(new_id) then
         AA_NAV_EXPECT_HOME = nil
         if N.home ~= new_id then N.home = new_id; save_char() end
+    elseif AA_NAV_EXPECT_HOME and not (N.self_warp_t and os.clock() - N.self_warp_t < 60) then
+        AA_NAV_EXPECT_HOME = nil
     end
     -- v5.12: a trip with more legs / an NPC to find at the end
     local g = N.goal
@@ -10582,6 +10604,129 @@ function N.rt_use(a, u)
     end
     coroutine.sleep(2.5)   -- the door opens
 end
+-- ===========================================================================
+-- v7.78 GATES ON THE WAY (Mark, 12-28: "aa nav didn't open banishing gate #3.
+-- Please add that"). A gate / door inside a zone (Garlaige Citadel's Banishing
+-- Gates: open with the Pouch of weighted stones, or 4 on the switches) is
+-- clicked when an AA walk (nav, farm, route, to a warp) stands stuck within 6y
+-- of it: once per gate per 20 s, and its menu answered the way you answered it
+-- by hand -- every gate / door / lever you click yourself is learned
+-- ("open:<zone>:<name>" = its menu answers, "-" = a plain click). A gate whose
+-- menu AA doesn't know yet is left open on screen for you to answer once.
+-- ===========================================================================
+N.GT = {clicked = {}, busy = false}
+function N.is_opener(name, z)
+    if type(name) ~= 'string' or name == '' then return false end
+    if name:find('^Banishing Gate') then return true end
+    return N.learned ~= nil and N.learned['open:' .. tostring(z or zone_id()) .. ':' .. name] ~= nil
+end
+function N.walking_aa()
+    return N.MW ~= nil or N.armed ~= nil or (N.RT and N.RT.run ~= nil) or (N.RF ~= nil and N.RF.on == true)
+end
+function N.gate_tick()
+    local G = N.GT
+    local now = os.clock()
+    if G.busy or now < (G.next or 0) then return end
+    G.next = now + 0.5
+    if not N.walking_aa() then G.x = nil; return end
+    local m = windower.ffxi.get_mob_by_target('me')
+    local p = me()
+    if not (m and tonumber(m.x) and p) or (p.status ~= 0 and p.status ~= 5 and p.status ~= 85) then G.x = nil; return end
+    if not G.x or math.sqrt((m.x - G.x) ^ 2 + (m.y - G.y) ^ 2) > 1 then G.x, G.y, G.t = m.x, m.y, now; return end
+    if now - G.t < 2 then return end
+    local z = zone_id()
+    local best, bd
+    for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
+        if N.is_opener(name, z) and now - (G.clicked[idx] or -99) > 20 then
+            local o = windower.ffxi.get_mob_by_index(idx)
+            if o and (o.id or 0) > 0 and tonumber(o.x) and not (o.x == 0 and o.y == 0) then
+                local d = math.sqrt((o.x - m.x) ^ 2 + (o.y - m.y) ^ 2)
+                if d <= 6 and (not bd or d < bd) then best, bd = o, d end
+            end
+        end
+    end
+    if not best then return end
+    G.clicked[best.index] = now
+    G.t = now
+    G.busy = true
+    coroutine.schedule(function() N.gate_open(best) end, 0)
+end
+function N.gate_open(mob)
+    local G = N.GT
+    local z = zone_id()
+    local L = N.learned and N.learned['open:' .. z .. ':' .. mob.name]
+    local steps = {}
+    for tok in tostring(L or ''):gmatch('[^;]+') do
+        local mn, op, uk, au = tok:match('^(%d+),(%d+),(%d+),(%d)$')
+        if mn then steps[#steps + 1] = {menu = tonumber(mn), opt = tonumber(op), unk = tonumber(uk), auto = au == '1'} end
+    end
+    local busy_rt = N.RT.wait_menu ~= nil
+    windower.ffxi.run(false)
+    if N.mounted() then N.dismount_wait() end
+    local w = {npc = mob.id, steps = steps, t = os.clock()}
+    if not busy_rt then N.RT.wait_menu = w end
+    dbg(string.format('gate: %s in the way -- clicking it (%s)', mob.name, L and (#steps .. ' menu answers') or 'menu not learned yet'))
+    set_target(mob.index)
+    coroutine.sleep(0.2)
+    packets.inject(packets.new('outgoing', 0x01A, {
+        ['Target'] = mob.id, ['Target Index'] = mob.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
+    local t0 = os.clock()
+    while os.clock() - t0 < 2.5 and not w.got do coroutine.sleep(0.1) end
+    if N.RT.wait_menu == w then N.RT.wait_menu = nil end
+    if w.got and #steps > 0 then
+        for i, st in ipairs(steps) do
+            coroutine.sleep(i == 1 and 0.3 or 0.6)
+            local pk = packets.new('outgoing', 0x05B)
+            pk['Target'] = w.got.npc
+            pk['Option Index'] = st.opt
+            pk['_unknown1'] = st.unk or 0
+            pk['Target Index'] = w.got.idx
+            pk['Automated Message'] = st.auto and true or false
+            pk['_unknown2'] = 0
+            pk['Zone'] = zone_id()
+            pk['Menu ID'] = w.got.menu
+            packets.inject(pk)
+        end
+        say(string.format('%s: opened %s.', my_name(), mob.name))
+    elseif w.got then
+        say(string.format('%s: %s is in the way -- answer its menu once by hand (AA learns it and opens it from then on).', my_name(), mob.name))
+    end
+    coroutine.sleep(2.5)   -- the gate opens
+    G.busy = false
+end
+-- by hand: a gate / door / lever you click and what you answer
+windower.register_event('outgoing chunk', function(id, data, modified, injected, blocked)
+    if injected or (id ~= 0x01A and id ~= 0x05B) then return end
+    local G = N.GT
+    local p = packets.parse('outgoing', data)
+    if id == 0x01A then
+        if p['Category'] ~= 0 then return end
+        local mob = p['Target Index'] and windower.ffxi.get_mob_by_index(p['Target Index'])
+        local nm = mob and mob.name
+        if not (type(nm) == 'string' and (nm:find('Gate') or nm:find('Door') or nm:find('Lever') or nm:find('Switch'))) then return end
+        if (mob.id or 0) < 0x1000000 or mob.spawn_type == 13 then return end
+        local cap = {idx = mob.index, name = nm, z = zone_id(), seq = {}}
+        G.cap = cap
+        coroutine.schedule(function()   -- still in this zone (not a zone door): kept
+            if G.cap == cap then G.cap = nil end
+            if zone_id() ~= cap.z or not N.learned then return end
+            local sq = {}
+            for _, st in ipairs(cap.seq) do sq[#sq + 1] = string.format('%d,%d,%d,%d', st.menu, st.opt, st.unk, st.auto and 1 or 0) end
+            local v = (#sq > 0) and table.concat(sq, ';') or '-'
+            local k = 'open:' .. cap.z .. ':' .. cap.name
+            if N.learned[k] ~= v and not (v == '-' and N.learned[k]) then
+                N.learned[k] = v
+                pcall(save_learned)
+                dbg('learned: ' .. cap.name .. ' opens with ' .. v)
+            end
+        end, 8)
+    else
+        local cap = G.cap
+        if not (cap and p['Target Index'] == cap.idx) then return end
+        cap.seq[#cap.seq + 1] = {menu = p['Menu ID'] or 0, opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0,
+                                 auto = p['Automated Message'] and true or false}
+    end
+end)
 -- menus: recording keeps what you click and pick; walking answers it
 windower.register_event('incoming chunk', function(id, data, modified, injected, blocked)
     if not injected and id == 0x05C then N.RT.ack = os.clock() end   -- v6.15: a same-zone move answered
