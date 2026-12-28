@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.59'
+_addon.version  = '7.60'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17422,6 +17422,14 @@ v7.59 - aa nav offers Warp Ring from every zone (Mark, 12-27: "aa nav
         book / warp (Oldton has a Survival Guide). Now it's listed everywhere
         when the ring is ready -- below the Home Point / book ways when the
         zone has one.
+v7.60 - Mesh ways don't cut over stairs to another level (Mark, 12-27:
+        "'//aa nav splintered' accidently took me upstairs to the 'Door:
+        Audience Chamber' instead of around the stairs and behind, to the
+        chests and magian moogles"). Ru'Lude Gardens: two corners on the
+        ground floor were joined by a straight leg that ran up the palace
+        stairs. A straight leg now counts only if the floor along it stays
+        within 3y of the height between its ends; the way goes round the
+        stairs (Home Point #2 -> Splintery Chest: 13 legs, ground floor).
 ]]
 
 

@@ -215,16 +215,25 @@ local function floor_at(nav, g, x, y, z)
     if h.nearest then return h.nearest, h.z, h.id ~= nil end
 end
 -- straight line a -> b stays on the mesh (no wall / drop / gap)
+-- v7.60 (Mark, 12-27: "'//aa nav splintered' accidently took me upstairs to the
+-- 'Door: Audience Chamber' instead of around the stairs and behind"): Ru'Lude
+-- Gardens, both ends on the ground floor (1.9) -- the straight line between them
+-- ran up the palace stairs (to -6.7) and the mesh counted it as clear. Now a line
+-- is clear only if the floor along it stays within M.zdev of the straight height
+-- between its two ends (a stair between two corners at its foot and top still is).
+M.zdev = 3
 local function clear(nav, g, a, b)
     local dx, dy = b.x - a.x, b.y - a.y
     local d = math.sqrt(dx * dx + dy * dy)
     local n = math.max(1, math.ceil(d / 0.75))
     local z = a.z
+    local za, zb = tonumber(a.z), tonumber(b.z)
     for k = 1, n do
         local x, y = a.x + dx * k / n, a.y + dy * k / n
         local h = nav.probe(g, {x = x, y = y, z = z}, pause)
         if not h.id then return false end
         z = h.z
+        if za and zb and z and math.abs(z - (za + (zb - za) * k / n)) > M.zdev then return false end
         pause()
     end
     return true, z
