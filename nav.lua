@@ -1362,7 +1362,12 @@ local function route(T, lm, devs, tgt, full)
         local hz = N.home
         local ok_t = false
         local onward = false   -- v5.33: T has no Home Point (Mog Garden): warp home, then on from there
-        if not warp_here and hz ~= here then
+        -- v7.59 (Mark, 12-27: "I just did 'aa nav splintered' ... it choose an option to
+        -- walk to book, but didn't give me an option of warp ring? Why not?"): the
+        -- Warp Ring / Warp home way was only offered from a zone with no Home Point,
+        -- book or warp. It's offered from every zone now -- below the Home Point /
+        -- book ways when the zone has one (v5.41), so it's there to pick.
+        if hz and hz ~= here then
             for _, e in ipairs(BY_MAP.homepoints or {}) do
                 if e.zone_id == T and not locked(e) then ok_t = true; break end
             end

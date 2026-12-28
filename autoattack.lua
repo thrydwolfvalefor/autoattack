@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.58'
+_addon.version  = '7.59'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17415,6 +17415,13 @@ v7.58 - aa nav: mesh way to a close warp too, and the NPC's own level (Mark,
           counts and the shortest way wins (Curio Vendor Moogle, Port San
           d'Oria: 18 legs down to the harbour -> 3).
         * Working out a way waits less between slices (it took up to 15 s).
+v7.59 - aa nav offers Warp Ring from every zone (Mark, 12-27: "aa nav
+        splintered ... it choose an option to walk to book, but didn't give me
+        an option of warp ring? Why not?"). The Warp Ring (or Warp) to your
+        Home Point, then on, was only listed in a zone with no Home Point /
+        book / warp (Oldton has a Survival Guide). Now it's listed everywhere
+        when the ring is ready -- below the Home Point / book ways when the
+        zone has one.
 ]]
 
 

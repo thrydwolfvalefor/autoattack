@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v7.55 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +0 new
+-- AutoAttack group skillchain knowledge (master) v7.59 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +4 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "7.55",
+version = "7.59",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -59,7 +59,7 @@ ws = {
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 2, a = 0.488, t = 1795947820},
     ["Red Lotus Blade"] = {n = 34, a = 0.810, t = 0},
-    ["Rudra's Storm"] = {n = 1773472, a = 11.145, t = 1798424810},
+    ["Rudra's Storm"] = {n = 1773474, a = 11.230, t = 1798431273},
     ["Savage Blade"] = {n = 37931, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 10, a = 0.851, t = 1796097577},
     ["Seraph Strike"] = {n = 27, a = 0.280, t = 0},
@@ -733,12 +733,13 @@ wsm = {
     ["Rudra's Storm@Azi Dahaka"] = {n = 2, a = 19.332, t = 1796187003},
     ["Rudra's Storm@Black Triple Stars"] = {n = 1, a = 14.457, t = 1798334878},
     ["Rudra's Storm@Boggart"] = {n = 1, a = 12.489, t = 1798315629},
-    ["Rudra's Storm@Bugbear Bondman"] = {n = 10, a = 14.949, t = 1798424810},
+    ["Rudra's Storm@Bugbear Bondman"] = {n = 11, a = 14.757, t = 1798429601},
     ["Rudra's Storm@Bugbear Strongman"] = {n = 1, a = 13.474, t = 1798421330},
     ["Rudra's Storm@Demisang Deleterious"] = {n = 9, a = 5.929, t = 1797069320},
     ["Rudra's Storm@Jagil"] = {n = 5, a = 14.709, t = 1798371038},
     ["Rudra's Storm@Locus Dire Bat"] = {n = 1549261, a = 9.222, t = 1798312724},
     ["Rudra's Storm@Midnight Wings"] = {n = 1, a = 29.778, t = 1798322250},
+    ["Rudra's Storm@Moblin Gasman"] = {n = 1, a = 14.530, t = 1798431273},
     ["Rudra's Storm@Moblin Gurneyman"] = {n = 1, a = 24.101, t = 1798398635},
     ["Rudra's Storm@Npfundlwa"] = {n = 5, a = 16.319, t = 1796090869},
     ["Rudra's Storm@Sand Sweeper"] = {n = 1, a = 15.915, t = 1796081416},
@@ -1644,7 +1645,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 12},
-  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85524},
+  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85526},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 10},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 4},
@@ -1987,12 +1988,13 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Azi Dahaka", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Black Triple Stars", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Boggart", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Bugbear Bondman", 10},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Bugbear Bondman", 11},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Bugbear Strongman", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Demisang Deleterious", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Jagil", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Locus Dire Bat", 82304},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Midnight Wings", 1},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Moblin Gasman", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Moblin Gurneyman", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Npfundlwa", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Sand Sweeper", 1},
