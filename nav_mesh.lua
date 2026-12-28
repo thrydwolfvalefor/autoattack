@@ -232,13 +232,14 @@ end
 M.clear_line = clear
 -- v7.09: a spot just off the mesh (an NPC by a wall, you in a doorway -- the
 -- mesh keeps a margin from walls): the nearest covered spot within 8y
-local function onto(nav, g, x, y, z)
+-- v7.57: any = no height known / none near yours: whatever level is there
+local function onto(nav, g, x, y, z, any)
     for r = 1, 8 do
         for k = 0, 11 do
             local th = k * math.pi / 6
             local px, py = x + r * math.cos(th), y + r * math.sin(th)
             local h = nav.probe(g, {x = px, y = py, z = z or 0}, pause)
-            if h.nearest and (not z or math.abs(h.z - z) < 4) then return px, py, h.z end
+            if h.nearest and (any or not z or math.abs(h.z - z) < 4) then return px, py, h.z end
         end
         pause()
     end
@@ -254,7 +255,10 @@ local function path1(nav, g, a, b)
     local gp, gz = floor_at(nav, g, b.x, b.y, b.z or a.z)
     if gp and b.z and gz and math.abs(gz - b.z) >= 4 then gp = nil end
     if not sp then   -- v7.09: start from the nearest covered spot
-        local x, y, z = onto(nav, g, a.x, a.y, a.z ~= 0 and a.z or nil)
+        -- v7.57: your height as it is -- 0 is a height too (Port Jeuno's ground is at 0;
+        -- it was read as "not known" and the way began on another level: 17 legs)
+        local x, y, z = onto(nav, g, a.x, a.y, a.z)
+        if not x then x, y, z = onto(nav, g, a.x, a.y, a.z, true) end
         if x then
             local rest, why = path1(nav, g, {x = x, y = y, z = z}, b)
             if not rest then return nil, why end
@@ -486,7 +490,8 @@ local function path(nav, g, a, b)
     local A, id, z = a, s.id, s.z
     if not id and s.nearest and math.abs(s.z - (a.z or s.z)) < 4 then id = s.nearest end
     if not id then
-        local x, y, oz = onto(nav, g, a.x, a.y, a.z ~= 0 and a.z or nil)
+        local x, y, oz = onto(nav, g, a.x, a.y, a.z)
+        if not x then x, y, oz = onto(nav, g, a.x, a.y, a.z, true) end
         if not x then return nil, why or 'off the mesh' end
         A = {x = x, y = y, z = oz}
         id, z = nav.probe(g, A, pause).nearest, oz

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.56'
+_addon.version  = '7.57'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17399,6 +17399,11 @@ v7.56 - Mesh ways across missing stair steps; misspelled names (Mark, 12-27:
         * "ashrad" went to Bashraf ("ashr" is in it). A name with nothing
           found is tried with letters swapped / missing / extra first
           (Asrahd), then by each word's first 4 letters as before.
+v7.57 - Mesh ways start on the floor you stand on where the ground is at
+        height 0 (Mark, 12-27: "its trying to walk through walls instead of
+        using mesh walking route"). Port Jeuno by Shemo -> Home Point #1: a
+        height of 0 counted as "not known", so next to a wall the way began
+        on another level (17 legs round the zone, then stuck). Now 3 legs.
 ]]
 
 
