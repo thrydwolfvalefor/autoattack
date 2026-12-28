@@ -6349,27 +6349,29 @@ function N.nm_win_txt(G)
     return string.format('; %s can pop in %d:%02d', G.name, math.floor(left / 60), left % 60)
 end
 -- the NM's spot to look at now, as a hold (or nil: stay with the placeholder)
+-- v7.71 (Mark, 12-28: "spawn time is up for the NM,.. shouldnt the script be roaming
+-- over to where the NM is known to pop to go find it?"): v7.68 looked at the NM's
+-- spot and went back to stand at the placeholder's -- but a lottery NM pops IN the
+-- placeholder's slot, at the placeholder's time, on its own spot (La Velue: the
+-- H-8 hill). So with the window open AA now waits AT the NM's spot through the
+-- placeholder's time (+20 s): La Velue up -> AA is there; Smilodon up instead -> it
+-- stays up, AA goes and kills it after. Window closed: the placeholder's spot as
+-- before. An NM whose spot is the placeholder's own (40y) isn't affected.
 function N.nm_patrol(F, H, m)
     local G = F.nm
     if not (G and H and H.t and G.nmspot and m and m.x) or not N.nm_win_open(G) then return nil end
     local sp = G.nmspot
-    local back = math.sqrt((sp.x - H.x) ^ 2 + (sp.y - H.y) ^ 2) * 1.4 / 5   -- s to get back to the placeholder's spot
-    local P = G.patrol
+    if (sp.x - H.x) ^ 2 + (sp.y - H.y) ^ 2 < 40 ^ 2 then return nil end   -- same place: nothing to choose
     local now = os.clock()
-    if P and P.done_t then
-        if now - P.done_t < 120 then return nil end
-        P = nil
-    end
-    if H.t - now < back + 30 then G.patrol = P and P.done_t and P or nil; return nil end   -- the placeholder first
-    if not P then
-        P = {id = 'nmspot', x = sp.x, y = sp.y, t = H.t, est = H.est, name = G.name .. ' (its own spot, window open)'}
+    if now > H.t + 20 then G.patrol = nil; return nil end   -- past its time and no NM: the placeholder is up -- go get it
+    local P = G.patrol
+    if not (P and P.hold_t == H.t) then
+        P = {id = 'nmspot', x = sp.x, y = sp.y, t = H.t, est = H.est, hold_t = H.t, name = G.name .. ' (its own spot, window open)'}
         G.patrol = P
-        if F.reply and not G.said_open then G.said_open = true; F.reply(string.format('%s: farm %s -- %s can pop now: looking at its spot, back at the placeholder\'s in time for it.', my_name(), F.name, G.name)) end
-    end
-    if (sp.x - m.x) ^ 2 + (sp.y - m.y) ^ 2 < 25 ^ 2 then   -- in sight: looked
-        P.done_t = now
-        F.hold_done = true
-        return nil
+        if F.reply and not G.said_open then
+            G.said_open = true
+            F.reply(string.format('%s: farm %s -- %s can pop now: waiting on its spot through the placeholder\'s time (it pops in that slot); then the placeholder if it came instead.', my_name(), F.name, G.name))
+        end
     end
     P.t = H.t
     return P

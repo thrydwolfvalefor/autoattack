@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.70'
+_addon.version  = '7.71'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17519,6 +17519,13 @@ v7.70 - aa update / aa update force always report the mesh check (Mark, 12-27:
         after loading and always says what it found ("all 294 mesh files are
         here and match GitHub", or what it downloads); "aa update" with
         nothing new checks the meshes right away.
+v7.71 - Window open: wait on the NM's own spot (Mark, 12-28: "spawn time is up
+        for the NM,.. shouldnt the script be roaming over to where the NM is
+        known to pop to go find it?"). v7.68 only glanced at the NM's spot and
+        went back to the placeholder's. A lottery NM pops in the placeholder's
+        slot at its time, on its own spot -- so with the window open AA now
+        waits on the NM's spot through the placeholder's time (+20 s), then
+        goes to kill the placeholder if that came instead.
 ]]
 
 
