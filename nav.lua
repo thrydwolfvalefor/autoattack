@@ -82,6 +82,7 @@ local D = {
     mesh          = true,   -- v7.02: use PlayerNav's walk meshes (addons/PlayerNav/data) for routes / getting unstuck
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
+    redproc       = true,   -- v7.42: red proc Abyssea NMs that drop key items (aa redproc)
     farm_ph_slot  = true,   -- v7.38: an NM's placeholders that are never up together = one placeholder that pops at either spot: wait where both spots are in sight
     farm_learn_ph = false,  -- v7.37: a mob standing on an NM's spawn spot is NOT added as a placeholder (true: it is, as before)
     farm_keep_mesh = true,  -- v7.35: the PlayerNav mesh stays loaded while aa farm runs (no reload every few minutes); dropped if AA grows
@@ -7723,6 +7724,230 @@ function aa_pops_command(ctx, words, reply)
     if #order > 0 then
         reply('Order:')
         for k, o in ipairs(order) do reply(string.format('  %d. %s', k, o)) end
+    end
+end
+-- ===========================================================================
+-- v7.42 (Mark, 12-27: "The farm plan would also know which mobs need to be red
+-- proced to increase drop rate for the key items ... equip lvl 1 weapons and
+-- related red proc WS ... A tracking system to tell if red proc worked. If it
+-- worked, switch to main weapons for fast kill. If not, move to next red proc
+-- WS/weapon ... try to go through each red proc WS twice"; "AA equips is
+-- fine"; "it will depend, so it needs to be flexible"):
+--   In Abyssea, on an NM that drops key items (the pop list), AA red procs it:
+--   for your main job, every red proc weapon skill you have a weapon for (the
+--   lowest damage one in your bags), each twice: AA equips the weapon
+--   (GearSwap's weapon slots paused), waits for TP, uses the WS and watches
+--   for the red stagger (the NM's action, animation 1806). Staggered: your
+--   weapons back on, GearSwap back, normal fight. All tried and none took: the
+--   same. aa redproc (what you'd use on this job), aa redproc on / off,
+--   aa redproc now (on this target, anywhere). nav.redproc = false: off.
+-- ===========================================================================
+N.RP_JOB = {war = 1, mnk = 2, whm = 3, blm = 4, rdm = 5, thf = 6, pld = 7, drk = 8, bst = 9, brd = 10, rng = 11, sam = 12,
+    nin = 13, drg = 14, smn = 15, blu = 16, cor = 17, pup = 18, dnc = 19, sch = 20, geo = 21, run = 22}
+N.RP_SKILL = {dagger = 2, sword = 3, great_sword = 4, axe = 5, great_axe = 6, scythe = 7, polearm = 8, katana = 9,
+    great_katana = 10, club = 11, staff = 12}
+N.RP_WSNAME = {seraph_blade = 'Seraph Blade', seraph_strike = 'Seraph Strike', tachi_koki = 'Tachi: Koki', sunburst = 'Sunburst',
+    energy_drain = 'Energy Drain', blade_ei = 'Blade: Ei', shadow_of_death = 'Shadow of Death', red_lotus_blade = 'Red Lotus Blade',
+    earth_crusher = 'Earth Crusher', cyclone = 'Cyclone', tachi_jinpu = 'Tachi: Jinpu', freezebite = 'Freezebite', raiden_thrust = 'Raiden Thrust'}
+N.RP_BAGS = {[0] = 'inventory', [8] = 'wardrobe', [10] = 'wardrobe2', [11] = 'wardrobe3', [12] = 'wardrobe4', [13] = 'wardrobe5',
+    [14] = 'wardrobe6', [15] = 'wardrobe7', [16] = 'wardrobe8'}
+N.ABYSSEA_ZONES = {[15] = true, [45] = true, [132] = true, [215] = true, [216] = true, [217] = true, [218] = true, [253] = true, [254] = true, [255] = true}
+-- your weapons for each red proc WS (main job): {ws, name, skill, weapon = {id, bag, slot, name, lv, dmg} | nil, why}
+function N.rp_plan(P)
+    local p = windower.ffxi.get_player()
+    if not p then return {} end
+    local job = tostring(p.main_job or ''):lower()
+    local lv = tonumber(p.main_job_level) or 99
+    -- the weapons in the bags you can equip from, and in the others (to move)
+    local best, elsewhere = {}, {}
+    local all = windower.ffxi.get_items() or {}
+    for bag, b in pairs(all) do
+        if type(b) == 'table' and bag ~= 'temporary' and bag ~= 'treasure' then
+            local bid
+            for k, v in pairs(N.RP_BAGS) do if v == bag then bid = k end end
+            for i = 1, (tonumber(b.max) or 80) do
+                local x = b[i]
+                if type(x) == 'table' and (x.id or 0) > 0 and x.id ~= 65535 then
+                    local it = aa_item and aa_item(x.id)
+                    local sk = it and tonumber(it.skill)
+                    if sk and sk >= 2 and sk <= 12 and it.slots and (it.slots[0] or it.slots['0']) then
+                        local okjob = not it.jobs or it.jobs[N.RP_JOB[job]] or it.jobs[tostring(N.RP_JOB[job])]
+                        local ilv = tonumber(it.level) or 1
+                        if okjob and ilv <= lv then
+                            local w = {id = x.id, bag = bid, bagname = bag, slot = i, name = it.en or tostring(x.id), lv = ilv, dmg = tonumber(it.damage) or 999}
+                            local into = bid and best or elsewhere
+                            local cur = into[sk]
+                            if not cur or w.dmg < cur.dmg or (w.dmg == cur.dmg and w.lv < cur.lv) then into[sk] = w end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    local out = {}
+    for _, r in ipairs(P and P.red or {}) do
+        local e = {ws = r.ws, name = N.RP_WSNAME[r.ws] or N.pops_pretty(r.ws), skill = r.skill}
+        local jobs = ',' .. tostring(r.jobs) .. ','
+        if not jobs:find(',' .. job .. ',', 1, true) then e.why = job:upper() .. " can't use it"
+        else
+            local sk = N.RP_SKILL[r.skill]
+            e.weapon = sk and best[sk]
+            if not e.weapon then
+                local o = sk and elsewhere[sk]
+                e.why = o and string.format('%s is in your %s (move it to inventory / a wardrobe)', o.name, o.bagname)
+                    or string.format('no %s you can equip -- any low-level one does', N.pops_pretty(r.skill))
+            end
+        end
+        out[#out + 1] = e
+    end
+    return out
+end
+-- the target is worth a red proc: an Abyssea NM that drops key items
+function N.rp_worth(t, P)
+    if not (t and t.name) then return false end
+    if not N.ABYSSEA_ZONES[zone_id()] then return false end
+    local nq = N.pops_norm(t.name)
+    for _, d in ipairs(P and P.drop or {}) do
+        if d.zone == zone_id() and #d.kis > 0 and N.pops_norm(d.name) == nq then return true end
+    end
+    return false
+end
+function N.rp_equip(slot, w)   -- slot 0 main, 1 sub, 2 range, 3 ammo
+    if w then windower.ffxi.set_equip(w.slot, slot, w.bag) else windower.ffxi.set_equip(0, slot, 0) end
+end
+function N.rp_restore(R, why)
+    if not R or R.restored then return end
+    R.restored = true
+    for slot = 0, 3 do
+        local o = R.orig and R.orig[slot]
+        if o and (o.slot or 0) > 0 then windower.ffxi.set_equip(o.slot, slot, o.bag) end
+    end
+    if R.gs_off then windower.send_command('gs enable main sub range ammo') end
+    if why then dbg('redproc: ' .. why .. ' -- your weapons back on.') end
+end
+-- the NM staggered (red): from the action event
+function N.rp_action(act)
+    local R = N.RP
+    if not (R and act and act.actor_id == R.mob) then return end
+    for _, tg in ipairs(act.targets or {}) do
+        for _, a in ipairs(tg.actions or {}) do
+            local an = tonumber(a.animation)
+            if an == 1806 or an == 1807 or an == 1808 or an == 1946 then
+                local col = ({[1806] = 'red', [1807] = 'yellow', [1808] = 'blue', [1946] = 'white'})[an]
+                if col == 'red' then
+                    R.procd, R.done = true, true
+                    local msg = string.format('%s: RED PROC on %s with %s (try %d) -- key item drop chance up; main weapons back on.',
+                        my_name(), tostring(R.mname), tostring(R.last_ws), R.k or 0)
+                    dbg(msg)
+                    if R.reply then R.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
+                else dbg(string.format('redproc: %s staggered (%s).', tostring(R.mname), col)) end
+            end
+        end
+    end
+end
+windower.register_event('action', function(act) if N.RP then pcall(N.rp_action, act) end end)
+-- called from AA's combat tick: true = red proc running (AA does nothing else)
+function aa_redproc_tick()
+    if (opt('redproc') == false or N.RP_OFF) and not N.RP_FORCE then return false end
+    local p = windower.ffxi.get_player()
+    local t = windower.ffxi.get_mob_by_target('t')
+    if not (p and t and p.status == 1 and (t.hpp or 0) > 0) then
+        if N.RP and not N.RP.restored then N.rp_restore(N.RP, 'target gone') end
+        return false
+    end
+    local R = N.RP
+    if R and R.mob ~= t.id then
+        if not R.restored then N.rp_restore(R, 'new target') end
+        R = nil
+        N.RP = nil
+    end
+    if not R then
+        if N.RP_SEEN and N.RP_SEEN[t.id] then return false end
+        local P = N.pops_read()
+        if not (N.RP_FORCE == t.id or N.rp_worth(t, P)) then
+            N.RP_SEEN = N.RP_SEEN or {}
+            N.RP_SEEN[t.id] = true
+            return false
+        end
+        N.RP_SEEN = N.RP_SEEN or {}
+        N.RP_SEEN[t.id] = true
+        local tries = {}
+        for _, e in ipairs(N.rp_plan(P)) do
+            if e.weapon then tries[#tries + 1] = e; tries[#tries + 1] = e end   -- each twice
+        end
+        if #tries == 0 then
+            tell_ctx(N.RP_CTX, string.format('%s: %s drops key items -- no red proc weapon for %s in your inventory / wardrobes (aa redproc).', my_name(), t.name, tostring(p.main_job)))
+            return false
+        end
+        local eq = (windower.ffxi.get_items() or {}).equipment or {}
+        R = {mob = t.id, mname = t.name, tries = tries, k = 0, orig = {}, reply = N.RP_REPLY}
+        for slot, key in pairs({[0] = 'main', [1] = 'sub', [2] = 'range', [3] = 'ammo'}) do
+            R.orig[slot] = {slot = eq[key], bag = eq[key .. '_bag']}
+        end
+        N.RP = R
+        R.gs_off = true
+        windower.send_command('gs disable main sub range ammo')
+        local names = {}
+        for k = 1, #tries, 2 do names[#names + 1] = tries[k].name end
+        local msg = string.format('%s: red proc on %s -- %s (each twice), then main weapons.', my_name(), t.name, table.concat(names, ', '))
+        dbg(msg)
+        if R.reply then R.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
+    end
+    if R.done then
+        if not R.restored then N.rp_restore(R, R.procd and 'red proc done' or 'no red proc took'); N.RP_FORCE = nil end
+        return false
+    end
+    local now = os.clock()
+    if R.fired_t and now - R.fired_t < 4 then return true end   -- watching for the stagger
+    local e = R.tries[R.k]
+    if not e or R.fired_t then
+        R.k = R.k + 1
+        R.fired_t = nil
+        e = R.tries[R.k]
+        if not e then
+            R.done = true
+            local msg = string.format('%s: no red proc on %s after %d tries -- main weapons back on.', my_name(), tostring(R.mname), #R.tries)
+            dbg(msg)
+            if R.reply then R.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
+            N.rp_restore(R)
+            N.RP_FORCE = nil
+            return false
+        end
+    end
+    local eqp = (windower.ffxi.get_items() or {}).equipment or {}
+    if eqp.main ~= e.weapon.slot or eqp.main_bag ~= e.weapon.bag then
+        if now >= (R.eq_t or 0) then
+            R.eq_t = now + 1.5
+            N.rp_equip(0, e.weapon)
+        end
+        return true
+    end
+    if (p.vitals and p.vitals.tp or 0) < 1000 then return true end
+    R.last_ws, R.fired_t = e.name, now
+    windower.send_command('input /ws "' .. e.name .. '" <t>')
+    dbg(string.format('redproc: %s with %s on %s (try %d of %d).', e.name, e.weapon.name, tostring(R.mname), R.k, #R.tries))
+    return true
+end
+-- aa redproc [on | off | now]
+function aa_redproc_command(ctx, words, reply)
+    local a = tostring(words[1] or ''):lower()
+    if a == 'off' then N.RP_OFF = true; N.CFG_RP = false; if N.RP then N.rp_restore(N.RP, 'aa redproc off'); N.RP.done = true end
+        return reply(my_name() .. ': red proc off (until aa redproc on / a reload; nav.redproc in the config to keep it).') end
+    if a == 'on' then N.RP_OFF = nil; return reply(my_name() .. ': red proc on (Abyssea NMs that drop key items).') end
+    if a == 'now' then
+        local t = windower.ffxi.get_mob_by_target('t')
+        if not t then return reply(my_name() .. ': no target.') end
+        N.RP_FORCE, N.RP_REPLY, N.RP_CTX = t.id, reply, ctx
+        if N.RP_SEEN then N.RP_SEEN[t.id] = nil end
+        return reply(my_name() .. ': red proc on ' .. tostring(t.name) .. ' once you are fighting it.')
+    end
+    N.RP_REPLY, N.RP_CTX = reply, ctx
+    local P = N.pops_read()
+    local p = windower.ffxi.get_player() or {}
+    reply(string.format('%s: red proc weapon skills for %s (lowest damage weapon in your inventory / wardrobes):', my_name(), tostring(p.main_job)))
+    for _, e in ipairs(N.rp_plan(P)) do
+        reply(string.format('  %s (%s): %s', e.name, N.pops_pretty(e.skill),
+            e.weapon and string.format('%s (lv %d, dmg %s, %s)', e.weapon.name, e.weapon.lv, tostring(e.weapon.dmg), e.weapon.bagname) or e.why))
     end
 end
 -- v7.25: the sync folder (nav.sync_dir) -- every PC's learning in one place

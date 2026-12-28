@@ -2887,6 +2887,14 @@ handle_command = function(ctx, text)
         else
             reply(ctx, my_name() .. ': aa find is not loaded (nav.lua missing -- "aa update force").')
         end
+    elseif c == 'redproc' or c == 'rp' then   -- v7.42: aa redproc [on | off | now] (nav.lua)
+        local words = {}
+        for i = 2, #raw do words[#words + 1] = raw[i] end
+        if aa_redproc_command then
+            aa_redproc_command(ctx, words, function(t)
+                if ctx.src == 'party' then windower.add_to_chat(207, '[AA] ' .. t) else reply(ctx, t) end
+            end)
+        else reply(ctx, my_name() .. ': aa redproc is not loaded (nav.lua missing -- "aa update force").') end
     elseif c == 'pops' then   -- v7.41: aa pops <item | key item | NM> (nav.lua)
         local words = {}
         for i = 2, #raw do words[#words + 1] = raw[i] end

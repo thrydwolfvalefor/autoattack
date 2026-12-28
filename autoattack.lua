@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.41'
+_addon.version  = '7.42'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -12010,6 +12010,12 @@ function main_logic_loop(my_gen)
 					-- skipped so nothing delays the next WS in the chain.
 					-- v4.32: Dread Spikes mode first (gear; Dispel > nukes > /ra; no WS)
 					if ds_tick() then return end
+					-- v7.42: red proc (nav.lua) -- low-level weapons + red WS on an
+					-- Abyssea NM that drops key items; nothing else meanwhile
+					if aa_redproc_tick then
+						local _ok, _rp = pcall(aa_redproc_tick)
+						if _ok and _rp then return end
+					end
 					if ws_sc_locked then
 						use_weapon_skill()
 						return
@@ -17243,6 +17249,19 @@ v7.41 - NM pop list and plans, stage 1 (Mark, 12-27: "add fields for pop item fo
           drops those -- with what you have (every bag, key items) and the
           order to go. aa farm <pop item> [count] shows the same plan for now
           (walking it for you is the next stage).
+v7.42 - Red proc, stage 2 (Mark, 12-27: "which mobs need to be red proced ...
+        equip lvl 1 weapons and related red proc WS ... A tracking system to
+        tell if red proc worked ... try to go through each red proc WS twice";
+        "AA equips is fine"; "it needs to be flexible").
+        * In Abyssea, on an NM that drops key items (the pop list), AA red
+          procs it: for your main job, each red proc weapon skill you have a
+          weapon for (the lowest damage one in your inventory / wardrobes),
+          twice: equip it (GearSwap's weapon slots paused), wait for TP, the
+          WS, watch 4 s for the red stagger. Staggered (or all tried): your
+          weapons back on, GearSwap back, the normal fight.
+        * aa redproc: the plan for your job (weapon per WS, or what's missing
+          / in which bag to move it from); aa redproc on / off; aa redproc now
+          (this target, anywhere). nav.redproc = false: off.
 ]]
 
 
