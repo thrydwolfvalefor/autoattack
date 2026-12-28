@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.96'
+_addon.version  = '7.97'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17723,6 +17723,11 @@ v7.96 - Wait for the respawn where it will be found (Mark, 12-28: "lets have the
         spots, so when the hour's wait starts AA walks to the spawn spot with
         the most of them within the abyssite's reach (300y) and waits there --
         the first /heal when the hour is up points straight at it.
+v7.97 - The Voidwalker farm fights during the hour's wait too (Mark, 12-28: "when
+        an aa farm is running, need to kill the mobs that attack the
+        character/player... they are being ignored"). The wait only slept,
+        so three Orcs beat on Joachim for minutes. It now checks every second,
+        and a mob hitting one of your Trusts / party (not only you) counts.
 ]]
 
 

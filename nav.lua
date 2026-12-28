@@ -13686,15 +13686,16 @@ function N.vw_attacker()
     local me_m = windower.ffxi.get_mob_by_target('me')
     if not (p and me_m and me_m.x) then return nil end
     local ids = {[p.id] = true}
+    local idx = {[me_m.index] = true}   -- v7.97: whom it is hitting -- you, your Trusts, your party
     local pty = windower.ffxi.get_party() or {}
     for _, k in ipairs({'p1', 'p2', 'p3', 'p4', 'p5'}) do
         local m = pty[k]
-        if type(m) == 'table' and m.mob and m.mob.id then ids[m.mob.id] = true end
+        if type(m) == 'table' and m.mob and m.mob.id then ids[m.mob.id] = true; idx[m.mob.index] = true end
     end
     local best, bd
     for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
         if mb and mb.spawn_type == 16 and mb.x and (mb.hpp or 0) > 0 and mb.valid_target
-           and (ids[mb.claim_id or 0] or (mb.target_index and mb.target_index == me_m.index)) then
+           and (ids[mb.claim_id or 0] or (mb.status == 1 and mb.target_index and idx[mb.target_index])) then
             local d = math.sqrt((mb.x - me_m.x) ^ 2 + (mb.y - me_m.y) ^ 2)
             if d <= 30 and (not bd or d < bd) then best, bd = mb, d end
         end
@@ -13847,7 +13848,17 @@ function N.vw_loop(V)
             end
             V.phase = string.format('waiting for %s -- back in %s (%d killed)', V.target.name, N.ms(left), V.kills)
             if now - (V.last_say or 0) > 60 then N.vw_say(V, 'farm ' .. V.target.name .. ' -- ' .. V.phase .. '.') end
-            coroutine.sleep(5)
+            -- v7.97 (Mark, 12-28: "when an aa farm is running, need to kill the mobs that
+            -- attack the character/player... they are being ignored"): the hour's wait
+            -- only slept -- three Orcs beat on Joachim for minutes. Checked every second.
+            local a = N.vw_attacker()
+            if a then N.vw_fight(V, a, not N.VW_T[tostring(a.name):lower()])
+            else
+                for _ = 1, 5 do
+                    if N.VW ~= V or N.vw_attacker() then break end
+                    coroutine.sleep(1)
+                end
+            end
         else
             V.hunt = hunt
             V.wait_told = nil   -- v7.96: the next wait walks to the waiting spot again
