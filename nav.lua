@@ -86,6 +86,7 @@ local D = {
     redproc_trusts = true,  -- v7.43: in Abyssea call only Trusts that do no damage (true: Monberaux, Apururu (UC), Cornelia ...; or your own list; false: your usual group)
     drops_min_kills = 25,   -- v7.53: a tracked drop rate (ffxidb) counts from this many tracked kills; fewer: the server's grade, the rate shown beside it
     drops_gap     = 4,      -- v7.47: aa drops crawl: seconds between ffxidb pages
+    farm_nm_window = 3600,  -- v7.68: s an NM can't pop again after a kill, until AA has seen a shorter one (aa farm <NM>)
     farm_ph_slot  = true,   -- v7.38: an NM's placeholders that are never up together = one placeholder that pops at either spot: wait where both spots are in sight
     farm_learn_ph = false,  -- v7.37: a mob standing on an NM's spawn spot is NOT added as a placeholder (true: it is, as before)
     farm_keep_mesh = true,  -- v7.35: the PlayerNav mesh stays loaded while aa farm runs (no reload every few minutes); dropped if AA grows
@@ -6288,6 +6289,86 @@ function N.nm_pos_spots(e)
     for _, s in ipairs(e.spots) do if (s.x - x) ^ 2 + (s.y - y) ^ 2 < 400 then return end end
     e.spots[#e.spots + 1] = {x = math.floor(x + 0.5), y = math.floor(y + 0.5)}
 end
+-- v7.68 (Mark, 12-27: "we can add the time to NM spawn to the hearbeat, and of
+-- course when the spawn time is up we need to patrol to the NM spawn location,
+-- but also still check PH location in case there is more PH spawns before NM
+-- spawns"): after the NM is killed AA times its window (nav.farm_nm_window,
+-- 3600 s -- or the shortest kill -> seen again AA has timed, "nmwin:<zone>:<name>";
+-- the kill time is kept over a restart, "nmkill:..."). The minute line says when
+-- it opens. Once it's open, while the placeholder isn't due for a while, the
+-- farm walks to the NM's own spot (where farms saw it, else a listed spot away
+-- from the placeholders), looks, and goes back to the placeholder's spot in time
+-- for it; again every 2 min.
+function N.nm_win_len(G)
+    local k = 'nmwin:' .. tostring(G.zone) .. ':' .. G.name
+    return tonumber(N.learned[k]) or tonumber(opt('farm_nm_window')) or 3600
+end
+function N.nm_win_setup(G, e)
+    G.kill_t = tonumber(N.learned['nmkill:' .. tostring(G.zone) .. ':' .. G.name])
+    -- the NM's own spot: where farms saw it, else a listed spot 40y+ from every placeholder
+    local sx, sy, n = 0, 0, 0
+    for a, b in tostring(N.learned['nmpos:' .. tostring(G.zone) .. ':' .. G.name] or ''):gmatch('(%-?%d+),(%-?%d+)') do sx, sy, n = sx + tonumber(a), sy + tonumber(b), n + 1 end
+    if n > 0 then G.nmspot = {x = sx / n, y = sy / n}; return end
+    for _, s in ipairs(e.spots or {}) do
+        local far = true
+        for _, r in pairs(e.resp or {}) do if r.x and (s.x - r.x) ^ 2 + (s.y - r.y) ^ 2 < 1600 then far = false end end
+        if far then G.nmspot = {x = s.x, y = s.y}; return end
+    end
+end
+function N.nm_win_kill(G)
+    G.kill_t = os.time()
+    N.learned['nmkill:' .. tostring(G.zone) .. ':' .. G.name] = G.kill_t
+    pcall(save_learned)
+    G.patrol, G.said_open = nil, nil
+end
+function N.nm_win_seen(G)
+    if not G.kill_t then return end
+    local dt = os.time() - G.kill_t
+    if dt < 300 or dt > 6 * 3600 then return end
+    local k = 'nmwin:' .. tostring(G.zone) .. ':' .. G.name
+    local old = tonumber(N.learned[k])
+    if not old or dt < old then
+        N.learned[k] = dt
+        pcall(save_learned)
+        pcall(N.sync_nav_save)
+        dbg(string.format('farm: %s up %d:%02d after its last kill -- its window is at most that (kept).', G.name, math.floor(dt / 60), dt % 60))
+    end
+end
+function N.nm_win_open(G)
+    return not G.kill_t or os.time() >= G.kill_t + N.nm_win_len(G)
+end
+function N.nm_win_txt(G)
+    if not G.kill_t then return '' end
+    local left = G.kill_t + N.nm_win_len(G) - os.time()
+    if left <= 0 then return string.format('; %s can pop now (window open)', G.name) end
+    return string.format('; %s can pop in %d:%02d', G.name, math.floor(left / 60), left % 60)
+end
+-- the NM's spot to look at now, as a hold (or nil: stay with the placeholder)
+function N.nm_patrol(F, H, m)
+    local G = F.nm
+    if not (G and H and H.t and G.nmspot and m and m.x) or not N.nm_win_open(G) then return nil end
+    local sp = G.nmspot
+    local back = math.sqrt((sp.x - H.x) ^ 2 + (sp.y - H.y) ^ 2) * 1.4 / 5   -- s to get back to the placeholder's spot
+    local P = G.patrol
+    local now = os.clock()
+    if P and P.done_t then
+        if now - P.done_t < 120 then return nil end
+        P = nil
+    end
+    if H.t - now < back + 30 then G.patrol = P and P.done_t and P or nil; return nil end   -- the placeholder first
+    if not P then
+        P = {id = 'nmspot', x = sp.x, y = sp.y, t = H.t, est = H.est, name = G.name .. ' (its own spot, window open)'}
+        G.patrol = P
+        if F.reply and not G.said_open then G.said_open = true; F.reply(string.format('%s: farm %s -- %s can pop now: looking at its spot, back at the placeholder\'s in time for it.', my_name(), F.name, G.name)) end
+    end
+    if (sp.x - m.x) ^ 2 + (sp.y - m.y) ^ 2 < 25 ^ 2 then   -- in sight: looked
+        P.done_t = now
+        F.hold_done = true
+        return nil
+    end
+    P.t = H.t
+    return P
+end
 function N.nm_farm(ctx, words, reply)
     -- v7.29 (Mark, 12-27: "the default is continuous. No 'camp' or 'keep' toggle
     -- should be needed to keep farming"): keeps camping after a kill; "once"
@@ -6331,6 +6412,7 @@ function N.nm_farm(ctx, words, reply)
     local F = N.RF
     if not (F and F.on and F.name == vname) then return true end
     F.nm = {name = e.name, zone = e.zone, spots = e.spots, ph = ph, keep = keep, seen = {}, dead = {}, cand = {}, lkey = lk}
+    pcall(N.nm_win_setup, F.nm, e)   -- v7.68: its window, its own spot
     local ids = N.nm_wl(F)
     reply(string.format('%s: camping %s in %s -- %d spawn spot%s; AA kills it and its placeholders (%s). %s',
         my_name(), e.name, zname(e.zone), #e.spots, #e.spots == 1 and '' or 's', #ids > 0 and table.concat(ids, ', ') or 'none listed yet',
@@ -6352,10 +6434,12 @@ function N.nm_tick(F, m)
                         if F.reply then F.reply(string.format('%s: %s is up! (%dy away)', my_name(), G.name,
                             math.floor(math.sqrt((x.x - m.x) ^ 2 + (x.y - m.y) ^ 2) + 0.5))) end
                         pcall(N.nm_pos_note, G, x)   -- v7.67: where the NM itself was seen
+                        pcall(N.nm_win_seen, G)   -- v7.68: up again: how long after the last kill
                     end
                 elseif G.seen[x.id] and not G.dead[x.id] then
                     G.dead[x.id] = true
                     G.kills = (G.kills or 0) + 1
+                    pcall(N.nm_win_kill, G)   -- v7.68: its window starts
                     if F.reply then F.reply(string.format('%s: %s is dead%s.', my_name(), G.name, G.keep and
                         string.format(' (kill %d) -- still camping for the next one', G.kills) or '')) end
                     -- v7.46: the NM took the placeholder's slot -- its death starts the slot's
@@ -12604,6 +12688,8 @@ function N.rf_loop(F)
                     end
                     -- v7.11: everything farmed here is dead: wait at the next one's spot
                     local H = F.hold
+                    -- v7.68: the NM's window is open and the placeholder isn't due for a while: look at the NM's own spot
+                    do local ok, NP = pcall(N.nm_patrol, F, H, m); if ok and NP then H = NP end end
                     -- v7.39 (Mark, 12-27: "when I restart the farm now, its trying to
                     -- walk through a wall"): the middle between the spots was in a
                     -- wall (no mesh there) -- wait at the farm route's point (walkable,
@@ -12657,7 +12743,8 @@ function N.rf_loop(F)
                         end
                         if os.clock() >= (F.hold_said or 0) then   -- a line every minute
                             F.hold_said = os.clock() + 60
-                            if F.reply then F.reply(string.format('%s: farm %s -- %s.', my_name(), F.name, F.phase)) end
+                            local wt = F.nm and N.nm_win_txt and N.nm_win_txt(F.nm) or ''   -- v7.68: the NM's window too
+                            if F.reply then F.reply(string.format('%s: farm %s -- %s%s.', my_name(), F.name, F.phase, wt)) end
                         end
                     end
                     if not last_busy and not seeking and not F.rejoin and not F.approach and not F.hold then

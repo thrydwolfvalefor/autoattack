@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.67'
+_addon.version  = '7.68'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17493,6 +17493,17 @@ v7.67 - aa farm <NM> learns where the NM itself spawns (Mark, 12-27: "can you
           ("PH and NM ... their timers for each would reset if either is
           killed"): La Velue dead -> Smilodon back 5:08 later, not the old
           placeholder estimate.
+v7.68 - aa farm <NM>: the NM's window, and a look at its own spot (Mark, 12-27:
+        "add the time to NM spawn to the hearbeat, and of course when the spawn
+        time is up we need to patrol to the NM spawn location, but also still
+        check PH location in case there is more PH spawns before NM spawns").
+        * After an NM kill AA times its window (nav.farm_nm_window 3600 s, or
+          the shortest kill -> up again it has timed; the kill time is kept
+          over a restart). The minute line adds "La Velue can pop in 42:10" /
+          "can pop now (window open)".
+        * Window open: while the placeholder isn't due for a while, the farm
+          walks to the NM's own spot, looks, and is back at the placeholder's
+          spot in time for it; again every 2 min. Placeholders are still killed.
 ]]
 
 
