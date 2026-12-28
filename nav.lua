@@ -3127,7 +3127,7 @@ local function run_option(o, ctx, label, code, keep_goal)
                     a.mesh_wait = true
                     a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
                     coroutine.schedule(function()
-                        if far then N.trust_gate(ctx) end   -- v7.10: a field zone: Trusts first
+                        -- v7.90: not on the way to a warp -- you leave the zone right after
                         if N.armed ~= a then return end
                         a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
                         N.mesh_detour({x = tx, y = ty, z = dm and tonumber(dm.z) or nil}, 'to the ' .. dev_name(o), nil, function(w)
@@ -6396,7 +6396,7 @@ function N.mw_nm_start(name, zone, x, y, ctx, guide)
     N.MW = W
     local what = kind == 'nm' and (name .. "'s spawn spot") or name
     coroutine.schedule(function()
-        N.trust_gate(ctx)   -- v7.10: Trusts first (a zone where they can be called)
+        if not guide then N.trust_gate(ctx) end   -- v7.10: Trusts first (v7.90: not when walking out of the zone)
         if N.MW ~= W then return end
         local M = N.mesh()
         if not (M and M.has(zone)) then
@@ -6830,6 +6830,18 @@ end
 -- navigating in that zone to the enemy/mobs"): stand, "aa trusts", wait until
 -- they're out (45 s at most, a fight ends the wait). Nothing in towns / where
 -- Trusts aren't allowed (aa_trusts_short = 0 there). Runs in a coroutine.
+-- v7.90 (Mark, 12-28: "for aa farm, don't pull trusts if you are not going by
+-- mobs to the zone, and are zoning next"): true while a trip is under way to
+-- another zone -- AutoAttack's own Trust calling waits (aa_nav_travelling)
+function aa_nav_travelling()
+    if AA_TRUST_HOLD and os.clock() < AA_TRUST_HOLD then return true end
+    if N.cur or N.pending or N.armed then return true end
+    if N.MW and N.MW.kind == 'door' then return true end
+    if N.goal and N.goal.to and zone_id() ~= N.goal.to then return true end
+    if N.RT and N.RT.resume then return true end
+    if N.VW and N.VW.going then return true end
+    return false
+end
 function N.trust_gate(ctx)
     if opt('trusts_first') == false or not aa_trusts_short then return end
     local short = aa_trusts_short()
@@ -13613,12 +13625,14 @@ function N.vw_fight(V, mob)
 end
 function N.vw_goto_zone(V, z)
     if zone_id() == z then return true end
+    V.going = true   -- v7.90: no Trusts until there
     N.vw_say(V, 'going to ' .. zname(z) .. '.')
     local o, label = best_for('#z' .. z)
     if not o then N.vw_say(V, 'no way to ' .. zname(z) .. ' found.'); return false end
     run_option(o, V.ctx, label, '#z' .. z)
     local t0 = os.clock()
     while N.VW == V and zone_id() ~= z and os.clock() - t0 < 900 do coroutine.sleep(2) end
+    V.going = nil
     if zone_id() ~= z then return false end
     coroutine.sleep(5)
     return true
@@ -13759,6 +13773,7 @@ function N.vw_start(ctx, T, reply)
     coroutine.schedule(function() N.vw_loop(V) end, 0)
 end
 function aa_farm_command(ctx, words, reply)
+    AA_TRUST_HOLD = os.clock() + 8   -- v7.90: until the farm knows whether it travels first
     -- v7.25: "aa farm <x> stealth" (keep Sneak / Invisible up while farming, as
     -- the mobs there need) and "force" (the trip goes on without them)
     do

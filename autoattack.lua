@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.89'
+_addon.version  = '7.90'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -2673,6 +2673,7 @@ function call_trusts()
     local trust_config = current_config.trusts
     if not trust_config then return end
     if not trust_config.enabled then return end
+    if aa_nav_travelling and aa_nav_travelling() then return end   -- v7.90: on the way to another zone
 
     -- v2.57: Removed early-return for ASSIST mode. The leader check below
     -- (is_leader) is the correct guard -- it already blocks trust-calling when
@@ -17672,6 +17673,12 @@ v7.89 - Clear Abyssite bought with no menu from the start (Mark, 12-28: "lets
         from the server project's Voidwalker script); a purchase made by hand
         still wins over them. aa farm <Voidwalker NM> with no abyssite goes
         to him, buys it and carries on hunting.
+v7.90 - No Trusts on the way out of a zone (Mark, 12-28: "for aa farm, don't pull
+        trusts if you are not going by mobs to the zone, and are zoning
+        next"). Trusts wait while a trip is under way to another zone -- a
+        warp being walked to or used, a zone line being walked to, the farm
+        working out its trip (first 8 s) -- and are called once you are in
+        the zone you farm (or walk a field to get there).
 ]]
 
 
