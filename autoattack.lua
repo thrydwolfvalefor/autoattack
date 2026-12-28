@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.49'
+_addon.version  = '7.50'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17354,6 +17354,9 @@ v7.49 - //aa drops works typed; every mob's drops (Mark, 12-27: "//aa drops
           (353 KB; template variants like _noroam / _2 merged). aa farm <item> lists regular mobs too (Bugbear Bondman for
           Bugbear Mask); the pick list prints the top 15 in chat, the window
           has them all. The farm still keeps only its part (v7.48).
+v7.50 - aa drops follows ffxidb's redirect (Mark, 12-27: "could not read
+        ffxidb (HTTP 301)"). AA follows redirects itself (up to 5, http or
+        https) and uses the new address from then on.
 ]]
 
 

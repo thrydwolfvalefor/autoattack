@@ -8733,20 +8733,47 @@ function N.pop_rate_txt(ch)
     local p = N.POP_PCT[ch]
     return string.format('%s%s', N.POP_CHN[ch] or tostring(ch), p and string.format(' (~%s%%)', p >= 1 and string.format('%.0f', p) or tostring(p)) or '')
 end
+-- v7.50 (Mark, 12-27: "could not read ffxidb (HTTP 301)"): ffxidb answers with a
+-- redirect, which LuaSec doesn't follow -- AA follows it (up to 5 hops, http or
+-- https, relative or full addresses) and goes to the new address from then on
 function N.dw_get(url)
-    if aa_http_get then
-        local b, e = aa_http_get(url)
-        if b then return b end
-        if not url:find('^http:') then
-            local ok, http = pcall(require, 'socket.http')
-            if ok then
-                local b2, code = http.request((url:gsub('^https:', 'http:')))
-                if b2 and code == 200 then return b2 end
+    local ltn12 = require('ltn12')
+    local cur = url
+    for hop = 1, 5 do
+        local secure = cur:find('^https:') ~= nil
+        local ok, mod = pcall(require, secure and 'ssl.https' or 'socket.http')
+        if not ok then return nil, (secure and 'Windower is missing ssl.https' or 'Windower is missing socket.http') end
+        mod.TIMEOUT = 15
+        local out = {}
+        local req = {url = cur, sink = ltn12.sink.table(out), redirect = false,
+                     headers = {['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AutoAttack/' .. tostring(_addon and _addon.version),
+                                ['Accept'] = 'text/html'}}
+        local pok, r, code, hdr = pcall(mod.request, req)
+        if not pok then return nil, tostring(r) end
+        if not r then return nil, tostring(code) end
+        code = tonumber(code) or 0
+        if code == 200 then
+            if cur ~= url then   -- moved for good: use the new place from now on
+                local a, b = url:find(N.DW_BASE, 1, true)
+                local tail = a and url:sub(b + 1) or nil
+                if tail and cur:sub(-#tail) == tail and #cur > #tail then
+                    local nb = cur:sub(1, #cur - #tail)
+                    if nb ~= N.DW_BASE then dbg('drops: ffxidb moved to ' .. nb); N.DW_BASE = nb end
+                end
             end
+            return table.concat(out)
         end
-        return nil, e
+        local loc = hdr and (hdr.location or hdr.Location)
+        if (code == 301 or code == 302 or code == 303 or code == 307 or code == 308) and loc then
+            if loc:find('^//') then loc = (secure and 'https:' or 'http:') .. loc
+            elseif loc:find('^/') then loc = cur:match('^(https?://[^/]+)') .. loc
+            elseif not loc:find('^https?://') then loc = cur:gsub('[^/]*$', '') .. loc end
+            cur = loc
+        else
+            return nil, 'HTTP ' .. tostring(code) .. (loc and (' -> ' .. loc) or '')
+        end
     end
-    return nil, 'no web access (aa_party.lua)'
+    return nil, 'too many redirects (last: ' .. cur .. ')'
 end
 -- a zone page: {norm name -> {slug, name}}
 function N.dw_zone(z)
