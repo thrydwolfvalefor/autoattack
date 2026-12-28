@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.57'
+_addon.version  = '7.58'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17404,6 +17404,17 @@ v7.57 - Mesh ways start on the floor you stand on where the ground is at
         using mesh walking route"). Port Jeuno by Shemo -> Home Point #1: a
         height of 0 counted as "not known", so next to a wall the way began
         on another level (17 legs round the zone, then stuck). Now 3 legs.
+v7.58 - aa nav: mesh way to a close warp too, and the NPC's own level (Mark,
+        12-27: "trying to walk through the fountain when leaving asrahd";
+        "tried to take him to the dinghy instead of curio moogle").
+        * A Home Point / book / warp NPC 12-50y away was walked to in a
+          straight line; now on the mesh like the farther ones.
+        * An NPC the game shows (within 50y): his real height is used, also
+          when he comes into view on the way (a new way if it ends on
+          another level). Not in view: every level within 3y of the spot
+          counts and the shortest way wins (Curio Vendor Moogle, Port San
+          d'Oria: 18 legs down to the harbour -> 3).
+        * Working out a way waits less between slices (it took up to 15 s).
 ]]
 
 

@@ -2964,7 +2964,11 @@ local function run_option(o, ctx, label, code, keep_goal)
             -- (50y) away, so AA only said where it was): farther than walk_range,
             -- AA walks you there too, on the PlayerNav mesh way (worked out in the
             -- background; the nearer walk_range rule stays for zones without a mesh)
-            if not walk and opt('walk_to') ~= false and N.mesh and N.mesh() and N.mesh().has(zone_id()) then
+            -- v7.58 (Mark, 12-27: "trying to walk through the fountain when leaving
+            -- asrahd"): within walk_range it still ran straight (37y to the Home Point,
+            -- the fountain between) -- the mesh way there too, over 12y
+            local far = not walk
+            if (far or o.dev.dist > 12) and opt('walk_to') ~= false and N.mesh and N.mesh() and N.mesh().has(zone_id()) then
                 local a = N.armed
                 local dm = resolve_dev(o)
                 local tx, ty = dm and dm.x or (o.dev.spot and o.dev.spot.x), dm and dm.y or (o.dev.spot and o.dev.spot.y)
@@ -2972,14 +2976,14 @@ local function run_option(o, ctx, label, code, keep_goal)
                     a.mesh_wait = true
                     a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
                     coroutine.schedule(function()
-                        N.trust_gate(ctx)   -- v7.10: a field zone: Trusts first
+                        if far then N.trust_gate(ctx) end   -- v7.10: a field zone: Trusts first
                         if N.armed ~= a then return end
                         a.t_end = os.clock() + math.max(opt('arm_timeout') or 60, o.dev.dist / 3 + 60)
-                        N.mesh_detour({x = tx, y = ty}, 'to the ' .. dev_name(o), nil, function(w)
+                        N.mesh_detour({x = tx, y = ty, z = dm and tonumber(dm.z) or nil}, 'to the ' .. dev_name(o), nil, function(w)
                             if N.armed ~= a then return end
                             a.mesh_wait = nil
                             a.walk, a.best, a.best_t = true, math.huge, os.clock()
-                            if w and #w > 0 then a.path, a.pi = w, 1 end
+                            if w and #w > 0 then a.path, a.pi, a.meshw = w, 1, true end
                             tell_ctx(ctx, string.format('%s: %s -- walking to the %s (%dy, %s), then warping.', my_name(), label, dev_name(o),
                                 math.floor(o.dev.dist + 0.5), (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there'))
                         end)
@@ -3230,7 +3234,7 @@ windower.register_event('prerender', function()
                 crumb(a, m)
                 if not a.start then   -- v5.43
                     a.start = {x = m.x, y = m.y}
-                    a.nudge = start_nudge(zone_id(), m.x, m.y)
+                    a.nudge = not a.meshw and start_nudge(zone_id(), m.x, m.y) or nil
                 end
                 local gd = math.sqrt((m.x - gx) ^ 2 + (m.y - gy) ^ 2)
                 if a.det and now < a.det.t_end then
@@ -3248,10 +3252,10 @@ windower.register_event('prerender', function()
                         a.mesh_re, a.mesh_wait = true, true
                         windower.ffxi.run(false)
                         a.running = false
-                        N.mesh_detour({x = tx, y = ty}, 'stuck on the way to the ' .. dev_name(a.o), nil, function(w)
+                        N.mesh_detour({x = tx, y = ty, z = mob and tonumber(mob.z) or nil}, 'stuck on the way to the ' .. dev_name(a.o), nil, function(w)
                             a.mesh_wait = nil
                             a.best, a.best_t = math.huge, os.clock()
-                            if N.armed == a and w and #w > 0 then a.path, a.pi = w, 1 end
+                            if N.armed == a and w and #w > 0 then a.path, a.pi, a.meshw = w, 1, true end
                         end)
                     elseif now - a.best_t > 1.5 then
                         -- stuck (not 1y closer in 1.5s): go around, right first
@@ -5908,6 +5912,16 @@ local function mesh_note(M)
     return string.format('%d ms in %d slice%s%s', L.ms or 0, L.slices or 1, (L.slices or 1) == 1 and '' or 's',
         L.loaded and string.format(', mesh loaded: %d KB', L.kb or 0) or '')
 end
+-- v7.58: the height of an NPC the game shows near a spot (within 50y), or nil
+function N.npc_z(name, x, y)
+    if not (name and x and y) then return nil end
+    for idx, nm in pairs(windower.ffxi.get_mob_list() or {}) do
+        if nm == name then
+            local m = windower.ffxi.get_mob_by_index(idx)
+            if m and m.valid_target and tonumber(m.x) and tonumber(m.z) and (m.x - x) ^ 2 + (m.y - y) ^ 2 < 64 then return m.z end
+        end
+    end
+end
 function N.mesh_dense(pts, uses, why, sleep, done)
     local M = N.mesh()
     local z = zone_id()
@@ -6048,7 +6062,8 @@ function N.mw_nm_start(name, zone, x, y, ctx, guide)
             W.best, W.bt = math.huge, os.clock()
             return tell_ctx(ctx, string.format('%s: walking to %s -- %dy, straight there (no PlayerNav mesh for %s).', my_name(), what, math.floor(d + 0.5), zname(zone)))
         end
-        N.mesh_detour({x = x, y = y}, 'to ' .. name, nil, function(w)
+        W.gz = kind == 'npc' and N.npc_z(name, x, y) or nil   -- v7.58: his real height
+        N.mesh_detour({x = x, y = y, z = W.gz}, 'to ' .. name, nil, function(w)
             if N.MW ~= W then return end
             W.wait = nil
             W.best, W.bt = math.huge, os.clock()
@@ -6094,6 +6109,27 @@ function N.mw_tick(now)
         W.running = true
         return
     end
+    -- v7.58: the NPC came into view on another level than the way ends on: a new way
+    if W.kind == 'npc' and not W.gz and now - (W.zt or 0) > 1 then
+        W.zt = now
+        local e = W.pts[#W.pts]
+        local z = N.npc_z(W.name, e.x, e.y)
+        if z then
+            W.gz = z
+            if e.z and math.abs(e.z - z) > 3 then
+                W.wait = true
+                windower.ffxi.run(false)
+                W.running = false
+                N.mesh_detour({x = e.x, y = e.y, z = z}, 'to ' .. W.name .. ' (his level)', nil, function(w)
+                    if N.MW ~= W then return end
+                    W.wait = nil
+                    W.best, W.bt = math.huge, os.clock()
+                    if w and #w > 0 then W.pts, W.i = w, 1 end
+                end)
+                return
+            end
+        end
+    end
     local stop_at = W.kind == 'npc' and 4 or W.kind == 'door' and 1.5 or 3
     local q = W.pts[W.i]
     while q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2) < (W.i == #W.pts and stop_at or 1.5) do
@@ -6120,7 +6156,7 @@ function N.mw_tick(now)
             W.re, W.wait = true, true
             windower.ffxi.run(false)
             W.running = false
-            N.mesh_detour(last, 'stuck', nil, function(w)
+            N.mesh_detour({x = last.x, y = last.y, z = W.gz}, 'stuck', nil, function(w)
                 if N.MW ~= W then return end
                 W.wait = nil
                 W.best, W.bt = math.huge, os.clock()

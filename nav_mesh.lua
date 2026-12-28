@@ -33,7 +33,7 @@ local files = nil
 local C = nil            -- the kept mesh: {zone, nav, g, t, kb}
 local slice_t, can_yield = 0, false
 M.keep = 60              -- seconds a mesh is kept after its last use
-M.budget = 0.008         -- seconds of work per slice
+M.budget = 0.014         -- seconds of work per slice (v7.58: was 0.008; a way took 15 s of waiting)
 M.last = nil             -- what the last job did (aa nav mesh shows it)
 
 local function pause()
@@ -199,7 +199,7 @@ function M.with(zone, fn, done, sleep)
                 if not ok then return nil, tostring(a) end
                 return a, b
             end
-            coroutine.sleep(0.02)
+            coroutine.sleep(0)   -- v7.58: the next frame (0.02 skipped one)
         end
     end
     if done then
@@ -498,23 +498,41 @@ local function path(nav, g, a, b)
     end
     local ra = region(nav, g, id, z)
     local zref = a.z or 0
-    for _, ring in ipairs({{0, 0}, {1, 3}, {4, 8}}) do   -- the spot itself, then close by
+    for _, ring in ipairs({{0, 0}, {0, 3}, {4, 8}}) do   -- the spot itself and close by, then farther
         local L = levels(nav, g, b, zref, ring[1], ring[2])
+        if ring[2] == 0 then   -- quick: the spot itself, on your level and your piece
+            local q0
+            for _, q in ipairs(L) do if q.r == ra and math.abs(q.z - zref) < 4 then q0 = q end end
+            L = q0 and {q0} or {}
+        end
         if #L > 0 then
-            if not b.z then   -- a level on your own piece: the nearest to your height
-                local same = nil
+            -- v7.58 (Mark, 12-27: "tried to take him to the dinghy instead of curio
+            -- moogle", Port San d'Oria): the moogle stands 2y off the mesh of his own
+            -- level, so only the harbour under him was found (18 legs down there for
+            -- 9y). Every level within 3y counts now; the shortest way there wins.
+            local bw, bl = nil, math.huge
+            if not b.z then
+                local lev = {}
                 for _, q in ipairs(L) do
-                    q.d = q.off * 3 + math.abs(q.z - zref)
-                    if q.r == ra and (not same or q.d < same.d) then same = q end
-                end
-                if same then
-                    local w, e = path1(nav, g, a, {x = same.x, y = same.y, z = same.z})
-                    if w then
-                        if same.off > 0 then w[#w + 1] = {x = b.x, y = b.y, z = same.z} end
-                        return w
+                    if q.r == ra then
+                        local hit
+                        for _, v in ipairs(lev) do if math.abs(v.z - q.z) < 3 then hit = v; break end end
+                        if not hit then lev[#lev + 1] = q
+                        elseif q.off < hit.off then
+                            for k, v in ipairs(lev) do if v == hit then lev[k] = q end end
+                        end
                     end
-                    why = e
                 end
+                for _, q in ipairs(lev) do
+                    local w, e = path1(nav, g, a, {x = q.x, y = q.y, z = q.z})
+                    if w then
+                        if q.off > 0 then w[#w + 1] = {x = b.x, y = b.y, z = q.z} end
+                        local l, px, py = q.off * 2, a.x, a.y
+                        for _, p in ipairs(w) do l = l + math.sqrt((p.x - px) ^ 2 + (p.y - py) ^ 2); px, py = p.x, p.y end
+                        if l < bl then bw, bl = w, l end
+                    else why = e end
+                end
+                if bw then return bw end
             end
             local q, list = chain(steps(nav, g), A, ra, L)
             if q then
