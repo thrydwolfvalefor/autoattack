@@ -294,9 +294,16 @@ local function in_mog_house()
     local i = windower.ffxi.get_info()
     return i and i.mog_house and true or false
 end
+-- v7.73 (Mark, 12-28: "//aa nav Hovering Hotpot, its trying to warp by talking to
+-- curio moogle????"): shops never move you. A zone change within 30 s of buying
+-- there (an Instant Warp used right after) was learned as "the Curio Vendor
+-- Moogle takes you to Tavnazian Safehold" (Asrahd: to Mog Garden) -- neither is
+-- learned, planned or kept now. (Green Thumb Moogle really moves you: not here.)
+N.not_zoner = {['Curio Vendor Moogle'] = true, ['Asrahd'] = true, ['Gate Guard'] = true}
 local function add_route(key, L)
     local z, name, to = tostring(key):match('^npc:(%d+):(.-):(%d+)$')
     if not z or type(L) ~= 'table' then return end
+    if N.not_zoner[name] then return end   -- v7.73
     if N.pcs and N.pcs[name] then return end   -- v6.14: a menu your own character opened (Sortie gadget...) is no NPC
     z, to = tonumber(z), tonumber(to)
     for _, tr in ipairs(TR_FROM[z] or {}) do
@@ -647,6 +654,14 @@ local function load_char()
         if N.learned[k] == nil and not (who and (N.pcs[who] or (aa_is_friend and aa_is_friend(who)))) then
             N.learned[k], N.lbase[k] = v, v
         end
+    end
+    do   -- v7.73: a shop's "zone move" learned by mistake is dropped (saved back without it)
+        local gone = 0
+        for k in pairs(N.learned) do
+            local who = type(k) == 'string' and k:match('^npc:%d+:(.-):%d+')
+            if who and N.not_zoner[who] then N.learned[k] = nil; gone = gone + 1 end
+        end
+        if gone > 0 then pcall(save_learned) end
     end
     for k, v in pairs(N.learned) do if type(v) == 'table' then add_route(k, v) end end   -- v5.22
     -- v7.37: placeholders AA "learned" (any mob on the NM's spot) are out of the
@@ -3297,6 +3312,7 @@ windower.register_event('zone change', function(new_id, old_id)
     N.choice = nil
     local fixed = ch and FIXED_ONLY[ch.zone .. ':' .. ch.name]   -- v5.24: "return from whence you came" isn't a route
     if ch and fixed and not fixed[new_id] then ch = nil end
+    if ch and N.not_zoner[ch.name] then ch = nil end   -- v7.73: a shop never moved you
     if ch and os.clock() - ch.t < 30 and new_id ~= ch.zone then
         local k = 'npc:' .. ch.zone .. ':' .. ch.name .. ':' .. new_id
         -- v5.32: NPCs that sell a key item: the choice made WITHOUT it (buy and

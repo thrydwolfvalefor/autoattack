@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.72'
+_addon.version  = '7.73'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17533,6 +17533,13 @@ v7.72 - An NM's window is its minimum (Mark, 12-28: "the stat is '1 hour minimum
         kill -> 98 min). Now the window is nav.farm_nm_window (60 min) and a
         pop timed sooner can only lower it; later pops are the placeholder's
         luck and leave it.
+v7.73 - Shops never move you (Mark, 12-28: "//aa nav Hovering Hotpot, its trying
+        to warp by talking to curio moogle????"). A zone change within 30 s of
+        buying at the Curio Vendor Moogle (an Instant Warp used right after)
+        had been learned as "Curio Vendor Moogle -> Tavnazian Safehold", and
+        Asrahd as a way to Mog Garden; both shipped in aa_navdata. The Curio
+        Vendor Moogle, Asrahd and Gate Guards are never learned or planned as
+        zone moves now, and those entries are dropped at load.
 ]]
 
 
