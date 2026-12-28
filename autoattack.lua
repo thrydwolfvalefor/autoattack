@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.95'
+_addon.version  = '7.96'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17717,6 +17717,12 @@ v7.95 - Short Voidwalker hops (Mark, 12-28: "at 5 yalms message... he doesnt mov
         is there a better way?"): a beam under 12y is just run straight that
         way for that many yalms (no mesh way -- for a hop that short it found
         nothing to walk); within 4y, two rests, then a run onto it.
+v7.96 - Wait for the respawn where it will be found (Mark, 12-28: "lets have the
+        farm go back to the expected spawn location of the NM when the spawn
+        time wait starts"). A Voidwalker comes back on any of the zone's spawn
+        spots, so when the hour's wait starts AA walks to the spawn spot with
+        the most of them within the abyssite's reach (300y) and waits there --
+        the first /heal when the hour is up points straight at it.
 ]]
 
 

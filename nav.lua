@@ -13823,13 +13823,34 @@ function N.vw_loop(V)
         if left and left > 0 then
             if not V.wait_told then
                 V.wait_told = true
-                N.vw_say(V, string.format('%s respawns an hour after its last kill -- no /heal until then (%s); AA waits here.', V.target.name, N.ms(left)))
+                -- v7.96 (Mark, 12-28: "lets have the farm go back to the expected spawn
+                -- location of the NM when the spawn time wait starts"): a Voidwalker
+                -- comes back on one of the zone's spawn spots (any of them) -- AA waits
+                -- on the spot with the most of them within the abyssite's 300y reach,
+                -- so the first /heal when the hour is up finds it wherever it is
+                local z = V.zones[V.zi]
+                if N.vw_goto_zone(V, z) then
+                    local w = N.vw_wait_spot(z)
+                    local m = windower.ffxi.get_mob_by_target('me')
+                    if w and m and m.x and math.sqrt((w.x - m.x) ^ 2 + (w.y - m.y) ^ 2) > 8 then
+                        N.vw_say(V, string.format('%s respawns an hour after its last kill -- no /heal until then (%s); waiting at (%d, %d), %d of its %d spawn spots within the abyssite\'s reach.',
+                            V.target.name, N.ms(left), w.x, w.y, w.n, w.all))
+                        N.mw_nm_start('the Voidwalker waiting spot', z, w.x, w.y, V.ctx, nil, 3)
+                        local t0 = os.clock()
+                        coroutine.sleep(1)
+                        while N.VW == V and N.MW and os.clock() - t0 < 120 and not N.vw_attacker() do coroutine.sleep(0.5) end
+                        if N.MW then windower.ffxi.run(false); N.MW = nil end
+                    else
+                        N.vw_say(V, string.format('%s respawns an hour after its last kill -- no /heal until then (%s); AA waits here.', V.target.name, N.ms(left)))
+                    end
+                end
             end
             V.phase = string.format('waiting for %s -- back in %s (%d killed)', V.target.name, N.ms(left), V.kills)
             if now - (V.last_say or 0) > 60 then N.vw_say(V, 'farm ' .. V.target.name .. ' -- ' .. V.phase .. '.') end
             coroutine.sleep(5)
         else
             V.hunt = hunt
+            V.wait_told = nil   -- v7.96: the next wait walks to the waiting spot again
             local z = V.zones[V.zi]
             if not N.vw_goto_zone(V, z) then
                 V.zi = V.zi % #V.zones + 1
@@ -13963,6 +13984,25 @@ function N.vw_nudge(V, dx, dy, dist)
         if not (m and m.x) or math.sqrt((m.x - x0) ^ 2 + (m.y - y0) ^ 2) >= dist then break end
     end
     windower.ffxi.run(false)
+end
+-- v7.96: the zone's spawn spot with the most spawn spots within 280y (then the
+-- smallest total distance to them) -- where to wait for a respawn
+function N.vw_wait_spot(z)
+    local L = N.VW_POS[z]
+    if not L then return nil end
+    local pts = {}
+    for x, y in L:gmatch('(%-?%d+),(%-?%d+)') do pts[#pts + 1] = {x = tonumber(x), y = tonumber(y)} end
+    local best, bn, bs
+    for _, p in ipairs(pts) do
+        local n, s = 0, 0
+        for _, q in ipairs(pts) do
+            local d = math.sqrt((p.x - q.x) ^ 2 + (p.y - q.y) ^ 2)
+            if d <= 280 then n = n + 1 end
+            s = s + d
+        end
+        if not bn or n > bn or (n == bn and s < bs) then best, bn, bs = p, n, s end
+    end
+    return best and {x = best.x, y = best.y, n = bn, all = #pts} or nil
 end
 function N.vw_dirtxt(dx, dy)
     local a = math.deg(math.atan2(dx, dy)) % 360
