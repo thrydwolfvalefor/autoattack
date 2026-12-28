@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.48'
+_addon.version  = '7.49'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17345,6 +17345,15 @@ v7.48 - Pop farm keeps only its part of the pop list (Mark, 12-27: "So the
         their ??? pops and those pop items' droppers -- a few KB). The mob
         list (aa_mobs) was already read for the current zone only, the NM
         list only for a moment.
+v7.49 - //aa drops works typed; every mob's drops (Mark, 12-27: "//aa drops
+        raw 51 ameretat.... this is not working" / "Regular mob drops ... yes").
+        * Typed //aa drops, pops, redproc (rp), find, where, con and mem said
+          "Unknown command" -- they only ran by /p or /tell. They run typed now.
+        * aa_pops.lua has every mob's drops from the server data (was NMs and
+          mobs that drop pop items): 5,914 drop lines, 2,903 item names
+          (353 KB; template variants like _noroam / _2 merged). aa farm <item> lists regular mobs too (Bugbear Bondman for
+          Bugbear Mask); the pick list prints the top 15 in chat, the window
+          has them all. The farm still keeps only its part (v7.48).
 ]]
 
 

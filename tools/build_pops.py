@@ -98,11 +98,18 @@ for (zid, n), t in templates.items():
         if it in ITEM: dl.append((ITEM[it], CH.get(str(d.get('chance')), str(d.get('chance')))))
     pop_drops = [x for x in dl if x[0] in popset]
     kd = kidrop.get(n) if zid in ZONE.values() else None
-    if is_nm or pop_drops or kd:
-        keep = dl if is_nm else pop_drops
+    # v7.49: every mob's drops (was NMs + mobs dropping pop items)
+    if dl or kd:
+        keep = dl
         for i, _ in keep: used_items[i] = 1
         k1, k2 = kd if kd else ([], [])
         for k in k1 + k2: used_kis[k] = 1
+        n = re.sub(r'(_noroam|_[0-9]+)$', '', n)   # v7.49: a template variant (_noroam, _2) is the same mob
+        if (zid, n) in drops:
+            o = drops[(zid, n)]
+            have = {i for i, _ in o[1]}
+            keep = o[1] + [x for x in keep if x[0] not in have]
+            is_nm, k1, k2 = o[0] or is_nm, o[2] or k1, o[3] or k2
         drops[(zid, n)] = (is_nm, keep, k1, k2)
 # names
 IN = {v: k for k, v in ITEM.items()}

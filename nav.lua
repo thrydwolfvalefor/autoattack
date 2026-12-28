@@ -9007,7 +9007,7 @@ function N.pf_choose(src, label, pick, reply)
     for k, s in ipairs(src) do
         local line = string.format(' %2d  %-26s %-20s %-18s %-18s ', k, N.pops_pretty(s.d.name):sub(1, 26), zname(s.d.zone):sub(1, 20),
             N.pop_rate_txt(s.ch), (s.d.nm and 'NM, ' or '') .. s.how)
-        reply(line)
+        if k <= 15 then reply(line) elseif k == 16 then reply(string.format('  ... %d more in the window (mouse wheel for pages).', #src - 15)) end   -- v7.49
         rows[#rows + 1] = {text = line, trade = function() pick(k) end}
     end
     local la = ' all -- every one of them (the most common first, the rest in the respawn waits) '

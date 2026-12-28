@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v7.48 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +0 new
+-- AutoAttack group skillchain knowledge (master) v7.49 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +1 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "7.48",
+version = "7.49",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -733,7 +733,7 @@ wsm = {
     ["Rudra's Storm@Azi Dahaka"] = {n = 2, a = 19.332, t = 1796187003},
     ["Rudra's Storm@Black Triple Stars"] = {n = 1, a = 14.457, t = 1798334878},
     ["Rudra's Storm@Boggart"] = {n = 1, a = 12.489, t = 1798315629},
-    ["Rudra's Storm@Bugbear Bondman"] = {n = 9, a = 15.163, t = 1798413191},
+    ["Rudra's Storm@Bugbear Bondman"] = {n = 10, a = 14.949, t = 1798424810},
     ["Rudra's Storm@Bugbear Strongman"] = {n = 1, a = 13.474, t = 1798421330},
     ["Rudra's Storm@Demisang Deleterious"] = {n = 9, a = 5.929, t = 1797069320},
     ["Rudra's Storm@Jagil"] = {n = 5, a = 14.709, t = 1798371038},
@@ -1987,7 +1987,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Azi Dahaka", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Black Triple Stars", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Boggart", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Bugbear Bondman", 9},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Bugbear Bondman", 10},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Bugbear Strongman", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Demisang Deleterious", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Jagil", 5},

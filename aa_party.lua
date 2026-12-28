@@ -4054,7 +4054,12 @@ local LOCAL = {invite = true, fight = true, stack = true, follow = true, unfollo
                mount = true, dismount = true, pass = true, status = true, ping = true,
                lot = true, retrust = true, sneak = true, invis = true, invisible = true,
                warp = true, ['299'] = true, reload = true, rl = true, update = true, rollback = true, version = true,
-               nav = true, buy = true, trade = true, pop = true, farm = true}   -- v5.06, v5.45, v5.49, v5.66, v6.44
+               nav = true, buy = true, trade = true, pop = true, farm = true,   -- v5.06, v5.45, v5.49, v5.66, v6.44
+               -- v7.49 (Mark, 12-27: "//aa drops raw 51 ameretat.... this is not working"):
+               -- typed //aa drops / pops / redproc / find / where / con / mem were "Unknown
+               -- command" (they only worked by /p or /tell) -- they run here too now
+               drops = true, pops = true, redproc = true, rp = true, find = true, where = true,
+               con = true, mem = true, memory = true}
 
 function aa_party_command(command, args)
     -- v4.75: //aa assist / //aa pull typed (not started by aa fight): stay put

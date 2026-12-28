@@ -222,468 +222,850 @@ N	Taxet	261	17846834	-280,0,-290	6015		qm_taxet
 N	Transcendent_Scorpion	261	17846832	-230,-0,36	6013		qm_transcendent_s
 N	Unfettered_Twitherym	261	17846830	278,0,-129	6011		qm_unfettered
 D	Aipaloovik	1	1	868:U		
+D	Fishtrap	1	0	1727:U,1617:VR		
+D	Flytrap	1	0	1617:R		
+D	Giant_Pugil	1	0	1727:U,4484:R		
+D	Ooze	1	0	1727:U,637:R		
+D	Protozoan_fished	1	0	1727:U,637:R		
+D	Snipper_fished	1	0	936:C,4400:R,881:VR		
 D	Stubborn_Dredvodd	1	1	15296:A,14667:U,15326:C		
+D	Thickshell_fished	1	0	936:C,4400:VR		
+D	Thunder_Elemental	1	0	4108:A,4108:C,4108:C		
 D	Vodyanoi	1	1	14335:C,15368:U		
-D	Cryptonberry_Assassin_4833	2	1			
-D	Cryptonberry_Assassin_4834	2	1			
-D	Cryptonberry_Assassin_847	2	1			
-D	Cryptonberry_Executor	2	1			
+D	Water_Elemental	1	0	4109:A,4109:C,4109:C		
+D	Battrap	2	0	1617:R		
+D	Beady_Beetle	2	0	846:C,894:R		
+D	Birdtrap	2	0	1617:R		
+D	Bulldog_Bats	2	0	922:C,891:C		
+D	Clipper_fished	2	0	936:C,4400:R,881:VR		
+D	Digger_Wasp	2	0	846:U,925:VR		
+D	Diving_Beetle	2	0	894:R,846:C		
+D	Fishtrap	2	0	1727:U,1617:VR		
+D	Flytrap	2	0	1617:R		
+D	Forest_Tiger	2	0	884:C,861:U		
+D	Fosse_Pugil	2	0	868:U		
+D	Ghoul_blm	2	0	880:C,940:R		
+D	Ghoul_war	2	0	880:C,940:R		
+D	Glide_Bomb	2	0	928:C,17316:U		
 D	Hercules_Beetle	2	1	894:C,15422:U,846:VC		
+D	Land_Pugil	2	0	868:U		
+D	Marsh_Funguar	2	0	4374:C,4373:U		
 D	Mycophile	2	1	14884:C		
-D	Orcfeltrap	2	1			
 D	Orctrap	2	1	1617:C,17792:U,15291:R		
-D	Para	2	1			
+D	Poison_Funguar_Carpenters	2	0	4374:C,4373:R		
+D	Sabertooth_Tiger_CL_BD	2	0	884:VC,861:U		
+D	Shrieker_Carpenters_Landing	2	0	4374:C,4373:U		
+D	Snipper_fished	2	0	936:C,4400:R,881:VR		
+D	Specter_Bat	2	0	922:C,891:U,924:VR		
+D	Spider_Wasp	2	0	846:U,925:VR		
+D	Spinous_Pugil	2	0	868:U		
+D	Spunkie_Carpenters_Landing	2	0	928:C,17316:U		
+D	Stag_Beetle	2	0	846:C,894:R		
 D	Tempest_Tigon	2	1	16026:C		
+D	Thunder_Elemental	2	0	4108:A,4108:C,4108:C		
+D	Triangle_Crab	2	0	936:C,4400:VR		
+D	Water_Elemental	2	0	4109:A,4109:C,4109:C		
+D	Wendigo_war	2	0	880:C,940:R		
+D	Wight_blm	2	0	880:C,4824:R		
+D	Will-o-the-Wisp_Carpenters_Landi	2	0	928:C,17316:U		
+D	Clot	3	0	1633:R		
+D	Colossal_Calamari	3	0	888:C,4484:VR		
+D	Cutter_Manaclipper	3	0	936:C,4400:R,881:VR		
 D	Cyclopean_Conch	3	1	1618:R		
+D	Fatty_Pugil	3	0	868:U,4484:R		
+D	Ghost_Crab_fished	3	0	936:C,4400:R,881:VR		
 D	Harajnite	3	1	1618:U,1719:R		
+D	Kraken_fished	3	0	888:C,4484:VR		
+D	Uragnite	3	0	888:C,1618:R		
 D	Zoredonite	3	1	888:R,14668:C,15173:C,15300:A,17450:C		
-D	Bismarck	4	1			
-D	Coastal_Opo-opo	4	0	4468:U		
-D	Dalham	4	1			
-D	Hobgoblin_Venerer	4	0	1878:R		
-D	Intuila	4	1			
+D	Alraune	4	0	4368:U,4369:R		
+D	Bight_Rarab	4	0	856:U,4358:C		
+D	Camelopard	4	0	4359:C,4359:U,893:R,2123:U		
+D	Catoblepas	4	0	4359:C,4359:U,893:R,2123:U		
+D	Coastal_Opo-opo	4	0	17296:C,4468:U,5187:R,4412:VR		
+D	Coralline_Uragnite	4	0	888:C,1889:U,1618:R		
+D	Eft	4	0	4362:U,1623:R,1741:VR		
+D	Ghost_Crab_fished	4	0	936:A,4400:C,881:U		
+D	Goblin_Pathfinder	4	0	1708:R,511:R,510:VR,749:VR		
+D	Goblin_Shaman	4	0	511:R,510:VR,749:VR		
+D	Grindylow	4	0	936:A,4400:C,881:U		
+D	Hobgoblin_Animalier	4	0	511:R,510:VR		
+D	Hobgoblin_Fascinator	4	0	511:R,510:VR		
+D	Hobgoblin_Martialist	4	0	508:R,507:VR		
+D	Hobgoblin_Toreador	4	0	511:R,510:VR		
+D	Hobgoblin_Venerer	4	0	511:R,510:VR,1878:R		
+D	Hypnos_Eft	4	0	1741:C,4362:U,1623:R		
+D	Ignis_Fatuus_Bibiki_Bay	4	0	928:A,17316:C		
 D	Intulo	4	1	14759:C,15372:U,1623:U		
+D	Island_Rarab	4	0	856:U,4358:C		
+D	Jagil	4	0	868:U,4484:R		
+D	Kraken	4	0	888:C,4484:VR		
+D	Kraken_fished	4	0	888:C,4484:VR		
 D	Lancet_Jagil	4	1	1668:A		
-D	Peerifool	4	1			
-D	Primordial_Pugil	4	1			
-D	Rohemolipaud	4	1			
+D	Locus_Bight_Rarab	4	0	856:U,4358:C		
+D	Locus_Camelopard	4	0	4359:C,4359:U,893:R,2123:U		
+D	Locus_Ghost_Crab	4	0	936:A,4400:C,881:U		
+D	Locus_Hypnos_Eft	4	0	1741:C,4362:U,1623:R		
+D	Marine_Dhalmel	4	0	893:R,4359:U,4359:U,857:VR,857:VR,938:VR		
+D	Raven	4	0	847:C,4570:R		
 D	Serra	4	1	15347:U,868:R,4484:VR		
 D	Shankha	4	1	16187:U		
 D	Shen	4	1	14469:A		
-D	Shens_Filtrate	4	1			
 D	Splacknuck	4	1	16298:U		
+D	Tartarus_Eft	4	0	1741:C,4362:U,1623:R		
+D	Toucan	4	0	847:C,4570:R		
+D	Tragopan	4	0	847:C,4570:R		
+D	Tropical_Rarab	4	0	856:U,4358:C		
+D	Viscous_Clot	4	0	1633:R		
+D	Agloolik	5	0	17306:C		
+D	Akselloak	5	0	17306:C		
 D	Black_Coney	5	1	4358:C,17212:U,4382:R		
 D	Bonnacon	5	1	5152:VC,1628:C,18052:U,15323:U		
-D	Camahueto	5	1			
+D	Brontotaur	5	0	1620:U,1621:R		
+D	Buffalo	5	0	5703:C,5152:U,1628:VR		
+D	Cwn_Annwn	5	0	858:R,1725:U,940:VR		
+D	Doom_Mage	5	0	880:C,940:U,4759:R		
+D	Doom_Soldier	5	0	880:C,4876:VR,4877:VR,4878:VR		
+D	Dread_Demon_UR	5	0	902:U,886:R,4754:R,4783:R,4784:VR,4755:VR,4812:SR		
+D	Esbat	5	0	922:VC,891:U,924:R,930:VR		
+D	Fachan	5	0	557:U,921:C,935:R		
 D	Father_Frost	5	1	17306:VC,15507:C		
 D	Frost_Flambeau	5	1	2819:U,2820:U		
 D	Geush_Urvan	5	1	15465:A		
-D	Glacier_Eater	5	0	643:VR		
-D	Isarukitsck	5	1			
+D	Giant_Buffalo	5	0	5703:C,5152:U,1628:R,1615:VR		
+D	Glacier_Eater	5	0	1885:C,642:C,643:VR		
+D	Gore_Demon_UR	5	0	902:R,886:R		
+D	Ice_Elemental	5	0	4105:A,4105:C,4105:C		
 D	Jormungand	5	1	647:A,647:A,647:A,647:A,17586:C		
-D	Little_Wingman	5	1			
+D	Judicator_Demon_UR	5	0	902:U,886:R,4875:R		
+D	Kindred_Black_Mage_UR	5	0	902:R,4783:R,886:R		
+D	Kindred_Dark_Knight_UR	5	0	902:R,886:R		
+D	Kindred_Summoner_UR	5	0	902:R,886:R,4903:VR		
+D	Kindred_Warrior_UR	5	0	902:R,886:R		
+D	King_Buffalo	5	0	5703:C,5152:U,1628:R,1615:VR		
 D	Magnotaur	5	1	18770:U		
-D	Mountain_Worm	5	0	643:VR		
+D	Mindgazer	5	0	939:R,914:C		
+D	Molech	5	0	1620:U,1621:R		
+D	Morozko	5	0	17306:C		
+D	Mountain_Worm	5	0	1885:C,642:U,643:VR		
 D	Mountain_Worm_NM	5	1	14886:U,1885:C		
+D	Nightmare_Bats_Uleguerand_Range	5	0	922:VC,891:U,924:R,930:VR		
+D	Nival_Raptor	5	0	853:U		
+D	Phasma	5	0	825:C,4788:U		
+D	Polar_Hare	5	0	4358:C,856:U,4382:R		
+D	Scowlenkos	5	0	557:U,921:C,935:R		
 D	Skvader	5	1	2820:U,2821:U		
+D	Smolenkos	5	0	557:U,921:C,935:R		
+D	Snoll	5	0	17306:C		
 D	Snow_Maiden	5	1	17306:VC,15507:C		
+D	Srei_Ap	5	0	825:C,1844:R,4788:R		
+D	Stygian_Demon_UR	5	0	902:U,886:R,4897:R		
+D	Succubus_Bats_Uleguerand_Range	5	0	922:VC,891:U,924:R,930:VR		
+D	Tyrannotaur	5	0	1620:U,1621:R		
+D	Uleguerand_Tiger	5	0	884:C,861:U,1725:R		
+D	Variable_Hare	5	0	4358:C,856:U,4382:R		
 D	White_Coney	5	1	4358:C,17212:U,4382:R		
-D	Eldertaur	6	1			
-D	Mindertaur	6	1			
-D	Snoll_Tzar	6	1			
+D	Air_Elemental	7	0	4106:A,4106:C,4106:C		
 D	Alastor_Antlion	7	1	15350:A		
 D	Ambusher_Antlion	7	1	14467:A,1616:R		
-D	Bloody_Skull	7	1			
+D	Arch_Corse	7	0	1740:C,1614:U,1639:R		
+D	Attohwa_Coeurl	7	0	927:C,4377:U,863:U		
+D	Bane_Lizard	7	0	926:C,852:R,4362:U		
+D	Bifrons_Attohwa_Chasm	7	0	928:A,17316:C		
+D	Burrow_Antlion	7	0	1616:R,1649:R		
+D	Cave_Antlion	7	0	1649:C,1864:C,1616:U		
+D	Chasm_Lizard	7	0	926:C,852:R,4362:U		
 D	Citipati	7	1	15374:U,1614:U,18001:R		
-D	Executioner_Antlion	7	1			
-D	Feeler_Antlion	7	1			
-D	Fjalar	7	1			
-D	Lioumere	7	1			
-D	Muut	7	1			
-D	Muuts_Hound_Warrior	7	1			
-D	Muuts_Sacrifice	7	1			
+D	Corse	7	0	880:VC,1740:U,1614:R,1639:VR		
+D	Cutlass_Scorpion_AC	7	0	897:VC,896:U,1473:R		
+D	Doom_Scorpion	7	0	897:C,896:U		
+D	Earth_Elemental	7	0	4107:A,4107:C,4107:C		
+D	Flesh_Eater_AC	7	0	768:C,1654:R,640:U		
+D	Gallinipper_AC	7	0	846:U,1683:U		
+D	Goblin_Furrier	7	0	511:R,510:VR,749:VR,850:VR,848:VR,855:SR,506:UR		
+D	Goblin_Pathfinder	7	0	511:R,510:VR,749:VR		
+D	Goblin_Poacher	7	0	511:R,510:VR,749:VR		
+D	Goblin_Reaper	7	0	508:R,507:VR,4876:VR,4877:VR,4878:VR,749:VR		
+D	Goblin_Robber	7	0	511:R,510:VR,749:VR		
+D	Goblin_Shaman	7	0	511:R,510:VR,749:VR		
+D	Goblin_Smithy	7	0	508:R,507:VR		
+D	Goblin_Trader	7	0	511:R,510:VR,828:UR		
+D	Hecteyes_AC	7	0	914:C,914:U,939:R		
+D	Hunter_Antlion	7	0	1616:R		
+D	Lich	7	0	880:C,940:R		
+D	Master_Coeurl	7	0	4377:U,863:U,927:C		
+D	Monarch_Ogrefly	7	0	846:U,1683:U		
+D	Mummy	7	0	880:C,940:U		
+D	Ogrefly	7	0	846:U,1683:U		
+D	Pit_Antlion	7	0	1616:U,1649:R		
+D	Sand_Lizard	7	0	926:C,4362:U,852:R		
 D	Sargas	7	1	2811:U,2812:U		
 D	Sekhmet	7	1	16374:U		
 D	Tiamat	7	1	14869:C,27456:C		
+D	Tomb_Mage	7	0	880:C,940:U,4759:R		
+D	Tomb_Warrior	7	0	880:C,940:U		
+D	Tracer_Antlion	7	0	1616:VR		
+D	Tracker_Antlion	7	0	1616:R,1649:VR		
+D	Trench_Antlion	7	0	1649:C,1864:C,1616:U		
+D	Tulwar_Scorpion	7	0	897:C,896:U		
+D	Will-o-the-Wykes	7	0	928:A,17316:C		
 D	Xolotl	7	1	15182:VC,14873:U,18002:R		
-D	Armored_Hunter	8	1			
-D	Gwyn_Ap_Knudd	8	1			
-D	Race_Runner	8	1			
-D	Shikaree_X	8	1			
-D	Shikaree_X_2	8	1			
-D	Shikaree_Xs_Rabbit	8	1			
-D	Shikaree_Xs_Rabbit_2	8	1			
-D	Shikaree_Z	8	1			
-D	Shikaree_Z_2	8	1			
-D	Shikaree_Zs_Wyvern	8	1			
-D	Shikaree_Zs_Wyvern_2	8	1			
-D	Shrewd_Hunter	8	1			
-D	Swift_Hunter	8	1			
-D	Gargoyle-Iota	9	1			
-D	Gargoyle-Kappa	9	1			
-D	Gargoyle-Lambda	9	1			
-D	Gargoyle-Mu	9	1			
-D	Gargoyle_5158	9	1			
-D	Gargoyle_5158_10	9	1			
-D	Gargoyle_5158_11	9	1			
-D	Gargoyle_5158_12	9	1			
-D	Gargoyle_5158_13	9	1			
-D	Gargoyle_5158_14	9	1			
-D	Gargoyle_5158_15	9	1			
-D	Gargoyle_5158_16	9	1			
-D	Gargoyle_5158_2	9	1			
-D	Gargoyle_5158_3	9	1			
-D	Gargoyle_5158_4	9	1			
-D	Gargoyle_5158_5	9	1			
-D	Gargoyle_5158_6	9	1			
-D	Gargoyle_5158_7	9	1			
-D	Gargoyle_5158_8	9	1			
-D	Gargoyle_5158_9	9	1			
-D	Goblin_Jeweler	9	0	4509:C		
-D	Golden-Tongued_Culberry	9	1			
+D	Archaic_Chest	9	0	1693:VC		
+D	Avalanche	9	0	17306:C		
+D	Blubber_Eyes_PX	9	0	939:R,1064:R,914:C		
+D	Camazotz_PX	9	0	1782:R,922:C,891:U,1064:R,930:VR		
+D	Cryptonberry_Cutter	9	0	1119:C,1064:R,4171:U,17303:VR,4962:VR,4956:SR,4953:SR		
+D	Cryptonberry_Harrier	9	0	1119:C,1064:R,4171:U,4901:VR		
+D	Cryptonberry_Plaguer	9	0	1119:C,1728:R,4171:U,1064:VR		
+D	Cryptonberry_Stalker	9	0	1119:C,1728:R,724:R,1064:R,4171:VR		
+D	Dark_Elemental	9	0	4111:A,4111:C,4111:C		
+D	Demonic_Millstone	9	0	954:C,914:U		
+D	Dire_Bat_PsoXja	9	0	1782:VR,922:C,891:U,930:VR		
+D	Diremite	9	0	2013:VC,2013:VC,1782:C,1694:U,1626:R		
+D	Diremite_Assaulter	9	0	1694:C,1782:C,1626:U		
+D	Diremite_Dominator	9	0	1694:C,1782:C,1626:U		
+D	Diremite_Stalker	9	0	1782:U,1700:C,1694:U,1626:R		
+D	Frost_Lizard	9	0	1692:C,852:R,4362:U		
+D	Gargoyle	9	0	1064:R,1165:R,914:U		
+D	Gazer_PX	9	0	939:R,914:C		
+D	Goblin_Alchemist	9	0	1428:U,4702:U,4719:R,4613:VR,4618:VR,4741:R,4750:R		
+D	Goblin_Bandit	9	0	511:R,510:VR,748:VR		
+D	Goblin_Bouncer	9	0	508:R,507:VR,748:VR		
+D	Goblin_Enchanter	9	0	511:R,510:VR,650:VR,744:VR,745:SR,746:SR		
+D	Goblin_Hunter	9	0	511:R,510:VR,748:VR		
+D	Goblin_Jeweler	9	0	4509:C,605:U,511:R,510:VR,4518:R		
+D	Goblin_Mercenary	9	0	1426:R,508:R,507:VR,748:VR		
+D	Goblin_Veterinarian	9	0	17088:VC,859:C,1434:U,17865:R		
 D	Gyre-Carlin_PX	9	1	1782:C,14866:U,17247:U,1626:U		
-D	Nunyunuwi	9	1			
-D	Diabolos_DN	10	1			
-D	Diabolos_WD	10	1			
-D	Diabolos_WD_2	10	1			
-D	Diremite_Dominator	10	1			
-D	Diremite_TSM	10	1			
-D	Bugallug	11	1			
+D	Ice_Elemental	9	0	4105:A,4105:C,4105:C		
+D	Labyrinth_Lizard_PX	9	0	1064:VR,926:C,4362:U,852:R		
+D	Magic_Millstone	9	0	954:C,914:U,1064:VR		
+D	Maledict_Millstone	9	0	954:C,954:C,914:R		
+D	Maze_Lizard	9	0	926:C,4362:U,852:R		
+D	Million_Eyes_PX	9	0	939:R,914:C		
+D	Morozko	9	0	17306:C		
+D	Purgatory_Bat_PsoXja	9	0	1782:VR,922:C,891:U,930:VR		
+D	Snoll	9	0	17306:R		
+D	Snow_Lizard	9	0	1692:C,852:R,4362:U		
+D	Snowball	9	0	17306:C,1064:VR		
+D	Thousand_Eyes_PX	9	0	914:C,914:U,939:R		
+D	Vampire_Bat_PsoXja	9	0	1782:VR,922:C,891:U,930:VR		
+D	Amoebic_Nodule	11	0	637:C		
+D	Ancient_Bomb	11	0	1669:A,1669:C,1669:C,1669:U,1062:R		
+D	Blind_Crab	11	0	936:C,4400:VR		
+D	Bugbear_Bondman	11	0	1650:C,1062:R,1624:R,1654:VR		
 D	Bugbear_Muscleman	11	1	2827:U		
-D	Bugbear_Porterman	11	1			
+D	Bugbear_Servingman	11	0	1650:C,1624:R,1654:VR		
 D	Bugbear_Strongman	11	1	15369:C,14334:U,1624:R		
-D	Goblin_Preceptor	11	1			
+D	Cutter_fished	11	0	936:C,4400:R,881:VR		
+D	Dark_Bats_Oldton_Movalpolos	11	0	922:VC,891:U,924:R,930:VR		
+D	Earth_Elemental	11	0	4107:A,4107:C,4107:C		
+D	Ghost_Crab_fished	11	0	936:C,4400:R,881:VR		
+D	Goblin_Craftsman	11	0	508:R,507:VR		
+D	Goblin_Doorman	11	0	508:R,507:VR,1062:R		
+D	Goblin_Freelance	11	0	1858:U,508:R,507:VR		
+D	Goblin_Gutterman	11	0	511:R,510:VR		
+D	Goblin_Hammerman	11	0	1696:U,508:R,507:VR		
+D	Goblin_Leadman	11	0	1696:U,511:R,510:VR		
+D	Goblin_Oilman	11	0	1696:U,1062:R,508:R,507:VR		
+D	Goblin_Shovelman	11	0	1062:R,511:R,510:VR		
+D	Goblin_Tollman	11	0	1696:U,1062:R,511:R,510:VR		
 D	Goblin_Wolfman	11	1	15506:C,507:R,508:VR		
-D	Awoken_Andhrimnir	12	1			
+D	Moblin_Ashman	11	0	1062:R,1729:C,1858:U,1632:R,1625:VR		
+D	Moblin_Chapman	11	0	1651:C,1638:R,1861:U,1631:VR		
+D	Moblin_Coalman	11	0	1062:R,1638:R,1631:VR		
+D	Moblin_Gasman	11	0	1062:R,1638:R,1631:VR		
+D	Moblin_Gurneyman	11	0	1638:R,1631:VR		
+D	Moblin_Pickman	11	0	1638:R,1631:VR		
+D	Moblin_Pikeman	11	0	1062:R,1638:R,1631:VR		
+D	Moblin_Ragman	11	0	1638:R,1631:VR		
+D	Moblin_Repairman	11	0	1062:R,1638:R,1631:VR		
+D	Moblin_Rodman	11	0	1062:R,508:R,507:VR		
+D	Moblin_Witchman	11	0	1651:C,1638:U,1861:R,1631:VR		
+D	Snipper_fished	11	0	936:C,4400:VR		
+D	Stirge_Oldton_Movalpolos	11	0	922:VC,891:U,924:R,930:VR		
+D	Thunder_Elemental	11	0	4108:A,4108:C,4108:C,1062:R		
+D	Bugbear_Deathsman	12	0	1781:U,1624:R,1650:U,1063:R,1654:VR		
 D	Bugbear_Matman	12	1	15349:C,1781:U,1650:R,1624:VR		
+D	Bugbear_Trashman	12	0	1781:U,1624:R,1650:C,1654:VR		
+D	Bugbear_Watchman	12	0	1781:U,1624:R,1650:U,1063:R,1654:VR		
+D	Dire_Bat_Newton_Movalpolos	12	0	922:VC,891:U,924:R,930:VR		
+D	Earth_Elemental	12	0	4107:A,4107:C,4107:C		
 D	Goblin_Collector	12	1	14889:U		
+D	Goblin_Fireman	12	0	1684:U,508:R,507:VR		
+D	Goblin_Foreman	12	0	1684:U,511:R,510:VR		
+D	Goblin_Hangman	12	0	508:R,507:VR,947:U		
+D	Goblin_Headman	12	0	511:R,510:VR,947:U		
+D	Goblin_Junkman	12	0	947:U,1063:R,508:R,507:VR		
+D	Goblin_Lengthman	12	0	1684:U,511:R,510:VR		
+D	Goblin_Marksman	12	0	511:R,510:VR,947:U		
+D	Goblin_Packman	12	0	1684:U,508:R,507:VR		
+D	Goblin_Swordsman	12	0	1781:A,508:R,507:VR		
 D	Mimic	12	1	1063:A		
+D	Moblin_Aidman	12	0	1063:VR,1651:C,1861:U,1631:R		
+D	Moblin_Draftsman	12	0	1638:U,1861:U,1631:R,4769:VR,4798:VR,4799:VR,4818:VR		
+D	Moblin_Engineman	12	0	947:C,1638:U,1861:U,1631:R,4764:VR,4765:VR,4793:VR,4794:VR		
+D	Moblin_Groundman	12	0	1729:C,1625:U,1632:R		
+D	Moblin_Roadman	12	0	947:C,1638:U,17385:R,1631:R		
+D	Moblin_Scalpelman	12	0	1638:U,1631:R		
+D	Moblin_Tankman	12	0	1684:R,1638:U,1861:U,1631:VR		
+D	Moblin_Topsman	12	0	1651:C,1638:U,1631:R		
+D	Moblin_Workman	12	0	1684:R,1638:U,1631:VR		
+D	Moblin_Yardman	12	0	1684:R,1638:U,1631:VR		
+D	Nightmare_Bats_Newton_Movalpolos	12	0	922:C,891:U,924:U,1063:R,930:VR		
+D	Purgatory_Bat_Newton_Movapolos	12	0	922:C,891:U,924:U,1063:R,930:R		
+D	Succubus_Bats_Newton_Movalpolos	12	0	922:VC,891:U,924:R,930:VR		
 D	Swashstox_Beadblinker	12	1	1781:U,15371:C,13172:U		
 D	Sword_Sorcerer_Solisoq	12	1	2811:U,2819:U,2815:U		
-D	Awoken_Ariri_Samariri_Movalpolos	13	1			
-D	Awoken_Hildesvini_Movalpolos	13	1			
-D	Awoken_Vampyr_Jarl_Movalpolos	13	1			
-D	Bugbby	13	1			
-D	Chekochuk	13	1			
-D	Elvaan_Automaton	13	1			
-D	Fantoccini_Automaton	13	1			
-D	Galkan_Automaton	13	1			
-D	Gloom_Phantom	13	1			
-D	Hume_Automaton	13	1			
-D	Jabbos	13	1			
-D	Mithran_Automaton	13	1			
-D	Movamuq	13	1			
-D	Swipostik	13	1			
-D	Tarutaru_Automaton	13	1			
-D	Trikotrak	13	1			
+D	Thunder_Elemental	12	0	4108:A,4108:C,4108:C		
+D	Abxzomit	15	0	2490:VR		
 D	Alkonost	15	1	11563:C	1464	1296
 D	Arimaspi	15	1	11743:C,921:VR	1466	
-D	Ashtaerh_the_Gallvexed	15	1			
 D	Bakka	15	1	2938:A,2938:VC,16654:C,11593:R		
 D	Balaur	15	1	2943:A,2943:VC,13000:C,11591:R		1295
 D	Bloodeye_Vileberry	15	1	11516:A,12921:C,13001:R,3211:U,3213:U,1119:R,1162:VR		1290
 D	Bloodguzzler	15	1	16059:C		
 D	Bombadeel	15	1	11740:C		
 D	Clingy_Clare	15	1	11561:C	1461	
-D	Deep_Eye	15	0	2913:U		
-D	Deep_Eye_Small	15	0	2913:U		
+D	Cryptonberry_Occultist	15	0	1119:C,1162:U,2490:VR		
+D	Cryptonberry_Occultist_Small	15	0	1119:C,1162:U,2490:VR		
+D	Dapifer_Imp	15	0	2163:C,2490:VR		
+D	Dapifer_Imp_Small	15	0	2163:C,2490:VR		
+D	Deep_Eye	15	0	2913:U,557:R,935:VR		
+D	Deep_Eye_Small	15	0	2913:U,557:R,935:VR		
 D	Depths_Digester	15	1	11417:C,14041:R		
+D	Dybbuk	15	0	2490:VR		
+D	Dybbuk_Small	15	0	2490:VR		
 D	Eccentric_Eve	15	1	11513:A,12997:VC,14887:U,3210:VC,3213:R,920:R,837:VR		1289
+D	Ephemeral_Clionid	15	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_Large	15	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_Small	15	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_XLarge	15	0	2890:R,2888:VR		
+D	Ephemeral_Limule	15	0	2889:R,2888:VR		
+D	Ephemeral_Limule_Large	15	0	2889:R,2888:VR		
+D	Ephemeral_Limule_Small	15	0	2889:R,2888:VR		
+D	Ephemeral_Limule_XLarge	15	0	2889:R,2888:VR		
 D	Fear_Gorta	15	1	11527:C	1424	
 D	Fistule	15	1	11518:A,2931:A,2931:VC,3210:VC,3213:VC,11522:C,17808:R	1462	1293
 D	Gangly_Gean	15	1	11524:C,11598:R	1459	
-D	Gneiss_Leech	15	0	2903:U		
-D	Gneiss_Leech_Small	15	0	2903:U		
-D	Gunge_Slug	15	0	2904:U		
-D	Gunge_Slug_Small	15	0	2904:U		
-D	Hadal_Mirror	15	1			
+D	Gneiss_Leech	15	0	2903:U,924:C		
+D	Gneiss_Leech_Small	15	0	2903:U,924:C		
+D	Guimauve	15	0	11416:VC,19247:R		
+D	Gunge_Slug	15	0	2904:U,2509:VR		
+D	Gunge_Slug_Small	15	0	2904:U,2509:VR		
 D	Hadal_Satiator	15	1	11514:A,15430:C,15426:R,3212:VC,3210:U		1294
 D	Hexenpilz	15	1	11556:C		
-D	Highland_Treant	15	0	2906:U		
-D	Highland_Treant_Small	15	0	2906:U		
-D	Hoary_Ragwort	15	0	2909:U		
-D	Hoary_Ragwort_Small	15	0	2909:U		
+D	Highland_Rafflesia	15	0	2513:U,2514:R,2490:VR		
+D	Highland_Rafflesia_Small	15	0	2513:U,2514:R,2490:VR		
+D	Highland_Treant	15	0	2906:U,923:U,4448:U		
+D	Highland_Treant_Small	15	0	2906:U,923:U,4448:U		
+D	Hoary_Ragwort	15	0	2909:U,1237:VR		
+D	Hoary_Ragwort_Small	15	0	2909:U,1237:VR		
 D	Keratyrannos	15	1	11643:C	1465	
 D	Khalamari	15	1	11506:C,11603:R		1298
 D	Kukulkan	15	1	2932:A,2932:VC,11520:A,11731:VC,2497:U,3211:VC,3212:U	1463	1292
 D	Lentor	15	1	11421:C		
-D	Lesser_Arimaspi	15	1			
-D	Ley_Clionid	15	0	2914:U		
-D	Ley_Clionid_Small	15	0	2914:U		
+D	Ley_Clionid	15	0	2914:U,2890:R,2888:VR		
+D	Ley_Clionid_Small	15	0	2914:U,2890:R,2888:VR		
+D	Licorice	15	0	2490:U		
+D	Licorice_Small	15	0	2490:U		
 D	Meanderer	15	1	2490:VR		
-D	Mesa_Wivre	15	0	2910:U		
-D	Mesa_Wivre_Small	15	0	2910:U		
+D	Mesa_Wivre	15	0	2910:U,2427:C,2428:VR		
+D	Mesa_Wivre_Small	15	0	2910:U,2427:C,2428:VR		
 D	Morboling	15	0	2907:U		
 D	Morboling_Small	15	0	2907:U		
 D	Pavan	15	1		1413	
-D	Pavan_Large	15	1			
-D	Pavan_Small	15	1			
-D	Pustule	15	1			
-D	Qaitu	15	0	2905:U		
-D	Qaitu_Small	15	0	2905:U		
+D	Qaitu	15	0	2905:U,825:C,940:U,529:R		
+D	Qaitu_Small	15	0	2905:U,825:C,940:U,529:R		
 D	Raskovnik	15	1	2937:A,2937:VC,11553:VC,11555:R	1460	1297
-D	Razorback	15	0	2911:U		
-D	Razorback_Small	15	0	2911:U		
+D	Razorback	15	0	2911:U,4362:C,1623:R		
+D	Razorback_Small	15	0	2911:U,4362:C,1623:R		
 D	Sarcophilus	15	1	11526:C		
-D	Shadow_Funguar	15	0	2908:U		
-D	Shadow_Funguar_Small	15	0	2908:U		
-D	Siranpa-kamuy	15	1			
-D	Sods_Limule	15	0	2914:U		
-D	Sods_Limule_Small	15	0	2914:U		
+D	Shadow_Funguar	15	0	2908:U,4373:U,5682:U		
+D	Shadow_Funguar_Small	15	0	2908:U,4373:U,5682:U		
+D	Shadow_Lizard	15	0	2490:VR		
+D	Shadow_Lizard_Small	15	0	2490:VR		
+D	Sods_Limule	15	0	2914:U,2889:R,2888:VR		
+D	Sods_Limule_Small	15	0	2914:U,2889:R,2888:VR		
+D	Tonberry_Bedeviler	15	0	1119:C,1162:U,1443:VR,2490:VR		
+D	Tonberry_Bedeviler_Small	15	0	1119:C,1162:U,1443:VR,2490:VR		
 D	Tonberry_Lieje	15	1	2944:A,2944:VC,11550:C,11739:R	1467	
+D	Trotting_Sapling	15	0	953:U,572:U,575:U,2490:VR		
+D	Trotting_Sapling_Small	15	0	953:U,572:U,575:U,2490:VR		
 D	Turul	15	1	11730:VC,13573:C,14337:R,3211:VC,3212:VC		1291
+D	Viridis_Wyvern	15	0	1124:R,1122:U,2490:VR		
+D	Viridis_Wyvern_Small	15	0	1124:R,1122:U,2490:VR		
 D	Ypotryll	15	0	2912:U		
 D	Ypotryll_Small	15	0	2912:U		
 D	Cerebrator	16	1	1756:A,1720:VC,1720:VC,1720:VC		
-D	Memory_Receptacle_PH	16	1			
-D	Stray	16	1			
-D	Memory_Receptacle_PD	18	1			
+D	Seether_Prom	16	0	1689:U		
+D	Thinker_PH	16	0	1688:U,1687:U,1720:R		
+D	Wanderer_PV	16	0	1687:U		
+D	Weeper_PH	16	0	1688:U		
+D	Gorger_PD	18	0	1689:U,1688:U,1721:R		
 D	Satiator	18	1	1758:A,1721:VC,1721:VC,1721:VC		
-D	Stray	18	1			
+D	Seether_Prom	18	0	1687:U		
+D	Wanderer_PV	18	0	1688:U		
+D	Weeper_PV	18	0	1689:U		
+D	Neosatiator	19	0	4374:A,4373:C,1040:R,4375:R,1089:C		
 D	Coveter	20	1	1757:A,1722:VC,1722:VC,1722:VC		
-D	Memory_Receptacle_PM	20	1			
-D	Stray	20	1			
+D	Craver_PM	20	0	1687:U,1689:U,1722:R		
+D	Seether_Prom	20	0	1688:U		
+D	Wanderer_PV	20	0	1689:U		
+D	Weeper_PV	20	0	1687:U		
+D	Craver_PV	22	0	1687:U,1689:U,1723:R		
 D	Deviator	22	1	1723:A,1723:VC,1723:VC,1759:VC		
-D	Memory_Receptacle_PV	22	1			
-D	Ponderer	22	1			
-D	Propagator	22	1			
+D	Gorger_PV	22	0	1689:U,1688:U,1723:R		
 D	Provoker	22	1	1723:A,1723:VC,1723:VC,1761:VC		
-D	Solicitor	22	1			
-D	Stray_PV	22	1			
-D	Stray_Seether_PV	22	1			
-D	Stray_Weeper_PV	22	1			
+D	Seether_PV	22	0	1688:U		
+D	Thinker_PV	22	0	1688:U,1687:U,1723:R		
 D	Wailer	22	1	1723:A,1723:VC,1723:VC,1760:VC		
-D	Agonizer	23	1			
-D	Cumulator	23	1			
-D	Memory_Receptacle_PH	23	1			
-D	Memory_Receptacle_PH_2	23	1			
-D	Neoingurgitator	23	1			
-D	Procreator	23	1			
-D	Abhac	24	1			
-D	Abununnu	24	1			
+D	Wanderer_Large	22	0	1689:U		
+D	Weeper_Large	22	0	1687:U		
+D	Abraxas	24	0	842:C,842:C,843:R		
+D	Acrophies	24	0	924:U,930:R,1125:VR		
+D	Air_Elemental	24	0	4106:A,4106:C,4106:C		
 D	Amaltheia	24	1	874:A,531:A,895:C,859:VC,895:C,859:C,859:C,859:C		
-D	Asrai	24	1			
-D	Baumesel	24	1			
-D	Blackbone_Frazdiz	24	1			
-D	Cetic_Parasite	24	1			
+D	Atomic_Cluster	24	0	1667:A,1630:U,17305:R		
+D	Bugard	24	0	1640:C,1622:VR		
+D	Clipper_fished	24	0	936:C,4400:R,881:VR		
+D	Cluster	24	0	1667:A,17305:R,1630:U		
 D	Colorful_Leshy	24	1	14804:VC,703:R		
+D	Crimson_Knight_Crab	24	0	4400:C,881:U,1888:R		
+D	Dark_Elemental	24	0	4111:A,4111:C,4111:C		
+D	Death_Jacket_LM_MC	24	0	912:C,4370:U,846:R,925:VR		
 D	Defoliate_Leshy	24	1	14805:VC,703:R		
-D	Ferrocrab	24	1			
 D	Flockbock	24	1	2836:U		
-D	Gloam_Servitor_mage	24	1			
-D	Gloam_Servitor_melee	24	1			
-D	Immanibugard	24	1			
+D	Fomor_Beastmaster_LM	24	0	940:VR		
+D	Fomor_Monk_LM	24	0	1698:R,940:VR		
+D	Fomor_Paladin_LM	24	0	1698:R,940:VR		
+D	Fomor_Ranger	24	0	940:VR		
+D	Fomor_Ranger_Large	24	0	940:VR		
+D	Fomor_Samurai	24	0	1698:R,940:VR		
+D	Fomor_Summoner	24	0	940:VR		
+D	Fomor_Thief	24	0	940:VR		
+D	Fomor_Warrior	24	0	1698:R,940:VR		
+D	Gigantobugard	24	0	1640:C,1622:VR		
+D	Gigas_Braver	24	0	1666:U,499:VR,12290:R		
+D	Gigas_Catapulter	24	0	1666:U,499:VR,12290:R		
+D	Gigas_Fighter	24	0	1666:U,499:VR,12290:R		
+D	Gigas_Martialist	24	0	1666:U,499:VR,12290:R		
+D	Gigas_Slinger	24	0	1666:U,499:VR,12290:R		
+D	Gigas_Warwolf	24	0	1666:U,499:VR,12290:R		
+D	Gigas_Wrestler	24	0	1666:U,499:VR,12290:R		
+D	Grindylow	24	0	936:U,4400:U		
 D	Kurrea	24	1	15425:A		
+D	Leshachikha	24	0	953:C,574:R,575:VR		
+D	Leshy	24	0	923:C,918:U,4448:R		
 D	Megalobugard	24	1	15324:U,14659:U,1640:U,1718:R		
-D	Nakki	24	1			
-D	Padfoot	24	1			
-D	Petrocrab	24	1			
-D	Rainbringer_Yjatvot	24	1			
-D	Sengann	24	1			
-D	Vermillion_Fishfly	24	1			
-D	Vu-Murt	24	1			
-D	Yal-un_Eke	24	1			
-D	Alsha	25	1			
-D	Bloodswiller_Fly	25	1			
-D	Bloody_Coffin	25	1			
-D	Boggelmann	25	1			
+D	Miner_Bee	24	0	912:C,4370:U,846:R,925:VR		
+D	Orcish_Beastrider_LM	24	0	5154:R		
+D	Orcish_Bowshooter_LM	24	0	5154:R		
+D	Orcish_Brawler_LM	24	0	5154:R		
+D	Orcish_Footsoldier_LM	24	0	5154:R		
+D	Orcish_Gladiator_Lufaise	24	0	5154:R		
+D	Orcish_Nightraider_LM	24	0	5154:R		
+D	Orcish_Stonelauncher	24	0	17292:VR		
+D	Orcish_Trooper	24	0	5154:R		
+D	Tavnazian_Ram	24	0	859:C,895:U,531:R,5208:C		
+D	Tavnazian_Sheep	24	0	4372:C,882:R,505:R,505:R,4378:VR,4378:VR,5154:VR		
+D	Thunder_Elemental	24	0	4108:A,4108:C,4108:C		
+D	Vampire_Bat_Lufaise_Meadows	24	0	922:C,891:U,924:VR		
+D	Wingrats_Lufaise_Meadows	24	0	922:C,891:U,924:VR		
+D	Air_Elemental	25	0	4106:A,4106:C,4106:C		
+D	Atomic_Cluster	25	0	1667:A,1630:U,17305:R		
+D	Bigclaw_noaggro_MC	25	0	4400:C,881:U,1888:R,1193:VR		
+D	Bugard	25	0	1640:C,1680:R,1622:VR		
+D	Clipper_fished	25	0	936:C,4400:R,881:VR		
+D	Crimson_Knight_Crab	25	0	4400:C,881:U,1888:R		
+D	Dark_Elemental	25	0	4111:A,4111:C,4111:C		
+D	Death_Jacket_LM_MC	25	0	912:C,4370:U,846:R,925:VR		
+D	Diatryma_MC	25	0	5209:C,842:U,843:R		
+D	Fomor_Bard	25	0	1843:R,940:VR		
+D	Fomor_Paladin	25	0	1843:R,940:VR		
+D	Fomor_Red_Mage	25	0	1843:R,940:VR		
+D	Fomor_Summoner	25	0	940:VR		
+D	Gigantobugard	25	0	1640:VC,1680:U,1622:R		
+D	Gigas_Braver	25	0	497:C,12290:U,499:R		
+D	Gigas_Catapulter	25	0	497:C,12290:U,499:R,14018:VR		
+D	Gigas_Martialist	25	0	497:C,12290:U,499:R		
+D	Gigas_Warwolf	25	0	497:C,12290:U,499:R		
 D	Goaftrap	25	1	16035:R		
-D	Gration	25	1			
+D	Grindylow	25	0	936:U,4400:U		
+D	Makara	25	0	1888:C,868:U		
+D	Mantrap	25	0	1695:U		
+D	Miner_Bee	25	0	912:C,4370:U,846:R,925:VR		
 D	Odqan	25	1	1667:A,14658:C,1630:U,15373:R		
 D	Okyupete	25	1	16297:R		
-D	Tsui-Goab	25	1			
+D	Orcish_Bowshooter_MC	25	0	1661:U,5154:R		
+D	Orcish_Gladiator_MC	25	0	1661:U		
+D	Orcish_Stonelauncher	25	0	17292:VR		
+D	Orcish_Trooper_MC	25	0	1661:U		
+D	Overgrown_Rose_MC	25	0	920:C,920:C,920:U		
+D	Seaboard_Vulture	25	0	847:C,4570:U		
+D	Tavnazian_Sheep	25	0	4372:C,505:C,4378:R,882:R,5154:VR		
+D	Thunder_Elemental	25	0	4108:A,4108:C,4108:C		
 D	Upyri	25	1	14443:A,15197:C,15338:C,14783:R		
-D	Volatile_Cluster	25	1			
-D	Warder_Aglaia	25	1			
-D	Warder_Euphrosyne	25	1			
-D	Warder_Thalia	25	1			
+D	Vampire_Bat_Misareaux_Coast	25	0	922:C,891:U,924:VR		
+D	Wingrats_Misareaux_Coast	25	0	922:C,891:U,924:VR		
 D	Ziphius	25	1	14807:C		
+D	Addled_Tumor	27	0	849:C		
+D	Air_Elemental	27	0	4106:A,4106:C,4106:C		
+D	Aqueduct_Spider	27	0	2198:U		
+D	Big_Jaw_noaggro	27	0	1888:C,868:U		
+D	Canal_Bats_PA	27	0	922:VC,891:U,924:R,930:VR		
+D	Dark_Elemental	27	0	4111:A,4111:C,4111:C		
+D	Diremite	27	0	1700:U,1626:VR		
 D	Eba	27	1	14466:VC		
+D	Fomor_Bard	27	0	15381:C,1660:R,940:VR		
+D	Fomor_Beastmaster	27	0	15388:C,1660:R,940:VR		
+D	Fomor_Black_Mage	27	0	15375:C,940:VR		
+D	Fomor_Dark_Knight	27	0	15383:C,1660:R,940:VR		
+D	Fomor_Dragoon	27	0	15379:C,1660:R,940:VR		
+D	Fomor_Monk	27	0	15385:C,1660:R,940:VR		
+D	Fomor_Ninja	27	0	15376:C,1660:R,1738:U,1738:U,940:VR		
+D	Fomor_Paladin	27	0	15386:C,1660:R,940:VR		
+D	Fomor_Ranger	27	0	15380:C,1660:R,1739:U,1739:U,940:VR		
+D	Fomor_Ranger_Large	27	0	15380:C,1660:R,1739:U,1739:U,940:VR		
+D	Fomor_Red_Mage	27	0	15382:C,1660:R,940:VR		
+D	Fomor_Samurai	27	0	15378:C,1660:R,1738:U,1738:U,940:VR		
+D	Fomor_Summoner	27	0	15384:C,1660:R,940:VR		
+D	Fomor_Thief	27	0	15377:C,1660:R,1739:U,1739:U,940:VR		
+D	Fomor_Warrior	27	0	1660:R,940:VR		
+D	Foul_Meat	27	0	849:U		
+D	Freshwater_Trepang	27	0	637:C		
+D	Gloop	27	0	637:U		
+D	Hell_Bat_Phomiuna_Aqueducts	27	0	922:VC,891:U,924:R,930:VR		
 D	Mahisha	27	1	15219:C		
-D	Minotaur	27	1			
+D	Makara_PA	27	0	1888:C,868:U		
+D	Oil_Spill	27	0	637:C		
+D	Sponge	27	0	637:C		
+D	Stegotaur_PA	27	0	1697:U,1877:R,1620:R		
+D	Taurus	27	0	1697:U,1877:R,1620:R		
+D	Thunder_Elemental	27	0	4108:A,4108:C,4108:C		
 D	Tres_Duendes	27	1	17510:VC,18007:VC,17794:VC		
+D	Vampire_Bat_Phomiuna_Aqueducts	27	0	922:VC,891:U,924:R,930:VR		
+D	Water_Pumpkin	27	0	637:C		
+D	Air_Elemental	28	0	4106:A,4106:C,4106:C		
+D	Aqueduct_Spider	28	0	2198:U		
 D	Balor	28	1	15457:VC		
+D	Blubber_Eyes	28	0	939:R,914:C		
 D	Caithleann	28	1	15457:VC		
+D	Dark_Elemental	28	0	4111:A,4111:C,4111:C		
 D	Elel	28	1	1614:A,14867:U,1639:U,15174:U		
+D	Fomor_Bard	28	0	1659:U,15381:R,1061:R,940:VR		
+D	Fomor_Beastmaster	28	0	1659:U,15388:R,1061:R,940:VR		
+D	Fomor_Black_Mage	28	0	1659:U,15375:R,1061:R,940:VR		
+D	Fomor_Dark_Knight	28	0	1659:U,15383:R,1061:R,940:VR		
+D	Fomor_Dragoon	28	0	1659:U,15379:R,1061:R,940:VR		
+D	Fomor_Monk	28	0	1659:U,15385:R,1061:R,940:VR		
+D	Fomor_Ninja	28	0	1659:U,15376:R,1738:C,1738:C,1061:R		
+D	Fomor_Paladin	28	0	1659:U,15386:R,1061:R,940:VR		
+D	Fomor_Ranger	28	0	1659:U,15380:R,1739:U,1739:U,1061:R,940:VR		
+D	Fomor_Ranger_Large	28	0	1659:U,15380:R,1739:U,1739:U,1061:R,940:VR		
+D	Fomor_Red_Mage	28	0	1659:U,15382:R,1061:R,940:VR		
+D	Fomor_Samurai	28	0	1659:U,15378:R,1738:C,1738:C,1061:R		
+D	Fomor_Summoner	28	0	1659:U,15384:R,1061:R,940:VR		
+D	Fomor_Thief	28	0	1659:U,15377:R,1739:C,1739:C,1061:R		
+D	Fomor_Warrior	28	0	1659:U,1061:R,940:VR		
+D	Gazer	28	0	914:C,939:R,1061:R		
+D	Greater_Gaylas_Sacrarium	28	0	922:VC,891:U,924:R,930:VR		
 D	Indich	28	1	15457:VC		
 D	Keremet	28	1	1658:A		
+D	Lich	28	0	880:C,940:R		
 D	Lobais	28	1	15457:VC		
 D	Luaith	28	1	15457:VC		
-D	Mariselles_Pupil	28	1			
-D	Old_Professor_Mariselle	28	1			
-D	Airi	29	1			
+D	Mummy	28	0	1061:R		
+D	Stegotaur_S	28	0	1877:R,1620:R		
+D	Teratotaur	28	0	1877:R,1620:R		
+D	Thunder_Elemental	28	0	4108:A,4108:C,4108:C		
+D	Utukku_S	28	0	825:C,940:U,1061:R		
+D	Air_Elemental	29	0	4106:A,4106:C,4106:C		
+D	Bahamut	29	0	1704:VC,1703:VC,647:VC,647:VC,1714:C,1713:C,1816:VC		
+D	Blazedrake	29	0	1691:VC,1122:U,1124:R,2188:R		
 D	Boroka	29	1	13692:A,14874:VC,13178:VC,14763:VC		
+D	Earth_Elemental	29	0	4107:A,4107:C,4107:C		
+D	Ignidrake	29	0	1691:VC,1122:R,1124:VR		
 D	Imdugud	29	1	14758:C,18096:U		
-D	Iruci	29	1			
-D	Jormungand_bv2	29	1			
-D	Nitro_Cluster	29	0	1880:C		
-D	Ouryu_bv2	29	1			
-D	Pey	29	1			
-D	Tiamat_bv2	29	1			
+D	Lesser_Roc	29	0	842:C,843:R		
+D	Lunantishee	29	0	920:VC,920:C,1446:VR		
+D	Nimbus_Hippogryph	29	0	1690:C,1690:C,1690:U,1619:VR		
+D	Nitro_Cluster	29	0	1667:A,1880:C,1630:U,17305:R		
+D	Pyrodrake	29	0	1691:VC,1122:R,1124:VR		
+D	Strato_Hippogryph	29	0	1690:C,1690:C,1690:U,1619:VR		
+D	Thunder_Elemental	29	0	4108:A,4108:C,4108:C		
 D	Unstable_Cluster	29	1	17813:C,1667:A,1630:C,17305:C		
-D	Vrtra_bv2	29	1			
+D	Water_Elemental	29	0	4109:A,4109:C,4109:C		
 D	Aiatar	30	1	1691:VC,1122:VC,15367:U,15370:U		
-D	Arcane_Phantasm	30	1			
-D	Atomic_Cluster	30	0	1880:U		
+D	Air_Elemental	30	0	4106:A,4106:C,4106:C		
+D	Atomic_Cluster	30	0	1667:A,1880:U,1630:U,17305:R		
 D	Carmine_Dobsonfly	30	1	15183:A,14669:C,15184:U		
+D	Cloud_Hippogryph	30	0	1690:C,1690:C,1690:U,1619:VR		
+D	Darner	30	0	846:R		
+D	Earth_Elemental	30	0	4107:A,4107:C,4107:C		
+D	Firedrake	30	0	1691:VC,1122:U,1124:R		
+D	Flamedrake	30	0	1691:VC,1124:R,1122:U		
+D	Hawker	30	0	846:C		
+D	Hawkertrap_RSA	30	0	1617:R		
 D	Heliodromos	30	1	1690:C,1690:U,1690:U,15348:U		
+D	Hippogryph	30	0	1690:C,1690:C,1690:U		
 D	Ouryu	30	1	1703:A,1703:A,2108:A,1703:A,1816:A,17658:A,17799:U		
 D	Ouryu_Large	30	1	1703:A,1703:A,2108:A,1703:A,1816:A,17658:A,17799:U		
+D	Riverne_Vulture	30	0	847:U,1665:U,4570:R		
 D	Shieldtrap	30	1	14885:VC,1617:VC		
-D	Guard_Hippogryph	31	1			
-D	Gullinkambi	31	1			
+D	Thunder_Elemental	30	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	30	0	4109:A,4109:C,4109:C		
+D	Ziryu	30	0	1830:C,1831:C		
+D	Earth_Elemental	31	0	4107:A,4107:C,4107:C		
 D	Mammet-19_Epsilon	31	1	5264:VC,5264:C		
-D	Ouryu	31	1			
-D	Ouryu_2	31	1			
-D	Watch_Hippogryph	31	1			
-D	Cherukiki	32	1			
-D	Cherukiki_2	32	1			
-D	Kukki-Chebukki	32	1			
-D	Kukki-Chebukki_2	32	1			
-D	Makki-Chebukki	32	1			
-D	Makki-Chebukki_2	32	1			
+D	Mammet-800	31	0	5264:A,5264:VC		
 D	Mammet-22_Zeta	32	1	5264:VC,5264:C		
-D	Omega	32	1			
-D	Omega_2	32	1			
-D	Tenzen	32	1			
-D	Tenzen_2	32	1			
-D	Ultima	32	1			
-D	Ultima_2	32	1			
 D	Absolute_Virtue	33	1	1916:A,1917:A,1918:A,1919:C,1914:C,1913:C,1915:R		
-D	Aweuvhi	33	0	1899:R		
+D	Aweuvhi	33	0	1818:R,1899:R,1783:R		
 D	Jailer_of_Hope	33	1	1847:A,17595:A,15509:U		
 D	Jailer_of_Justice	33	1	1848:A,17710:A,15508:U		
 D	Jailer_of_Love	33	1	18100:A,1911:C,1912:C,15514:C		
 D	Jailer_of_Prudence	33	1	1849:A,18397:A,15510:U		
-D	Omhpemde	33	0	1871:U		
-D	Omhpemde_nodive	33	0	1871:U		
-D	Omphuabo	33	0	1852:VR		
-D	Omxzomit_2978	33	0	1855:U		
-D	Omxzomit_7094	33	0	1855:U		
+D	Omaern_blm	33	0	1786:R,1783:VR		
+D	Omaern_brd	33	0	1786:R,1783:VR		
+D	Omaern_bst	33	0	1786:R,1783:VR		
+D	Omaern_drg	33	0	1786:R,1783:VR		
+D	Omaern_drk	33	0	1786:R,1783:VR		
+D	Omaern_mnk	33	0	1786:R,1783:VR		
+D	Omaern_nin	33	0	1786:R,1783:VR		
+D	Omaern_pld	33	0	1786:R,1783:VR		
+D	Omaern_rdm	33	0	1786:R,1783:VR		
+D	Omaern_rng	33	0	1786:R,1783:VR		
+D	Omaern_sam	33	0	1786:R,1783:VR		
+D	Omaern_smn	33	0	1786:R,1783:VR		
+D	Omaern_thf	33	0	1786:R,1783:VR		
+D	Omaern_war	33	0	1786:R,1783:VR		
+D	Omaern_whm	33	0	1786:R,1783:VR		
+D	Omhpemde	33	0	1871:U,1787:U,1783:VR		
+D	Omhpemde_nodive	33	0	1871:U,1787:U,1783:VR		
+D	Omphuabo	33	0	1784:VC,1784:U,1783:R,1852:VR		
+D	Omxzomit	33	0	1785:U,1855:U,1783:R		
 D	Omyovra	33	1	1788:A,1788:R,1783:R		
-D	Qnhpemde	33	1			
-D	Qnxzomit	33	1			
-D	Ruaern_blm	33	1			
-D	Ruaern_drk	33	1			
-D	Ruaern_mnk	33	1			
-D	Ruaern_pld	33	1			
-D	Ruaern_rdm	33	1			
-D	Ruaern_rng	33	1			
-D	Ruaern_sam	33	1			
-D	Ruaern_war	33	1			
-D	Ruaern_whm	33	1			
-D	Ruphuabo	33	1			
-D	Ulhpemde	33	0	1871:R		
-D	Ulphuabo	33	0	1852:R		
-D	Ulxzomit_2615	33	0	1855:VR		
-D	Ulxzomit_4088	33	0	1855:U		
+D	Ulaern_blm	33	0	1786:U,1783:R		
+D	Ulaern_brd	33	0	1786:U,1783:R		
+D	Ulaern_bst	33	0	1786:U,1783:R		
+D	Ulaern_drg	33	0	1786:U,1783:R		
+D	Ulaern_drk	33	0	1786:U,1783:R		
+D	Ulaern_mnk	33	0	1786:U,1783:R		
+D	Ulaern_nin	33	0	1786:U,1783:R		
+D	Ulaern_pld	33	0	1786:U,1783:R		
+D	Ulaern_rdm	33	0	1786:U,1783:R		
+D	Ulaern_rng	33	0	1786:U,1783:R		
+D	Ulaern_sam	33	0	1786:U,1783:R		
+D	Ulaern_smn	33	0	1786:U,1783:R		
+D	Ulaern_thf	33	0	1786:U,1783:R		
+D	Ulaern_war	33	0	1786:U,1783:R		
+D	Ulaern_whm	33	0	1786:U,1783:R		
+D	Ulhpemde	33	0	1871:R,1787:R,1783:VR		
+D	Ulphuabo	33	0	1784:U,1784:R,1852:R,1783:VR		
+D	Ulxzomit	33	0	1785:VR,1855:VR,1783:VR		
 D	Ulyovra	33	1	1788:VC,1783:R		
-D	Indoor_aern_blm	34	0	1900:R		
-D	Indoor_aern_brd	34	0	1900:R		
-D	Indoor_aern_bst	34	0	1900:R		
-D	Indoor_aern_drg	34	0	1900:R		
-D	Indoor_aern_drk	34	0	1900:R		
-D	Indoor_aern_mnk	34	0	1900:R		
-D	Indoor_aern_nin	34	0	1900:R		
-D	Indoor_aern_pld	34	0	1900:R		
-D	Indoor_aern_rdm	34	0	1900:R		
-D	Indoor_aern_rng	34	0	1900:R		
-D	Indoor_aern_sam	34	0	1900:R		
-D	Indoor_aern_smn	34	0	1900:R		
-D	Indoor_aern_thf	34	0	1900:R		
-D	Indoor_aern_war	34	0	1900:R		
-D	Indoor_aern_whm	34	0	1900:R		
-D	Ixaern_mnk	34	1			
-D	Ixghrah	34	1			
+D	Eoeuvhi	34	0	1783:R,1818:VR		
+D	Eoeuvhi_closed	34	0	1783:R,1818:VR		
+D	Eoghrah	34	0	1819:U,1872:R		
+D	Eozdei	34	0	1819:U		
+D	Eozdei_Left	34	0	1819:U		
+D	Indoor_aern_blm	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_brd	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_bst	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_drg	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_drk	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_mnk	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_nin	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_pld	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_rdm	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_rng	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_sam	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_smn	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_thf	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_war	34	0	1786:U,1900:R,1783:R		
+D	Indoor_aern_whm	34	0	1786:U,1900:R,1783:R		
 D	Jailer_of_Temperance	34	1	1850:A,17948:A,15513:U		
-D	Qnaern_rdm	34	1			
-D	Qnaern_whm	34	1			
-D	Aweuvhi	35	0	1899:R		
-D	Aweuvhi_closed	35	0	1899:R		
-D	Ixaern_drg	35	1			
-D	Ixaern_drgs_Wynav	35	1			
-D	Ixaern_drk	35	1			
-D	Ixzdei_BLM	35	1			
-D	Ixzdei_RDM	35	1			
+D	Aweuvhi	35	0	1818:R,1899:R,1783:R		
+D	Aweuvhi_closed	35	0	1818:R,1899:R,1783:R		
+D	Awghrah	35	0	1819:U,1872:VR		
+D	Awzdei	35	0	1819:U		
+D	Awzdei_Fast	35	0	1819:U		
+D	Awzdei_Left	35	0	1819:U		
+D	Awzdei_LeftFast	35	0	1819:U		
+D	Indoor_aern_blm	35	0	1786:U,1783:R		
+D	Indoor_aern_brd	35	0	1786:U,1783:R		
+D	Indoor_aern_bst	35	0	1786:U,1783:R		
+D	Indoor_aern_drg	35	0	1786:U,1783:R		
+D	Indoor_aern_drk	35	0	1786:U,1783:R		
+D	Indoor_aern_mnk	35	0	1786:U,1783:R		
+D	Indoor_aern_nin	35	0	1786:U,1783:R		
+D	Indoor_aern_pld	35	0	1786:U,1783:R		
+D	Indoor_aern_rdm	35	0	1786:U,1783:R		
+D	Indoor_aern_rng	35	0	1786:U,1783:R		
+D	Indoor_aern_sam	35	0	1786:U,1783:R		
+D	Indoor_aern_smn	35	0	1786:U,1783:R		
+D	Indoor_aern_thf	35	0	1786:U,1783:R		
+D	Indoor_aern_war	35	0	1786:U,1783:R		
+D	Indoor_aern_whm	35	0	1786:U,1783:R		
 D	Jailer_of_Faith	35	1	1856:A,18360:A,15512:U		
 D	Jailer_of_Fortitude	35	1	1853:A,18222:A,15511:U		
-D	Kfghrah_blm	35	1			
-D	Kfghrah_whm	35	1			
-D	Qnzdei	35	1			
-D	Ealdnarche_Apoc_Nigh	36	1			
-D	Kamlanaut_Apoc_Nigh	36	1			
-D	Metus	36	1			
-D	Promathia_3205	36	1			
-D	Promathia_5106	36	1			
-D	Agoge	37	1			
-D	Agrios_Aern	37	1			
-D	Agrios_Alicorn	37	1			
-D	Agrios_Ixion	37	1			
-D	Ankusa	37	1			
-D	Arcadian	37	1			
-D	Archmages	37	1			
-D	Bagua	37	1			
-D	Baguas_Luopan	37	1			
-D	Bihu	37	1			
-D	Caballarius	37	1			
-D	Fallens	37	1			
-D	Futhark	37	1			
-D	Glyphic	37	1			
-D	Glyphics_Avatar	37	1			
-D	Hesychasts	37	1			
-D	Horos	37	1			
-D	Lanun	37	1			
-D	Luhlaza	37	1			
-D	Mochizuki	37	1			
-D	Pallikari_Ironclad	37	1			
-D	Pallikari_Khrysokhimaira	37	1			
-D	Pallikari_Mammet	37	1			
-D	Pedagogy	37	1			
-D	Piety	37	1			
-D	Pitre	37	1			
-D	Plunderers	37	1			
-D	Pteroslaver	37	1			
-D	Sakonji	37	1			
-D	Ultima_Forerunner	37	1			
-D	Ultimas_Zisurru	37	1			
-D	Vitiation	37	1			
-D	Academics	38	1			
-D	Anchorites	38	1			
-D	Assimilators	38	1			
-D	Atrophy	38	1			
-D	Brioso	38	1			
-D	Convokers	38	1			
-D	Convokers_Avatar	38	1			
-D	Foire	38	1			
-D	Geomancy	38	1			
-D	Geomancys_Luopan	38	1			
-D	Hachiya	38	1			
-D	Ignominy	38	1			
-D	Ischyros_Adamantoise	38	1			
-D	Ischyros_Mantis	38	1			
-D	Ischyros_Sandworm	38	1			
-D	Laksamanas	38	1			
-D	Maxixi	38	1			
-D	Omega_Forerunner	38	1			
-D	Omegas_Bit	38	1			
-D	Orion	38	1			
-D	Pillagers	38	1			
-D	Pummelers	38	1			
-D	Reverence	38	1			
-D	Runeist	38	1			
-D	Spaekonas	38	1			
-D	Theophany	38	1			
-D	Tolimi_Dvergr	38	1			
-D	Tolimi_Vampyr	38	1			
-D	Tolimi_Wyrm	38	1			
-D	Totemic	38	1			
-D	Vishap	38	1			
-D	Wakido	38	1			
-D	Adamantking_Image	39	1			
+D	Adamantking_Effigy	39	0	4248:R,749:VR,748:VR,1455:VR		
 D	Arch_Christelle	39	1	10754:C,10755:C,10940:C,3495:C		
-D	Avatar_Idol	39	1			
 D	Cirrate_Christelle	39	1	3470:A,3495:VR		
 D	Fairy_Ring	39	1	5895:A,3495:VR		
-D	Goblin_Statue	39	1			
+D	Goblin_Replica	39	0	4248:R,749:VR,748:VR		
 D	Lost_Fairy_Ring	39	1	3472:A,10817:C,3495:C		
 D	Lost_Nantina	39	1	3471:A,10943:C,3495:C		
 D	Lost_Stcemqestcint	39	1	3473:A,17069:C,3495:C		
+D	Manifest_Icon	39	0	4248:R,749:VR,748:VR,1449:VR		
 D	Nantina	39	1	5896:A,3495:VR		
+D	Nightmare_Fly	39	0	3456:VR,3495:R		
+D	Nightmare_Fly_HI	39	0	3461:R,3495:U		
+D	Nightmare_Flytrap	39	0	3456:VR,3495:R		
+D	Nightmare_Flytrap_HI	39	0	3461:R,3495:U		
+D	Nightmare_Funguar	39	0	3456:VR,3495:R		
+D	Nightmare_Funguar_HI	39	0	3461:R,3495:U		
+D	Nightmare_Goobbue	39	0	3456:VR,3495:R		
+D	Nightmare_Goobbue_HI	39	0	3462:R,3495:U		
+D	Nightmare_Hippogryph	39	0	3456:VR,3495:R		
+D	Nightmare_Hippogryph_HI	39	0	3460:R,3495:U		
+D	Nightmare_Manticore	39	0	3456:VR,3495:R		
+D	Nightmare_Manticore_HI	39	0	3462:R,3495:U		
+D	Nightmare_Sabotender	39	0	3456:VR,3495:R		
+D	Nightmare_Sabotender_HI	39	0	3460:R,3495:U		
+D	Nightmare_Sheep	39	0	3456:VR,3495:R		
+D	Nightmare_Sheep_HI	39	0	3460:R,3495:U		
+D	Nightmare_Treant	39	0	3456:VR,3495:R		
+D	Nightmare_Treant_HI	39	0	3462:R,3495:U		
+D	Serjeant_Tombstone	39	0	4248:R,749:VR,748:VR,1452:VR		
 D	Stcemqestcint	39	1	5897:A,3495:VR		
-D	Warchief_Tombstone	39	1			
-D	Adamantking_Image	40	1			
+D	Vanguard_Alchemist	39	0	3495:VR		
+D	Vanguard_Alchemist_Large	39	0	3495:U		
+D	Vanguard_Ambusher	39	0	3495:VR		
+D	Vanguard_Ambusher_Large	39	0	3495:U		
+D	Vanguard_Amputator	39	0	3495:VR		
+D	Vanguard_Amputator_Large	39	0	3495:U		
+D	Vanguard_Armorer	39	0	3495:VR		
+D	Vanguard_Armorer_Large	39	0	3495:U		
+D	Vanguard_Assassin	39	0	3495:VR		
+D	Vanguard_Assassin_Large	39	0	3495:U		
+D	Vanguard_Backstabber	39	0	3495:VR		
+D	Vanguard_Backstabber_Large	39	0	3495:U		
+D	Vanguard_Beasttender	39	0	3495:VR		
+D	Vanguard_Beasttender_Large	39	0	3495:U		
+D	Vanguard_Bugler	39	0	3495:VR		
+D	Vanguard_Bugler_Large	39	0	3495:U		
+D	Vanguard_Chanter	39	0	3495:VR		
+D	Vanguard_Constable	39	0	3495:VR		
+D	Vanguard_Constable_Large	39	0	3495:U		
+D	Vanguard_Defender	39	0	3495:VR		
+D	Vanguard_Defender_Large	39	0	3495:U		
+D	Vanguard_Dollmaster	39	0	3495:VR		
+D	Vanguard_Dollmaster_Large	39	0	3495:U		
+D	Vanguard_Dragontamer	39	0	3495:VR		
+D	Vanguard_Dragontamer_Large	39	0	3495:U		
+D	Vanguard_Drakekeeper	39	0	3495:VR		
+D	Vanguard_Drakekeeper_Large	39	0	3495:U		
+D	Vanguard_Enchanter	39	0	3495:VR		
+D	Vanguard_Enchanter_Large	39	0	3495:U		
+D	Vanguard_Exemplar	39	0	3495:VR		
+D	Vanguard_Exemplar_Large	39	0	3495:U		
+D	Vanguard_Footsoldier	39	0	3495:U		
+D	Vanguard_Footsoldier_Large	39	0	3495:U		
+D	Vanguard_Grappler	39	0	3495:VR		
+D	Vanguard_Grappler_Large	39	0	3495:U		
+D	Vanguard_Gutslasher	39	0	3495:VR		
+D	Vanguard_Hatamoto	39	0	3495:VR		
+D	Vanguard_Hatamoto_Large	39	0	3495:U		
+D	Vanguard_Hawker	39	0	3495:VR		
+D	Vanguard_Hawker_Large	39	0	3495:U		
+D	Vanguard_Hitman	39	0	3495:VR		
+D	Vanguard_Hitman_Large	39	0	3495:U		
+D	Vanguard_Impaler	39	0	3495:VR		
+D	Vanguard_Inciter	39	0	3495:VR		
+D	Vanguard_Inciter_Large	39	0	3495:U		
+D	Vanguard_Kusa	39	0	3495:VR		
+D	Vanguard_Kusa_Large	39	0	3495:U		
+D	Vanguard_Liberator	39	0	3495:VR		
+D	Vanguard_Liberator_Large	39	0	3495:U		
+D	Vanguard_Maestro	39	0	3495:VR		
+D	Vanguard_Maestro_Large	39	0	3495:U		
+D	Vanguard_Mason	39	0	3495:VR		
+D	Vanguard_Mason_Large	39	0	3495:U		
+D	Vanguard_Mesmerizer	39	0	3495:VR		
+D	Vanguard_Mesmerizer_Large	39	0	3495:U		
+D	Vanguard_Militant	39	0	3495:VR		
+D	Vanguard_Militant_Large	39	0	3495:U		
+D	Vanguard_Minstrel	39	0	3495:VR		
+D	Vanguard_Minstrel_Large	39	0	3495:U		
+D	Vanguard_Neckchopper	39	0	3495:VR		
+D	Vanguard_Neckchopper_Large	39	0	3495:U		
+D	Vanguard_Necromancer	39	0	3495:VR		
+D	Vanguard_Necromancer_Large	39	0	3495:U		
+D	Vanguard_Ogresoother	39	0	3495:VR		
+D	Vanguard_Ogresoother_Large	39	0	3495:U		
+D	Vanguard_Oracle	39	0	3495:VR		
+D	Vanguard_Partisan	39	0	3495:VR		
+D	Vanguard_Partisan_Large	39	0	3495:U		
+D	Vanguard_Pathfinder	39	0	3495:VR		
+D	Vanguard_Pathfinder_Large	39	0	3495:U		
+D	Vanguard_Persecutor	39	0	3495:VR		
+D	Vanguard_Persecutor_Large	39	0	3495:U		
+D	Vanguard_Pillager	39	0	3495:VR		
+D	Vanguard_Pillager_Large	39	0	3495:U		
+D	Vanguard_Pitfighter	39	0	3495:VR		
+D	Vanguard_Pitfighter_Large	39	0	3495:U		
+D	Vanguard_Predator	39	0	3495:VR		
+D	Vanguard_Predator_Large	39	0	3495:U		
+D	Vanguard_Prelate	39	0	3495:VR		
+D	Vanguard_Prelate_Large	39	0	3495:U		
+D	Vanguard_Priest	39	0	3495:VR		
+D	Vanguard_Priest_Large	39	0	3495:U		
+D	Vanguard_Protector	39	0	3495:VR		
+D	Vanguard_Protector_Large	39	0	3495:U		
+D	Vanguard_Purloiner	39	0	3495:VR		
+D	Vanguard_Purloiner_Large	39	0	3495:U		
+D	Vanguard_Ronin	39	0	3495:VR		
+D	Vanguard_Ronin_Large	39	0	3495:U		
+D	Vanguard_Salvager	39	0	3495:VR		
+D	Vanguard_Salvager_Large	39	0	3495:U		
+D	Vanguard_Sentinel	39	0	3495:VR		
+D	Vanguard_Sentinel_Large	39	0	3495:U		
+D	Vanguard_Shaman	39	0	3495:VR		
+D	Vanguard_Shaman_Large	39	0	3495:U		
+D	Vanguard_Skirmisher	39	0	3495:VR		
+D	Vanguard_Smithy	39	0	3495:VR		
+D	Vanguard_Smithy_Large	39	0	3495:U		
+D	Vanguard_Thaumaturge	39	0	3495:VR		
+D	Vanguard_Thaumaturge_Large	39	0	3495:U		
+D	Vanguard_Tinkerer	39	0	3495:VR		
+D	Vanguard_Tinkerer_Large	39	0	3495:U		
+D	Vanguard_Trooper	39	0	3495:VR		
+D	Vanguard_Trooper_Large	39	0	3495:U		
+D	Vanguard_Undertaker	39	0	3495:VR		
+D	Vanguard_Undertaker_Large	39	0	3495:U		
+D	Vanguard_Vexer	39	0	3495:VR		
+D	Vanguard_Vexer_Large	39	0	3495:U		
+D	Vanguard_Vigilante	39	0	3495:VR		
+D	Vanguard_Vigilante_Large	39	0	3495:U		
+D	Vanguard_Vindicator	39	0	3495:VR		
+D	Vanguard_Vindicator_Large	39	0	3495:U		
+D	Vanguard_Visionary	39	0	3495:VR		
+D	Vanguard_Welldigger	39	0	3495:VR		
+D	Vanguard_Welldigger_Large	39	0	3495:U		
+D	Adamantking_Effigy	40	0	4248:R,749:VR,748:VR,1455:VR		
 D	Aitvaras	40	1	5901:A,3497:VR		
 D	Alklha	40	1	5900:A,3497:VR		
 D	Apocalyptic_Beast	40	1	3474:A,3497:VR		
 D	Arch_Apocalyptic_Beast	40	1	10818:C,10756:C,10757:C,3497:C		
-D	Avatar_Idol	40	1			
 D	Baa_Dava_the_Bibliophage	40	1	5902:R,3497:VR,15116:U		
 D	Barong	40	1	5899:A,3497:VR		
 D	Doo_Peku_the_Fleetfoot	40	1	5902:R,3497:VR,15144:U		
 D	Elvaansticker_Bxafraff	40	1	5902:R,3497:VR,15145:U		
 D	Flamecaller_Zoeqdoq	40	1	5902:R,3497:VR,15105:U		
 D	GiBhe_Fleshfeaster	40	1	5902:R,3497:VR,15074:U		
-D	Goblin_Statue	40	1			
+D	Goblin_Replica	40	0	4248:R,749:VR,748:VR		
 D	Gosspix_Blabberlips	40	1	5902:R,3497:VR,15106:U		
 D	Hamfist_Gukhbuk	40	1	5902:R,3497:3,15118:U		
 D	Koo_Rahi_the_Levinblade	40	1	5902:R,3497:VR,15128:U		
@@ -692,26 +1074,293 @@ D	Lost_Alklha	40	1	3477:A,11923:C,3497:C
 D	Lost_Barong	40	1	3476:A,10984:C,3497:C		
 D	Lost_Stihi	40	1	3475:A,10941:C,3497:C		
 D	Lyncean_Juwgneg	40	1	5902:R,15127:U,3497:VR		
+D	Manifest_Icon	40	0	4248:R,749:VR,748:VR,1449:VR		
+D	Nightmare_Bunny	40	0	3457:VR,3497:R		
+D	Nightmare_Bunny_HI	40	0	3463:R,3466:VR,3497:U		
+D	Nightmare_Crab	40	0	3457:VR,3497:R		
+D	Nightmare_Crab_HI	40	0	3465:R,3466:VR,3497:U		
+D	Nightmare_Crawler	40	0	3457:VR,3497:R		
+D	Nightmare_Crawler_HI	40	0	3464:R,3466:VR,3497:U		
+D	Nightmare_Dhalmel	40	0	3457:VR,3497:R,3465:R,3466:VR		
+D	Nightmare_Dhalmel_Small	40	0	3457:VR,3497:R		
+D	Nightmare_Eft	40	0	3457:VR,3497:R		
+D	Nightmare_Eft_HI	40	0	3463:R,3466:VR,3497:U		
+D	Nightmare_Mandragora	40	0	3457:VR,3497:R		
+D	Nightmare_Mandragora_HI	40	0	3463:R,3466:VR,3497:U		
+D	Nightmare_Raven	40	0	3457:VR,3497:R		
+D	Nightmare_Raven_HI	40	0	3464:R,3466:VR,3497:U		
+D	Nightmare_Scorpion	40	0	3457:VR,3497:R		
+D	Nightmare_Scorpion_HI	40	0	3465:R,3466:VR,3497:U		
+D	Nightmare_Uragnite	40	0	3457:VR,3497:R		
+D	Nightmare_Uragnite_HI	40	0	3464:R,3466:VR,3497:U		
 D	QuPho_Bloodspiller	40	1	5902:R,3497:VR,15102:U		
 D	Ree_Nata_the_Melomanic	40	1	5902:R,15081:U,3497:VR		
+D	Serjeant_Tombstone	40	0	4248:R,749:VR,748:VR,1452:VR		
 D	Shamblix_Rottenheart	40	1	5902:R,15109:U,3497:VR		
 D	Stihi	40	1	5898:A,3497:VR		
 D	TeZha_Ironclad	40	1	5902:R,3497:VR,15108:U		
 D	VaRhu_Bodysnatcher	40	1	5902:R,3497:VR,15092:U		
-D	Warchief_Tombstone	40	1			
+D	Vanguard_Alchemist	40	0	3497:VR		
+D	Vanguard_Alchemist_Large	40	0	3497:U		
+D	Vanguard_Ambusher	40	0	3497:VR		
+D	Vanguard_Ambusher_Large	40	0	3497:U		
+D	Vanguard_Amputator	40	0	3497:VR		
+D	Vanguard_Amputator_Large	40	0	3497:U		
+D	Vanguard_Armorer	40	0	3497:VR		
+D	Vanguard_Armorer_Large	40	0	3497:U		
+D	Vanguard_Assassin	40	0	3497:VR		
+D	Vanguard_Assassin_Large	40	0	3497:U		
+D	Vanguard_Backstabber	40	0	3497:VR		
+D	Vanguard_Backstabber_Large	40	0	3497:U		
+D	Vanguard_Beasttender	40	0	3497:VR		
+D	Vanguard_Beasttender_Large	40	0	3497:U		
+D	Vanguard_Bugler	40	0	3497:VR		
+D	Vanguard_Bugler_Large	40	0	3497:U		
+D	Vanguard_Chanter	40	0	3497:VR		
+D	Vanguard_Chanter_Large	40	0	3497:U		
+D	Vanguard_Constable	40	0	3497:VR		
+D	Vanguard_Constable_Large	40	0	3497:U		
+D	Vanguard_Defender	40	0	3497:VR		
+D	Vanguard_Defender_Large	40	0	3497:U		
+D	Vanguard_Dollmaster	40	0	3497:VR		
+D	Vanguard_Dollmaster_Large	40	0	3497:U		
+D	Vanguard_Dragontamer	40	0	3497:U		
+D	Vanguard_Dragontamer_Large	40	0	3497:U		
+D	Vanguard_Drakekeeper	40	0	3497:VR		
+D	Vanguard_Drakekeeper_Large	40	0	3497:U		
+D	Vanguard_Enchanter	40	0	3497:VR		
+D	Vanguard_Enchanter_Large	40	0	3497:U		
+D	Vanguard_Exemplar	40	0	3497:VR		
+D	Vanguard_Exemplar_Large	40	0	3497:U		
+D	Vanguard_Footsoldier	40	0	3497:VR		
+D	Vanguard_Footsoldier_Large	40	0	3497:U		
+D	Vanguard_Grappler	40	0	3497:VR		
+D	Vanguard_Grappler_Large	40	0	3497:U		
+D	Vanguard_Gutslasher	40	0	3497:VR		
+D	Vanguard_Gutslasher_Large	40	0	3497:U		
+D	Vanguard_Hatamoto	40	0	3497:VR		
+D	Vanguard_Hatamoto_Large	40	0	3497:U		
+D	Vanguard_Hawker	40	0	3497:VR		
+D	Vanguard_Hawker_Large	40	0	3497:U		
+D	Vanguard_Hitman	40	0	3497:VR		
+D	Vanguard_Hitman_Large	40	0	3497:U		
+D	Vanguard_Impaler	40	0	3497:VR		
+D	Vanguard_Impaler_Large	40	0	3497:U		
+D	Vanguard_Inciter	40	0	3497:VR		
+D	Vanguard_Inciter_Large	40	0	3497:U		
+D	Vanguard_Kusa	40	0	3497:VR		
+D	Vanguard_Kusa_Large	40	0	3497:U		
+D	Vanguard_Liberator	40	0	3497:VR		
+D	Vanguard_Liberator_Large	40	0	3497:U		
+D	Vanguard_Maestro	40	0	3497:VR		
+D	Vanguard_Maestro_Large	40	0	3497:U		
+D	Vanguard_Mason	40	0	3497:VR		
+D	Vanguard_Mason_Large	40	0	3497:U		
+D	Vanguard_Mesmerizer	40	0	3497:VR		
+D	Vanguard_Mesmerizer_Large	40	0	3497:U		
+D	Vanguard_Militant	40	0	3497:VR		
+D	Vanguard_Militant_Large	40	0	3497:U		
+D	Vanguard_Minstrel	40	0	3497:VR		
+D	Vanguard_Minstrel_Large	40	0	3497:U		
+D	Vanguard_Neckchopper	40	0	3497:VR		
+D	Vanguard_Neckchopper_Large	40	0	3497:U		
+D	Vanguard_Necromancer	40	0	3497:VR		
+D	Vanguard_Necromancer_Large	40	0	3497:U		
+D	Vanguard_Ogresoother	40	0	3497:VR		
+D	Vanguard_Ogresoother_Large	40	0	3497:U		
+D	Vanguard_Oracle	40	0	3497:VR		
+D	Vanguard_Partisan	40	0	3497:VR		
+D	Vanguard_Partisan_Large	40	0	3497:U		
+D	Vanguard_Pathfinder	40	0	3497:VR		
+D	Vanguard_Pathfinder_Large	40	0	3497:U		
+D	Vanguard_Persecutor	40	0	3497:VR		
+D	Vanguard_Persecutor_Large	40	0	3497:U		
+D	Vanguard_Pillager	40	0	3497:VR		
+D	Vanguard_Pillager_Large	40	0	3497:U		
+D	Vanguard_Pitfighter	40	0	3497:VR		
+D	Vanguard_Pitfighter_Large	40	0	3497:U		
+D	Vanguard_Predator	40	0	3497:VR		
+D	Vanguard_Predator_Large	40	0	3497:U		
+D	Vanguard_Prelate	40	0	3497:VR		
+D	Vanguard_Prelate_Large	40	0	3497:U		
+D	Vanguard_Priest	40	0	3497:VR		
+D	Vanguard_Priest_Large	40	0	3497:U		
+D	Vanguard_Protector	40	0	3497:VR		
+D	Vanguard_Protector_Large	40	0	3497:U		
+D	Vanguard_Purloiner	40	0	3497:VR		
+D	Vanguard_Purloiner_Large	40	0	3497:U		
+D	Vanguard_Ronin	40	0	3497:VR		
+D	Vanguard_Ronin_Large	40	0	3497:U		
+D	Vanguard_Salvager	40	0	3497:VR		
+D	Vanguard_Salvager_Large	40	0	3497:U		
+D	Vanguard_Sentinel	40	0	3497:VR		
+D	Vanguard_Sentinel_Large	40	0	3497:U		
+D	Vanguard_Shaman	40	0	3497:VR		
+D	Vanguard_Shaman_Large	40	0	3497:U		
+D	Vanguard_Skirmisher	40	0	3497:VR		
+D	Vanguard_Skirmisher_Large	40	0	3497:U		
+D	Vanguard_Smithy	40	0	3497:VR		
+D	Vanguard_Smithy_Large	40	0	3497:U		
+D	Vanguard_Thaumaturge	40	0	3497:VR		
+D	Vanguard_Thaumaturge_Large	40	0	3497:U		
+D	Vanguard_Tinkerer	40	0	3497:VR		
+D	Vanguard_Tinkerer_Large	40	0	3497:U		
+D	Vanguard_Trooper	40	0	3497:VR		
+D	Vanguard_Trooper_Large	40	0	3497:U		
+D	Vanguard_Undertaker	40	0	3497:VR		
+D	Vanguard_Undertaker_Large	40	0	3497:U		
+D	Vanguard_Vexer	40	0	3497:VR		
+D	Vanguard_Vexer_Large	40	0	3497:U		
+D	Vanguard_Vigilante	40	0	3497:VR		
+D	Vanguard_Vigilante_Large	40	0	3497:U		
+D	Vanguard_Vindicator	40	0	3497:VR		
+D	Vanguard_Vindicator_Large	40	0	3497:U		
+D	Vanguard_Visionary	40	0	3497:VR		
+D	Vanguard_Visionary_Large	40	0	3497:U		
+D	Vanguard_Welldigger	40	0	3497:VR		
+D	Vanguard_Welldigger_Large	40	0	3497:U		
 D	Woodnix_Shrillwhistle	40	1	5902:R,3497:VR,15095:U		
-D	Adamantking_Image	41	1			
+D	Adamantking_Effigy	41	0	4248:R,749:VR,748:VR,1455:VR		
 D	Antaeus	41	1	3479:A,3496:VR		
 D	Arch_Antaeus	41	1	11461:C,10758:C,10759:C,3496:C		
-D	Avatar_Idol	41	1			
-D	Goblin_Statue	41	1			
+D	Goblin_Replica	41	0	4248:R,749:VR,748:VR		
 D	Lost_Scolopendra	41	1	3481:A,10983:C,3496:C		
 D	Lost_Stringes	41	1	3480:A,10942:C,3496:C		
 D	Lost_Suttung	41	1	3482:A,19738:C,3496:C		
+D	Manifest_Icon	41	0	4248:R,749:VR,748:VR,1449:VR		
+D	Nightmare_Diremite	41	0	3458:VR,3496:R		
+D	Nightmare_Diremite_HI	41	0	3469:R,3496:U		
+D	Nightmare_Gaylas	41	0	3458:VR,3496:R		
+D	Nightmare_Gaylas_HI	41	0	3468:R,3496:U		
+D	Nightmare_Kraken	41	0	3458:VR,3496:R		
+D	Nightmare_Kraken_HI	41	0	3468:R,3496:U		
+D	Nightmare_Raptor	41	0	3458:VR,3496:R		
+D	Nightmare_Raptor_HI	41	0	3469:R,3496:U		
+D	Nightmare_Roc	41	0	3458:VR,3496:R		
+D	Nightmare_Roc_HI	41	0	3468:R,3496:U		
+D	Nightmare_Snoll	41	0	3458:VR,3496:R		
+D	Nightmare_Snoll_HI	41	0	3467:R,3496:U		
+D	Nightmare_Stirge	41	0	3458:VR,3496:R		
+D	Nightmare_Stirge_HI	41	0	3467:R,3496:U		
+D	Nightmare_Tiger	41	0	3458:VR,3496:R		
+D	Nightmare_Tiger_HI	41	0	3469:R,3496:U		
+D	Nightmare_Weapon	41	0	3458:VR,3496:R		
+D	Nightmare_Weapon_HI	41	0	3467:R,3496:U		
 D	Scolopendra	41	1	5903:A,3496:VR		
+D	Serjeant_Tombstone	41	0	4248:R,749:VR,748:VR,1452:VR		
 D	Stringes	41	1	5904:A,3496:VR		
 D	Suttung	41	1	5905:A,3496:VR		
-D	Warchief_Tombstone	41	1			
+D	Vanguard_Alchemist	41	0	3496:VR		
+D	Vanguard_Ambusher	41	0	3496:VR		
+D	Vanguard_Amputator	41	0	3496:VR		
+D	Vanguard_Amputator_Large	41	0	3496:U		
+D	Vanguard_Armorer	41	0	3496:VR		
+D	Vanguard_Assassin	41	0	3496:VR		
+D	Vanguard_Assassin_Large	41	0	3496:U		
+D	Vanguard_Backstabber	41	0	3496:VR		
+D	Vanguard_Backstabber_Large	41	0	3496:U		
+D	Vanguard_Beasttender	41	0	3496:VR		
+D	Vanguard_Beasttender_Large	41	0	3496:U		
+D	Vanguard_Bugler	41	0	3496:VR		
+D	Vanguard_Bugler_Large	41	0	3496:U		
+D	Vanguard_Chanter	41	0	3496:VR		
+D	Vanguard_Chanter_Large	41	0	3496:U		
+D	Vanguard_Constable	41	0	3496:VR		
+D	Vanguard_Constable_Large	41	0	3496:U		
+D	Vanguard_Defender	41	0	3496:VR		
+D	Vanguard_Defender_Large	41	0	3496:U		
+D	Vanguard_Dollmaster	41	0	3496:VR		
+D	Vanguard_Dollmaster_Large	41	0	3496:U		
+D	Vanguard_Dragontamer	41	0	3496:VR		
+D	Vanguard_Dragontamer_Large	41	0	3496:U		
+D	Vanguard_Drakekeeper	41	0	3496:VR		
+D	Vanguard_Drakekeeper_Large	41	0	3496:U		
+D	Vanguard_Enchanter	41	0	3496:VR		
+D	Vanguard_Exemplar	41	0	3496:VR		
+D	Vanguard_Footsoldier	41	0	3496:VR		
+D	Vanguard_Footsoldier_Large	41	0	3496:U		
+D	Vanguard_Grappler	41	0	3496:VR		
+D	Vanguard_Grappler_Large	41	0	3496:U		
+D	Vanguard_Gutslasher	41	0	3496:VR		
+D	Vanguard_Gutslasher_Large	41	0	3496:U		
+D	Vanguard_Hatamoto	41	0	3496:VR		
+D	Vanguard_Hatamoto_Large	41	0	3496:U		
+D	Vanguard_Hawker	41	0	3496:VR		
+D	Vanguard_Hawker_Large	41	0	3496:U		
+D	Vanguard_Hitman	41	0	3496:VR		
+D	Vanguard_Hitman_Large	41	0	3496:U		
+D	Vanguard_Impaler	41	0	3496:VR		
+D	Vanguard_Impaler_Large	41	0	3496:U		
+D	Vanguard_Inciter	41	0	3496:VR		
+D	Vanguard_Kusa	41	0	3496:VR		
+D	Vanguard_Kusa_Large	41	0	3496:U		
+D	Vanguard_Liberator	41	0	3496:VR		
+D	Vanguard_Liberator_Large	41	0	3496:U		
+D	Vanguard_Maestro	41	0	3496:VR		
+D	Vanguard_Maestro_Large	41	0	3496:U		
+D	Vanguard_Mason	41	0	3496:VR		
+D	Vanguard_Mason_Large	41	0	3496:U		
+D	Vanguard_Mesmerizer	41	0	3496:VR		
+D	Vanguard_Mesmerizer_Large	41	0	3496:U		
+D	Vanguard_Militant	41	0	3496:VR		
+D	Vanguard_Militant_Large	41	0	3496:U		
+D	Vanguard_Minstrel	41	0	3496:VR		
+D	Vanguard_Minstrel_Large	41	0	3496:U		
+D	Vanguard_Neckchopper	41	0	3496:VR		
+D	Vanguard_Neckchopper_Large	41	0	3496:U		
+D	Vanguard_Necromancer	41	0	3496:VR		
+D	Vanguard_Necromancer_Large	41	0	3496:U		
+D	Vanguard_Ogresoother	41	0	3496:VR		
+D	Vanguard_Ogresoother_Large	41	0	3496:U		
+D	Vanguard_Oracle	41	0	3496:VR		
+D	Vanguard_Oracle_Large	41	0	3496:U		
+D	Vanguard_Partisan	41	0	3496:VR		
+D	Vanguard_Partisan_Large	41	0	3496:U		
+D	Vanguard_Pathfinder	41	0	3496:VR		
+D	Vanguard_Pathfinder_Large	41	0	3496:U		
+D	Vanguard_Persecutor	41	0	3496:VR		
+D	Vanguard_Persecutor_Large	41	0	3496:U		
+D	Vanguard_Pillager	41	0	3496:VR		
+D	Vanguard_Pillager_Large	41	0	3496:U		
+D	Vanguard_Pitfighter	41	0	3496:VR		
+D	Vanguard_Pitfighter_Large	41	0	3496:U		
+D	Vanguard_Predator	41	0	3496:VR		
+D	Vanguard_Predator_Large	41	0	3496:U		
+D	Vanguard_Prelate	41	0	3496:VR		
+D	Vanguard_Prelate_Large	41	0	3496:U		
+D	Vanguard_Priest	41	0	3496:VR		
+D	Vanguard_Priest_Large	41	0	3496:U		
+D	Vanguard_Protector	41	0	3496:VR		
+D	Vanguard_Protector_Large	41	0	3496:U		
+D	Vanguard_Purloiner	41	0	3496:VR		
+D	Vanguard_Purloiner_Large	41	0	3496:U		
+D	Vanguard_Ronin	41	0	3496:VR		
+D	Vanguard_Ronin_Large	41	0	3496:U		
+D	Vanguard_Salvager	41	0	3496:VR		
+D	Vanguard_Salvager_Large	41	0	3496:U		
+D	Vanguard_Sentinel	41	0	3496:VR		
+D	Vanguard_Shaman	41	0	3496:VR		
+D	Vanguard_Shaman_Large	41	0	3496:U		
+D	Vanguard_Skirmisher	41	0	3496:VR		
+D	Vanguard_Smithy	41	0	3496:VR		
+D	Vanguard_Smithy_Large	41	0	3496:U		
+D	Vanguard_Thaumaturge	41	0	3496:VR		
+D	Vanguard_Thaumaturge_Large	41	0	3496:U		
+D	Vanguard_Tinkerer	41	0	3496:VR		
+D	Vanguard_Trooper	41	0	3496:VR		
+D	Vanguard_Trooper_Large	41	0	3496:U		
+D	Vanguard_Undertaker	41	0	3496:VR		
+D	Vanguard_Undertaker_Large	41	0	3496:U		
+D	Vanguard_Vexer	41	0	3496:VR		
+D	Vanguard_Vexer_Large	41	0	3496:U		
+D	Vanguard_Vigilante	41	0	3496:VR		
+D	Vanguard_Vigilante_Large	41	0	3496:U		
+D	Vanguard_Vindicator	41	0	3496:VR		
+D	Vanguard_Vindicator_Large	41	0	3496:U		
+D	Vanguard_Visionary	41	0	3496:VR		
+D	Vanguard_Visionary_Large	41	0	3496:U		
+D	Vanguard_Welldigger	41	0	3496:VR		
+D	Adamantking_Effigy	42	0	4248:R,749:VR,748:VR,1455:VR		
 D	Diabolos_Club	42	1	3483:A		
 D	Diabolos_Diamond	42	1	3483:A		
 D	Diabolos_Heart	42	1	3483:A		
@@ -720,39 +1369,78 @@ D	Diabolos_Nox	42	1	10944:C,11924:C,10761:U,10760:U,3493:U,3494:U
 D	Diabolos_Somnus	42	1	10944:C,11924:C,10761:U,10760:U,3493:U,3494:U		
 D	Diabolos_Spade	42	1	3483:A		
 D	Diabolos_Umbra	42	1	10944:C,11924:C,10761:U,10760:U,3493:U,3494:U		
-D	Diaboloss_Vestige	42	1			
-D	Effigy_Prototype	42	1			
-D	Icon_Prototype	42	1			
-D	Prototype_Eye	42	1			
-D	Statue_Prototype	42	1			
-D	Tombstone_Prototype	42	1			
+D	Goblin_Replica	42	0	4248:R,749:VR,748:VR		
+D	Hydra_Bard	42	0	3459:VR		
+D	Hydra_Beastmaster	42	0	3459:VR		
+D	Hydra_Black_Mage	42	0	3459:VR		
+D	Hydra_Dark_Knight	42	0	3459:VR		
+D	Hydra_Dragoon	42	0	3459:VR		
+D	Hydra_Monk	42	0	3459:VR		
+D	Hydra_Ninja	42	0	3459:VR		
+D	Hydra_Paladin	42	0	3459:VR		
+D	Hydra_Ranger	42	0	3459:VR		
+D	Hydra_Red_Mage	42	0	3459:VR		
+D	Hydra_Samurai	42	0	3459:VR		
+D	Hydra_Summoner	42	0	3459:VR		
+D	Hydra_Thief	42	0	3459:VR		
+D	Hydra_Warrior	42	0	3459:VR		
+D	Hydra_White_Mage	42	0	3459:VR		
+D	Kindred_Bard	42	0	3484:R		
+D	Kindred_Beastmaster	42	0	3484:R		
+D	Kindred_Black_Mage	42	0	3484:R		
+D	Kindred_Dark_Knight	42	0	3484:R		
+D	Kindred_Dragoon	42	0	3484:R		
+D	Kindred_Monk	42	0	3484:R		
+D	Kindred_Ninja	42	0	3484:R		
+D	Kindred_Paladin	42	0	3484:R		
+D	Kindred_Ranger	42	0	3484:R		
+D	Kindred_Red_Mage	42	0	3484:R		
+D	Kindred_Samurai	42	0	3484:R		
+D	Kindred_Summoner	42	0	3484:R		
+D	Kindred_Thief	42	0	3484:R		
+D	Kindred_Warrior	42	0	3484:R		
+D	Kindred_White_Mage	42	0	3484:R		
+D	Manifest_Icon	42	0	4248:R,749:VR,748:VR,1449:VR		
+D	Nightmare_Bugard	42	0	3459:VR		
+D	Nightmare_Cluster	42	0	3485:VR,3486:VR		
+D	Nightmare_Hornet	42	0	3459:VR		
+D	Nightmare_Leech	42	0	3485:VR,3486:VR		
+D	Nightmare_Makara	42	0	3459:VR		
+D	Nightmare_Worm	42	0	3459:VR		
+D	Serjeant_Tombstone	42	0	4248:R,749:VR,748:VR,1452:VR		
 D	Vanguard_Eye	42	1	4248:R,749:VR,748:VR		
 D	Abas	45	1	2949:A,11525:C		
 D	Adze	45	1	11735:C,11594:R	1475	1306
 D	Alectryon	45	1	11642:C	1472	
-D	Ambuscader_Antlion	45	1			
-D	Beholder	45	0	2917:U		
+D	Beholder	45	0	2917:U,914:C,939:R		
 D	Bhumi	45	1	2490:VR	1434	
-D	Blood_Bat	45	0	2919:U		
+D	Blood_Bat	45	0	2919:U,922:U		
+D	Bog_Body	45	0	2212:U,2165:VR,2490:R		
 D	Cannered_Noz	45	1	2947:U,11607:C		
-D	Canyon_Eft	45	0	2922:U		
-D	Canyon_Scorpion	45	0	2921:U		
+D	Canyon_Eft	45	0	2922:U,4362:C,1623:R		
+D	Canyon_Scorpion	45	0	2921:U,897:U,896:U		
 D	Caoineag	45	0	2918:U		
 D	Chloris	45	1	11509:A,2928:A,2928:VC,12741:VC,3225:VC,14888:R,3223:R	1476	1300
 D	Chukwa	45	1	2933:A,2933:VC,17185:C,11595:R	1471	1305
-D	Cluckatrice	45	0	2923:U		
+D	Cluckatrice	45	0	2923:U,842:U,854:U,4435:U		
 D	Cuelebre	45	1	2939:A,2939:VC,17626:C,11592:R	1406	1307
+D	Ephemeral_Clionid	45	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_Large	45	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_Small	45	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_XLarge	45	0	2890:R,2888:VR		
+D	Ephemeral_Limule	45	0	2889:R,2888:VR		
+D	Ephemeral_Limule_Large	45	0	2889:R,2888:VR		
+D	Ephemeral_Limule_Small	45	0	2889:R,2888:VR		
+D	Ephemeral_Limule_XLarge	45	0	2889:R,2888:VR		
 D	Gancanagh	45	1	2948:A,19249:C		
 D	Glavoid	45	1	11508:A,2927:A,2927:VC,2499:VC,3222:VC,3225:R,2499:R	1477	1301
-D	Gulch_Limule	45	0	2916:U		
-D	Gulch_Limule_2	45	0	2916:U		
-D	Gully_Clionid	45	0	2915:U		
+D	Gulch_Limule	45	0	2916:U,2889:R,2888:VR		
+D	Gully_Clionid	45	0	2915:U,2890:R,2888:VR		
 D	Halimede	45	1	2945:A,11564:C,2890:R,2888:VR		
 D	Hedetet	45	1	12480:C	1470	
-D	Hieracosphinx	45	0	2925:U		
-D	Hungerer	45	1			
+D	Hieracosphinx	45	0	2925:U,1116:U,1123:R		
 D	Iratham	45	1	11733:A,11637:C,3222:VC,3225:VC,13791:R,2490:VR		1302
-D	Jaguarundi	45	0	2924:U		
+D	Jaguarundi	45	0	2924:U,4377:U,863:U		
 D	Lachrymater	45	1	19250:C		
 D	Lacovie	45	1	11521:A,11729:R,11507:VC,3224:VC,3222:R		1299
 D	Lamenter	45	0	2926:U		
@@ -761,473 +1449,609 @@ D	Mictlantecuhtli	45	1	2940:A,2940:VC,15019:C,11597:R	1434	1308
 D	Minhocao	45	1	18510:C,11596:R	1473	
 D	Muscaliet	45	1	11419:C	1474	
 D	Myrmecoleon	45	1	11517:A,11548:VC,3222:VC,17113:R,3223:VC		1304
+D	Naul	45	0	2490:VR		
+D	Nematocera	45	0	2522:C,2490:VR		
 D	Ophanim	45	1	15429:C	1468	
-D	Pachypodium	45	0	2920:U		
+D	Pachypodium	45	0	2920:U,17868:U		
 D	Quetzalli	45	1	11551:C,11605:R	1388	
-D	Rubicund_Adenium	45	1			
 D	Tefenet	45	1	2950:A,11741:C		
+D	Thalassinon	45	0	2490:VR		
 D	Treble_Noctules	45	1	11641:C	1469	
 D	Usurper	45	1			1303
+D	Vermes_Carnium	45	0	2490:VR		
 D	Vetehinen	45	1	2946:A,11640:C,2889:R,2888:VR		
-D	Yearner	45	1			
-D	Akhty	48	1			
-D	Anguished_Ameretat	48	1			
-D	Devoted_Darla	48	1			
-D	Erawan	48	1			
-D	Gandaberunda	48	1			
-D	Garma	48	1			
-D	Gulool_Ja_Ja	48	1			
-D	Gulool_Ja_Ja_Besieged	48	1			
-D	Gurfurlur_the_Menacing	48	1			
-D	Gurfurlur_the_Menacing_Besieged	48	1			
-D	Ikatere	48	1			
-D	Lamia_No9	48	1			
-D	Medusa	48	1			
-D	Medusa_Besieged	48	1			
-D	Ravenous_Colibri	48	1			
-D	Restless_Apkallu	48	1			
-D	Wicked_Dahak	48	1			
-D	Anguished_Ameretat	51	1			
-D	Awoken_Hildesvini	51	1			
+D	Wiederganger	45	0	1639:U,1614:U,2490:VR		
+D	Blanched_Kraken	46	0	888:A,4484:R		
+D	Gugru_Crab	46	0	4400:C,881:U,1889:R,1193:VR		
+D	Gugru_Jagil	46	0	868:U		
+D	Gugru_Orobon	46	0	5563:R		
+D	Northern_Piranu	46	0	18418:U,15702:U		
+D	Ocean_Jagil	46	0	868:U		
+D	Ocean_Kraken	46	0	888:A,4484:R		
+D	Passage_Crab	46	0	4400:C,1889:R,881:R,1193:VR		
+D	Revenant_SoZ_ENS_FY	46	0	825:C,940:U		
+D	Thunder_Elemental	46	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	46	0	4109:A,4109:C,4109:C		
+D	Blanched_Kraken	47	0	888:A,4484:R		
+D	Gugru_Crab	47	0	4400:C,881:U,1889:R,1193:VR		
+D	Gugru_Jagil	47	0	868:U		
+D	Gugru_Orobon	47	0	5563:R		
+D	Ocean_Jagil	47	0	868:U		
+D	Ocean_Kraken	47	0	888:A,4484:R		
+D	Passage_Crab	47	0	4400:C,1889:R,881:R,1193:VR		
+D	Revenant_SoZ_ENS_FY	47	0	825:C,940:U		
+D	Southern_Piranu	47	0	18419:U,15702:U		
+D	Thunder_Elemental	47	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	47	0	4109:A,4109:C,4109:C		
+D	Aht_Urhgan_Attercop	51	0	838:C,2462:R		
+D	Air_Elemental	51	0	4106:A,4106:C,4106:C		
+D	Ameretat	51	0	2307:C,2361:U,2361:U,1446:VR		
 D	Berried_Chigoe	51	1	2015:C,942:R		
+D	Carmine_Eruca	51	0	839:U,816:R,4357:C		
 D	Chelicerata	51	1	2815:U,2816:U		
-D	Chigoes_Nit	51	1			
-D	Dark_Rider	51	1			
-D	Devoted_Darla	51	1			
-D	Erawan	51	1			
-D	Gandaberunda	51	1			
-D	Garma	51	1			
+D	Chigoe	51	0	2229:C,2365:VR		
+D	Chigoe_Small	51	0	2229:C,2365:VR		
+D	Dark_Esquire	51	0	928:C,17316:U		
+D	Defoliate_Treant	51	0	923:VC,918:C,4448:U		
 D	Gharial	51	1	17971:U		
 D	Gotoh_Zha_the_Redolent	51	1	2611:A,19032:VC,19037:VC		
-D	Gulool_Ja_Ja	51	1			
-D	Gulool_Ja_Ja_Besieged	51	1			
-D	Gurfurlur_the_Menacing	51	1			
-D	Gurfurlur_the_Menacing_Besieged	51	1			
+D	Grand_Marid	51	0	2151:C,2166:R		
+D	Great_Ameretat	51	0	2307:C,2361:U,2361:U,1446:VR		
+D	Haunt	51	0	825:C,940:U		
 D	Hydra	51	1	2172:A,2172:C,5564:A,2158:A,5564:A,2158:C,15530:C,17952:C		
 D	Iriz_Ima	51	1	2613:A,19154:C,11366:C		
 D	Jaded_Jody	51	1	18741:C,15613:U,2307:U		
-D	Ravenous_Colibri	51	1			
-D	Returned_Soulflayer	51	1			
-D	Thuban	51	1			
+D	Kissing_Leech	51	0	924:U,930:R,1125:VR		
+D	Lesser_Colibri	51	0	2150:VC,2171:C		
+D	Mamool_Ja_Bounder	51	0	2331:U,2225:U,2162:VR		
+D	Mamool_Ja_Mimicker	51	0	2331:U,2225:U,2162:VR		
+D	Mamool_Ja_Savant	51	0	2331:U,2225:U,2227:VR		
+D	Mamool_Ja_Sophist	51	0	2331:U,2225:U,2227:VR		
+D	Mamool_Ja_Zenist	51	0	2331:U,2225:U,2162:VR		
+D	Marid	51	0	2151:C,2166:R		
+D	Mercurial_Makara	51	0	868:U		
+D	Puk_WW	51	0	2148:VC,5569:U,2229:R		
+D	Red_Kisser	51	0	924:U,930:R,1125:VR		
+D	Red_Osculator	51	0	924:U,930:R,1125:VR		
+D	Red_Smoocher	51	0	924:U,930:R,1125:VR		
+D	Soldier_Pephredo	51	0	2164:C,5562:U,925:R,4508:VR		
 D	Tinnin	51	1	5564:A,2172:A,2172:U,2158:A,2609:A		
+D	Treant_Sapling_WW_BT	51	0	953:C,574:R,575:VR		
 D	Vulpangue	51	1	2616:A,16154:C,17754:C		
-D	Wicked_Dahak	51	1			
+D	Wajaom_Tiger	51	0	884:C,2461:R		
+D	Woodland_Runner	51	0	853:U		
+D	Woodtroll_Dark_Knight	51	0	2333:U,2860:U,2223:R,2161:VR		
+D	Woodtroll_Monk	51	0	2333:U,2223:R,2160:VR		
+D	Woodtroll_Ranger	51	0	2333:U,2223:R,2160:VR		
+D	Woodtroll_Warrior	51	0	2333:U,2860:U,2223:R,2161:VR		
+D	Worker_Pephredo	51	0	2164:C,5562:U,925:R,4508:VR		
 D	Zoraal_Jas_Pkuucha	51	1	15979:C,17953:C		
-D	Akhty	52	1			
+D	Aht_Urhgan_Attercop	52	0	838:C,2462:R		
+D	Air_Elemental	52	0	4106:A,4106:C,4106:C		
+D	Ameretat	52	0	2307:C,2361:U,2361:U,1446:VR		
 D	Berried_Chigoe	52	1	2015:C,942:R		
-D	Chigoes_Nit	52	1			
-D	Dark_Rider	52	1			
+D	Chigoe	52	0	2229:C,2365:VR		
+D	Chigoe_Small	52	0	2229:C,2365:VR		
+D	Colibri	52	0	2150:VC,2171:U		
+D	Dark_Esquire	52	0	928:C,17316:U		
+D	Date_Eruca	52	0	839:U,816:R,4357:C		
 D	Dea	52	1	2612:A,19031:U,19038:U		
 D	Emergent_Elm	52	1	18386:C,15701:U		
+D	Grand_Marid	52	0	2151:C,2166:R		
 D	Harvestman	52	1	2814:U,2811:U		
-D	Ikatere	52	1			
-D	Lamia_No9	52	1			
+D	Haunt	52	0	825:C,940:U		
+D	Incubus_Bats_BT	52	0	922:VC,891:U,924:R,930:VR		
+D	Kissing_Leech	52	0	924:U,930:R,1125:VR		
+D	Lesser_Colibri	52	0	2150:VC,2171:C		
 D	Lividroot_Amooshah	52	1	2614:A,11367:C,16153:C		
+D	Locus_Colibri	52	0	2150:VC,2171:C		
+D	Locus_Wivre	52	0	2427:C,2426:R,2428:VR		
 D	Mahishasura	52	1	19235:U		
-D	Medusa	52	1			
-D	Medusa_Besieged	52	1			
+D	Mamool_Ja_Blusterer	52	0	2226:U,2227:VR		
+D	Mamool_Ja_Infiltrator	52	0	2226:U,2162:VR		
+D	Mamool_Ja_Lurker	52	0	17716:VC,16167:U,2162:VR		
+D	Mamool_Ja_Mimer	52	0	17716:VC,16167:U,2162:VR		
+D	Mamool_Ja_Philosopher	52	0	2226:U,2227:VR		
+D	Mamool_Ja_Pikeman	52	0	2226:U,2162:VR		
+D	Mamool_Ja_Stabler	52	0	2226:U,16167:U,2162:VR		
+D	Marid	52	0	2151:C,2166:R		
+D	Mercurial_Makara	52	0	868:U		
 D	Nis_Puk	52	1	15946:U		
-D	Plague_Chigoe	52	1			
-D	Restless_Apkallu	52	1			
-D	Assassins_Apprentice	54	1			
-D	Awoken_Morbol_Emperor	54	1			
+D	Olden_Treant	52	0	923:VC,918:C,4448:U		
+D	Red_Kisser	52	0	924:U,930:R,1125:VR		
+D	Red_Osculator	52	0	924:U,930:R,1125:VR		
+D	Red_Smoocher	52	0	924:U,930:R,1125:VR		
+D	Sea_Puk_BT	52	0	2148:VC,5569:C,2229:U		
+D	Skoffin	52	0	1122:U,1124:R		
+D	Treant_Sapling_WW_BT	52	0	953:C,574:R,575:VR		
+D	Troll_Sabreur	52	0	2333:U,2223:R,8801:R,2160:VR		
+D	Troll_Shieldbearer	52	0	2333:U,2223:R,8801:R,2161:VR		
+D	Troll_Surveillant	52	0	2333:U,2223:R,8801:R,2160:VR		
+D	Wajaom_Tiger	52	0	884:C,2461:R		
+D	Archaic_Mirror	54	0	2174:A		
+D	Arrapago_Apkallu	54	0	2149:VC,5568:C		
+D	Arrapago_Leech	54	0	924:U,930:R,1125:VR		
+D	Ashakku	54	0	924:U,930:R,1125:VR		
+D	Bhoot	54	0	940:U,2274:C		
 D	Bloody_Bones	54	1	15529:U,18066:U		
-D	Bukki	54	1			
-D	Dimgruzub	54	1			
+D	Dark_Elemental	54	0	4111:A,4111:C,4111:C		
+D	Draugar_Servant_blm	54	0	880:C,2219:U		
+D	Draugar_Servant_drg	54	0	880:C,2219:U		
+D	Draugar_Servant_drk	54	0	880:C,2219:U		
+D	Draugar_Servant_thf	54	0	880:C,2219:U		
+D	Dweomershell	54	0	4400:C,881:U,1889:R,1193:VR		
+D	Emperor_Apkallu	54	0	2149:VC,5568:U		
+D	Ephramadian_Shade_cor	54	0	2861:C		
+D	Ephramadian_Shade_mnk	54	0	2861:C		
+D	Ephramadian_Shade_rdm	54	0	2861:C		
+D	Ephramadian_Shade_rng	54	0	2861:C		
 D	Euryale	54	1	19125:R		
+D	Heraldic_Imp	54	0	2163:VC,2157:R		
+D	Ice_Elemental	54	0	4105:A,4105:C,4105:C		
+D	Jnun_AR	54	0	940:C,849:U		
+D	Lahama	54	0	888:A,4484:VR		
+D	Lahama_fished	54	0	888:A,4484:VR		
+D	Lamia_Bellydancer	54	0	1869:U,2229:R,2167:VR		
+D	Lamia_Dancer	54	0	2332:U,1869:U,2229:R,2167:VR		
+D	Lamia_Dartist	54	0	2332:U,1869:U,2229:R,2167:VR		
+D	Lamia_Deathdancer	54	0	1869:U,2229:R,2167:VR		
+D	Lamia_Fatedealer	54	0	2332:U,2229:R,2167:VR		
+D	Lamia_Graverobber	54	0	2332:U,1869:U,2229:R,2167:VR		
+D	Lamia_Idolater_blm	54	0	2159:C,2220:R,2218:R,2165:VR		
+D	Lamia_Idolater_drk	54	0	2159:C,2220:R,2218:R,2165:VR		
+D	Lamia_Necromancer_AR	54	0	1869:C,2229:U,2167:VR		
 D	Lamia_No19	54	1	15614:U,18841:U		
+D	Lamia_Toxophilite_AR	54	0	1869:C,18688:C,2167:VR		
+D	Lamie_Bellydancer	54	0	1869:U,2229:R,2167:VR		
+D	Lamie_Deathdancer	54	0	1869:U,2229:R,2167:VR		
+D	Lamie_Necromancer	54	0	1869:U,2229:R,2167:VR		
 D	Lamie_No7	54	1	17737:C,1869:U,2229:R,2167:VR		
 D	Lamie_No8	54	1	16083:C,1869:U,2229:R,2167:VR		
 D	Lamie_No9	54	1	14960:C,1869:U,2167:VR		
+D	Lamie_Toxophilite	54	0	1869:C,18688:C,2167:VR		
 D	Lil_Apkallu	54	1	2637:A,11369:C,11368:C		
+D	Llamhigyn_Y_Dwr	54	0	940:C,849:U		
 D	Medusa	54	1	2357:VC,14959:C		
+D	Merrow_Bladedancer	54	0	2146:C,2219:U,2229:R		
+D	Merrow_Chantress	54	0	2332:U,2146:R,2219:U,2229:VR		
+D	Merrow_Icedancer	54	0	2332:U,2146:R,2219:U,2229:VR		
+D	Merrow_Kabukidancer	54	0	2332:U,2146:R,2219:U,2229:VR		
 D	Merrow_No5	54	1	15710:C,2146:U,2229:R		
+D	Merrow_Shadowdancer	54	0	2332:U,2146:R,2219:U,2229:VR		
+D	Merrow_Songstress	54	0	2146:C,2219:U,2229:R		
+D	Merrow_Typhoondancer	54	0	2146:C,2219:U,2229:R		
+D	Merrow_Typhoondancer_Large	54	0	2146:C,2219:U,2229:R		
+D	Merrow_Wavedancer	54	0	2146:C,2219:U,2229:R		
+D	Naraka_Bat	54	0	922:VC,891:U,924:R,930:VR		
+D	Nipper	54	0	4400:C,1889:R,881:R,1193:VR		
+D	Nirgali	54	0	924:U,930:R,1125:VR		
+D	Nix_Bladedancer	54	0	2146:C,2219:U,2229:R		
+D	Nix_Songstress	54	0	2146:C,2219:U,2229:R		
+D	Nix_Typhoondancer	54	0	2146:C,2219:U,2229:R		
+D	Nix_Wavedancer	54	0	2146:C,2219:U,2229:R		
+D	Nostokulshedra	54	0	888:A,4484:R		
 D	Nuhn	54	1	2632:A,19037:VC,19033:VC		
+D	Phasma	54	0	825:C,940:U		
+D	Purgatory_Bat_Arrapago	54	0	922:VC,891:U,924:R,930:VR		
+D	Qiqirn_Trailer	54	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Qiqirn_Treasure_Hunter	54	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Qutrub_blm	54	0	2220:U,2159:C,2165:VR		
+D	Qutrub_drk	54	0	2220:U,2159:C,2165:VR		
+D	Reserve_Draugar_AR_blm	54	0	2219:U,880:C,940:U		
+D	Reserve_Draugar_AR_drg	54	0	2219:U,880:C,940:U		
+D	Reserve_Draugar_AR_drk	54	0	2219:U,880:C,940:U		
+D	Reserve_Draugar_AR_thf	54	0	2219:U,880:C,940:U		
+D	Seneschal_Imp_AR	54	0	2163:C,2157:R		
+D	Soulflayer	54	0	2335:C,2336:U,1724:R		
 D	Velionis	54	1	2636:A,18950:C,15916:C		
+D	Wootzshell_fished	54	0	4400:C,881:U,1889:R,1193:VR		
 D	Zareehkl_the_Jubilant	54	1	2634:A,18949:C,19108:C		
-D	Kraken_assault	55	1			
-D	Undead_Crab	55	1			
-D	Undead_Leech	55	1			
-D	Undead_Slime	55	1			
-D	Undead_Toad	55	1			
-D	Bloody_Daggers	56	1			
-D	Cursed_Axe	56	1			
-D	Demonic_Rod	56	1			
-D	King_Goldemar	56	1			
-D	Living_Staves	56	1			
-D	Magic_Shields	56	1			
-D	Gessho	57	1			
-D	Gessho_2	57	1			
-D	Valkeng	57	1			
-D	Valkeng_Large	57	1			
+D	Giant_Orobon	57	0	5563:R		
+D	Llamhigyn_Y_Dwr	57	0	940:C,849:U		
+D	Wootzshell_fished	57	0	4400:C,881:U,1889:R,1193:VR		
+D	Abyssal_Pugil	58	0	868:U		
+D	Air_Elemental	58	0	4106:A,4106:C,4106:C		
+D	Apkallu	58	0	2149:VC,5568:C		
+D	Bigclaw_noaggro	58	0	4400:C,1889:R,1193:VR,881:U		
+D	Cyan_Deep_Crab	58	0	4400:C,1889:R,881:R,1193:VR		
+D	Cyan_Deep_Pugil	58	0	868:U		
+D	Imp	58	0	2163:C,2157:R		
+D	Kulshedra	58	0	888:A,4484:R		
 D	Proteus	58	1	15532:C,17722:U		
+D	Submarine_Nipper	58	0	4400:C,1889:R,881:R,1193:VR		
+D	Thalassic_Pugil	58	0	868:U		
+D	Thunder_Elemental	58	0	4108:A,4108:C,4108:C		
+D	Utukku_S	58	0	825:C,940:U		
+D	Air_Elemental	59	0	4106:A,4106:C,4106:C		
 D	Almighty_Apkallu	59	1	15466:U,15700:U		
-D	Ashu_Talif_Captain	60	1			
-D	Ashu_Talif_Crew_mnk	60	1			
-D	Ashu_Talif_Crew_rdm	60	1			
-D	Ashu_Talif_Crew_rng	60	1			
-D	Ashu_Talif_Marine	60	1			
-D	Black_Bartholomew	60	1			
-D	Cutthroat_Kabsalah	60	1			
-D	Gessho	60	1			
-D	Gowam	60	1			
-D	Yazquhl	60	1			
+D	Apkallu	59	0	2149:VC,5568:C		
+D	Bigclaw_noaggro	59	0	4400:C,1889:R,1193:VR,881:U		
+D	Cyan_Deep_Crab	59	0	4400:C,1889:R,881:R,1193:VR		
+D	Cyan_Deep_Pugil	59	0	868:U		
+D	Imp	59	0	2163:C,2157:R		
+D	Kulshedra	59	0	888:A,4484:R		
+D	Submarine_Nipper	59	0	4400:C,1889:R,881:R,1193:VR		
+D	Thalassic_Pugil	59	0	868:U		
+D	Thunder_Elemental	59	0	4108:A,4108:C,4108:C		
+D	Utukku_S	59	0	825:C,940:U		
 D	Anantaboga	61	1	2623:A,19109:C,18448:C		
 D	Ancient_Bombs	61	1	644:VR		
-D	Awoken_Mokkuralfi	61	1			
+D	Assassin_Fly	61	0	846:C		
+D	Assassin_Fly_Large	61	0	846:C		
 D	Brass_Borer	61	1	2626:A,15018:C,17961:C		
 D	Cerberus	61	1	2168:A,2169:A,5565:A,2168:A,18385:VC		
 D	Chary_Apkallu	61	1	2815:U,2818:U		
 D	Claret	61	1	2627:A,18859:C,16274:C		
-D	Dark_Rider	61	1			
+D	Dark_Esquire	61	0	928:C,17316:U		
+D	Earth_Elemental	61	0	4107:A,4107:C,4107:C		
+D	Ebony_Pudding	61	0	2175:VC		
 D	Energetic_Eruca	61	1	18584:C,14947:U		
 D	Fahrafahr_the_Bloodied	61	1	18872:U		
-D	Garfurlar_the_Rabid	61	1			
+D	Fire_Elemental	61	0	4104:A,4104:C,4104:C		
 D	Garharlor_the_Unruly	61	1	14948:VC,15895:C		
-D	Garhorlur_the_Brutal	61	1			
+D	Giant_Orobon	61	0	5563:R		
+D	Hilltroll_Dark_Knight	61	0	2860:C,2161:VR		
+D	Hilltroll_Monk	61	0	2160:VR,2711:R		
+D	Hilltroll_Paladin	61	0	18409:C,16166:U,2161:VR		
+D	Hilltroll_Puppetmaster	61	0	2160:VR		
+D	Hilltroll_Ranger	61	0	2160:VR,2711:R		
+D	Hilltroll_Red_Mage	61	0	2729:U,2160:VR		
+D	Hilltroll_Warrior	61	0	2860:C,2729:U,2161:VR		
 D	Ignamoth	61	1	19232:U		
 D	Khromasoul_Bhurborlor	61	1	2621:A,19034:VC,19038:VC		
-D	Sarama	61	1			
+D	King_Apkallu	61	0	2149:VC,5568:U		
+D	Magmatic_Eruca	61	0	839:U,816:R,4357:C		
+D	Orichalcumshell	61	0	4400:C,881:U,1889:R,1193:VR		
+D	Phasma	61	0	825:C,940:U		
 D	Sarameya	61	1	5565:A,2168:A,2169:A,2619:A		
-D	Vanasarvik	61	1			
+D	Scoriaceous_Eruca	61	0	839:U,816:R,4357:C		
+D	Sicklemoon_Crab	61	0	4400:C,881:U,1889:R,1193:VR		
+D	Sicklemoon_Jagil	61	0	868:U		
+D	Sulphuric_Jagil	61	0	868:U		
+D	Sweeping_Cluster	61	0	1630:U,17305:R		
+D	Volcanic_Leech	61	0	924:U,930:R,1125:VR		
+D	Wamoura	61	0	2173:R		
+D	Wamoura_Eclosion	61	0	2337:C,2338:VC		
+D	Wamoura_Prince	61	0	2173:U		
+D	Wootzshell	61	0	4400:C,881:U,1889:R,1193:VR		
+D	Zazalda_Jagil	61	0	868:R,4484:VR		
+D	Zhayolm_Apkallu	61	0	2149:VC,5568:U		
 D	Achamoth	62	1	2622:A,19034:VC,19035:VC		
-D	Achamothcampa	62	1			
+D	Antares_H	62	0	897:VC,896:U,1473:R		
+D	Archaic_Mirror	62	0	2174:A		
 D	Big_Bomb	62	1	17471:C,18707:U		
+D	Black_Pudding	62	0	2175:VC		
 D	Copper_Borer	62	1	11536:U		
 D	Dextrose	62	1	2625:A,18127:C,16338:C		
 D	Dorgerwor_the_Astute	62	1	16222:C,2160:R		
+D	Earth_Elemental	62	0	4107:A,4107:C,4107:C		
+D	Ebony_Pudding	62	0	2175:VC		
 D	Farlarder_the_Shrewd	62	1	15624:C,2160:R		
-D	Flammeri	62	1			
-D	Friars_Lantern_Grow	62	0	2384:R		
+D	Fire_Elemental	62	0	4104:A,4104:C,4104:C		
+D	Friars_Lantern	62	0	928:VC,17316:R		
+D	Friars_Lantern_Grow	62	0	928:C,2384:R		
 D	Gurfurlur_the_Menacing	62	1	2356:VC,15792:C		
-D	Hilltroll_Elite_Guard	62	1			
 D	Kirlirger_the_Abhorrent	62	1	15709:C,2161:R		
+D	Magmatic_Eruca	62	0	839:U,816:R,4357:C		
+D	Moblin_Billionaire	62	0	2221:A,1638:U,1631:R		
+D	Moblin_Millionaire	62	0	2221:A,1638:U,1861:U,1631:R		
 D	Mythril_Mouth_Monamaq	62	1	15984:C,1638:U,1631:U		
+D	Purgatory_Bat_Halvung	62	0	922:VC,891:U,924:R,930:VR		
+D	Qiqirn_Diamantaire	62	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Qiqirn_Mercenary	62	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
 D	Reacton	62	1	2624:A,19028:C,19211:C		
-D	Woodtroll_Elite_Guard	62	1			
-D	Woodtroll_Mirror_Guard	62	1			
-D	Black_Shuck	63	1			
-D	Brittle_Rock	63	1			
-D	Crimson_Eruca	63	1			
-D	Nocuous_Inferno	63	1			
-D	Immortal_Flan	64	1			
-D	Two-faced_Flan	64	1			
-D	Valkeng	64	1			
+D	Troll_Artilleryman_H	62	0	2222:U,2160:VR,2711:R		
+D	Troll_Cameist	62	0	2333:U,2223:R,8801:R,2160:VR		
+D	Troll_Combatant	62	0	2222:U,2160:VR,2711:R		
+D	Troll_Cuirasser_H	62	0	2860:U,2222:U,2161:VR		
+D	Troll_Engraver	62	0	2333:U,2223:R,8801:R,2160:VR		
+D	Troll_Gemologist	62	0	2333:U,2223:R,8801:R,2161:VR		
+D	Troll_Grenadier_H	62	0	2222:U,2160:VR		
+D	Troll_Ironworker	62	0	2333:U,2860:U,2223:R,2161:VR		
+D	Troll_Lapidarist	62	0	2333:U,2860:U,2223:R,2161:VR		
+D	Troll_Machinist	62	0	2222:U,2160:VR		
+D	Troll_Scrimer	62	0	2860:U,2222:U,2161:VR		
+D	Troll_Smelter	62	0	2333:U,2223:R,2160:VR		
+D	Troll_Stoneworker	62	0	2333:U,2223:R,2160:VR		
+D	Troll_Targeteer	62	0	18409:C,16166:U,2161:VR		
+D	Volcanic_Bats	62	0	922:VC,891:U,924:R,930:VR		
+D	Wamoura	62	0	2337:C,2338:VC		
+D	Wamouracampa	62	0	2173:R		
+D	Wamouracampa_Small	62	0	2173:R		
+D	Air_Elemental	65	0	4106:A,4106:C,4106:C		
+D	Archaic_Mirror	65	0	2174:A		
+D	Battle_Bugard	65	0	1640:C,1622:VR,1680:R		
+D	Brei	65	0	637:C		
+D	Carriage_Lizard	65	0	926:C,852:U,4362:C		
 D	Chamrosh	65	1	2617:A,16240:C,16000:C		
+D	Colibri	65	0	2150:VC,2171:U		
 D	Darting_Kachaal_Ja	65	1	15898:C,2227:R		
 D	Devout_Radol_Ja	65	1	16082:C,2227:R		
 D	Dragonscaled_Bugaal_Ja	65	1	14958:U,2162:R		
 D	Firedance_Magmaal_Ja	65	1	19234:U		
 D	Gulool_Ja_Ja	65	1	2355:VC,15791:C		
 D	Hundredfaced_Hapool_Ja	65	1	18422:C,2162:R		
-D	Hundredfaced_clone	65	1			
+D	Hunting_Raptor	65	0	853:U		
 D	Iriri_Samariri	65	1	2615:A,15017:C,16339:C		
-D	Mamool_Ja	65	1			
-D	Mikilulu	65	1			
-D	Mikiluru	65	1			
-D	Mikirulu	65	1			
-D	Mikiruru	65	1			
-D	Nikilulu	65	1			
-D	Venomfang	65	1			
+D	Mamook_Crab	65	0	936:U,4400:U		
+D	Mamool_Ja_Bloodsucker	65	0	924:U		
+D	Mamool_Ja_Blusterer_Mamook	65	0	2226:U,2227:VR		
+D	Mamool_Ja_Bounder	65	0	2331:U,2225:U,2162:VR		
+D	Mamool_Ja_Diver	65	0	2224:VC,888:C,4484:U,887:R		
+D	Mamool_Ja_Frogman	65	0	2224:VC,888:C,4484:U,887:R		
+D	Mamool_Ja_Infiltrator_Mamook	65	0	2226:U,2162:VR		
+D	Mamool_Ja_Lurker_Mamook	65	0	17716:VC,16167:U,2162:VR		
+D	Mamool_Ja_Mimer_Mamook	65	0	17716:VC,16167:U,2162:VR		
+D	Mamool_Ja_Mimicker	65	0	2331:U,2225:U,2162:VR		
+D	Mamool_Ja_Philosopher_Mamook	65	0	2226:U,2227:VR		
+D	Mamool_Ja_Pikeman_Mamook	65	0	2226:U,2162:VR		
+D	Mamool_Ja_Savant	65	0	2331:U,2225:U,2227:VR		
+D	Mamool_Ja_Sophist	65	0	2331:U,2225:U,2227:VR		
+D	Mamool_Ja_Spearman	65	0	2331:U,2225:U,2162:VR		
+D	Mamool_Ja_Stabler_Mamook	65	0	2226:U,16167:U,2162:VR		
+D	Mamool_Ja_Strapper	65	0	2331:U,2225:U,2162:VR		
+D	Mamool_Ja_Zenist	65	0	2331:U,2225:U,2227:VR		
+D	Nipper_M	65	0	4400:C,881:U,1888:R,1193:VR		
+D	Poroggo	65	0	2334:C		
+D	Puk_M	65	0	2148:C,5569:R,2229:VR		
+D	Qiqirn_Goldsmith	65	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Qiqirn_Poulterer	65	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Sea_Puk_M	65	0	2148:VC,5569:C,2229:U		
+D	Spinner	65	0	838:C		
+D	Suhur_Mas	65	0	1888:C,868:U		
+D	Watch_Wyvern	65	0	1124:R,1122:U		
+D	Ziz	65	0	842:U,5581:C		
 D	Zizzy_Zillah	65	1	18437:U,14945:C		
-D	Drakeweaver_Hageel_Ja	67	1			
-D	Fistweaver_Mufaal_Ja	67	1			
-D	Glyphweaver_Sikool_Ja	67	1			
-D	Mocking_Colibri	67	1			
-D	Raubahn	67	1			
-D	Riftweaver_Pomaal_Ja	67	1			
-D	Awoken_Hrungnir	68	1			
+D	Air_Elemental	68	0	4106:A,4106:C,4106:C		
+D	Anautogenous_Slug	68	0	924:U,930:VR		
+D	Aydeewa_Crab	68	0	936:U,4400:U		
+D	Aydeewa_Diremite	68	0	2463:U,1700:U,1626:R		
 D	Bluestreak_Gyugyuroon	68	1	15531:U,18706:U		
+D	Cave_Pugil	68	0	1888:C,868:U		
+D	Cave_Tiger	68	0	884:C,861:U		
 D	Chigre	68	1	2638:A,15827:C,15828:C		
 D	Crystal_Eater	68	1	15978:U,16072:U		
+D	Defoliator	68	0	4357:C,839:U,816:R		
+D	Deforester	68	0	4357:C,839:U,816:R		
+D	Fossorial_Flea	68	0	2229:C,2365:VR		
+D	Great_Ameretat	68	0	2307:C,2361:U,2361:U,1446:VR		
 D	Lizardtrap	68	1	11496:R		
-D	Missabikong	68	1			
-D	Morta	68	1			
+D	Mold_Eater	68	0	768:C,640:U,642:R,736:VR		
+D	Mycohopper	68	0	4373:C,4375:U,4386:R		
+D	Mycoskulker	68	0	4373:C,4375:U,4386:VR		
 D	Nosferatu	68	1	2620:A,19036:VC,19033:VC		
-D	Nosferatu_Bats	68	1			
-D	Nosferatu_Murk	68	1			
-D	Nosferatu_Wolf	68	1			
-D	Pandemonium_Lamp	68	1			
 D	Pandemonium_Warden	68	1	3503:A,3503:R,2372:A,2169:A,2172:A,2158:VC,2168:VC,2371:VC,11281:VC,18447:VC,18759:VC,18594:VC		
-D	Pandemonium_Warden_2	68	1	3503:A,3503:R,2372:A,2169:A,2172:A,2158:VC,2168:VC,2371:VC,11281:VC,18447:VC,18759:VC,18594:VC		
-D	Pandemonium_Warden_3	68	1	3503:A,3503:R,2372:A,2169:A,2172:A,2158:VC,2168:VC,2371:VC,11281:VC,18447:VC,18759:VC,18594:VC		
-D	Pandemonium_Warden_4	68	1	3503:A,3503:R,2372:A,2169:A,2172:A,2158:VC,2168:VC,2371:VC,11281:VC,18447:VC,18759:VC,18594:VC		
-D	Pandemonium_Warden_5	68	1	3503:A,3503:R,2372:A,2169:A,2172:A,2158:VC,2168:VC,2371:VC,11281:VC,18447:VC,18759:VC,18594:VC		
-D	Pandemonium_Warden_6	68	1	3503:A,3503:R,2372:A,2169:A,2172:A,2158:VC,2168:VC,2371:VC,11281:VC,18447:VC,18759:VC,18594:VC		
-D	Pandemonium_Warden_7	68	1	3503:A,3503:R,2372:A,2169:A,2172:A,2158:VC,2168:VC,2371:VC,11281:VC,18447:VC,18759:VC,18594:VC		
-D	Ravishing_Rafflesia	68	1			
-D	Alexander_Strange_Happenings	72	1			
+D	Phlebotomic_Slug	68	0	924:U,930:R,1125:VR		
+D	Puktrap	68	0	1617:R		
+D	Qiqirn_Archaeologist	68	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Qiqirn_Enterpriser	68	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Qiqirn_Lieuter	68	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Qiqirn_Mosstrooper	68	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Slime_Eater	68	0	768:C,640:U,642:R,736:VR		
+D	Slime_Mold	68	0	637:C		
+D	Treant_Sapling_AS_CM	68	0	953:C,574:R,575:VR		
 D	Armed_Gears	72	1	2610:A,19036:VC,19035:VC		
 D	Boompadu	72	1	16375:U		
 D	Cheese_Hoarder_Gigiroon	72	1	2618:A,16340:C,17755:C		
 D	Cookieduster_Lipiroon	72	1	19233:U		
-D	Nepionic_Soulflayer	72	1			
 D	Ob	72	1	2628:A,15999:C,2413:U,2414:U,3310:R,3312:R,3313:R,3314:R,2325:VR,2324:R,2327:VR,2328:VR,2322:VR,2326:VR,2329:VR,2323:VR		
 D	Oupire	72	1	2810:A,2825:VC,2825:C,2825:U,646:VC,739:C,739:U,739:U,2810:R,19280:U		
-D	Panaiveriyamman	72	1			
-D	Vidmapire	72	1			
+D	Qiqirn_Goldsmith	72	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
+D	Qiqirn_Poulterer	72	0	2503:VC,17296:VR,2153:VR,1196:VR,947:SR,1155:SR,5595:UR,1888:UR		
 D	Wulgaru	72	1	2633:A,16174:C,16152:C		
 D	Archaic_Chariot	73	1	2375:C,2488:U		
-D	Archaic_Chariot_2	73	1	2375:C,2488:U		
-D	Archaic_Chariot_3	73	1			
 D	Archaic_Gear	73	1	2375:C,2488:U		
-D	Archaic_Gear_2	73	1	2375:C,2488:U		
-D	Archaic_Gear_3	73	1			
 D	Archaic_Gears	73	1	2375:C,2488:U		
-D	Archaic_Gears_2	73	1	2375:C,2488:U		
-D	Archaic_Gears_3	73	1			
 D	Archaic_Rampart	73	1	2375:C,2488:U		
-D	Archaic_Rampart_2	73	1	2375:C,2488:U		
-D	Archaic_Rampart_3	73	1	2375:C,2488:U		
-D	Archaic_Rampart_4	73	1	2375:C,2488:U		
-D	Archaic_Rampart_5	73	1	2375:C,2488:U		
-D	Archaic_Rampart_6	73	1	2375:C,2488:U		
-D	Archaic_Rampart_7	73	1			
 D	Battleclad_Chariot	73	1	5736:U		
-D	Battleclad_Chariot_2	73	1			
-D	Hydra	73	1			
+D	Bull_Bugard	73	0	5365:A,5373:A,5374:A,5375:A		
+D	Draco_Lizard	73	0	5367:VC,5368:A,5368:A,5370:0		
+D	First_Rampart	73	0	2375:U		
+D	Fourth_Rampart	73	0	2375:U,2488:U		
+D	Jakko	73	0	14551:A		
+D	Mamool_Ja_Bounder	73	0	5366:A,5367:VC,5380:A,5380:A,5380:A,5383:VC,5384:VC,5381:A,5381:A,5381:A,5377:A,5377:A,5379:A,5379:A		
+D	Mamool_Ja_Mimicker	73	0	5380:A,5382:A,5377:A,5381:A		
+D	Mamool_Ja_Savant	73	0	5370:0,5376:A,5383:A,5378:A,5379:A		
+D	Mamool_Ja_Sophist	73	0	5380:A,5382:A,5377:A,5381:A,5376:A,5383:A,5378:A,5379:A		
+D	Mamool_Ja_Spearman	73	0	5369:A,5367:VC,5376:A,5376:A,5376:A,5383:VC,5384:VC,5379:A,5379:A,5379:A,5380:A,5380:A,5380:A,5382:A,5382:A,5382:A,5378:A,5378:A,5378:A		
+D	Mamool_Ja_Strapper	73	0	5376:A,5376:A,5376:A,5383:VC,5384:VC,5378:A,5378:A,5378:A,5381:A,5381:A,5381:A,5382:A,5382:A,5382:A		
+D	Mamool_Ja_Zenist	73	0	5366:VC,5370:VC,5377:A,5377:A,5377:A,5383:VC,5384:VC,5379:A,5379:A,5379:A,5380:A,5380:A,5380:A,5376:A,5376:A,5376:A,5381:A,5381:A,5382:A,5382:A		
+D	Poroggo_Gent	73	0	5365:A,5365:A,5371:VC,5384:VC,5367:VC,5372:VC,5366:VC,5370:VC,5375:A,5375:A,5374:A,5374:A,5373:A,5373:A		
+D	Poroggo_Madame	73	0	15638:A,15720:A,16089:A,5735:A,14561:U,14972:U,15632:U,15714:U,15730:U,16099:U		
+D	Puk_WW	73	0	5365:A,5373:A,5374:A,5375:A		
+D	Second_Rampart	73	0	2375:U		
+D	Third_Rampart	73	0	2375:U		
+D	Vagrant_Lindwurm	73	0	5374:A,5375:A,5365:A,5373:A		
+D	Wyvern	73	0	5366:A,5366:A,5367:VC,5369:A,5369:A		
+D	Ziz	73	0	5374:A,5375:A		
 D	Archaic_Chariot	74	1	5367:A,5369:A,5372:A,5735:A,5367:50,5369:50,5372:50,14976:12,15636:12,15718:U		
 D	Archaic_Gear	74	1	5373:80,5369:68,2488:U,15642:8,2376:6,14966:6,15724:6,15626:2,16093:2		
 D	Archaic_Gears	74	1	2376:U,2488:U,5367:U,5371:U,14966:U,15626:U,15642:U,15724:U,16093:U		
 D	Archaic_Rampart	74	1	2376:U,2488:U,5368:U,5383:U,5384:U		
 D	Armored_Chariot	74	1	5736:U		
+D	Demonic_Rose	74	0	5367:U,5369:U		
 D	Deviate_Bhoot	74	1	5374:U,5375:U,5378:U,5378:U,5735:U		
+D	Devil_Manta	74	0	5369:U,5370:U		
+D	Gespenst	74	0	5372:U,5378:U,5380:U,5372:R		
 D	Goobbue_Wanderer	74	1	5376:U,5377:U		
+D	Korrigan	74	0	5378:U,5379:U		
+D	Lamia_Dancer	74	0	5375:U,5384:U		
+D	Lamia_Dartist	74	0	5365:U,5371:U,5374:U		
+D	Lamia_Fatedealer	74	0	5371:U,5374:U		
+D	Lamia_Graverobber	74	0	5375:U,5384:U		
+D	Merrow_Chantress	74	0	5371:U,5375:U		
+D	Merrow_Icedancer	74	0	5371:U,5374:U		
+D	Merrow_Kabukidancer	74	0	5374:U,5384:U		
+D	Merrow_Shadowdancer	74	0	5375:U,5384:U		
 D	Migrant_Russula	74	1	5366:U,5381:U,5384:U		
+D	Mourioche	74	0	5382:U		
+D	Nipper	74	0	5377:U,5378:U		
+D	Orobon_AR	74	0	5367:U,5368:U		
 D	Princess_Pudding	74	1	14555:A,5374:U,5375:U,5384:U		
+D	Psycheflayer	74	0	16103:14,5374:U,5375:U,5735:U		
+D	Qiqirn_Astrologer	74	0	5380:A,5369:A,5375:97,5380:70,5369:58,5735:51,5375:48,5380:46,5369:38,14549:7		
+D	Qiqirn_Treasure_Hunter	74	0	5377:A,5379:A,5377:69,5365:57,5379:51,5377:46,5365:28,5735:28,14565:4		
+D	Qutrub_drk	74	0	5365:20,5366:19		
+D	Reserve_Draugar_AR_blm	74	0	5370:U,5376:U,5378:U,5379:U,5380:U,5383:U		
+D	Reserve_Draugar_AR_drg	74	0	5370:U,5376:U,5378:U,5379:U,5380:U,5383:U		
+D	Reserve_Draugar_AR_drk	74	0	5370:U,5376:U,5378:U,5379:U,5380:U,5383:U		
+D	Reserve_Draugar_AR_thf	74	0	5370:U,5376:U,5378:U,5379:U,5380:U,5383:U		
+D	Sabotender_Maestro	74	0	5379:U,5382:U		
+D	Seasonal_Treant	74	0	5376:U,5377:U		
+D	Staggering_Sapling	74	0	5377:U,5381:U		
 D	Archaic_Chariot	75	1	2377:UR,2488:C,2488:SR		
-D	Archaic_Gear	75	1			
-D	Archaic_Gear_2	75	1	2488:U,2488:SR,5374:R,5375:R		
-D	Archaic_Gear_3	75	1	2377:UR,2488:C,2488:SR		
-D	Archaic_Gears	75	1			
-D	Archaic_Gears_2	75	1	2488:U,2488:SR,5374:R,5375:R		
-D	Archaic_Gears_3	75	1	2488:U,2488:SR,5374:R,5375:R		
-D	Archaic_Rampart	75	1			
-D	Cerberus	75	1			
+D	Archaic_Gear	75	1	2488:U,2488:SR,5374:R,5375:R,2377:UR		
+D	Archaic_Gears	75	1	2488:U,2488:SR,5374:R,5375:R		
+D	Demented_Jalaawa	75	0	14559:A		
 D	Empathic_Flan	75	1	5374:U,5374:U,5375:U,5375:U		
-D	Flux_Flan	75	1			
-D	Hunting_Wasp	75	1			
-D	Long-Bowed_Chariot	75	1			
-D	Long-Bowed_Chariot_2	75	1	5736:C		
-D	Mad_Bomber	75	1			
+D	Gate_Widow	75	0	5735:A,5735:SR,14980:U,15640:R		
+D	Long-Bowed_Chariot	75	1	5736:C		
+D	Peryton	75	0	5735:A,5735:SR,14553:R,15640:R		
+D	Reactionary_Rampart	75	0	2377:U,2488:U,2488:R,2488:3		
 D	Skirmish_Pephredo	75	1	5735:A,5735:SR,15722:R,16091:R		
+D	Sulfur_Scorpion	75	0	5374:U,5374:U,5375:U,5375:U		
+D	Wandering_Wamoura	75	0	5374:U,5374:U,5375:U,5375:U		
 D	Zebra_Zachary	75	1	5735:A,5735:SR,14964:R,16091:R		
-D	Archaic_Chariot	76	1			
 D	Archaic_Gear	76	1	2488:U		
-D	Archaic_Gear_2	76	1			
 D	Archaic_Gears	76	1	2488:U		
-D	Archaic_Gears_2	76	1			
 D	Archaic_Rampart	76	1	2488:U		
-D	Archaic_Rampart_2	76	1			
-D	Ashu_Talif_Crew_cor	76	1			
-D	Ashu_Talif_Crew_mnk	76	1			
-D	Ashu_Talif_Crew_rdm	76	1			
-D	Ashu_Talif_Crew_rng	76	1			
 D	Citadel_Chelonian	76	1	5735:A,16101:A,14557:3		
+D	Dekka	76	0	15716:A,5735:6,15726:R		
+D	Don_Poroggo	76	0	14547:A,14563:A		
 D	Gyroscopic_Gear	76	1	14974:A,5735:U,14968:7		
 D	Gyroscopic_Gears	76	1	5735:A,16085:A,2488:74,15628:3		
 D	Hammerblow_Majanun	76	1	5735:A,16095:8		
 D	Long-Armed_Chariot	76	1	5736:C		
-D	Long-Armed_Chariot_2	76	1			
 D	Powderkeg_Yanadahn	76	1	5735:A,15634:A,15644:4		
-D	Adamantoise	77	1			
 D	Aiatar	77	1	1122:R,1124:VR		
-D	Alexander_Image	77	1			
-D	Alexander_NP	77	1			
-D	Alexander_WTC	77	1			
-D	Amanita	77	1			
-D	Amemet	77	1			
+D	Ameretat_NI	77	0	2361:C,1446:VR		
 D	Amikiri	77	1	897:C,896:U		
-D	Amnaf_Psycheflayer	77	1			
-D	Amnaf_blu	77	1			
-D	Ancient_Goobbue	77	1			
-D	Anise_Custard	77	1			
 D	Aquarius	77	1	4400:U,881:VR		
-D	Arachne	77	1			
-D	Archaic_Gear	77	1			
-D	Archaic_Gears	77	1			
-D	Archaic_Rampart	77	1			
 D	Argus	77	1	914:C,939:U		
-D	Ash_Dragon	77	1			
 D	Asphyxiated_Amsel	77	1	825:C,940:R,529:VR		
-D	Balrahn	77	1			
-D	Barbastelle	77	1			
-D	Battledressed_Chariot	77	1			
-D	Behemoth	77	1			
+D	Bat_Eye	77	0	557:R		
+D	Bhoot_NI	77	0	940:U,2274:C		
+D	Black_Pudding	77	0	2175:C		
 D	Bloodpool_Vorax	77	1	924:U		
+D	Bloodsucker_NI	77	0	924:U		
 D	Bloodtear_Baldurf	77	1	859:A,895:VC,859:VC,895:VC,859:VC,859:VC,859:C,859:C		
 D	Bomb_King	77	1	928:C,17316:R		
 D	Bonnacon	77	1	5703:C,5152:U,1628:R		
-D	Boroka	77	1			
+D	Bouncing_Ball_NI	77	0	924:U		
 D	Buburimboo	77	1	868:U,4484:U		
-D	Bune	77	1			
+D	Bull_Bugard	77	0	1640:C,1622:VR,1680:R		
 D	Burned_Bergmann	77	1	825:C,940:R,529:VR		
-D	Byakko	77	1			
 D	Cactuar_Cantautor	77	1	4509:VC,916:U,1236:R		
 D	Capricious_Cassie	77	1	920:C,920:C		
-D	Caraway_Custard	77	1			
 D	Cargo_Crab_Colin	77	1	4400:U,881:VR		
+D	Carmine_Eruca_NI	77	0	839:U,816:R,4357:C		
 D	Carnero	77	1	4372:C,505:U,882:VR		
-D	Cerberus	77	1			
-D	Charybdis	77	1			
-D	Chocoboleech	77	1			
-D	Cinnamon_Custard	77	1			
 D	Crushed_Krause	77	1	825:C,940:R,529:VR		
-D	Cumin_Custard	77	1			
-D	Cwn_Cyrff	77	1			
 D	Daggerclaw_Dracos	77	1	853:R		
-D	Death_from_Above	77	1			
-D	Demonic_Tiphia	77	1			
-D	Desmodont	77	1			
-D	Diamond_Daig	77	1			
-D	Doppelganger_Dio	77	1			
-D	Doppelganger_Gog	77	1			
-D	Dosetsu_Tree	77	1			
-D	Drexerion_the_Condemned	77	1			
+D	Death_Cap	77	0	4374:VC		
+D	Deinonychus	77	0	853:U		
+D	Draugar	77	0	880:C		
 D	Drooling_Daisy	77	1	920:C,920:C		
-D	Duke_Decapod	77	1			
 D	Dune_Widow	77	1	838:U		
 D	Eastern_Shadow	77	1	940:C		
-D	Edacious_Opo-opo	77	1			
-D	Elel	77	1			
+D	Ebony_Pudding	77	0	2175:C		
 D	Ellyllon	77	1	4374:C,4449:R,4386:SR		
-D	Emergent_Elm	77	1			
 D	Energetic_Eruca	77	1	839:U,816:R,4357:C		
-D	Fafnir	77	1			
 D	Falcatus_Aranei	77	1	838:U		
-D	Fraelissa	77	1			
 D	Friar_Rush	77	1	928:C,17316:R		
+D	Friars_Lantern	77	0	928:C,17316:U		
 D	Frostmane	77	1	1116:U		
 D	Fungus_Beetle	77	1	846:C,889:U,894:R		
 D	Gargantua	77	1	644:C,955:VR		
-D	Genbu	77	1			
-D	Ghillie_Dhu	77	1			
-D	Ginger_Custard	77	1			
+D	Garm	77	0	858:U,940:R		
+D	Gem_Heister_Roorooroon	77	0	2503:VC		
 D	Golden_Bat	77	1	922:C		
+D	Greatclaw	77	0	936:C,4400:R,881:VR		
 D	Gyre-Carlin_NI	77	1	1626:VR		
-D	Habetrot	77	1			
-D	Habrok	77	1			
 D	Helldiver	77	1	2503:VC,847:C,4570:R		
 D	Hellion	77	1	940:C,849:U		
-D	Herbage_Hunter	77	1			
-D	Hercules_Beetle	77	1			
-D	Hippomaritimus	77	1			
-D	Hovering_Hotpot	77	1			
-D	Hydra	77	1			
-D	Imperial_Gear	77	1			
-D	Imperial_Gears	77	1			
+D	Heraldic_Imp	77	0	2163:C,2157:R		
+D	Imp	77	0	2163:C,2157:R		
 D	Intulo	77	1	4362:U,1623:R		
 D	Jaded_Jody	77	1	2361:C,1446:VR		
 D	Jaggedy-Eared_Jack	77	1	856:C,4358:U		
 D	Jolly_Green	77	1	1237:R		
-D	Juggler_Hecatomb	77	1			
 D	Keeper_of_Halidom	77	1	1237:R		
-D	Khimaira	77	1			
-D	King_Arthro	77	1			
-D	Kirata	77	1			
-D	Koropokkur	77	1			
-D	Kreutzet	77	1			
+D	Kulshedra	77	0	888:A,4484:R		
 D	Leaping_Lizzy	77	1	926:C,852:U		
 D	Leech_King	77	1	924:U		
-D	Lindwurm	77	1			
-D	Lizardtrap	77	1			
-D	Long-Gunned_Chariot	77	1			
-D	Long-Horned_Chariot	77	1			
-D	Lord_of_Onzozo	77	1			
-D	Lumber_Jack	77	1			
-D	Mahishasura	77	1			
+D	Leshy	77	0	923:C,4448:R,918:U		
+D	Lesser_Colibri	77	0	2150:C,2171:R		
+D	Locus_Wivre	77	0	2426:R,2428:VR,2427:C		
+D	Magic_Flagon_NI	77	0	954:C,914:U		
 D	Maighdean_Uaine	77	1	953:C,574:R		
-D	Maltha	77	1			
-D	Megalobugard	77	1			
-D	Mint_Custard	77	1			
+D	Manticore	77	0	1163:VC,1116:U,1123:R		
+D	Marid	77	0	2151:C,2166:R		
+D	Marsh_Murre	77	0	2503:VC,847:C,4570:R		
 D	Mischievous_Micholas	77	1	4432:U,4468:C,4412:U		
-D	Mucoid_Mass	77	1			
-D	Mycophile	77	1			
-D	Narasimha	77	1			
+D	Mousse_NI	77	0	637:C		
 D	Nightmare_Vase	77	1	954:C,914:U		
-D	Nis_Puk	77	1			
-D	Noble_Mold	77	1			
-D	Nocuous_Weapon	77	1			
 D	Northern_Shadow	77	1	940:C		
-D	Numbing_Norman	77	1			
 D	Nunyenunc	77	1	2503:VC,847:C,4570:R		
-D	Nussknacker	77	1			
-D	Nutmeg_Custard	77	1			
 D	Odqan	77	1	17305:R,1630:VR		
-D	Ogama	77	1			
 D	Old_Two-Wings	77	1	922:C		
-D	Oni_Carcass	77	1			
 D	Orctrap	77	1	1617:U		
-D	Ose	77	1			
 D	Panzer_Percival	77	1	846:C,889:U,894:R		
-D	Patripatan	77	1			
 D	Peallaidh_NI	77	1	18139:A,928:VC,17316:U		
 D	Peg_Powler	77	1	4484:C,792:VR		
 D	Pelican	77	1	4435:C,842:U,854:VR		
-D	Phanduron_the_Condemned	77	1			
+D	Peryton	77	0	842:U,843:VR		
+D	Poroggo_Gent	77	0	2334:C		
+D	Psycheflayer	77	0	2335:C,2336:U,1724:R		
+D	Puk_WW	77	0	2148:C,5569:R,2229:VR		
+D	Puktrap_NI	77	0	1617:R		
 D	Pulverized_Pfeffer	77	1	825:C,940:R,529:VR		
-D	Rambukk	77	1			
-D	Raubahn	77	1			
-D	Razfahd	77	1			
+D	Qiqirn_Archaeologist	77	0	2503:VC		
+D	Qiqirn_Treasure_Hunter	77	0	2503:VC		
+D	Quick_Draw_Sasaroon	77	0	2503:VC		
 D	Roc	77	1	842:U,843:VR		
 D	Sabotender_Bailarin	77	1	4509:VC,916:U,1236:R		
 D	Sabotender_Mariachi	77	1	4509:VC,916:U,1236:R		
-D	Seiryu	77	1			
-D	Sekhmet	77	1			
+D	Sand_Lizard	77	0	926:C,852:U		
 D	Serket	77	1	897:C,896:U		
 D	Serpopard_Ishtar	77	1	4359:C,857:R,893:R,938:VR		
-D	Serra	77	1			
 D	Sewer_Syrup	77	1	637:C,637:C		
 D	Shadow_Eye	77	1	557:R		
 D	Sharp-Eared_Ropipi	77	1	856:C,4358:U		
-D	Shielded_Chariot	77	1			
-D	Shii	77	1			
 D	Simurgh	77	1	842:U,843:VR		
-D	Skewer_Sam	77	1			
-D	Skull_of_Envy	77	1			
-D	Skull_of_Gluttony	77	1			
-D	Skull_of_Greed	77	1			
-D	Skull_of_Lust	77	1			
-D	Skull_of_Pride	77	1			
-D	Skull_of_Sloth	77	1			
-D	Skull_of_Wrath	77	1			
-D	Slumbering_Samwell	77	1			
 D	Smothered_Schmidt	77	1	825:C,940:R,529:VR		
 D	Southern_Shadow	77	1	940:C		
+D	Spinner_NI	77	0	838:U		
 D	Spiny_Spipi	77	1	816:U		
+D	Stealth_Bomber_Gagaroon	77	0	2503:VC		
 D	Steelfleece_Baldarich	77	1	859:A,895:VC,859:VC,895:VC,859:VC,859:VC,859:C,859:C		
 D	Stinging_Sophie	77	1	912:C,4370:U,846:R,925:R		
 D	Stray_Mary	77	1	4372:C,505:U,882:VR		
-D	Suzaku	77	1			
+D	Stygian_Pugil	77	0	868:R,4484:VR		
 D	Swamfisk	77	1	868:U,4484:U		
+D	Sweeping_Cluster	77	0	17305:R,1630:VR		
+D	Tainted_Flesh_NI	77	0	940:C,849:U		
 D	Taisaijin	77	1	939:R,914:C		
-D	Tarasque	77	1			
-D	Teporingo	77	1			
-D	Tococo	77	1			
+D	Thousand_Eyes_NI	77	0	939:R,914:C		
 D	Tom_Tit_Tat	77	1	4368:C,834:U		
 D	Tottering_Toby	77	1	953:C,574:R		
-D	Trickster_Kinetix	77	1			
 D	Tumbling_Truffle	77	1	18139:A,928:VC,17316:U		
 D	Tyrannic_Tunnok	77	1	897:C,896:U		
 D	Ungur	77	1	1122:R,1124:VR		
 D	Unut	77	1	856:C,4358:U		
 D	Valkurm_Emperor	77	1	846:C		
-D	Vanilla_Custard	77	1			
-D	Voluptuous_Vivian	77	1			
 D	Vouivre	77	1	1122:R,1124:VR		
-D	Wake_Warder_Wanda	77	1			
-D	Waraxe_Beak	77	1			
+D	Wajaom_Tiger	77	0	884:C,861:U		
+D	Wamoura	77	0	2337:U,2338:R		
+D	Wamouracampa	77	0	2173:R		
 D	Western_Shadow	77	1	940:C		
-D	Woodland_Sage	77	1			
+D	Wild_Karakul	77	0	878:C,5571:U		
 D	Wounded_Wurfel	77	1	825:C,940:R,529:VR		
-D	Yara_Ma_Yha_Who	77	1			
-D	Yowie	77	1			
+D	Wyvern	77	0	1122:R,1124:VR		
+D	Ziz	77	0	842:U,5581:C		
 D	Zizzy_Zillah	77	1	842:U,5581:C		
-D	Andhrimnir	78	1			
 D	Angantyr	78	1	5415:R		
-D	Ariri_Samariri	78	1			
 D	Audhumbla	78	1	5415:R		
-D	Balrahn	78	1			
 D	Barri	78	1	5415:R		
 D	Battlemite	78	1	5415:R		
 D	Berserkr_blm	78	1	5415:R		
@@ -1241,33 +2065,21 @@ D	Corrupt_Einherjar	78	1	5415:R
 D	Craven_Einherjar	78	1	5415:R		
 D	Craven_Einherjar_bhoot	78	1	5415:R		
 D	Dark_Elemental_einherjar	78	1	5415:R		
-D	Dendainsonne	78	1			
 D	Djigga	78	1	5415:R		
-D	Djigga_2	78	1			
 D	Einherjar_Brei	78	1	5415:R		
 D	Einherjar_Eater	78	1	5415:R		
 D	Experimental_Poroggo	78	1	5415:R		
 D	Flames_of_Muspelheim	78	1	5415:R		
-D	Freke	78	1			
 D	Gardsvor	78	1	5415:R		
-D	Gorgimera	78	1			
 D	Hadding_the_Elder	78	1	5415:R		
 D	Hadding_the_Younger	78	1	5415:R		
 D	Hafgygr	78	1	5415:R		
-D	Hakenmann	78	1			
 D	Hazhalm_Bat	78	1	5415:R		
 D	Hazhalm_Bats	78	1	5415:R		
 D	Hazhalm_Leech	78	1	5415:R		
-D	Heithrun	78	1			
 D	Hervarth	78	1	5415:R		
-D	Hildesvini	78	1			
-D	Himinrjot	78	1			
 D	Hjorvarth	78	1	5415:R		
-D	Hraesvelg	78	1			
 D	Hrani	78	1	5415:R		
-D	Hrungnir	78	1			
-D	Hrungnir_clone	78	1			
-D	Huginn	78	1			
 D	Hyndla	78	1	5415:R		
 D	Idun	78	1	5415:R		
 D	Infected_Wamoura	78	1	5415:R		
@@ -1277,12 +2089,7 @@ D	Logi_grow	78	1	5415:R
 D	Manticore-X	78	1	5415:R		
 D	Margygr	78	1	5415:R		
 D	Marid-X	78	1	5415:R		
-D	Mokkuralfi	78	1			
-D	Morbol_Emperor	78	1			
-D	Motsognir	78	1			
-D	Muninn	78	1			
 D	Nickur	78	1	5415:R		
-D	Nihhus	78	1			
 D	Odins_Fool	78	1	5415:R		
 D	Odins_Jester	78	1	5415:R		
 D	Ormr	78	1	5415:R		
@@ -1291,1056 +2098,1725 @@ D	Rotting_Huskarl_blm	78	1	5415:R
 D	Rotting_Huskarl_drk	78	1	5415:R		
 D	Rotting_Huskarl_thf	78	1	5415:R		
 D	Rotting_Huskarl_war	78	1	5415:R		
-D	Saehrimnir	78	1			
 D	Sjokrakjen	78	1	5415:R		
 D	Soulflayer_einherjar	78	1	5415:R		
-D	Stoorworm	78	1			
-D	Tanngrisnir	78	1			
 D	Tind	78	1	5415:R		
 D	Tyrfing	78	1	5415:R		
 D	Utgarth_Bat	78	1	5415:R		
 D	Utgarth_Bats	78	1	5415:R		
 D	Utgarth_Leech	78	1	5415:R		
-D	Vampyr_Bats	78	1			
 D	Vampyr_Dog	78	1	5415:R		
-D	Vampyr_Jarl	78	1			
-D	Vampyr_Wolf	78	1			
 D	Vanquished_Einherjar_blm	78	1	5415:R		
 D	Vanquished_Einherjar_drk	78	1	5415:R		
 D	Vanquished_Einherjar_thf	78	1	5415:R		
 D	Waldgeist	78	1	5415:R		
 D	Winebibber	78	1	5415:R		
 D	Wivre-X	78	1	5415:R		
-D	Arisen_Soulflayer	79	1			
-D	Awoken_Vampyr_Jarl	79	1			
 D	Aynu-Kaysey	79	1	19123:U		
-D	Brekekekex	79	1			
-D	Caedarva_Toad	79	1			
-D	Chorus_Toad	79	1			
-D	Dark_Rider	79	1			
-D	Dazbog	79	1			
-D	Descended_Winebibber	79	1			
+D	Caedarva_Leech	79	0	924:U,930:R,1125:VR		
+D	Caedarva_Marshscum	79	0	637:C		
+D	Caedarva_Pondscum	79	0	637:C		
+D	Chigoe	79	0	2229:C,2365:VR		
+D	Chigoe_Caedarva	79	0	2229:C,2365:VR		
+D	Chigoe_Small	79	0	2229:C,2365:VR		
+D	Dark_Elemental	79	0	4111:A,4111:C,4111:C		
+D	Draugar_Servant_blm	79	0	880:C,2219:U		
+D	Draugar_Servant_drg	79	0	880:C,2219:U		
+D	Draugar_Servant_drk	79	0	880:C,2219:U		
+D	Draugar_Servant_thf	79	0	880:C,2219:U		
+D	Ephramadian_Shade_cor	79	0	2861:C		
+D	Ephramadian_Shade_mnk	79	0	2861:C		
+D	Ephramadian_Shade_rdm	79	0	2861:C		
+D	Ephramadian_Shade_rng	79	0	2861:C		
 D	Experimental_Lamia	79	1	2631:A,19032:VC,19036:VC		
-D	Gloom_Phantom	79	1			
-D	Jazaraat	79	1			
+D	Guard_Bhoot	79	0	940:U,2274:C		
+D	Guard_Skeleton_blm	79	0	880:C,940:U		
+D	Guard_Skeleton_war	79	0	880:C,940:U		
+D	Heraldic_Imp_CM	79	0	2163:VC,2157:R		
+D	Jnun_CM	79	0	940:C,849:U		
 D	Khimaira	79	1	2371:A,2372:A,2373:A,2372:A,18847:U,17738:R		
-D	Lamia_No27	79	1			
-D	Magh_Bihu	79	1			
+D	Lamia_Chaukidar	79	0	1869:C,2229:U,2167:VR		
+D	Lamia_Fatedealer	79	0	2332:U,2229:R,2167:VR		
+D	Lamia_Idolater_blm	79	0	2159:C,2165:VR		
+D	Lamia_Idolater_drk	79	0	2159:C,2165:VR		
+D	Lamia_Necromancer_CM	79	0	1869:C,2229:U,2167:VR		
+D	Lamia_Toxophilite_CM	79	0	1869:C,18688:C,2167:VR		
+D	Llamhigyn_Y_Dwr	79	0	940:C,849:U		
 D	Mahjlaef_the_Paintorn	79	1	2630:A,19031:VC,19035:VC		
-D	Moshdahn	79	1			
+D	Marsh_Murre	79	0	2503:VC,847:C,4570:R		
+D	Mature_Treant	79	0	923:VC,918:C,4448:U		
+D	Mosshorn	79	0	895:A,859:VC,895:VC,531:A,859:VC,859:VC,859:VC,859:C,859:C		
+D	Oil_Slick_CM	79	0	637:C		
+D	Orderly_Imp	79	0	2163:C,2157:R		
 D	Peallaidh	79	1	14946:VC		
+D	Puktrap	79	0	1617:R		
+D	Qiqirn_Mireguide	79	0	2503:VC,2153:VR		
+D	Qiqirn_Rock_Hound	79	0	2503:VC,2153:VR		
 D	Ravin_Raven	79	1	690:R		
-D	Shedu	79	1			
+D	Reserve_Draugar_CM_blm	79	0	2219:U,880:C,940:U		
+D	Reserve_Draugar_CM_thf	79	0	2219:U,880:C,940:U		
+D	Slough_Skua	79	0	2503:VC,847:C,4570:R		
+D	Soulflayer	79	0	2335:C,2336:U,1724:R		
+D	Spongilla_Fly	79	0	846:U		
+D	Thunder_Elemental	79	0	4108:A,4108:C,4108:C		
 D	Tyger	79	1	2373:A,2371:A,2372:A,2629:A		
+D	Vauxia_Fly	79	0	846:U		
 D	Verdelet	79	1	2635:A,16239:C,16175:C		
+D	Water_Elemental	79	0	4109:A,4109:C,4109:C		
+D	Wild_Karakul	79	0	878:C,5571:U		
 D	Zikko	79	1	15896:U,18390:C		
-D	Allied_Armored_Belfry	80	1			
-D	Eurytos	80	1			
-D	Jagidbod_of_Clan_Reaper	80	1			
-D	Kaiser_Behemoth_S	80	1			
-D	Maat_campaign	80	1			
-D	One-eyed_Gwajboj_S	80	1			
-D	Allied_Armored_Belfry	81	1			
-D	Ancilla_Beetle	81	1			
+D	Battrap_past	81	0	1617:U		
 D	Capricornus	81	1	15954:U		
+D	Carrion_Worm	81	0	768:C,640:U,642:R,736:VR		
+D	Colibri_past	81	0	2150:C,2171:U		
 D	Dark_Ixion	81	1	19107:VC,16242:VC,11289:VC,2654:A,2655:A		
-D	Eurytos	81	1			
-D	Goblin_Picaroon	81	1			
-D	Goblin_Picaroon_Large	81	1			
+D	Ding_Bats_ERS	81	0	922:C		
+D	Djinn	81	0	2549:C,18729:U		
+D	Enchanted_Bones_blm	81	0	880:C		
+D	Enchanted_Bones_war	81	0	880:C		
+D	Fighting_Pugil	81	0	868:U		
+D	Forest_Hare	81	0	4358:C,856:U		
+D	Giant_Spider	81	0	838:VR		
+D	Goblin_Draftee	81	0	511:R,510:VR,650:VR,744:VR,745:SR,746:SR		
+D	Goblin_Franctireur	81	0	508:R,507:VR,2525:VR,4878:VR,4876:VR,4877:VR		
+D	Goblin_Patrolman	81	0	511:R,510:VR,828:SR		
+D	Goblin_Skirmisher	81	0	2543:R,2542:R		
 D	Goblintrap	81	1	16036:R		
-D	Jagidbod_of_Clan_Reaper	81	1			
-D	Kaiser_Behemoth_S	81	1			
 D	Krabkatoa	81	1	2884:VC,2884:VC,11632:U,11502:U,2879:C		
-D	Maat_campaign	81	1			
+D	Ladybug	81	0	2506:C		
 D	Melusine	81	1	2808:U,2809:U		
+D	Mouse_Bat_past	81	0	922:C		
+D	Mud_Pugil	81	0	868:U		
 D	Myradrosh	81	1	11342:U		
-D	One-eyed_Gwajboj_S	81	1			
-D	Poisonhand_Gnadgad_S	81	1			
-D	Quagmire_Pugil	81	1			
-D	Sandworm	81	1			
+D	Orcish_Fodder_past	81	0	2557:U,2510:R		
+D	Orcish_Mesmerizer_past	81	0	2557:U		
+D	Orcish_Neckchopper_past	81	0	2510:R,4886:VR		
+D	Orcish_Stonechucker_past	81	0	2557:U		
+D	Pixie	81	0	19210:U		
+D	Pug_Pugil_fished	81	0	868:U		
+D	Pugil	81	0	868:U,4484:R		
+D	River_Crab	81	0	936:C,4400:VR		
+D	Scarab_Beetle	81	0	846:U,894:R		
 D	Skogs_Fru	81	1	15817:C,2506:VC		
-D	Sunderclaw	81	1			
+D	Snipper_fished	81	0	936:C,4400:R,881:VR		
+D	Walking_Tree_past	81	0	923:C,918:U,4448:R		
+D	Wild_Sheep	81	0	4372:C,882:R,505:U		
 D	Yacumama	81	1	11586:U		
 D	Yilbegan	81	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Allied_Armored_Belfry	82	1			
+D	Biddybug	82	0	2506:VC		
 D	Boll_Weevil	82	1	15852:R		
+D	Brutal_Sheep	82	0	4372:C,882:R,505:U		
+D	Brutal_Sheep_Small	82	0	4372:C,882:R,505:U		
 D	Capricornus	82	1	15954:U		
-D	Cobraclaw_Buchzvotch	82	1			
-D	Cobraclaw_Buchzvotch_Large	82	1			
 D	Dark_Ixion	82	1	19107:VC,16242:VC,11289:VC,2654:A,2655:A		
+D	Decrepit_Gnole	82	0	2521:R		
 D	Drumskull_Zogdregg	82	1	2822:U,2820:U		
-D	Eurytos	82	1			
-D	Greater_Gnole	82	1			
-D	Jagidbod_of_Clan_Reaper	82	1			
-D	Kaiser_Behemoth_S	82	1			
-D	Kholomodumo	82	1			
+D	Forest_Leech	82	0	924:U,930:VR		
+D	Forest_Leech_Small	82	0	924:U,930:VR		
+D	Ghoul_war	82	0	880:C,4876:VR,4877:VR,4878:VR		
+D	Ghoul_war_Small	82	0	880:C,4876:VR,4877:VR,4878:VR		
+D	Gnoletrap	82	0	1617:U		
+D	Goblin_Bombardier	82	0	511:R,510:VR		
+D	Goblin_Field_Doctor	82	0	2525:U,511:R,510:VR		
+D	Goblin_Paratrooper	82	0	508:R,507:VR,748:VR		
+D	Goblin_Picket	82	0	2542:U,2543:U		
+D	Hawkertrap_JFS	82	0	1617:U		
+D	Ignis_Djinn	82	0	2549:VC,18729:C		
+D	Jugner_Funguar	82	0	4374:C		
+D	Jugner_Funguar_Small	82	0	4374:C		
 D	Krabkatoa	82	1	2884:VC,2884:VC,11632:U,11502:U,2879:C		
-D	Maat_campaign	82	1			
-D	One-eyed_Gwajboj_S	82	1			
-D	Pixietrap	82	1			
-D	Quagmire_Pugil	82	1			
-D	Steelbiter_Gudrud_S	82	1			
-D	Sunderclaw	82	1			
+D	Land_Pugil	82	0	868:U,1888:C		
+D	Land_Pugil_Small	82	0	868:U,1888:C		
+D	Lobison	82	0	2521:U		
+D	Lobison_Large	82	0	2521:U		
+D	Orcish_Dragonbrander	82	0	2525:U		
+D	Orcish_Dragonbrander_Small	82	0	2525:U		
+D	Orcish_Protector_past	82	0	2510:U		
+D	Orcish_Protector_past_Small	82	0	2510:U		
+D	Orcish_Veteran_past	82	0	2510:U		
+D	Orcish_Veteran_past_Small	82	0	2510:U		
+D	Screamer	82	0	847:C,4570:U		
+D	Screamer_Small	82	0	847:C,4570:U		
+D	Skeleton_Esquire	82	0	880:C		
+D	Snipper	82	0	4400:C,881:U		
+D	Snipper_Small	82	0	4400:C,881:U		
+D	Sprite	82	0	19210:U		
+D	Sprite_Small	82	0	19210:U		
+D	Stag_Beetle_past	82	0	846:C,894:R		
+D	Stag_Crab	82	0	936:C,4400:R,881:VR		
+D	Thread_Leech_fished	82	0	924:U,930:VR		
+D	Thunder_Elemental	82	0	4108:A,4108:C,4108:C		
+D	Thunder_Elemental_Small	82	0	4108:A,4108:C,4108:C		
 D	Voirloup	82	1	18771:U		
 D	Vulkodlac	82	1	2521:VC,15915:C		
+D	Walking_Tree_past	82	0	923:C,918:U,4448:R		
+D	Wandering_Sapling_past	82	0	2728:C,953:U,572:R		
+D	War_Smilodon	82	0	2518:U,5668:R		
+D	War_Smilodon_Small	82	0	2518:U,5668:R		
+D	Water_Elemental	82	0	4109:A,4109:C,4109:C		
 D	Yacumama	82	1	11586:U		
 D	Yilbegan	82	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Zmag_Ognjeni_Vuk	82	1			
-D	Allied_Armored_Belfry	83	1			
-D	Almops	83	1			
+D	Abyssal_Pugil	83	0	868:U		
+D	Air_Elemental	83	0	4106:A,4106:C,4106:C		
 D	Big_Bang	83	1	2814:U		
-D	Edonus	83	1			
-D	Eurytos_Large	83	1			
-D	Gaunab	83	1			
-D	Jagidbod_of_Clan_Reaper	83	1			
-D	Jotunn_Ruffian	83	1			
+D	Bloodsucker_fished_Vunkerl_S	83	0	924:U,930:R,1125:VR		
+D	Bugard	83	0	1640:C,1622:VR		
+D	Carrion_Marabou	83	0	847:C,4570:U		
+D	Chigoe_past	83	0	2229:C,2365:VR		
+D	Chigoe_past_Small	83	0	2229:C,2365:VR		
+D	Demonic_Rose_past	83	0	920:VC		
+D	Dire_Bat_Vunkerl Inlet_S	83	0	922:VC,891:U,924:R,930:VR		
+D	Doom_Mage	83	0	880:C,940:U		
+D	Doom_Soldier	83	0	880:C		
+D	Dragonfly_VIS_RFS	83	0	846:R		
+D	Fierce_Smilodon	83	0	2518:U,5668:R		
+D	Gigas_Deckhand	83	0	2652:U,2653:R		
+D	Gigas_Helmsman	83	0	2652:U,2653:R		
+D	Gigas_Jack	83	0	2652:U,2653:R		
+D	Gigas_Marine	83	0	2652:U,2653:R		
+D	Gnole	83	0	2521:VR		
+D	Goblin_Flagman	83	0	511:R,510:VR		
+D	Goblin_Grenadier	83	0	2525:R,508:R,507:VR		
+D	Goblin_Guerrilla	83	0	511:R,510:VR,17865:VR		
+D	Goblin_Toxophilite	83	0	2542:R,2543:R		
+D	Goliath_Beetle	83	0	894:R,846:C		
+D	Haunt	83	0	825:C,940:R,529:VR		
+D	Ignis_Djinn	83	0	2549:VC,18729:C		
 D	Judgmental_Julika	83	1	19124:U		
-D	Kaiser_Behemoth_S	83	1			
-D	Maat_campaign	83	1			
-D	Madthrasher_Zradbodd	83	1			
-D	One-eyed_Gwajboj_S	83	1			
+D	Orcish_Footsoldier_past	83	0	2510:R		
+D	Orcish_Gladiator_past	83	0	2525:R		
+D	Orcish_Hexspinner_past	83	0	2525:R		
+D	Orcish_Zerker_past	83	0	2510:U		
 D	Pallas	83	1	16173:C,14021:VR		
-D	Procrustes	83	1			
-D	Three-eyed_Prozpuz_past	83	1			
+D	Robber_Crab_past	83	0	4400:C,881:U		
+D	Royal_Leech_past	83	0	924:U,930:VR		
+D	Sprite	83	0	19210:U		
+D	Stygian_Pugil_past	83	0	868:U,1888:C		
+D	Submarine_Nipper	83	0	936:C,4400:R,881:VR		
+D	Thalassic_Pugil	83	0	868:U		
+D	Thunder_Elemental	83	0	4108:A,4108:C,4108:C		
+D	Treant	83	0	918:U,923:C,4448:R		
+D	Wandering_Sapling_past	83	0	953:C,572:R,573:U		
 D	Warabouc	83	1	2812:U,2820:U		
-D	Aither	84	1			
-D	Allied_Armored_Belfry	84	1			
-D	Beorht	84	1			
+D	Ba_past	84	0	847:C,4570:U		
 D	Burlibix_Brawnback	84	1	15854:U		
 D	Chaneque	84	1	18767:U		
+D	Clipper_past	84	0	4400:C,881:U		
+D	Cutter_fished_Batallia_S	84	0	936:C,4400:R,881:VR		
 D	Dark_Ixion	84	1	19107:VC,16242:VC,11289:VC,2654:A,2655:A		
-D	Deorc	84	1			
-D	Dirtyhanded_Gochakzuk	84	1			
-D	Eorthe	84	1			
-D	Eurytos	84	1			
+D	Djinn	84	0	2549:C,18729:U		
+D	Earth_Elemental	84	0	4107:A,4107:C,4107:C		
+D	Earth_Elemental_Small	84	0	4107:A,4107:C,4107:C		
+D	Evil_Spirit	84	0	825:C		
+D	Forester_Beetle	84	0	894:C,889:U		
+D	Gnole	84	0	2521:VR		
+D	Goblin_Blastmaster	84	0	511:R,510:VR		
+D	Goblin_Corpsman	84	0	511:R,510:VR		
+D	Goblin_Freesword	84	0	508:R,507:VR		
+D	Goblin_Pioneer	84	0	2542:R,2543:R		
+D	Greater_Pugil_fished_Batallia_S	84	0	868:U		
 D	Habergoass	84	1	11405:U		
-D	Jagidbod_of_Clan_Reaper	84	1			
-D	Kaiser_Behemoth_S	84	1			
+D	Ice_Elemental	84	0	4105:A,4105:C,4105:C		
+D	Ice_Elemental_Small	84	0	4105:A,4105:C,4105:C		
+D	Kraken_fished	84	0	888:C,4484:R,770:VR		
 D	La_Velue	84	1	18445:C		
-D	Lacus	84	1			
-D	Maat_campaign	84	1			
-D	Menechme	84	1			
-D	One-eyed_Gwajboj_S	84	1			
-D	Pruina	84	1			
-D	Puretos	84	1			
-D	Sandworm	84	1			
+D	Land_Pugil_fished_Batallia_S	84	0	868:U		
+D	Lycopodium	84	0	2507:R		
+D	Orcish_Brawler_past	84	0	2557:U,2525:R		
+D	Orcish_Chasseur	84	0	2557:U		
+D	Orcish_Impaler	84	0	2557:U		
+D	Orcish_Trooper_past	84	0	2557:U,2510:R		
+D	Pixie	84	0	19210:U		
+D	Sadfly	84	0	846:R		
 D	Skuld	84	1	11544:U		
-D	Taweret	84	1			
-D	Thunor	84	1			
+D	Smilodon	84	0	2518:U,5668:R		
+D	Snipper_fished_Batallia_S	84	0	936:C,4400:R,881:VR		
+D	Stalking_Sapling_past	84	0	953:C,572:R,573:U		
+D	Tsetse_Fly	84	0	846:U		
 D	Urd	84	1	16055:U		
 D	Verthandi	84	1	2881:VC,2881:VC,11634:U,19244:U,2875:C		
+D	Wight_blm	84	0	880:C,940:R		
+D	Wight_war_past	84	0	880:C,940:R		
 D	Yilbegan	84	1	19248:U,11629:R,11633:R,14162:U,2878:C		
 D	Agrios	85	1	2683:A,18500:U,19219:U		
 D	All-Seeing_Onyx_Eye	85	1	2681:A,18449:U,11473:U		
-D	Allied_Armored_Belfry	85	1			
 D	Ashmaker_Gotblut_past	85	1	15760:C		
 D	Cogtooth_Skagnogg	85	1	2682:A,11390:U,19218:U		
 D	Coinbiter_Cjaknokk	85	1	2678:A,16277:U,17757:U		
-D	Dirtyhanded_Gochakzuk	85	1			
 D	Draketrader_Zlodgodd	85	1	2679:A,19039:U,18128:U		
-D	Eurytos	85	1			
 D	Falsespinner_Bhudbrodd	85	1	2684:A,17963:U,18761:U		
 D	Feeblescheme_Bhogbigg	85	1	2680:A,16246:U,18597:U		
-D	Galarhigg	85	1			
+D	Fighting_Smilodon	85	0	2518:U,5668:R		
+D	Gloop_fished	85	0	637:C		
+D	Greater_Pugil_fished	85	0	868:U		
 D	Hawkeyed_Dnatbat	85	1	19208:U		
-D	Jagidbod_of_Clan_Reaper	85	1			
-D	Kaiser_Behemoth_S	85	1			
-D	Maat_campaign	85	1			
-D	One-eyed_Gwajboj_S	85	1			
-D	Poisonhand_Gnadgad_S	85	1			
+D	La_Vaule_Pugil	85	0	868:U		
+D	Lobison	85	0	2521:U		
+D	Mariehene	85	0	2506:VC		
+D	Morbol	85	0	920:VC		
+D	Oil_Spill_fished	85	0	637:C		
+D	Orcish_Cupholder	85	0	2565:R,2511:VR		
+D	Orcish_Dragonbrander	85	0	2525:U		
+D	Orcish_Dreadnought_past	85	0	2510:U,2511:VR		
+D	Orcish_Farkiller_past	85	0	2511:VR		
+D	Orcish_Imperial_Guard	85	0	2510:U,2511:VR		
+D	Orcish_Prophetess	85	0	2565:R		
+D	Orcish_Protector_past	85	0	2510:U		
+D	Orcish_Strategist	85	0	2525:U,2511:VR		
+D	Orcish_Veteran_past	85	0	2510:U		
+D	Orcish_Warlord_past	85	0	2525:U		
 D	Rugaroo	85	1	2685:A,15033:U,18951:U		
+D	Seneschal_Imp	85	0	2163:C,2157:R		
 D	Shatterskull_Mippdapp_LaVaule_S	85	1	16320:C		
-D	Steelbiter_Gudrud	85	1			
-D	Steelbiter_Gudrud_Large	85	1			
-D	Three-eyed_Prozpuz_past	85	1			
-D	Arch_Ahriman	86	1			
-D	Bostillette	86	1			
-D	Fangmonger_Colossus	86	1			
-D	Five_Moons	86	1			
-D	Giddy_Bomb	86	1			
-D	Goblin_Reaver	86	1			
+D	Thunder_Elemental	85	0	4108:A,4108:C,4108:C		
+D	War_Lizard	85	0	926:C,4362:R,852:R,4362:R,852:R,4362:R		
+D	Water_Elemental	85	0	4109:A,4109:C,4109:C		
+D	Wolf_Bat_La_Vaule_S	85	0	922:C,891:U,924:VR		
+D	Wood_Bats_La_Vaule_S	85	0	922:C,891:U,924:VR		
 D	King_Arthro	86	1	16178:VC,11286:VC,836:R,12924:R,15899:R		
-D	One-eyed_Gwajboj_S	86	1			
-D	Ruby_Quadav	86	1			
-D	Young_Behemoth	86	1			
-D	Allied_Armored_Belfry	87	1			
-D	BiGho_Headtaker_past	87	1			
-D	BoDho_Hundredfist	87	1			
-D	DeVyu_Headhunter_past	87	1			
-D	DiDha_Adamantfist	87	1			
-D	Eurytos	87	1			
-D	GoBhu_Herohunter	87	1			
-D	Kaiser_Behemoth_S	87	1			
-D	Maat_campaign	87	1			
-D	Allied_Armored_Belfry	88	1			
+D	Lambton_Worm	86	0	11285:VC,16275:VC,16344:VC,17751:VC,909:C,901:C,836:C		
+D	Boodlix	87	0	16375:U		
+D	Amber_Quadav	88	0	2556:U		
+D	Amethyst_Quadav	88	0	2556:U,596:U,4745:VR,4733:VR,4666:VR,4680:VR		
 D	Ankabut	88	1	19277:U		
-D	BiGho_Headtaker_past	88	1			
+D	Black_Wolf	88	0	858:U,940:R		
 D	Blobdingnag	88	1	2882:VC,2882:VC,11631:U,11585:U,2876:C		
-D	BoDho_Hundredfist	88	1			
-D	DeVyu_Headhunter_past	88	1			
-D	DiDha_Adamantfist	88	1			
-D	Eurytos	88	1			
-D	Globster	88	1			
+D	Copper_Quadav_past	88	0	2531:U,2527:R		
+D	Coppercap	88	0	5680:VR		
+D	Ding_Bats_NGS	88	0	922:C,930:VR		
+D	Drachenlizard	88	0	926:C,3552:R,4362:U,852:R		
+D	Enchanted_Bones_blm_NGS	88	0	880:C,940:R		
+D	Enchanted_Bones_war	88	0	880:C,940:R		
+D	Fighting_Pugil	88	0	868:U		
+D	Fledermaus_past	88	0	922:C,924:VR		
 D	Gloomanita	88	1	17959:U,5680:VR		
-D	GoBhu_Herohunter	88	1			
-D	Goblin_Picaroon	88	1			
-D	Goblin_Picaroon_Large	88	1			
-D	Ground_Guzzler	88	1			
-D	Kaiser_Behemoth_S	88	1			
+D	Goblin_Aidman	88	0	1638:U,1861:U,1631:VR		
+D	Goblin_Chapman	88	0	1638:R,1631:VR,1861:U,4799:VR,4798:SR,4818:UR,4769:VR,4770:SR		
+D	Goblin_Draftee	88	0	511:R,510:VR,650:VR,744:VR,745:SR,746:SR		
+D	Goblin_Franctireur	88	0	508:R,507:VR,2525:VR,4878:VR,4876:VR,4877:VR		
+D	Goblin_Freelance_past	88	0	508:R,507:VR		
+D	Goblin_Patrolman	88	0	511:R,510:VR,828:SR		
+D	Goblin_Skirmisher	88	0	2543:R,2542:R		
+D	Greater_Quadav_past	88	0	2556:U,2504:R,2505:R		
+D	Huge_Hornet	88	0	912:C,4370:U,846:R,925:VR		
+D	Huge_Spider_past	88	0	838:R		
 D	Lamprey_Lord	88	1	16054:U		
-D	Maat_campaign	88	1			
+D	Land_Crab_fished	88	0	936:C,4400:R,881:VR		
+D	Lesser_Wivre	88	0	2427:VR		
+D	Maneating_Hornet_past	88	0	912:C,4370:U,846:R,925:VR		
 D	Olgoi-Khorkhoi	88	1	18768:U		
+D	Onyx_Quadav_past	88	0	4723:U,2531:U,2527:R		
+D	Ornery_Sheep	88	0	4372:C,882:R,505:U		
 D	Peaseblossom	88	1	2808:U,2809:U		
-D	Pixie_Impaler	88	1			
-D	Sandworm	88	1			
-D	Septic_Boil	88	1			
+D	Pixie	88	0	19210:U		
+D	Pug_Pugil_fished	88	0	868:U		
+D	Revenant_NGS_EN_GC	88	0	825:C,940:R,529:VR		
+D	River_Crab	88	0	936:C,4400:VR		
+D	Rock_Eater_past	88	0	768:C,640:U,642:R,736:VR		
+D	Rock_Lizard	88	0	926:C,852:R,4362:R		
+D	Sand_Crab	88	0	936:C,4400:VR		
 D	Shoggoth	88	1	19245:U		
-D	Stabnix_Skewerfinger	88	1			
-D	Time_Bomb	88	1			
-D	Ushumgal	88	1			
+D	Stone_Crab	88	0	936:C,4400:R,881:VR		
+D	Stone_Eater	88	0	768:C,640:U,642:R,736:VR		
+D	Tunnel_Worm	88	0	768:C,640:U,642:R,736:VR		
+D	Veteran_Quadav_past	88	0	2556:U,2504:R,2505:R		
+D	Vulture	88	0	847:C,4570:U		
+D	Walking_Sapling	88	0	953:C,575:U,573:R		
 D	Yilbegan	88	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Allied_Armored_Belfry	89	1			
-D	BiGho_Headtaker_past	89	1			
-D	BoDho_Hundredfist	89	1			
-D	Cetus	89	1			
+D	Young_Quadav_past	88	0	2556:U,2504:R,2505:R		
+D	Air_Elemental	89	0	4106:A,4106:C,4106:C		
+D	Air_Elemental_Large	89	0	4106:A,4106:C,4106:C		
+D	Ajattara	89	0	1124:R,1122:U		
+D	Ajattara_Large	89	0	1124:R,1122:U		
+D	Amethyst_Quadav	89	0	2556:U,596:U,4745:VR,4733:VR,4666:VR,4680:VR		
+D	Black_Wolf	89	0	858:U,940:R		
+D	Blood_Soul_past	89	0	825:C,940:R		
+D	Brass_Quadav_past	89	0	2504:R,2505:R		
+D	Brasscap	89	0	5680:VR		
+D	Bronze_Quadav_past	89	0	2504:R,2505:R		
+D	Chigoe_past	89	0	2229:C,2365:VR		
+D	Copper_Quadav_past	89	0	2531:U,2527:R		
 D	Dark_Ixion	89	1	19107:VC,16242:VC,11289:VC,2654:A,2655:A		
-D	DeVyu_Headhunter_past	89	1			
-D	DiDha_Adamantfist	89	1			
-D	Eurytos	89	1			
-D	GoBhu_Herohunter	89	1			
-D	Hippocentaur	89	1			
-D	Kaiser_Behemoth_S	89	1			
+D	Doom_Mage	89	0	880:C,940:U		
+D	Doom_Soldier	89	0	880:C		
+D	Feyweald_Sapling	89	0	953:C,575:U,573:R		
+D	Fighting_Pugil	89	0	868:U		
+D	Goblin_Blastmaster	89	0	511:R,510:VR		
+D	Goblin_Corpsman	89	0	511:R,510:VR		
+D	Goblin_Freesword	89	0	508:R,507:VR		
+D	Goblin_Pioneer	89	0	2542:R,2543:R		
+D	Grauberg_Hippogryph	89	0	1690:R,1690:R,1690:R,1619:R		
+D	Greater_Quadav_past	89	0	2556:U,2504:R,2505:R		
+D	Heliodor_Quadav	89	0	4866:VR,4862:VR		
+D	Knotty_Treant	89	0	923:C,918:U,4448:R		
 D	Kotan-kor_Kamuy	89	1	17854:U		
-D	Maat_campaign	89	1			
-D	Migratory_Hippogryph	89	1			
-D	NoMho_Crimsonarmor_past	89	1			
-D	Ocythoe	89	1			
+D	Old_Quadav_past	89	0	2556:U,2504:R,2505:R		
+D	Onyx_Quadav_past	89	0	4723:U,2531:U,2527:R		
+D	Peiste	89	0	2524:R,2523:VR		
+D	Pixie	89	0	19210:U		
+D	Pug_Pugil_fished	89	0	868:U		
+D	River_Crab_fished	89	0	936:C,4400:R,881:VR		
+D	Rock_Eater_past	89	0	768:C,640:U,642:R,736:VR		
+D	Sapphirine_Quadav	89	0	596:U,4745:VR,4733:VR,4666:VR,4680:VR		
 D	Sarcopsylla	89	1	11408:R		
 D	Scitalis	89	1	16150:C,1124:R,1122:U		
-D	Time_Bomb	89	1			
+D	Sidhe	89	0	19210:VR		
+D	Silver_Quadav	89	0	2531:U,2525:R		
+D	Thunder_Elemental	89	0	4108:A,4108:C,4108:C		
+D	Vampire_Bat_Grauberg_S	89	0	922:C,891:C		
 D	Vasiliceratops	89	1	18508:U		
-D	Allied_Armored_Belfry	90	1			
-D	BiGho_Headtaker_past	90	1			
+D	Veteran_Quadav_past	89	0	2556:U,2504:R,2505:R		
+D	Wandering_Sapling_past	89	0	953:U,5688:U,5688:U,573:U		
+D	War_Lizard_past	89	0	926:C,852:R,4362:U		
+D	Wingrats_Grauberg_S	89	0	922:VC,891:U,924:R,930:VR		
+D	Wivre_past	89	0	2427:C,2426:R		
+D	Young_Quadav_past	89	0	2556:U,2504:R,2505:R		
+D	Ancient_Quadav_past	90	0	2977:U,2504:R,2505:R		
 D	Blobdingnag	90	1	2882:VC,2882:VC,11631:U,11585:U,2876:C		
-D	BoDho_Hundredfist	90	1			
-D	Croque-Mitaine	90	1			
-D	DeVyu_Headhunter_past	90	1			
-D	DiDha_Adamantfist	90	1			
-D	Eurytos	90	1			
-D	GiGhi_Rockchopper	90	1			
-D	Globster	90	1			
-D	GoBhu_Herohunter	90	1			
-D	Ground_Guzzler	90	1			
-D	Kaiser_Behemoth_S	90	1			
+D	Bog_Bunny	90	0	856:U,4358:C		
+D	Bogy	90	0	825:C,940:U,529:R		
+D	Elder_Quadav_past	90	0	2505:R,2504:R		
+D	Electrumcap	90	0	5680:VR		
+D	Gadfly	90	0	846:R		
+D	Garnet_Quadav_past	90	0	2531:U		
+D	Ghoul_war	90	0	880:C,940:R		
+D	Goblin_Flagman	90	0	511:R,510:VR		
+D	Goblin_Grenadier	90	0	2525:R,508:R,507:VR		
+D	Goblin_Guerrilla	90	0	511:R,510:VR,17865:VR		
+D	Goblin_Toxophilite	90	0	2542:R,2543:R		
+D	Gold_Quadav	90	0	2977:U,2531:U		
+D	Goobbue	90	0	959:R,1237:VR		
 D	Kinepikwa	90	1	16238:U,2523:VR,2524:C		
 D	Lamprey_Lord	90	1	16054:U		
-D	Maat_campaign	90	1			
-D	Melancholic_Moira	90	1			
+D	Lou_Carcolh	90	0	2977:U,2509:VR		
+D	Malboro	90	0	920:VC		
+D	Moor_Hound	90	0	858:U,940:R		
+D	Mousse_DoR_PMS	90	0	637:C		
+D	Mythril_Quadav_past	90	0	2505:R,2504:R		
+D	Nickel_Quadav_past	90	0	2504:R,2505:R		
+D	Night_Bats_PMS	90	0	922:VC,891:U,924:R,930:VR		
 D	Nommo	90	1	19306:U		
-D	Septic_Boil	90	1			
+D	Peiste	90	0	2524:U,2523:R		
+D	Ruby_Quadav_past	90	0	2525:R,2531:U		
+D	Sanguine_Bat	90	0	922:C,891:C		
 D	Shoggoth	90	1	19245:U		
+D	Silver_Quadav_PMS	90	0	2531:U,2525:R		
+D	Snipper	90	0	4400:C,881:U		
+D	Snipper_fished	90	0	4400:C,881:U		
+D	Sprite	90	0	19210:U		
+D	Stag_Crab	90	0	936:C,4400:R,881:VR		
 D	Sugaar	90	1	11409:C		
+D	Swamp_Leech	90	0	924:U		
+D	Thread_Leech	90	0	924:U,930:VR		
+D	Thread_Leech_fished	90	0	924:U,930:VR		
+D	Thunder_Elemental	90	0	4108:A,4108:C,4108:C		
+D	Vajra_Quadav	90	0	2977:U,2531:U		
+D	Virulent_Peiste	90	0	2524:U,2523:R		
+D	Water_Elemental	90	0	4109:A,4109:C,4109:C		
 D	Yilbegan	90	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	AaBho_Slashburner	91	1			
-D	Agathos	91	1			
-D	Aither	91	1			
-D	Allied_Armored_Belfry	91	1			
-D	Beorht	91	1			
-D	BiGho_Headtaker_past	91	1			
-D	BoDho_Hundredfist	91	1			
+D	Zircon_Quadav_past	90	0	4862:R,4866:R,2525:U		
+D	Zombie_blm	90	0	880:C,940:VR		
+D	Berry_Grub_past	91	0	816:U		
+D	Brass_Quadav_past	91	0	2504:R,2505:R		
+D	Bronze_Quadav_past	91	0	2504:R,2505:R		
+D	Champion_Crawler	91	0	816:U,3550:R		
+D	Chigoe_past	91	0	2229:C,2365:VR		
+D	Chigoe_past_Small	91	0	2229:C,2365:VR		
+D	Clipper_past	91	0	936:C,4400:R,881:VR		
+D	Coppercap	91	0	5680:VR		
 D	Dark_Ixion	91	1	19107:VC,16242:VC,11289:VC,2654:A,2655:A		
-D	DeVyu_Headhunter_past	91	1			
+D	Death_Jacket_CN_RFS	91	0	912:C,4370:U,846:R,925:VR		
+D	Death_Wasp_past	91	0	912:C,4370:U,846:R,925:VR		
 D	Delicieuse_Delphine	91	1	11406:U		
-D	Deorc	91	1			
-D	DiDha_Adamantfist	91	1			
+D	Dragonfly_VIS_RFS	91	0	846:R		
 D	Dyinyinga	91	1	15759:C,2509:VR		
-D	Eorthe	91	1			
+D	Emerald_Quadav	91	0	4727:U,2531:U,2525:VR		
 D	Erle	91	1	19122:U		
-D	Eurytos_Large	91	1			
-D	GoBhu_Herohunter	91	1			
-D	GuDho_Staggershell	91	1			
-D	Kaiser_Behemoth_S	91	1			
-D	Lacus	91	1			
+D	Evil_Spirit_RFS	91	0	825:C		
+D	Fire_Elemental	91	0	4104:A,4104:C,4104:C		
+D	Goblin_Draftee	91	0	511:R,510:VR,650:VR,744:VR,745:SR,746:SR		
+D	Goblin_Franctireur	91	0	508:R,507:VR,2525:VR,4878:VR,4876:VR,4877:VR		
+D	Goblin_Patrolman	91	0	511:R,510:VR,828:SR		
+D	Goblin_Skirmisher	91	0	2543:R,2542:R		
+D	Goobbue_Farmer	91	0	959:R,1237:VR		
+D	Greater_Pugil_fished	91	0	868:U		
+D	Hawker_past	91	0	846:R		
+D	Heliodor_Quadav	91	0	4866:VR,4862:VR		
+D	Horrid_Fluke	91	0	924:U,930:VR		
 D	Lamina	91	1	15851:R		
-D	Maat_campaign	91	1			
-D	Pruina	91	1			
-D	Puretos	91	1			
-D	Sandworm	91	1			
+D	Lycopodium	91	0	2507:R		
+D	Midnight_Wings_RFS	91	0	922:C		
+D	Moon_Bat_Rolanberry_Fields_S	91	0	922:C,924:VR		
+D	Ochu	91	0	920:C,920:C		
+D	Old_Quadav_past	91	0	2556:U,2504:R,2505:R		
+D	Poison_Leech_past	91	0	924:U,930:VR		
+D	Sapphirine_Quadav	91	0	2556:U,596:U,4745:VR,4733:VR,4666:VR,4680:VR		
+D	Scabrous_Slug	91	0	2509:VR		
+D	Silver_Quadav	91	0	2531:U,2525:R		
 D	Skuld	91	1	11544:U		
-D	Thunor	91	1			
+D	Snipper_fished	91	0	936:C,4400:R,881:VR		
+D	Sprite	91	0	19210:U		
 D	Urd	91	1	16055:U		
 D	Verthandi	91	1	2881:VC,2881:VC,11634:U,19244:U,2875:C		
+D	Water_Elemental	91	0	4109:A,4109:C,4109:C		
+D	Wight_blm_RFS	91	0	880:C,940:R		
+D	Wight_war_past	91	0	880:C,940:R		
+D	Worker_Crawler	91	0	816:U		
 D	Yilbegan	91	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Allied_Armored_Belfry	92	1			
+D	Adaman_Quadav_past	92	0	2504:R,2505:R		
+D	Ancient_Quadav_past	92	0	2977:U,2504:R,2505:R		
 D	BaTho_Mercifulheart	92	1	18947:U,2504:R,2505:R		
-D	BiGho_Headtaker_past	92	1			
+D	Baetyl_Quadav_BS	92	0	2525:U,4809:VR,4780:SR,4808:VR,4779:R,4822:SR		
 D	Blifnix_Oilycheeks	92	1	2691:A,19215:U,19220:U		
-D	BoDho_Hundredfist	92	1			
 D	Bres	92	1	2687:A,11391:U,18760:U		
+D	Chatoyant_Quadav_BS	92	0	2531:U,2564:R		
 D	DaDha_Hundredmask	92	1	15014:U		
-D	DeVyu_Headhunter_past	92	1			
-D	DiDha_Adamantfist	92	1			
 D	DiZho_Spongeshell	92	1	2688:A,19156:U,15830:U		
+D	Doyen_Quadav	92	0	2504:R,2505:R		
 D	EaTho_Cruelheart_past	92	1	15818:U,2504:R,2505:R		
-D	Eurytos_Beadeaux_S	92	1			
+D	Edible_Slug	92	0	2509:VR		
+D	Electrumcap	92	0	5680:VR		
+D	Ferroalloy_Quadav	92	0	2504:R,2505:R		
 D	GaLhu_Nevermolt	92	1	2686:A,17756:U,16181:U		
-D	GiGhi_Rockchopper	92	1			
-D	GoBhu_Herohunter	92	1			
-D	GuDho_Staggershell	92	1			
-D	Kaiser_Behemoth_S	92	1			
-D	Maat_campaign	92	1			
+D	Gold_Quadav	92	0	2977:U,2531:U		
+D	Iron_Quadav_BS	92	0	2504:R,2505:R		
+D	Magnes_Quadav_BS	92	0	4862:R,4866:R,2525:R		
+D	Meteor_Quadav	92	0	2531:U,2564:VR		
 D	MuNhi_Thimbletail	92	1	2690:A,19112:U,15924:U		
-D	NoMho_Crimsonarmor_past	92	1			
 D	Observant_Zekka	92	1	2689:A,18596:U,16278:U		
+D	Pitchy_Pudding	92	0	2175:C		
+D	Platinum_Quadav_BS	92	0	2531:U		
 D	RaDha_Scarscute	92	1	2693:A,17962:U,11474:U		
+D	Seneschal_Imp_BS	92	0	2163:C,2157:R		
+D	Star_Ruby_Quadav_BS	92	0	2531:U		
+D	Steel_Quadav_BS	92	0	2504:R,2505:R		
+D	Thunder_Elemental	92	0	4108:A,4108:C,4108:C		
 D	VaGho_Bloodbasked	92	1	2692:A,19271:U,16354:U		
-D	ZaDha_Adamantking_BS	92	1			
-D	Cait_Sith_Ceithir	93	1			
+D	Vajra_Quadav	92	0	2977:U,2531:U		
+D	Virulent_Peiste	92	0	2524:U,2523:R		
+D	Water_Elemental	92	0	4109:A,4109:C,4109:C		
 D	Guivre	93	1	909:A,11288:C,19212:C		
-D	Ace_of_Batons	94	1			
-D	Ace_of_Coins	94	1			
-D	Ace_of_Cups	94	1			
-D	Ace_of_Swords	94	1			
-D	Allied_Armored_Belfry	94	1			
-D	Eurytos	94	1			
-D	Kaiser_Behemoth_S	94	1			
-D	Maat_campaign	94	1			
-D	Moo_Ouzi_the_SwiftbladeS	94	1			
-D	Ace_of_Batons	95	1			
-D	Ace_of_Coins	95	1			
-D	Ace_of_Cups	95	1			
-D	Ace_of_Swords	95	1			
-D	Allied_Armored_Belfry	95	1			
+D	Lambton_Worm	93	0	11285:VC,16275:VC,16344:VC,17751:VC,909:C,901:C,836:C		
 D	Belladonna	95	1	15943:U		
+D	Bumblebee	95	0	846:U,4370:R		
+D	Carrion_Crow	95	0	847:C,4570:R		
+D	Crawler	95	0	816:U		
 D	Dark_Ixion	95	1	19107:VC,16242:VC,11289:VC,2654:A,2655:A		
-D	Eurytos	95	1			
 D	Farruca_Fly	95	1	11635:U		
-D	Goblin_Picaroon	95	1			
-D	Goblin_Picaroon_Large	95	1			
+D	Fighting_Pugil	95	0	868:U		
+D	Goblin_Draftee	95	0	511:R,510:VR,650:VR,744:VR,745:SR,746:SR		
+D	Goblin_Franctireur	95	0	508:R,507:VR,2525:VR,4878:VR,4876:VR,4877:VR		
+D	Goblin_Patrolman	95	0	511:R,510:VR,828:SR		
+D	Goblin_Skirmisher	95	0	2543:R,2542:R		
+D	Hispid_Rarab	95	0	856:U,4358:C		
 D	Jeduah	95	1	17750:C,2507:R		
 D	Jyeshtha	95	1	15955:U		
-D	Kaiser_Behemoth_S	95	1			
-D	Maat_campaign	95	1			
-D	Moo_Ouzi_the_SwiftbladeS	95	1			
+D	Mad_Fox	95	0	858:U,940:R		
+D	Mud_Pugil	95	0	868:U		
+D	Mugger_Crab	95	0	936:C,4400:VR		
 D	Orcus	95	1	2885:VC,11630:U,15948:U,2880:C		
-D	Raker_Bee	95	1			
+D	Pixie	95	0	19210:U		
+D	Pug_Pugil_fished	95	0	868:U		
+D	Rafflesia	95	0	2513:R,2514:VR		
 D	Ramponneau	95	1	15942:U		
-D	Rummager_Beetle	95	1			
-D	Sandworm	95	1			
+D	River_Crab	95	0	936:C,4400:VR		
+D	Savanna_Crab	95	0	936:C,4400:VR		
+D	Savanna_Dhalmel	95	0	4359:C,2539:U,4359:U,893:R,857:VR,938:SR		
+D	Savanna_Rarab	95	0	4358:C,542:R		
 D	Tiffenotte	95	1	2808:U,2809:U		
-D	Vuu_Puqu_the_Beguiler_S	95	1			
+D	Tiny_Lycopodium	95	0	2507:R		
+D	Yagudo_Acolyte_past	95	0	841:U,841:U,841:U,841:U,498:U,4666:VR,4733:VR,4680:VR,4745:VR		
+D	Yagudo_Condottiere	95	0	841:U,841:U,841:U,841:U,2525:R		
+D	Yagudo_Initiate_past	95	0	1981:C,1982:C,2520:VR		
+D	Yagudo_Mendicant_past	95	0	841:U,841:U,841:U,841:U,4898:VR		
+D	Yagudo_Persecutor_past	95	0	841:U,841:U,841:U		
+D	Yagudo_Piper_past	95	0	2558:U,5008:R,5012:VR		
+D	Yagudo_Scribe_past	95	0	841:U,841:U,841:U,841:U,2525:VR		
 D	Yilbegan	95	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Allied_Armored_Belfry	96	1			
+D	Air_Elemental	96	0	4106:A,4106:C,4106:C		
+D	Carrion_Crow	96	0	847:C,4570:R		
 D	Dark_Ixion	96	1	19107:VC,16242:VC,11289:VC,2654:A,2655:A		
+D	Death_Jacket_FKNS	96	0	912:C,4370:U,846:R		
 D	Demoiselle_Desolee	96	1	2814:U		
+D	Dragonfly_MMS_FKNS	96	0	846:R		
+D	Earth_Elemental	96	0	4107:A,4107:C,4107:C		
 D	Emela-ntouka	96	1	19120:U		
-D	Eurytos	96	1			
-D	Honey_Fly	96	1			
-D	Kaiser_Behemoth_A	96	1			
-D	Kalasutrax	96	1			
+D	Goblin_Pioneer	96	0	2542:R,2543:R		
+D	Jumbo_Rafflesia	96	0	2513:U,2514:R		
 D	Kirtimukha	96	1	18428:C,2513:U,2514:R		
-D	Maat_campaign	96	1			
-D	Moo_Ouzi_the_SwiftbladeS	96	1			
+D	Lycopodium	96	0	2507:R		
+D	Pixie	96	0	19210:U		
+D	Rafflesia	96	0	2513:R,2514:VR		
 D	Ratatoskr	96	1	2837:U		
-D	Tartalo	96	1			
-D	Yuu_Mjuu_the_Awakened	96	1			
-D	Akupara	97	1			
-D	Allied_Armored_Belfry	97	1			
+D	Vorpal_Bunny_past	96	0	4358:C,542:R		
+D	Wandering_Sapling_past	96	0	953:C,572:U,575:R		
+D	War_Lizard_past	96	0	926:C,852:R,4362:U		
+D	Yagudo_Drummer_past	96	0	2558:U,5012:VR,5008:R		
+D	Yagudo_Herald_past	96	0	841:U,841:U,841:U		
+D	Yagudo_Interrogator_past	96	0	841:U,841:U,841:U		
+D	Yagudo_Priest_past	96	0	2525:R,498:C,4666:VR,4733:VR		
+D	Yagudo_Theologist	96	0	841:U,841:U,841:U,841:U,2525:VR		
+D	Yagudo_Votary_past	96	0	2520:R		
+D	Axe_Beak	97	0	4435:C,842:U,854:VR		
+D	Black_Bat_past	97	0	922:C,924:VR		
 D	Bloodlapper	97	1	2522:C,15013:C		
-D	Brummbar	97	1			
-D	Brummer	97	1			
 D	Centipedal_Centruroides	97	1	17970:U		
-D	Eurytos	97	1			
+D	Condor	97	0	847:C,4570:U		
+D	Dragonfly_MMS_FKNS	97	0	846:R		
+D	Earth_Elemental	97	0	4107:A,4107:C,4107:C		
 D	Farruca_Fly	97	1	11635:U		
+D	Fire_Elemental	97	0	4104:A,4104:C,4104:C		
+D	Gnat	97	0	2522:C		
+D	Goblin_Bombardier	97	0	511:R,510:VR		
+D	Goblin_Field_Doctor	97	0	2525:U,511:R,510:VR		
+D	Goblin_Paratrooper	97	0	508:R,507:VR,748:VR		
+D	Goblin_Picket	97	0	2542:U,2543:U		
 D	Hemodrosophila	97	1	18608:U		
+D	Hill_Lizard_past	97	0	926:C,4362:U,852:U		
+D	Jubjub_past	97	0	847:C,4570:R		
+D	Jumbo_Rafflesia	97	0	2513:U,2514:R		
 D	Jyeshtha	97	1	15955:U		
-D	Kaiser_Behemoth_S	97	1			
-D	Maat_campaign	97	1			
-D	Moo_Ouzi_the_SwiftbladeS	97	1			
+D	Lycopodium	97	0	2507:R		
+D	Lynx_MMS	97	0	2512:U,5667:R		
+D	Mountain_Jubjub	97	0	847:C,4570:R		
+D	Mountain_Scolopendrid	97	0	897:VC,896:R		
 D	Muq_Shabeel	97	1	2819:U,2821:U		
+D	Night_Bats_MMS	97	0	922:C,891:C		
 D	Orcus	97	1	2885:VC,11630:U,15948:U,2880:C		
-D	Raker_Bee	97	1			
-D	Rummager_Beetle	97	1			
-D	Sandworm	97	1			
+D	Raptor	97	0	853:U		
+D	Scavenging_Hound_past	97	0	858:U,940:R		
+D	Scolopendrid	97	0	897:VC,896:R		
+D	Sprite	97	0	19210:U		
+D	Stag_Beetle_past	97	0	846:C,894:R		
+D	Treant_Sapling_past	97	0	953:C,572:R,575:U		
+D	Wandering_Sapling_past	97	0	953:C,572:U,575:R		
+D	Yagudo_Chanter_past	97	0	2558:U,5022:R,5072:VR		
+D	Yagudo_Eradicator_past	97	0	2567:C,2520:U		
+D	Yagudo_High_Priest_past	97	0	2525:A,841:C,841:C,841:C,841:C		
+D	Yagudo_Knight_Templar	97	0	2567:C,2520:U		
+D	Yagudo_Prelate_past	97	0	2567:C,4764:R,4765:VR,4793:R,4794:VR,4816:VR		
+D	Yagudo_Prioress	97	0	2567:C,4898:R		
+D	Yagudo_Sentinel_past	97	0	841:U,841:U,841:U,841:U,2525:R		
 D	Yilbegan	97	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Aither	98	1			
-D	Allied_Armored_Belfry	98	1			
 D	Balam-Quitz	98	1	16237:U,2512:U,5667:R		
-D	Beorht	98	1			
-D	Cinderwing	98	1			
 D	Coquecigrue	98	1	2839:U		
-D	Deorc	98	1			
-D	Eorthe	98	1			
-D	Eurytos	98	1			
-D	Gorebeak	98	1			
-D	Gugalanna	98	1			
+D	Diving_Beetle_past	98	0	894:R,846:C		
+D	Earth_Elemental	98	0	4107:A,4107:C,4107:C		
+D	Earth_Elemental_Small	98	0	4107:A,4107:C,4107:C		
+D	Gnat	98	0	2522:C		
+D	Goblin_Flagman	98	0	511:R,510:VR		
+D	Goblin_Grenadier	98	0	2525:R,508:R,507:VR		
+D	Goblin_Guerrilla	98	0	511:R,510:VR,17865:VR		
+D	Goblin_Toxophilite	98	0	2542:R,2543:R		
+D	Gouger_Beetle	98	0	846:C,889:U,894:R		
 D	Herensugue	98	1	2828:U		
+D	Hill_Lizard_past	98	0	926:C,4362:U,852:U		
 D	Hyakinthos	98	1	15850:R		
-D	Iqi-Balam	98	1			
-D	Kaiser_Behemoth_S	98	1			
-D	Lacus	98	1			
-D	Maat_campaign	98	1			
-D	Moo_Ouzi_the_SwiftbladeS	98	1			
-D	Pruina	98	1			
-D	Puretos	98	1			
-D	Sandworm	98	1			
+D	Lycopodium	98	0	2507:R		
+D	Lynx_SCS	98	0	2512:U,5667:R		
+D	Midnight_Wings_SCS	98	0	922:C,891:C		
+D	Moon_Bat_Sauromugue_Champaign_S	98	0	922:VC,891:U,924:R,930:VR		
+D	Sauromugue_Skink_past	98	0	853:U		
+D	Scavenging_Hound_past	98	0	858:U,940:R		
 D	Skuld	98	1	11544:U		
-D	Thunor	98	1			
-D	Time_Bomb	98	1			
+D	Sprite	98	0	19210:U		
+D	Tabar_Beak_past	98	0	4435:C,842:U,854:VR		
 D	Urd	98	1	16055:U		
 D	Verthandi	98	1	2881:VC,2881:VC,11634:U,19244:U,2875:C		
+D	Yagudo_Abbot_outdoor_S	98	0	841:C,841:C,2562:U		
+D	Yagudo_Inquisitor_past	98	0	2562:C,2520:R		
+D	Yagudo_Lutenist_past	98	0	2558:C,2562:C,5022:U,5072:R		
+D	Yagudo_Missionary	98	0	2562:C,2520:R		
+D	Yagudo_Prior_past	98	0	2562:C,4764:R,4765:VR,4793:R,4794:VR,4816:VR		
+D	Yagudo_Pythoness	98	0	2562:C,4898:R		
+D	Yagudo_Zealot_past	98	0	841:C,2525:R,2562:U		
 D	Yilbegan	98	1	19248:U,11629:R,11633:R,14162:U,2878:C		
 D	Aa_Xalmo_the_Savage	99	1	18856:C		
-D	Allied_Armored_Belfry	99	1			
+D	Antlion_Fly	99	0	846:R		
 D	Asterion	99	1	2700:A,18499:U,16355:U		
+D	Bastion_Bats_Castle_Oztroja_S	99	0	922:VC,891:U,924:R,930:VR		
+D	Blooming_Rafflesia	99	0	2513:C,2514:U		
+D	Bulwark_Bat_Castle_Oztroja_S	99	0	922:C,891:U,924:VR		
 D	Dee_Zelko_the_Esoteric	99	1	2694:A,15923:U,18861:U		
 D	Duu_Masa_the_Onecut	99	1	16272:U,2520:U		
-D	Duu_Nazo_the_Spryfooted	99	1			
-D	Eurytos	99	1			
+D	Earth_Elemental	99	0	4107:A,4107:C,4107:C		
+D	Fire_Elemental	99	0	4104:A,4104:C,4104:C		
 D	Fleshgnasher	99	1	2697:A,16247:U,19217:U		
-D	Kaiser_Behemoth_S	99	1			
+D	Gnat	99	0	2522:C		
+D	Immolatory_Pugil	99	0	868:U,4484:R		
 D	Loo_Kutto_the_Pensive	99	1	2696:A,18450:U,15829:U		
 D	Maa_Illmu_the_Bestower	99	1	2699:A,18862:U,19155:U		
-D	Maat_campaign	99	1			
 D	Marquis_Forneus	99	1	2695:A,18952:U,19040:U		
-D	Moo_Ouzi_the_SwiftbladeS	99	1			
-D	Odontotyrannus	99	1			
+D	Seneschal_Imp	99	0	2163:C,2157:R		
 D	Suu_Xicu_the_Cantabile	99	1	2701:A,19111:U,19216:U		
-D	Tzee_Xicu_the_Manifest	99	1			
 D	Vee_Ladu_the_Titterer	99	1	2698:A,16180:U,19272:U		
-D	Vee_Ladu_the_Titterer_2	99	1			
-D	Vuu_Puqu_the_Beguiler_S	99	1			
-D	Yuu_Mjuu_the_Awakened	99	1			
+D	War_Lynx_COS	99	0	2512:C,5667:U		
+D	Yagudo_Abbot_indoor_S	99	0	841:VC,841:VC		
+D	Yagudo_Chanter_past	99	0	2558:U,5022:R,5072:VR		
+D	Yagudo_Conductor_past	99	0	2558:U,5022:R,5072:VR		
+D	Yagudo_Eradicator_past	99	0	2567:C,2520:U		
+D	Yagudo_Flagellant_past	99	0	841:U,841:U,841:U,841:U,2519:VR,2520:U		
+D	Yagudo_High_Priest_past	99	0	2525:A,841:C,841:C,841:C,841:C		
+D	Yagudo_Knight_Templar	99	0	2567:C,2520:U		
+D	Yagudo_Nokizaru	99	0	2566:U,2519:VR,2520:U		
+D	Yagudo_Parasite	99	0	924:U,930:VR		
+D	Yagudo_Prelate_past	99	0	2567:C,4764:R,4765:VR,4793:R,4794:VR,4816:VR		
+D	Yagudo_Prioress	99	0	2567:C,4898:R		
+D	Yagudo_Sentinel_past	99	0	841:U,841:U,841:U,841:U,2525:R		
+D	Yagudo_Superior	99	0	2566:C,4898:VR		
+D	Yagudo_Yojimbo	99	0	2566:U,2519:VR,2520:U		
 D	Zhuu_Buxu_the_Silent_COS	99	1	16319:U,2520:R		
 D	Amanita	100	1	19043:C		
+D	Bomb	100	0	928:C,17316:U		
+D	Carrion_Worm	100	0	768:C,640:U,642:R,736:VR		
+D	Ding_Bats	100	0	922:C		
+D	Enchanted_Bones_blm	100	0	880:C		
+D	Enchanted_Bones_war	100	0	880:C		
+D	Forest_Funguar	100	0	4374:C		
+D	Forest_Hare	100	0	856:C,856:U		
 D	Fungus_Beetle	100	1	12371:A,894:U,846:C		
+D	Goblin_Digger_near	100	0	511:R,510:VR		
+D	Goblin_Fisher	100	0	508:VR,507:VR,656:VR,17390:VR,17389:VR,17383:SR,17388:SR		
+D	Goblin_Thug	100	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Weaver	100	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
 D	Jaggedy-Eared_Jack	100	1	856:VC,4358:C,13112:VR		
-D	Marauder_Dvogzog	100	1			
+D	Land_Crab_fished	100	0	936:C,4400:VR		
+D	Limicoline_Crab	100	0	936:C,4400:VR		
+D	Mouse_Bat_Ronf	100	0	922:VC,924:VR		
+D	Orcish_Chasseur_G	100	0	1604:U,1605:U		
+D	Orcish_Cursemaker_G	100	0	1604:U,1605:U		
+D	Orcish_Fighter_G	100	0	1604:U,1605:U		
+D	Orcish_Fighterchief	100	0	1604:U,1605:U		
+D	Orcish_Fodder	100	0	16656:C		
+D	Orcish_Mesmerizer	100	0	4866:R,4862:R		
+D	Orcish_Serjeant	100	0	1604:U,1605:U		
+D	Passage_Crab_WSarutabaruta_S	100	0	936:C,4400:VR		
+D	Pixie	100	0	19210:A		
+D	River_Crab	100	0	936:C,1019:U,4400:VR		
+D	Scarab_Beetle	100	0	846:U,894:VR		
+D	Tainted_Hound	100	0	858:U,940:R		
+D	Tree_Crab	100	0	936:C,4400:VR		
+D	Tunnel_Worm	100	0	768:C		
+D	Vermivorous_Crab	100	0	936:C,4400:VR		
+D	Wild_Rabbit	100	0	4358:C,856:U		
+D	Wild_Sheep	100	0	4372:C,882:R,505:U		
 D	Bigmouth_Billy	101	1	643:VC,644:VC,769:VR,770:VR,771:VR,772:VR,773:VR,774:VR,775:VR,776:VR		
+D	Bomb	101	0	928:C,17316:U		
 D	Capricornus	101	1	15954:U		
-D	Gawky_Gawain	101	1			
-D	Hugemaw_Harold	101	1			
+D	Carrion_Worm	101	0	768:C,640:U,642:R,736:VR		
+D	Cheval_Pugil	101	0	868:U		
+D	Ding_Bats	101	0	922:C		
+D	Enchanted_Bones_blm	101	0	880:C		
+D	Enchanted_Bones_war	101	0	880:C		
+D	Fighting_Pugil	101	0	868:U		
+D	Forest_Funguar	101	0	4374:C		
+D	Forest_Hare	101	0	4358:C,856:U		
+D	Goblin_Digger_near	101	0	511:R,510:VR		
+D	Goblin_Fisher	101	0	508:VR,507:VR,656:VR,17390:VR,17389:VR,17383:SR,17388:SR		
+D	Goblin_Thug	101	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Weaver	101	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
 D	Krabkatoa	101	1	2884:VC,2884:VC,11632:U,11502:U,2879:C		
-D	Quagmire_Pugil	101	1			
+D	Mouse_Bat_Ronf	101	0	922:VC,924:VR		
+D	Mud_Pugil	101	0	868:U		
+D	Orcish_Fodder	101	0	16656:C		
+D	Orcish_Mesmerizer	101	0	4866:R,4862:R		
+D	Pixie	101	0	19210:A		
+D	Pug_Pugil_fished	101	0	868:U		
+D	Pugil	101	0	868:U		
+D	Pugil_fished	101	0	868:U		
 D	Rambukk	101	1	2851:C		
-D	Sarimanok	101	1			
-D	Sunderclaw	101	1			
+D	Scarab_Beetle	101	0	846:U,894:VR		
 D	Swamfisk	101	1	17594:A,868:VC,4484:C		
+D	Tainted_Hound	101	0	858:U,940:R		
+D	Tunnel_Worm	101	0	768:C		
+D	Wild_Rabbit	101	0	856:C,856:U		
+D	Wild_Sheep	101	0	4372:C,882:R,505:U		
 D	Yacumama	101	1	11586:U		
 D	Yilbegan	101	1	19248:U,11629:R,11633:R,14162:U,2878:C		
+D	Acro_Bat	102	0	922:VC,924:VR		
+D	Air_Elemental	102	0	4106:A,4106:C,4106:C		
+D	Akbaba_LTP	102	0	847:C,4570:U		
+D	Battering_Ram	102	0	859:A,895:VC,859:VC,531:C,895:VC,859:VC,859:VC,859:C,859:C		
 D	Bloodtear_Baldurf	102	1	910:A,895:VC,859:A,895:VC,859:VC,12356:C,859:VC,859:VC,859:C,859:C		
 D	Chesma	102	1	16306:U		
+D	Coral_Crab	102	0	936:C,4400:VR		
 D	Dawon	102	1	2570:VC,15859:U,16151:U,2570:VC		
+D	Gale_Bats	102	0	922:C		
+D	Ghost	102	0	825:C,940:R,529:VR		
+D	Goblin_Ambusher	102	0	937:U,511:R,510:VR,656:VR		
 D	Goblin_Archaeologist	102	1	748:A,748:C,748:U,508:R,507:R,856:VR,4196:VR,4495:VR,640:VR,688:VR,948:VR,4197:VR,833:VR,868:VR,485:VR,605:VR,840:VR,943:VR,936:VR		
-D	Ironhorn_Baldurno	102	1			
+D	Goblin_Butcher	102	0	508:R,507:VR,656:VR		
+D	Goblin_Digger_far	102	0	511:R,510:VR		
+D	Goblin_Fisher	102	0	508:VR,507:VR,656:VR,17390:VR,17389:VR,17383:SR,17388:SR		
+D	Goblin_Thug	102	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Tinkerer	102	0	508:R,507:VR,656:VR		
+D	Goblin_Weaver	102	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
+D	Grass_Funguar	102	0	4374:VC,4374:C		
+D	Grenade	102	0	928:C,17316:U		
+D	Huge_Wasp	102	0	9082:U,912:C,4370:U,846:R,925:VR		
 D	Lumbering_Lambert	102	1	910:A,895:VC,859:A,895:VC,859:VC,859:VC,859:C,859:C,859:C		
+D	Mad_Sheep	102	0	882:U,505:C,4372:VC		
 D	Nihniknoovi	102	1	15503:A		
-D	Otherworldly_Rimester	102	1			
-D	Prickly_Sheep	102	1			
+D	Orcish_Fodder	102	0	16656:C		
+D	Orcish_Mesmerizer	102	0	4866:R,4862:R		
+D	Pixie	102	0	19210:A		
+D	Plague_Bats	102	0	922:C		
+D	Poison_Bat	102	0	922:VC,924:VR		
+D	Poison_Funguar_LTP	102	0	4374:VC,4374:C		
+D	Puffer_Pugil	102	0	868:U		
+D	Pug_Pugil_fished	102	0	868:U		
+D	Rock_Eater	102	0	768:C,640:U,642:R,736:VR		
+D	Skeleton_Sorcerer	102	0	880:C		
+D	Skeleton_Warrior	102	0	880:C		
 D	Slumbering_Samwell	102	1	2832:C		
-D	Stachysaurus	102	1			
+D	Steppe_Hare	102	0	4358:C,856:U,4366:R		
+D	Strolling_Sapling_LTP_KH	102	0	953:C,573:U,572:R		
 D	Tammuz	102	1	16307:U		
+D	Thickshell	102	0	936:VC,4400:R,881:VR		
+D	Thickshell_fished	102	0	936:VC,4400:R,881:VR		
 D	Tumbling_Truffle	102	1	4374:VC,4374:VC,12485:C,4374:VC		
-D	Void_Hare	102	1			
+D	Water_Elemental	102	0	4109:A,4109:C,4109:C		
+D	Wolf_Zombie	102	0	858:U,940:R		
 D	Yilbegan	102	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Zagh	102	1			
-D	Beach_Monk	103	1			
-D	Blue_Bascinet	103	1			
-D	Doman	103	1			
+D	Beach_Pugil	103	0	868:U,4484:R		
+D	Beach_Pugil_fished	103	0	868:U,4484:R		
+D	Bogy	103	0	540:VC,940:U,529:R		
+D	Brutal_Sheep	103	0	882:U,505:C,4372:VC		
+D	Cutter_fished	103	0	936:C,4400:R,881:VR		
+D	Damselfly	103	0	537:U,846:R		
+D	Earth_Elemental	103	0	4107:A,4107:C,4107:C		
+D	Fire_Elemental	103	0	4104:A,4104:C,4104:C		
+D	Ghoul_blm	103	0	880:U,538:C		
+D	Ghoul_war	103	0	880:U,538:C		
+D	Giant_Bat	103	0	922:C,924:VR		
+D	Goblin_Ambusher	103	0	937:U,511:R,510:VR,656:VR		
+D	Goblin_Bounty_Hunter	103	0	508:R,507:VR		
+D	Goblin_Butcher	103	0	508:R,507:VR,656:VR		
+D	Goblin_Digger_far	103	0	511:R,510:VR		
+D	Goblin_Gambler	103	0	511:R,510:VR,952:VR,1604:U,1605:U		
+D	Goblin_Gaoler	103	0	1604:U,1605:U		
+D	Goblin_Leecher	103	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR,1604:U,1605:U		
+D	Goblin_Mugger	103	0	511:R,510:VR,750:VR		
+D	Goblin_Swindler	103	0	1604:U,1605:U		
+D	Goblin_Swordmaker	103	0	1604:U,1605:U		
+D	Goblin_Tinkerer	103	0	508:R,507:VR,656:VR		
 D	Golden_Bat	103	1	922:A,13576:C,924:R		
-D	Halforc_Black_Mage	103	1			
-D	Halforc_Dark_Knight	103	1			
-D	Halforc_Dragoon	103	1			
-D	Halforc_Monk	103	1			
-D	Halforc_Paladin	103	1			
-D	Halforc_Ranger	103	1			
-D	Halforc_Warrior	103	1			
-D	Heike_Crab	103	1			
+D	Hill_Lizard	103	0	926:C,852:U		
 D	Hippomaritimus	103	1	11339:C		
-D	Hobgoblin_Beastmaster	103	1			
-D	Hobgoblin_Black_Mage	103	1			
-D	Hobgoblin_Dark_Knight	103	1			
-D	Hobgoblin_Ranger	103	1			
-D	Hobgoblin_Red_Mage	103	1			
-D	Hobgoblin_Thief	103	1			
-D	Hobgoblin_Warrior	103	1			
-D	Hobgoblin_White_Mage	103	1			
-D	Houu_the_Shoalwader	103	1			
-D	Ig-Alima	103	1			
 D	Marchelute	103	1	1096:A,940:R		
 D	Metal_Shears	103	1	2854:C		
-D	Metaquadav_Black_Mage	103	1			
-D	Metaquadav_Dark_Knight	103	1			
-D	Metaquadav_Paladin	103	1			
-D	Metaquadav_Red_Mage	103	1			
-D	Metaquadav_Thief	103	1			
-D	Metaquadav_Warrior	103	1			
-D	Metaquadav_White_Mage	103	1			
-D	Onryo	103	1			
+D	Night_Bats_VD	103	0	922:C		
+D	Pixie	103	0	19210:A		
+D	Puffer_Pugil	103	0	868:U		
+D	Sand_Bats	103	0	922:C,1015:U		
+D	Sand_Hare	103	0	4358:C,856:U,4366:R		
+D	Snipper	103	0	936:C,539:U,4400:R,881:VR		
+D	Snipper_fished	103	0	936:C,539:U,4400:R,881:VR		
+D	Stag_Crab	103	0	936:C,4400:R,881:VR		
+D	Star_Bat	103	0	922:C,924:VR		
+D	Thread_Leech	103	0	924:U,1125:VR		
 D	Valkurm_Emperor	103	1	846:A,15224:C		
-D	Belphoebe	104	1			
+D	Will-o-the-Wisp	103	0	928:C,17316:U		
+D	Boggart	104	0	4716:R		
+D	Bogy	104	0	540:VC,940:U,529:R		
+D	Brutal_Sheep	104	0	882:U,505:C,4372:VC		
 D	Capricornus	104	1	15954:U		
-D	Cernunnos	104	1			
-D	Emperor_Arthro	104	1			
+D	Forest_Leech	104	0	924:U		
+D	Forest_Tiger	104	0	884:C,861:U		
 D	Fradubio	104	1	15469:VC		
 D	Fraelissa	104	1	17211:VC		
-D	Halforc_Black_Mage	104	1			
-D	Halforc_Dark_Knight	104	1			
-D	Halforc_Dragoon	104	1			
-D	Halforc_Monk	104	1			
-D	Halforc_Paladin	104	1			
-D	Halforc_Ranger	104	1			
-D	Halforc_Warrior	104	1			
-D	Hobgoblin_Beastmaster	104	1			
-D	Hobgoblin_Black_Mage	104	1			
-D	Hobgoblin_Dark_Knight	104	1			
-D	Hobgoblin_Ranger	104	1			
-D	Hobgoblin_Red_Mage	104	1			
-D	Hobgoblin_Thief	104	1			
-D	Hobgoblin_Warrior	104	1			
-D	Hobgoblin_White_Mage	104	1			
+D	Ghoul_war	104	0	880:U,538:C		
+D	Goblin_Ambusher	104	0	937:U,511:R,510:VR,656:VR		
+D	Goblin_Butcher	104	0	508:R,507:VR,656:VR		
+D	Goblin_Digger_far	104	0	511:R,510:VR		
+D	Goblin_Gambler	104	0	511:R,510:VR,952:VR		
+D	Goblin_Leecher	104	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	104	0	511:R,510:VR,750:VR		
+D	Goblin_Tinkerer	104	0	508:R,507:VR,656:VR		
+D	Huge_Leech	104	0	924:U,930:VR		
+D	Jugner_Funguar	104	0	4374:C,4373:U		
 D	King_Arthro	104	1	4172:A,4174:A,12924:A,836:VC,836:VC,836:C,15899:R		
+D	Knight_Crab	104	0	936:A,4400:C,881:C,4400:C,4400:U		
 D	Krabkatoa	104	1	2884:VC,2884:VC,11632:U,11502:U,2879:C		
+D	Land_Pugil	104	0	868:U		
 D	Meteormauler_Zhagtegg	104	1	17947:VC		
+D	Orcish_Chasseur	104	0	1604:U,1605:U		
+D	Orcish_Colonel	104	0	1604:U,1605:U		
+D	Orcish_Cursemaker	104	0	2740:U,1604:U,1605:U		
+D	Orcish_Fighter	104	0	2740:U,1604:U,1605:U		
+D	Orcish_Grunt	104	0	2740:U		
+D	Orcish_Neckchopper	104	0	2740:U		
+D	Orcish_Serjeant	104	0	2740:U,1604:U,1605:U		
+D	Orcish_Stonechucker	104	0	2740:U		
 D	Panzer_Percival	104	1	894:A,846:U,16714:C,889:C		
-D	Quagmire_Pugil	104	1			
 D	Sappy_Sycamore	104	1	16027:C		
-D	Sunderclaw	104	1			
+D	Scavenging_Hound	104	0	858:U,940:R		
+D	Screamer	104	0	847:C,4570:U		
+D	Snipper	104	0	936:C,4400:R,881:VR		
+D	Sprite	104	0	19210:A		
+D	Stag_Beetle	104	0	846:C,889:U,894:R		
+D	Stag_Crab	104	0	936:C,4400:R,881:VR		
 D	Supplespine_Mujwuj	104	1	2847:C		
+D	Thread_Leech_fished	104	0	924:U,930:VR		
+D	Thunder_Elemental	104	0	4108:A,4108:C,4108:C		
+D	Walking_Tree	104	0	923:C,918:U,4448:R,699:VR		
+D	Wandering_Sapling	104	0	953:C,573:U,572:R		
+D	Water_Elemental	104	0	4109:A,4109:C,4109:C		
+D	Will-o-the-Wisp	104	0	928:C,17316:U		
 D	Yacumama	104	1	11586:U		
 D	Yilbegan	104	1	19248:U,11629:R,11633:R,14162:U,2878:C		
+D	Zombie_blm	104	0	880:C		
 D	Ahtu	105	1	535:A,918:C,923:VC		
-D	Aither	105	1			
-D	Awoken_Freke	105	1			
-D	Badshah	105	1			
-D	Beorht	105	1			
-D	Cherufe	105	1			
-D	Deorc	105	1			
-D	Eorthe	105	1			
+D	Ba	105	0	847:C,4570:U		
+D	Clipper	105	0	936:C,4400:R,881:VR		
+D	Cutter_fished	105	0	936:C,4400:R,881:VR		
+D	Earth_Elemental	105	0	4107:A,4107:C,4107:C		
+D	Evil_Spirit	105	0	825:C		
 D	Eyegouger	105	1	16021:C		
-D	Lacus	105	1			
-D	Lanky_Lenglen	105	1			
+D	Goblin_Bounty_Hunter	105	0	508:R,507:VR		
+D	Goblin_Digger_far	105	0	511:R,510:VR		
+D	Goblin_Furrier	105	0	511:R,510:VR,749:VR,850:VR,848:VR,855:SR,506:UR		
+D	Goblin_Gambler	105	0	511:R,510:VR,952:VR		
+D	Goblin_Leecher	105	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	105	0	511:R,510:VR,750:VR		
+D	Goblin_Pathfinder	105	0	1708:R,511:R,510:VR,749:VR		
+D	Goblin_Shaman	105	0	511:R,510:VR,749:VR		
+D	Goblin_Smithy	105	0	508:R,507:VR		
+D	Ice_Elemental	105	0	4105:A,4105:C,4105:C		
+D	Ignis_Fatuus	105	0	928:C,17316:U		
+D	Kraken_fished	105	0	888:C,4484:R,770:VR		
+D	Land_Pugil_fished	105	0	868:U		
 D	Lumber_Jack	105	1	4172:A,4174:A,13617:A,16580:R,1110:U		
-D	Macro_Test	105	1			
+D	Mauthe_Doog_BD	105	0	858:U,940:R		
+D	May_Fly	105	0	846:U		
+D	Orcish_Beastrider	105	0	1706:U		
+D	Orcish_Brawler	105	0	1706:U		
+D	Orcish_Impaler	105	0	1706:U		
+D	Orcish_Nightraider	105	0	1706:U		
 D	Prankster_Maverix	105	1	15945:C		
-D	Pruina	105	1			
-D	Puretos	105	1			
+D	Sabertooth_Tiger_CL_BD	105	0	884:VC,861:U		
 D	Skirling_Liger	105	1	16014:C		
 D	Skuld	105	1	11544:U		
-D	Sturmtiger	105	1			
-D	Suparna	105	1			
-D	Suparna_Fledgling	105	1			
-D	Thunor	105	1			
+D	Snipper_fished	105	0	936:C,4400:R,881:VR		
+D	Sobbing_Sapling	105	0	953:VC,574:R		
+D	Sprite	105	0	19210:A		
+D	Stalking_Sapling	105	0	953:C,574:R		
 D	Tottering_Toby	105	1	953:A,13013:C,574:C		
+D	Treant	105	0	923:VC,918:U,699:R		
 D	Urd	105	1	16055:U		
-D	Vegnix_Greenthumb	105	1			
 D	Verthandi	105	1	2881:VC,2881:VC,11634:U,19244:U,2875:C		
-D	Weeping_Willow	105	1			
+D	Wight_blm	105	0	880:C,4872:VR		
+D	Wight_war	105	0	880:C,4872:VR		
 D	Yilbegan	105	1	19248:U,11629:R,11633:R,14162:U,2878:C		
+D	Amber_Quadav	106	0	4862:R,4866:R		
+D	Amethyst_Quadav	106	0	596:C,4666:VR,4745:VR,4733:VR,4680:VR		
 D	Bedrock_Barry	106	1	2842:C		
+D	Black_Wolf	106	0	13096:C,858:U,940:R		
 D	Blobdingnag	106	1	2882:VC,2882:VC,11631:U,11585:U,2876:C		
-D	Deathly_Stinger	106	1			
-D	Gambilox_Wanderling	106	1			
-D	Globster	106	1			
-D	Ground_Guzzler	106	1			
+D	Brass_Quadav	106	0	1604:U,1605:U		
+D	Ding_Bats	106	0	922:C		
+D	Enchanted_Bones_blm	106	0	880:C		
+D	Enchanted_Bones_war	106	0	880:C		
+D	Fighting_Pugil	106	0	868:U		
+D	Fledermaus	106	0	922:C,924:VR		
+D	Goblin_Digger_near	106	0	511:R,510:VR		
+D	Goblin_Fisher	106	0	508:VR,507:VR,656:VR,17390:VR,17389:VR,17383:SR,17388:SR		
+D	Goblin_Gambler	106	0	511:R,510:VR,952:VR		
+D	Goblin_Leecher	106	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	106	0	511:R,510:VR,750:VR		
+D	Goblin_Thug	106	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Weaver	106	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
+D	Heliodor_Quadav_G	106	0	1604:U,1605:U		
+D	Huge_Hornet	106	0	846:U,4370:R		
 D	Lamprey_Lord	106	1	16054:U		
+D	Land_Crab_fished	106	0	936:C,4400:VR		
+D	Lead_Quadav	106	0	1604:U,1605:U		
 D	Maighdean_Uaine	106	1	14803:A		
-D	Ornery_Sheep	106	0	1898:VR		
-D	Sallow_Seymour	106	1			
-D	Septic_Boil	106	1			
+D	Maneating_Hornet	106	0	912:C,4370:U,846:R,925:VR		
+D	Old_Quadav_G	106	0	1604:U,1605:U		
+D	Ornery_Sheep	106	0	4372:C,505:U,1898:VR,882:VR		
+D	Pixie	106	0	19210:A		
+D	Pug_Pugil_fished	106	0	868:U		
+D	River_Crab	106	0	936:C,4400:VR		
+D	Rock_Lizard	106	0	926:C		
+D	Sand_Crab	106	0	936:C,4400:VR		
+D	Sand_Pugil	106	0	868:U		
+D	Sapphirine_Quadav	106	0	1604:U,1605:U		
 D	Shoggoth	106	1	19245:U		
+D	Shrapnel	106	0	928:C,17316:U		
 D	Stinging_Sophie	106	1	912:VC,16486:C,4370:C,846:U		
+D	Stone_Crab	106	0	936:C		
+D	Stone_Eater	106	0	768:C,640:U,642:R,736:VR		
+D	Tunnel_Worm	106	0	768:C		
+D	Vulture	106	0	847:C,4570:U		
+D	Walking_Sapling	106	0	953:C,575:U,573:R		
 D	Yilbegan	106	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Bhishani	107	1			
-D	Bounding_Belinda	107	1			
+D	Young_Quadav	106	0	12415:U		
+D	Amber_Quadav	107	0	4862:R,4866:R		
+D	Amethyst_Quadav	107	0	596:C,4666:VR,4745:VR,4733:VR,4680:VR		
+D	Black_Wolf	107	0	858:U,940:R		
 D	Bubbly_Bernie	107	1	550:A,4400:U		
 D	Carnero	107	1	17811:A,882:R,505:U,4372:U,1898:R		
+D	Ding_Bats	107	0	922:C		
+D	Enchanted_Bones_blm	107	0	880:C		
+D	Enchanted_Bones_war	107	0	880:C		
+D	Fledermaus	107	0	922:C,924:VR		
+D	Goblin_Digger_near	107	0	511:R,510:VR		
+D	Goblin_Fisher	107	0	508:VR,507:VR,656:VR,17390:VR,17389:VR,17383:SR,17388:SR		
+D	Goblin_Thug	107	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Weaver	107	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
+D	Huge_Hornet	107	0	846:U,4370:R		
+D	Land_Crab	107	0	936:C,4400:VR		
+D	Land_Crab_fished	107	0	936:C,4400:VR		
 D	Leaping_Lizzy	107	1	926:VC,15351:C,852:U		
-D	Ornery_Sheep	107	0	1898:VR		
+D	Maneating_Hornet	107	0	912:C,4370:U,846:R,925:VR		
+D	Mole_Crab	107	0	936:C,4400:R,881:VR		
+D	Ornery_Sheep	107	0	4372:C,505:U,1898:VR,882:VR		
+D	Passage_Crab	107	0	936:C,4400:R,881:VR		
+D	Pixie	107	0	19210:A		
+D	Rock_Lizard	107	0	926:C		
+D	Sand_Crab	107	0	936:C,4400:VR		
+D	Shrapnel	107	0	928:C,17316:U		
+D	Stone_Crab	107	0	936:C		
+D	Stone_Eater	107	0	768:C,640:U,642:R,736:VR		
 D	Tococo	107	1	16296:C		
+D	Tunnel_Worm	107	0	768:C		
+D	Vulture	107	0	847:C,4570:U		
+D	Walking_Sapling	107	0	953:C,575:U,573:R		
+D	Young_Quadav	107	0	12415:U		
+D	Amber_Quadav	108	0	4862:R,4866:R		
+D	Amethyst_Quadav	108	0	596:C,4666:VR,4745:VR,4733:VR,4680:VR		
 D	Bendigeit_Vran	108	1	18246:A		
 D	Chesma	108	1	16306:U		
 D	Dawon	108	1	2570:VC,15859:U,16151:U,2570:VC		
+D	Earth_Elemental	108	0	4107:A,4107:C,4107:C		
 D	Forger	108	1	1152:A		
 D	Ghillie_Dhu	108	1	19160:C		
+D	Ghost	108	0	825:C,940:R,529:VR		
+D	Goblin_Ambusher	108	0	937:U,511:R,510:VR,656:VR		
 D	Goblin_Archaeologist	108	1	748:A,748:C,748:U,508:R,507:R,856:VR,4196:VR,4495:VR,640:VR,688:VR,948:VR,4197:VR,833:VR,868:VR,485:VR,605:VR,840:VR,943:VR,936:VR		
-D	Gwynn_ap_Nudd	108	1			
+D	Goblin_Butcher	108	0	508:R,507:VR,656:VR		
+D	Goblin_Digger_far	108	0	511:R,510:VR		
+D	Goblin_Thug	108	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Tinkerer	108	0	508:R,507:VR,656:VR		
+D	Goblin_Weaver	108	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
+D	Grenade	108	0	928:C,17316:U		
 D	Haty	108	1	18246:A		
 D	Highlander_Lizard	108	1	2834:C		
-D	Otherworldly_Rimester	108	1			
-D	Prickly_Sheep	108	1			
+D	Huge_Wasp	108	0	9082:U,912:C,4370:U,846:R,925:VR		
+D	Mad_Sheep	108	0	882:U,505:C,4372:VC		
+D	Mist_Lizard	108	0	926:C,852:R		
+D	Pixie	108	0	19210:A		
 D	Rampaging_Ram	108	1	911:A,895:VC,859:A,895:VC,859:VC,859:VC,859:VC,859:C,859:C,859:C		
+D	Rock_Eater	108	0	768:C,640:U,642:R,736:VR		
+D	Skeleton_Sorcerer	108	0	880:C		
+D	Skeleton_Warrior	108	0	880:C		
 D	Steelfleece_Baldarich	108	1	911:A,895:VC,859:A,895:VC,859:VC,12356:C,859:VC,859:VC,859:C,859:C		
 D	Stray_Mary	108	1	4527:A,505:C,4372:VC,4378:U,17366:C,882:R		
+D	Strolling_Sapling_LTP_KH	108	0	953:C,575:U,573:R		
 D	Tammuz	108	1	16307:U		
-D	Void_Hare	108	1			
+D	Thunder_Elemental	108	0	4108:A,4108:C,4108:C		
+D	Tremor_Ram	108	0	859:A,895:VC,859:VC,895:VC,859:VC,859:VC,859:C,859:C		
+D	Wolf_Zombie	108	0	858:U,940:R		
 D	Yilbegan	108	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Ballistosporer	109	1			
+D	Young_Quadav	108	0	12415:U		
+D	Black_Bat	109	0	922:C,924:VR		
 D	Blobdingnag	109	1	2882:VC,2882:VC,11631:U,11585:U,2876:C		
 D	Bloodpool_Vorax	109	1	924:VC,13058:U,1125:VR		
 D	BoWho_Warmonger	109	1	12374:VC		
+D	Bog_Bunny	109	0	856:U,4358:C		
+D	Bog_Dog	109	0	858:U,940:R		
+D	Bogy	109	0	540:VC,940:U,529:R		
+D	Brass_Quadav	109	0	17397:C,2741:U,1604:U,1605:U		
+D	Carnivorous_Crawler	109	0	816:U		
 D	Cobalt_Quadav	109	1	1604:U,1605:U		
-D	Globster	109	1			
-D	Ground_Guzzler	109	1			
-D	Hobgoblin_Beastmaster	109	1			
-D	Hobgoblin_Black_Mage	109	1			
-D	Hobgoblin_Dark_Knight	109	1			
-D	Hobgoblin_Ranger	109	1			
-D	Hobgoblin_Red_Mage	109	1			
-D	Hobgoblin_Thief	109	1			
-D	Hobgoblin_Warrior	109	1			
-D	Hobgoblin_White_Mage	109	1			
+D	Copper_Quadav	109	0	2741:U		
+D	Fox_Fire	109	0	928:C,17316:U		
+D	Gadfly	109	0	846:U		
+D	Ghoul_war	109	0	880:U,538:C		
+D	Goblin_Ambusher	109	0	937:U,511:R,510:VR,656:VR		
+D	Goblin_Butcher	109	0	508:R,507:VR,656:VR		
+D	Goblin_Digger_far	109	0	511:R,510:VR		
+D	Goblin_Gambler	109	0	511:R,510:VR,952:VR		
+D	Goblin_Leecher	109	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	109	0	511:R,510:VR,750:VR		
+D	Goblin_Tinkerer	109	0	508:R,507:VR,656:VR		
+D	Goobbue	109	0	953:VC,919:C,959:U,1237:R		
+D	Greater_Quadav	109	0	2741:U		
+D	Heliodor_Quadav	109	0	1604:U,1605:U		
 D	Jolly_Green	109	1	959:A,13228:C,919:U,1237:U		
-D	Joyous_Green	109	1			
 D	Lamprey_Lord	109	1	16054:U		
-D	Metaquadav_Black_Mage	109	1			
-D	Metaquadav_Dark_Knight	109	1			
-D	Metaquadav_Paladin	109	1			
-D	Metaquadav_Red_Mage	109	1			
-D	Metaquadav_Thief	109	1			
-D	Metaquadav_Warrior	109	1			
-D	Metaquadav_White_Mage	109	1			
-D	Murk-veined_Baneberry	109	1			
+D	Land_Pugil	109	0	868:U		
+D	Malboro	109	0	920:VC,13838:R		
+D	Marsh_Funguar	109	0	4374:C,4373:U		
 D	NiZho_Bladebender	109	1	16032:C		
-D	Septic_Boil	109	1			
+D	Night_Bats_MM_PM	109	0	922:C		
+D	Old_Quadav	109	0	2741:U,1604:U,1605:U		
+D	Onyx_Quadav	109	0	2741:U		
+D	Sapphirine_Quadav	109	0	1604:U,1605:U		
 D	Shoggoth	109	1	19245:U		
+D	Snipper	109	0	936:C,4400:R,881:VR		
+D	Sprite	109	0	19210:A		
+D	Stag_Crab	109	0	936:C,4400:R,881:VR		
+D	Swamp_Leech	109	0	924:U,930:VR		
+D	Thread_Leech	109	0	930:U		
+D	Thread_Leech_fished	109	0	924:U,930:VR		
+D	Thunder_Elemental	109	0	4108:A,4108:C,4108:C		
 D	Toxic_Tamlyn	109	1	2855:VC		
+D	Veteran_Quadav	109	0	2741:U		
+D	Water_Elemental	109	0	4109:A,4109:C,4109:C		
+D	Water_Wasp	109	0	912:C,4370:U,846:R,925:VR		
 D	Yilbegan	109	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Aither	110	1			
-D	Beorht	110	1			
+D	Zombie_blm	109	0	880:C		
+D	Berry_Grub	110	0	816:U		
+D	Big_Leech	110	0	924:U		
 D	Black_Triple_Stars	110	1	891:A,891:C,891:C,891:C		
-D	Chuglix_Berrypaws	110	1			
-D	Deorc	110	1			
+D	Brass_Quadav	110	0	17397:C		
+D	Clipper	110	0	936:C,4400:R,881:VR		
+D	Death_Wasp	110	0	912:C,4370:U,846:R,925:VR		
 D	Drooling_Daisy	110	1	920:C,920:C,920:C,13838:C		
 D	Eldritch_Edge	110	1	16037:C		
-D	Eorthe	110	1			
-D	Lacus	110	1			
-D	Macro_Test	110	1			
-D	Pruina	110	1			
-D	Puretos	110	1			
+D	Evil_Spirit	110	0	825:C,940:R,529:VR		
+D	Fire_Elemental	110	0	4104:A,4104:C,4104:C		
+D	Garnet_Quadav	110	0	17045:U,4667:U,4744:VR,4681:R,4746:VR		
+D	Goblin_Digger_far	110	0	511:R,510:VR		
+D	Goblin_Furrier	110	0	511:R,510:VR,749:VR,850:VR,848:VR,855:SR,506:UR		
+D	Goblin_Gambler	110	0	511:R,510:VR,952:VR		
+D	Goblin_Leecher	110	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	110	0	511:R,510:VR,750:VR		
+D	Goblin_Pathfinder	110	0	1708:R,511:R,510:VR,749:VR		
+D	Goblin_Shaman	110	0	511:R,510:VR,749:VR		
+D	Goblin_Smithy	110	0	508:R,507:VR		
+D	Goobbue_Farmer	110	0	953:R,1237:R,959:R		
+D	Horrid_Fluke	110	0	924:U,930:VR		
+D	Ignis_Fatuus	110	0	928:C,17316:U		
+D	Midnight_Wings	110	0	922:C		
+D	Moon_Bat	110	0	922:C,924:VR		
+D	Ochu	110	0	920:VC,920:C,1709:R,13838:R		
+D	Poison_Leech	110	0	924:U,1125:VR		
 D	Ravenous_Crawler	110	1	16020:C		
 D	Silk_Caterpillar	110	1	4526:A,816:C		
 D	Simurgh	110	1	4172:A,4174:A,17416:A,15736:C,658:R		
 D	Skuld	110	1	11544:U		
-D	Strix	110	1			
-D	Thunor	110	1			
-D	Urayuli	110	1			
+D	Snipper_fished	110	0	936:C,4400:R,881:VR		
+D	Sprite	110	0	19210:A		
 D	Urd	110	1	16055:U		
 D	Verthandi	110	1	2881:VC,2881:VC,11634:U,19244:U,2875:C		
-D	Yatagarasu	110	1			
+D	Water_Elemental	110	0	4109:A,4109:C,4109:C		
+D	Wight_blm	110	0	880:C,4872:VR		
+D	Wight_war	110	0	880:C,4872:VR		
 D	Yilbegan	110	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Awoken_Gorgimera	111	1			
+D	Bat_Eye	111	0	921:U,557:R		
 D	Calcabrina	111	1	2853:C		
+D	Cold_Gigas	111	0	1536:R,724:VR		
+D	Dark_Elemental	111	0	4111:A,4111:C,4111:C		
 D	Erebus	111	1	11587:U		
-D	Excenmille_Beaucedine	111	1			
 D	Feuerunke	111	1	16056:U		
 D	Gargantua	111	1	644:A,13115:C,955:C		
-D	Gigas_Beastmaster	111	1			
+D	Ghast_blm	111	0	880:C,4876:VR,4877:VR,4878:VR		
+D	Ghast_war	111	0	880:C,4876:VR,4877:VR,4878:VR		
 D	Gigas_Clearcutter	111	1	1604:U,1605:U		
 D	Gigas_Hillrazer	111	1	1604:U,1605:U		
-D	Gigas_Monk	111	1			
-D	Gigas_Ranger	111	1			
-D	Gigas_Warrior	111	1			
-D	Gjenganger	111	1			
-D	Gorehound	111	1			
-D	Harnessed_Smilodon_Beaucedine	111	1			
-D	Hobgoblin_Beastmaster	111	1			
-D	Hobgoblin_Black_Mage	111	1			
-D	Hobgoblin_Dark_Knight	111	1			
-D	Hobgoblin_Ranger	111	1			
-D	Hobgoblin_Red_Mage	111	1			
-D	Hobgoblin_Thief	111	1			
-D	Hobgoblin_Warrior	111	1			
-D	Hobgoblin_White_Mage	111	1			
+D	Gigas_Overseer	111	0	1604:U,1605:U		
+D	Goblin_Furrier	111	0	511:R,510:VR,749:VR,850:VR,848:VR,855:SR,506:UR		
+D	Goblin_Pathfinder	111	0	1708:R,511:R,510:VR,749:VR		
+D	Goblin_Poacher	111	0	511:R,510:VR,749:VR		
+D	Goblin_Reaper	111	0	508:R,507:VR,4876:VR,4877:VR,4878:VR,749:VR		
+D	Goblin_Robber	111	0	511:R,510:VR,749:VR		
+D	Goblin_Shaman	111	0	511:R,510:VR,749:VR		
+D	Goblin_Smithy	111	0	508:R,507:VR		
+D	Goblin_Trader	111	0	511:R,510:VR,828:UR		
 D	Humbaba	111	1	2829:C		
-D	Kalasutrax	111	1			
+D	Ice_Elemental	111	0	4105:A,4105:C,4105:C		
 D	Kirata	111	1	884:VC,18359:VC,861:VC		
-D	Largantua	111	1			
+D	Kraken_fished	111	0	888:C,4484:R,770:VR		
+D	Living_Statue	111	0	1165:R,914:U		
 D	Lord_Ruthven	111	1	2883:VC,2883:VC,11628:U,15953:U,2877:C		
+D	Lugat	111	0	825:C,940:R,529:VR		
+D	Morgawr	111	0	888:C,4484:R,770:VR		
 D	Nue	111	1	884:A,861:C,1012:C,861:U		
-D	Orcish_Atlatl	111	1			
-D	Orcish_Axeman	111	1			
-D	Orcish_Praetor	111	1			
-D	Slackjawed_Mukdrom	111	1			
+D	Rime_Gigas	111	0	1536:R,724:VR		
+D	Sleet_Gigas	111	0	1536:R,724:VR		
+D	Snow_Gigas	111	0	1536:R,724:VR		
+D	Stone_Golem	111	0	644:C,955:R		
+D	Tundra_Tiger	111	0	884:C,861:U		
 D	Yilbegan	111	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Awoken_Angantyr	112	1			
-D	Awoken_Hjorvarth	112	1			
-D	Awoken_Hrani	112	1			
 D	Barbaric_Weapon	112	1	15056:C		
-D	Beist	112	1			
 D	Biast	112	1	15221:VC		
-D	Boreal_Coeurl	112	1			
-D	Boreal_Hound	112	1			
-D	Boreal_Tiger	112	1			
+D	Blizzard_Gigas	112	0	725:VR		
 D	Chaos_Elemental	112	1	1104:A		
+D	Cursed_Weapon	112	0	551:R		
+D	Dark_Elemental	112	0	4111:A,4111:C,4111:C		
+D	Demon_Aristocrat	112	0	1604:U,1605:U		
+D	Demon_Knight	112	0	1537:R,4878:R,4877:VR,4876:VR,1604:U,1605:U		
+D	Demon_Pawn	112	0	1537:R		
+D	Demon_Wizard	112	0	1537:R,1604:U,1605:U		
 D	Duke_Focalor	112	1	2852:C		
 D	Erebus	112	1	11587:U		
 D	Ereshkigal	112	1	825:C,15467:C,825:U,940:U		
+D	Etemmu	112	0	825:C,940:R,529:VR		
+D	Evil_Eye	112	0	921:U,557:R		
 D	Feuerunke	112	1	16056:U		
-D	Gigas_Beastmaster	112	1			
-D	Gigas_Monk	112	1			
-D	Gigas_Ranger	112	1			
-D	Gigas_Warrior	112	1			
-D	Gjenganger	112	1			
-D	Gorehound	112	1			
-D	Hobgoblin_Beastmaster	112	1			
-D	Hobgoblin_Black_Mage	112	1			
-D	Hobgoblin_Dark_Knight	112	1			
-D	Hobgoblin_Ranger	112	1			
-D	Hobgoblin_Red_Mage	112	1			
-D	Hobgoblin_Thief	112	1			
-D	Hobgoblin_Warrior	112	1			
-D	Hobgoblin_White_Mage	112	1			
-D	Koenigstiger	112	1			
-D	Kulili	112	1			
+D	Frost_Gigas	112	0	725:VR		
+D	Graupel_Gigas	112	0	725:VR		
+D	Hail_Gigas	112	0	725:VR		
+D	Ice_Elemental	112	0	4105:A,4105:C,4105:C		
 D	Lord_Ruthven	112	1	2883:VC,2883:VC,11628:U,15953:U,2877:C		
+D	Lost_Soul_blm	112	0	880:C,4877:VR,4876:VR,4878:VR		
+D	Lost_Soul_war	112	0	880:C,4877:VR,4876:VR,4878:VR		
 D	Shadow_Eye	112	1	921:A,13114:C,935:C		
 D	Timeworn_Warrior	112	1	19238:U		
 D	Yilbegan	112	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Axesarion_the_Wanderer	113	1			
+D	Air_Elemental	113	0	4106:A,4106:C,4106:C		
+D	Beach_Bunny	113	0	4358:C,856:U		
+D	Doom_Mage	113	0	880:C,940:U,4759:R		
+D	Doom_Soldier	113	0	880:A,907:R,940:R,1433:R		
+D	Enna-enna	113	0	928:C,17316:U		
+D	Fantasma	113	0	940:C,827:U		
+D	Fire_Elemental	113	0	4104:A,4104:C,4104:C		
 D	Frostmane	113	1	1116:A,1163:VC,1163:VC,1163:VC,1123:VC,16944:R		
-D	Glazemane	113	1			
-D	Hobgoblin_Beastmaster	113	1			
-D	Hobgoblin_Black_Mage	113	1			
-D	Hobgoblin_Dark_Knight	113	1			
-D	Hobgoblin_Ranger	113	1			
-D	Hobgoblin_Red_Mage	113	1			
-D	Hobgoblin_Thief	113	1			
-D	Hobgoblin_Warrior	113	1			
-D	Hobgoblin_White_Mage	113	1			
-D	Kaneakeluh	113	1			
+D	Goblin_Alchemist	113	0	1428:U,4703:U,4750:R,4719:R,4741:R,4613:VR,4618:SR		
+D	Goblin_Bandit	113	0	511:R,510:VR,748:VR		
+D	Goblin_Boss	113	0	1604:U,1605:U		
+D	Goblin_Doctor	113	0	1604:U,1605:U		
+D	Goblin_Duelist	113	0	1604:U,1605:U		
+D	Goblin_Mercenary	113	0	1426:R,508:R,507:VR,748:VR		
+D	Goblin_Pirate	113	0	1604:U,1605:U		
+D	Goblin_Professor	113	0	1604:U,1605:U		
+D	Goblin_Shepherd	113	0	17088:VC,859:C,1434:U,17865:R		
+D	Greater_Manticore	113	0	1163:C,1116:U,1123:R		
 D	Killer_Jonny	113	1	17969:U		
 D	Kreutzet	113	1	18018:VC,842:VC,843:U		
-D	Stolas	113	1			
+D	Robber_Crab	113	0	4400:C,881:U		
+D	Rock_Crab_fished	113	0	936:C,4400:U,881:VR		
+D	Sand_Cockatrice	113	0	4435:C,854:U		
+D	Sand_Lizard_CT	113	0	926:C,4362:U,852:R,4362:R,4362:R,852:R		
 D	Tegmine	113	1	2814:U,2813:U		
-D	Vedrfolnir	113	1			
+D	Terror_Pugil	113	0	868:U		
+D	Velociraptor	113	0	853:U		
 D	Zmey_Gorynych	113	1	2811:U,2813:U		
-D	Antican_Decurio	114	0	643:VR		
-D	Antican_Decurio_2	114	0	643:VR		
-D	Antican_Sagittarius	114	0	643:VR		
-D	Antican_Speculator	114	0	643:VR		
-D	Antican_Speculator_2	114	0	643:VR		
+D	Antican_Auxiliarius	114	0	16995:C,1118:U,640:VR		
+D	Antican_Centurio	114	0	16995:C,1118:U,1540:R,644:VR		
+D	Antican_Decurio	114	0	16995:C,1118:U,4720:R,643:VR		
+D	Antican_Faber	114	0	16995:C,1121:U,640:VR,16995:C,1121:U,640:VR		
+D	Antican_Funditor	114	0	16995:C,1121:U,17320:R,640:VR,16995:C,1121:U,640:VR		
+D	Antican_Sagittarius	114	0	16995:C,1121:U,17320:R,643:VR		
+D	Antican_Speculator	114	0	16995:C,1121:U,643:VR		
+D	Antican_Veles	114	0	16995:C,1118:U,1540:R,644:VR		
+D	Bigclaw_fished	114	0	936:C,4400:U,881:VR		
 D	Cactrot_Rapido	114	1	13401:C,1236:VC,17165:R,916:R,1236:VC,1592:VC,1817:VC,1817:C,1817:U		
-D	Cactrot_Veloz	114	1			
 D	Centurio_XII-I	114	1	14806:VC		
 D	Centurio_XIII-V	114	1	1604:U,1605:U		
-D	Contantican_Black_Mage	114	1			
-D	Contantican_Paladin	114	1			
-D	Contantican_Ranger	114	1			
-D	Contantican_Warrior	114	1			
-D	Decurio_I-III	114	1			
+D	Cutter_fished	114	0	936:C,4400:R,881:VR		
 D	Decurio_XIII-LV	114	1	1604:U,1605:U		
+D	Desert_Dhalmel	114	0	4359:VC,857:U,857:R,4359:VC,857:R,893:U,938:R		
+D	Diatryma_Altepa	114	0	5209:C,842:U,843:R		
 D	Donnergugi	114	1	2833:U		
+D	Doom_Scorpion	114	0	897:VC,896:C,1209:U		
 D	Dune_Widow	114	1	838:A,838:A,838:A,13137:R		
-D	Flesh_Eater_EAD	114	0	643:VR		
-D	Hobgoblin_Beastmaster	114	1			
-D	Hobgoblin_Black_Mage	114	1			
-D	Hobgoblin_Dark_Knight	114	1			
-D	Hobgoblin_Ranger	114	1			
-D	Hobgoblin_Red_Mage	114	1			
-D	Hobgoblin_Thief	114	1			
-D	Hobgoblin_Warrior	114	1			
-D	Hobgoblin_White_Mage	114	1			
+D	Earth_Elemental	114	0	4107:A,4107:C,4107:C		
+D	Fire_Elemental	114	0	4104:A,4104:C,4104:C		
+D	Flesh_Eater_EAD	114	0	768:C,640:U,642:R,643:VR		
+D	Giant_Spider	114	0	838:VR		
+D	Goblin_Digger_far	114	0	511:R,510:VR		
+D	Goblin_Poacher	114	0	511:R,510:VR,749:VR		
+D	Goblin_Reaper	114	0	508:R,507:VR,4876:VR,4877:VR,4878:VR,749:VR		
+D	Goblin_Robber	114	0	511:R,510:VR,749:VR		
+D	Goblin_Trader	114	0	511:R,510:VR,828:UR		
+D	Hastatus_XIII-CXXVIII	114	0	1604:U,1605:U		
+D	Hastatus_XIII-LXXV	114	0	1604:U,1605:U		
+D	Hastatus_XIII-XCVI	114	0	1604:U,1605:U		
+D	Hastatus_XIII-XXV	114	0	1604:U,1605:U		
+D	Ironshell_fished	114	0	936:C,4400:R,881:VR		
+D	Lesser_Manticore	114	0	1163:C,1116:U,1123:R		
+D	Lost_Soul_blm	114	0	880:C,940:U		
+D	Lost_Soul_war	114	0	880:C,940:U		
 D	Nandi	114	1	16025:U		
 D	Princeps_XIII-LXXXIX	114	1	1604:U,1605:U		
-D	Sabotender	114	0	4509:VC		
+D	Sabotender	114	0	4509:VC,1817:VC,916:U,1663:U		
 D	Sabotender_Corrido	114	1	2818:U,2816:U		
+D	Sagittarius_XIII-XXVI	114	0	1604:U,1605:U		
+D	Sand_Beetle	114	0	846:C,889:U,894:R		
 D	Triarius_XIII-LIX	114	1	1604:U,1605:U		
-D	Tsuchigumo	114	1			
-D	Chepelle	115	1			
+D	Balloon	115	0	928:C,17316:U		
+D	Bumblebee	115	0	846:U,4444:U,4370:R		
+D	Carrion_Crow	115	0	847:C,4570:U		
+D	Crawler	115	0	816:U,1156:U,583:R,582:R		
 D	Farruca_Fly	115	1	11635:U		
+D	Giant_Bee	115	0	912:C,4370:U,846:R,925:VR		
+D	Goblin_Digger_near	115	0	511:R,510:VR		
+D	Goblin_Fisher	115	0	508:VR,507:VR,656:VR,17390:VR,17389:VR,17383:SR,17388:SR		
+D	Goblin_Thug	115	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Weaver	115	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
 D	Jyeshtha	115	1	15955:U		
+D	Land_Crab_fished	115	0	936:C,4400:VR		
+D	Mad_Fox	115	0	858:U,940:R		
+D	Magicked_Bones_blm	115	0	880:C		
+D	Magicked_Bones_club	115	0	880:C		
+D	Mandragora	115	0	17344:U,4368:U,934:R,4369:VR		
+D	Mugger_Crab	115	0	936:C,4400:VR		
 D	Numbing_Norman	115	1	19305:C		
 D	Nunyenunc	115	1	18394:A		
 D	Orcus	115	1	2885:VC,11630:U,15948:U,2880:C		
-D	Raker_Bee	115	1			
-D	Rummager_Beetle	115	1			
+D	Palm_Crab	115	0	936:C,4400:VR		
+D	Passage_Crab	115	0	936:C,4400:R,881:VR		
+D	Passage_Crab_Small	115	0	936:C,4400:R,881:VR		
+D	Pixie	115	0	19210:A		
+D	River_Crab	115	0	936:C,4400:VR		
+D	Savanna_Crab	115	0	936:C,4400:VR		
+D	Savanna_Rarab	115	0	856:U,584:R		
+D	Tiny_Mandragora	115	0	4368:R		
 D	Tom_Tit_Tat	115	1	4368:VC,834:C,16443:C,4369:VR		
-D	Virvatuli	115	1			
+D	Yagudo_Acolyte	115	0	841:C,841:C,841:C,841:C,498:C,4666:VR,4733:VR,4680:VR,4745:VR		
+D	Yagudo_Condottiere_G	115	0	1604:U,1605:U		
+D	Yagudo_Follower	115	0	1604:U,1605:U		
+D	Yagudo_Initiate	115	0	841:C,841:C,841:U,841:U,498:U,1981:VR		
+D	Yagudo_Priest_G	115	0	1604:U,1605:U		
+D	Yagudo_Scribe	115	0	841:C,841:C,841:C,841:C,498:C,4862:R,4866:R		
+D	Yagudo_Theologist_G	115	0	1604:U,1605:U		
+D	Yagudo_Votary_G	115	0	1604:U,1605:U		
 D	Yilbegan	115	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Bolster	116	1			
+D	Balloon	116	0	928:C,17316:U		
+D	Bumblebee	116	0	846:U,4444:U,4370:R		
+D	Carrion_Crow	116	0	847:C,4570:U		
+D	Crawler	116	0	816:U,1156:U,583:R		
 D	Duke_Decapod	116	1	16185:C		
-D	Prickly_Pitriv	116	1			
-D	Rw_Nw_Prt_M_Hrw	116	1			
+D	Fighting_Pugil	116	0	868:U		
+D	Giant_Bee	116	0	912:C,4370:U,846:R,925:VR		
+D	Goblin_Digger_near	116	0	511:R,510:VR		
+D	Goblin_Fisher	116	0	508:VR,507:VR,656:VR,17390:VR,17389:VR,17383:SR,17388:SR		
+D	Goblin_Thug	116	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Weaver	116	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
+D	Mad_Fox	116	0	858:U,940:R		
+D	Magicked_Bones_blm	116	0	880:C		
+D	Magicked_Bones_club	116	0	880:C		
+D	Mandragora	116	0	17344:U,4368:U,934:R,4369:VR		
+D	Mud_Pugil	116	0	868:U		
+D	Palm_Crab	116	0	936:C,4400:VR		
+D	Pixie	116	0	19210:A		
+D	Pug_Pugil	116	0	868:U		
+D	Pug_Pugil_fished	116	0	868:U		
+D	River_Crab	116	0	936:C,1016:U,4400:VR		
+D	Savanna_Crab	116	0	936:C,4400:VR		
+D	Savanna_Rarab	116	0	856:U,585:R		
 D	Sharp-Eared_Ropipi	116	1	15218:A		
 D	Spiny_Spipi	116	1	816:VC,13607:C,816:VC,816:VC		
-D	Yagudo_Centurion	116	1			
-D	Yagudo_Underling	116	1			
-D	Yagudo_Vicar	116	1			
-D	Allocamelus	117	1			
+D	Tiny_Mandragora	116	0	4368:R		
+D	Yagudo_Acolyte	116	0	841:C,841:C,841:C,841:C,498:C,4666:VR,4733:VR,4680:VR,4745:VR		
+D	Yagudo_Initiate	116	0	841:C,841:C,841:U,841:U,498:U,1981:VR		
+D	Yagudo_Scribe	116	0	841:C,841:C,841:C,841:C,498:C,4862:R,4866:R		
+D	Air_Elemental	117	0	4106:A,4106:C,4106:C		
+D	Akbaba_TC	117	0	847:C,4570:U		
+D	Barghest	117	0	858:U,940:R		
+D	Canyon_Crawler	117	0	816:U		
+D	Canyon_Rarab	117	0	4358:C,586:R,587:R		
 D	Chesma	117	1	16306:U		
 D	Dawon	117	1	2570:VC,15859:U,16151:U,2570:VC		
+D	Earth_Elemental	117	0	4107:A,4107:C,4107:C		
+D	Ghost	117	0	825:C,940:R,529:VR		
+D	Goblin_Ambusher	117	0	937:U,511:R,510:VR,656:VR		
 D	Goblin_Archaeologist	117	1	748:A,748:C,748:U,508:R,507:R,856:VR,4196:VR,4495:VR,640:VR,688:VR,948:VR,4197:VR,833:VR,868:VR,485:VR,605:VR,840:VR,943:VR,936:VR		
+D	Goblin_Butcher	117	0	508:R,507:VR,656:VR		
+D	Goblin_Digger_far	117	0	511:R,510:VR		
+D	Goblin_Thug	117	0	4387:U,511:R,510:VR,656:VR		
+D	Goblin_Tinkerer	117	0	508:R,507:VR,656:VR		
+D	Goblin_Weaver	117	0	511:R,510:VR,817:VR,824:VR,818:VR,825:SR,656:VR		
+D	Grenade	117	0	928:C,17316:U		
 D	Habrok	117	1	11528:C		
 D	Herbage_Hunter	117	1	11493:C		
-D	Otherworldly_Rimester	117	1			
-D	Prickly_Sheep	117	1			
+D	Killer_Bee	117	0	912:C,4370:U,846:R,925:VR		
+D	Pixie	117	0	19210:A		
+D	Pygmaioi	117	0	834:U,4368:U,9083:U,934:R,4369:SR		
 D	Serpopard_Ishtar	117	1	893:U,4359:VC,4359:VC,857:U,857:U,857:U,13086:C,938:U		
-D	Serpopard_Ninlil	117	1			
-D	Smierc	117	1			
+D	Skeleton_Sorcerer	117	0	880:C		
+D	Skeleton_Warrior	117	0	880:C		
+D	Strolling_Sapling	117	0	953:C,572:U,575:R		
 D	Tammuz	117	1	16307:U		
-D	Void_Hare	117	1			
+D	Wild_Dhalmel	117	0	4359:VC,4359:VC,857:U,893:U,857:R,857:R,938:R		
+D	Yagudo_Acolyte	117	0	841:C,841:C,841:C,841:C,498:C,4666:VR,4733:VR,4680:VR,4745:VR		
+D	Yagudo_Initiate	117	0	841:C,841:C,841:U,841:U,498:U,1981:VR		
+D	Yagudo_Mendicant	117	0	841:C,841:C,841:C,841:C,498:C,750:U		
+D	Yagudo_Persecutor	117	0	841:C,841:C,841:C,841:C,498:C,750:U		
+D	Yagudo_Piper	117	0	841:C,841:C,841:C,841:C,498:C,750:U,5071:R		
+D	Yagudo_Scribe	117	0	841:C,841:C,841:C,841:C,498:C,4862:R,4866:R		
 D	Yara_Ma_Yha_Who	117	1	15546:A,953:C,572:VR,573:R,575:C		
 D	Yilbegan	117	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Abyssdiver	118	1			
+D	Air_Elemental	118	0	4106:A,4106:C,4106:C		
 D	Backoo	118	1	2826:C		
-D	Botulus_Rex	118	1			
+D	Bogy	118	0	540:VC,940:U,529:R		
 D	Buburimboo	118	1	868:VC,13057:C		
+D	Bull_Dhalmel	118	0	4359:VC,4359:VC,541:C,857:U,857:R,893:U,857:R,938:R		
+D	Carnivorous_Crawler	118	0	816:U		
+D	Clipper_fished	118	0	936:C,4400:VR		
+D	Ghoul_blm	118	0	880:U,538:C		
+D	Goblin_Ambusher	118	0	937:U,511:R,510:VR,656:VR		
+D	Goblin_Bounty_Hunter	118	0	508:R,507:VR		
+D	Goblin_Butcher	118	0	508:R,507:VR,656:VR		
+D	Goblin_Digger_far	118	0	511:R,510:VR		
+D	Goblin_Furrier	118	0	1604:U,1605:U		
+D	Goblin_Gambler	118	0	511:R,510:VR,952:VR		
+D	Goblin_Guide	118	0	1604:U,1605:U		
+D	Goblin_Leecher	118	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	118	0	511:R,510:VR,750:VR		
+D	Goblin_Shaman	118	0	1604:U,1605:U		
+D	Goblin_Swordmaker	118	0	1604:U,1605:U		
+D	Goblin_Thespian	118	0	1604:U,1605:U		
+D	Goblin_Tinkerer	118	0	508:R,507:VR,656:VR		
 D	Helldiver	118	1	847:A,17281:VC		
-D	Hobgoblin_Beastmaster	118	1			
-D	Hobgoblin_Black_Mage	118	1			
-D	Hobgoblin_Dark_Knight	118	1			
-D	Hobgoblin_Ranger	118	1			
-D	Hobgoblin_Red_Mage	118	1			
-D	Hobgoblin_Thief	118	1			
-D	Hobgoblin_Warrior	118	1			
-D	Hobgoblin_White_Mage	118	1			
-D	Theoyagudo_Bard	118	1			
-D	Theoyagudo_Black_Mage	118	1			
-D	Theoyagudo_Monk	118	1			
-D	Theoyagudo_Ninja	118	1			
-D	Theoyagudo_Samurai	118	1			
-D	Theoyagudo_Summoner	118	1			
-D	Theoyagudo_White_Mage	118	1			
+D	Mighty_Rarab	118	0	4358:C,542:U		
+D	Pixie	118	0	19210:A		
+D	Poison_Leech	118	0	2014:VC,2014:VC,2014:R,1125:VR		
+D	Puffer_Pugil	118	0	868:U		
+D	Shoal_Pugil	118	0	868:U,4484:R		
+D	Snipper	118	0	936:C,4400:R,881:VR		
+D	Snipper_fished	118	0	936:C,4400:R,881:VR		
+D	Stag_Crab	118	0	936:C,4400:R,881:VR		
+D	Sylvestre	118	0	834:U,4368:U,934:R,4369:SR		
 D	Wake_Warder_Wanda	118	1	18605:C		
+D	Water_Elemental	118	0	4109:A,4109:C,4109:C		
+D	Will-o-the-Wisp	118	0	928:C,17316:U		
+D	Zombie_war	118	0	880:C		
+D	Zu	118	0	847:C,4570:U		
+D	Axe_Beak	119	0	4435:C,842:U,854:VR		
+D	Black_Bat	119	0	922:C,924:VR		
+D	Boggart	119	0	4716:R		
+D	Bogy	119	0	540:VC,940:U,529:R		
 D	Chonchon	119	1	15941:VC		
+D	Coeurl	119	0	927:VC,4377:C,863:U		
 D	Coo_Keja_the_Unseen	119	1	15504:VC		
+D	Crane_Fly	119	0	534:VC,846:C		
 D	Daggerclaw_Dracos	119	1	853:C,16434:U		
+D	Earth_Elemental	119	0	4107:A,4107:C,4107:C		
 D	Farruca_Fly	119	1	11635:U		
-D	Hobgoblin_Beastmaster	119	1			
-D	Hobgoblin_Black_Mage	119	1			
-D	Hobgoblin_Dark_Knight	119	1			
-D	Hobgoblin_Ranger	119	1			
-D	Hobgoblin_Red_Mage	119	1			
-D	Hobgoblin_Thief	119	1			
-D	Hobgoblin_Warrior	119	1			
-D	Hobgoblin_White_Mage	119	1			
+D	Fire_Elemental	119	0	4104:A,4104:C,4104:C		
+D	Goblin_Ambusher	119	0	937:U,511:R,510:VR,656:VR		
+D	Goblin_Butcher	119	0	508:R,507:VR,656:VR		
+D	Goblin_Digger_far	119	0	511:R,510:VR		
+D	Goblin_Gambler	119	0	511:R,510:VR,952:VR		
+D	Goblin_Leecher	119	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	119	0	511:R,510:VR,750:VR		
+D	Goblin_Tinkerer	119	0	508:R,507:VR,656:VR		
+D	Hill_Lizard	119	0	926:C,13360:U,852:U		
+D	Jubjub	119	0	847:C,4570:U		
 D	Jyeshtha	119	1	15955:U		
-D	Lord_Asag	119	1			
 D	Naa_Zeku_the_Unwaiting	119	1	16018:C		
+D	Night_Bats_MM_PM	119	0	922:C		
 D	Orcus	119	1	2885:VC,11630:U,15948:U,2880:C		
 D	Patripatan	119	1	19230:C		
-D	Raker_Bee	119	1			
-D	Rummager_Beetle	119	1			
-D	Theoyagudo_Bard	119	1			
-D	Theoyagudo_Black_Mage	119	1			
-D	Theoyagudo_Monk	119	1			
-D	Theoyagudo_Ninja	119	1			
-D	Theoyagudo_Samurai	119	1			
-D	Theoyagudo_Summoner	119	1			
-D	Theoyagudo_White_Mage	119	1			
+D	Raptor	119	0	853:R		
+D	Scavenging_Hound	119	0	858:U,940:R		
+D	Sprite	119	0	19210:A		
+D	Stag_Beetle	119	0	846:C,889:U,894:R		
+D	Wandering_Sapling	119	0	953:C,572:U,575:R		
 D	Waraxe_Beak	119	1	4435:VC,4435:VC,4435:VC,4435:VC,14005:C,854:VC,854:VC,854:VC,854:VC		
-D	Warblade_Beak	119	1			
+D	Will-o-the-Wisp	119	0	928:C,17316:U		
+D	Yagudo_Follower	119	0	1604:U,1605:U		
+D	Yagudo_Mendicant	119	0	2742:U,841:C,841:C,841:C,841:C,498:C,750:U		
+D	Yagudo_Missionary	119	0	1604:U,1605:U		
+D	Yagudo_Persecutor	119	0	2742:U,841:C,841:C,841:C,841:C,498:C,750:U		
+D	Yagudo_Piper	119	0	2742:U,841:C,841:C,841:C,841:C,498:C,750:U,5071:R		
+D	Yagudo_Priest	119	0	2742:U,841:C,841:C,841:C,841:C,750:U,4695:VR,4744:VR,4746:VR,4667:R,1604:U,1605:U		
+D	Yagudo_Theologist	119	0	2742:U,841:C,841:C,841:C,841:C,1604:U,1605:U		
+D	Yagudo_Votary	119	0	2742:U,841:C,841:C,841:C,841:C,1604:U,1605:U		
 D	Yilbegan	119	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Aither	120	1			
-D	Arke	120	1			
-D	Balam-Agab	120	1			
+D	Zombie_blm	119	0	880:C		
+D	Zombie_war	119	0	880:C		
 D	Bashe	120	1	16031:C		
-D	Beorht	120	1			
 D	Blighting_Brand	120	1	16038:C		
+D	Champaign_Coeurl	120	0	927:C,4377:C,863:U		
 D	Climbpix_Highrise	120	1	17474:A		
+D	Cutter_fished	120	0	936:C,4400:R,881:VR		
 D	Deadly_Dodo	120	1	4435:VC,854:VC,842:VC,1014:C		
-D	Deorc	120	1			
-D	Dribblix_Greasemaw	120	1			
-D	Eorthe	120	1			
-D	Goji	120	1			
-D	Lacus	120	1			
-D	Macro_Test	120	1			
-D	Old_Sabertooth	120	1			
-D	Pruina	120	1			
-D	Puretos	120	1			
+D	Diving_Beetle	120	0	846:C,889:U,894:R		
+D	Earth_Elemental	120	0	4107:A,4107:C,4107:C		
+D	Evil_Spirit	120	0	825:C,940:R,529:VR		
+D	Goblin_Bounty_Hunter	120	0	508:R,507:VR		
+D	Goblin_Digger_far	120	0	511:R,510:VR		
+D	Goblin_Furrier	120	0	511:R,510:VR,749:VR,850:VR,848:VR,855:SR,506:UR		
+D	Goblin_Gambler	120	0	511:R,510:VR,952:VR		
+D	Goblin_Leecher	120	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	120	0	511:R,510:VR,750:VR		
+D	Goblin_Pathfinder	120	0	1708:R,511:R,510:VR,749:VR		
+D	Goblin_Shaman	120	0	511:R,510:VR,749:VR		
+D	Goblin_Smithy	120	0	508:R,507:VR		
+D	Hill_Lizard	120	0	926:C,4362:U,852:U		
+D	Ignis_Fatuus	120	0	928:C,17316:U		
+D	Kraken_fished	120	0	888:C,4484:R,770:VR		
+D	Midnight_Wings	120	0	922:C		
+D	Moon_Bat	120	0	922:C,924:VR		
 D	Roc	120	1	4172:A,4174:A,16822:A,18587:C,658:R		
+D	Sabertooth_Tiger_SC	120	0	884:VC,861:U		
+D	Sauromugue_Skink	120	0	1710:R,853:R		
 D	Skuld	120	1	11544:U		
+D	Snipper_fished	120	0	936:C,4400:R,881:VR		
+D	Sprite	120	0	19210:A		
+D	Tabar_Beak	120	0	4435:C,842:U,854:VR		
+D	Thunder_Elemental	120	0	4108:A,4108:C,4108:C		
 D	Thunderclaw_Thuban	120	1	16028:U		
-D	Thunor	120	1			
 D	Urd	120	1	16055:U		
 D	Verthandi	120	1	2881:VC,2881:VC,11634:U,19244:U,2875:C		
+D	Wight_blm	120	0	880:C,4872:VR		
+D	Wight_war	120	0	880:C,4872:VR		
+D	Yagudo_Drummer	120	0	841:C,841:C,841:C,841:C		
+D	Yagudo_Herald	120	0	17301:U,17302:R,1707:R		
+D	Yagudo_Interrogator	120	0	841:C,841:C,841:C,841:C,1707:R		
+D	Yagudo_Oracle	120	0	841:C,841:C,841:C,841:C,4898:R		
+D	Yagudo_Priest	120	0	841:C,841:C,841:C,841:C,750:U,4695:VR,4744:VR,4746:VR,4667:R		
+D	Yagudo_Theologist	120	0	841:C,841:C,841:C,841:C		
+D	Yagudo_Votary	120	0	841:C,841:C,841:C,841:C		
 D	Yilbegan	120	1	19248:U,11629:R,11633:R,14162:U,2878:C		
+D	Ancient_Bat	121	0	922:C,891:U,924:VR		
 D	Bastet	121	1	2830:U		
-D	Cath_Palug	121	1			
-D	Doomed_Pilgrims	121	1			
+D	Bigclaw_fished	121	0	936:C,4400:U,881:VR		
+D	Clipper_fished	121	0	936:C,4400:R,881:VR		
 D	Elusive_Edwin	121	1	16019:U		
-D	Greenman	121	1			
-D	Grwnan	121	1			
-D	Guardian_Treant	121	1			
-D	Hobgoblin_Beastmaster	121	1			
-D	Hobgoblin_Black_Mage	121	1			
-D	Hobgoblin_Dark_Knight	121	1			
-D	Hobgoblin_Ranger	121	1			
-D	Hobgoblin_Red_Mage	121	1			
-D	Hobgoblin_Thief	121	1			
-D	Hobgoblin_Warrior	121	1			
-D	Hobgoblin_White_Mage	121	1			
-D	Holey_Horror	121	1			
+D	Goblin_Bouncer	121	0	1604:U,1605:U		
+D	Goblin_Doyen	121	0	1604:U,1605:U		
+D	Goblin_Enchanter	121	0	1604:U,1605:U		
+D	Goblin_Furrier	121	0	511:R,510:VR,749:VR,850:VR,848:VR,855:SR,506:UR		
+D	Goblin_Gambler	121	0	511:R,510:VR,952:VR		
+D	Goblin_Leecher	121	0	511:R,510:VR,4666:R,4680:VR,750:VR,4667:VR,4681:VR,4733:VR,4745:VR,4744:SR,4746:SR		
+D	Goblin_Mugger	121	0	511:R,510:VR,750:VR		
+D	Goblin_Poacher	121	0	1539:R,511:R,510:VR,749:VR,1604:U,1605:U		
+D	Goblin_Reaper	121	0	508:R,507:VR,4876:VR,4877:VR,4878:VR,749:VR,1604:U,1605:U		
+D	Goblin_Robber_SoZ	121	0	1168:VC,1539:R,511:R,510:VR,749:VR		
+D	Goblin_Smithy	121	0	508:R,507:VR		
+D	Goblin_Trader	121	0	1539:R,511:R,510:VR,828:UR		
+D	Goobbue_Gardener	121	0	919:C,1237:U,1181:R		
+D	Goobbue_Parasite	121	0	924:U,930:R,1125:VR		
+D	Hell_Hound	121	0	858:U,940:R		
 D	Huwasi	121	1	2840:U		
-D	Isonade	121	1			
 D	Keeper_of_Halidom	121	1	919:A,1237:A,919:A,16990:UR		
-D	Keeper_of_Heiligtum	121	1			
+D	Lesser_Gaylas	121	0	922:U,2015:VC,2015:VC,924:R		
+D	Lost_Soul_blm	121	0	880:C,940:R		
+D	Master_Coeurl	121	0	4377:C,863:U,927:R		
+D	Myxomycete	121	0	4374:C,4373:U,4375:R		
 D	Noble_Mold	121	1	15220:VC		
-D	Ruebezahl	121	1			
-D	Skeleton_Scuffler	121	1			
-D	Douma_Weapon	122	1			
-D	Eldhrimnir	122	1			
-D	Fired_Urn	122	1			
-D	Katashiro_Weapon	122	1			
-D	Lode_Golem	122	1			
+D	Ogrefly	121	0	846:C		
+D	Puroboros	121	0	928:C,17316:U		
+D	Revenant_SoZ_ENS_FY	121	0	826:C,940:U		
+D	Rock_Golem	121	0	955:R,644:R		
+D	Rot_Prowler	121	0	880:C,4860:VR,4878:R,4876:R,4877:VR,940:R		
+D	Thunder_Elemental	121	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	121	0	4109:A,4109:C,4109:C		
+D	Cannonball	122	0	928:C,17316:U		
+D	Cursed_Puppet	122	0	1408:C,914:U,1165:R		
+D	Darksteel_Golem	122	0	955:R,644:R		
+D	Magic_Flagon	122	0	1408:C,954:C,914:U,1430:U,4725:R		
 D	Martinet	122	1	2817:U,2812:U		
-D	Mimic_Jester	122	1			
-D	Mimic_King	122	1			
-D	Mimic_Mage	122	1			
-D	Mokkurkalfi	122	1			
+D	Mythril_Golem	122	0	955:R,644:R		
 D	Nargun	122	1	2817:U,2815:U		
 D	Nightmare_Vase	122	1	954:A,954:A,914:A,942:C,954:A,954:A,914:A,16913:R		
 D	Rogue_Receptacle	122	1	11533:U		
 D	Shikigami_Weapon	122	1	14468:VC		
-D	Steely_Weapon	122	1			
+D	Thunder_Elemental	122	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	122	0	4109:A,4109:C,4109:C		
 D	Bayawak	123	1	19237:C		
-D	Carthi	123	1			
-D	Demisahagin_Bard	123	1			
-D	Demisahagin_Dragoon	123	1			
-D	Demisahagin_Monk	123	1			
-D	Demishagin_White_Mage	123	1			
-D	Hobgoblin_Beastmaster	123	1			
-D	Hobgoblin_Black_Mage	123	1			
-D	Hobgoblin_Dark_Knight	123	1			
-D	Hobgoblin_Ranger	123	1			
-D	Hobgoblin_Red_Mage	123	1			
-D	Hobgoblin_Thief	123	1			
-D	Hobgoblin_Warrior	123	1			
-D	Hobgoblin_White_Mage	123	1			
-D	Holy_Moly	123	1			
+D	Bigclaw_fished	123	0	936:A,4400:C,881:U		
+D	Bloodsucker_fished_Yuhtunga	123	0	924:U,930:R,1125:VR		
+D	Brook_Sahagin	123	0	1604:U,1605:U		
+D	Creek_Sahagin	123	0	888:C,4290:U,4484:R,1482:VR		
+D	Death_Jacket_jungle	123	0	912:C,4370:U,846:R,925:VR		
+D	Fire_Elemental	123	0	4104:A,4104:C,4104:C		
+D	Goblin_Digger_jungle	123	0	511:R,510:VR		
+D	Goblin_Furrier	123	0	511:R,510:VR,749:VR,850:VR,848:VR,855:SR,506:UR		
+D	Goblin_Poacher	123	0	511:R,510:VR,749:VR		
+D	Goblin_Reaper	123	0	508:R,507:VR,4876:VR,4877:VR,4878:VR,749:VR		
+D	Goblin_Robber	123	0	511:R,510:VR,749:VR		
+D	Goblin_Smithy	123	0	508:R,507:VR		
+D	Ironshell_fished	123	0	936:C,4400:R,881:VR		
+D	Ivory_Lizard	123	0	926:C,852:R,4362:R,1146:VR		
+D	Jungle_Coeurl	123	0	4377:C,863:U,927:U		
 D	Koropokkur	123	1	11338:U		
+D	Lake_Sahagin	123	0	1604:U,1605:U		
+D	Lava_Bomb	123	0	928:C,17316:U		
+D	Makara	123	0	868:U		
 D	Meww_the_Turtlerider	123	1	17843:VC		
 D	Mischievous_Micholas	123	1	4468:VC,17296:U,17618:R,4432:VC,4468:VC,4432:VC,4468:VC,4596:U,4412:VC		
-D	Moly	123	1			
-D	Nasus	123	1			
+D	Overgrown_Rose	123	0	920:VC,4598:R,1983:U,1446:VR		
 D	Pyuu_the_Spatemaker	123	1	2850:U		
+D	River_Sahagin	123	0	888:U,1664:U,4701:R,4484:R		
+D	Rivulet_Sahagin	123	0	1604:U,1605:U		
 D	Rose_Garden	123	1	920:C,920:C,15547:U,4598:R,1446:VR		
-D	Tipha	123	1			
+D	Sahagin_Patriarch	123	0	1604:U,1605:U		
+D	Soldier_Crawler	123	0	839:U,816:R,4357:VR		
+D	Stream_Sahagin	123	0	888:C,1664:U,4484:R,792:VR		
 D	Voluptuous_Vilma	123	1	920:C,920:C,15547:VC,4598:VR,1446:VR		
-D	Young_Opo-opo	123	0	4468:U,4596:VR		
+D	Water_Elemental	123	0	4109:A,4109:C,4109:C		
+D	Young_Opo-opo	123	0	17296:C,4468:U,5187:R,4596:VR		
+D	Yuhtunga_Mandragora	123	0	4368:U,1154:VR		
 D	Acolnahuacatl	124	1	11534:R		
+D	Anemone	124	0	920:C,920:C,4602:R,1446:VR,1983:U		
+D	Big_Jaw	124	0	868:U		
 D	Bisque-heeled_Sunberry	124	1	1487:A		
 D	Bright-handed_Kunberry	124	1	15468:VC		
+D	Clipper_fished	124	0	936:A,4400:C,881:C,4400:C,4400:U		
 D	Edacious_Opo-opo	124	1	4468:VC,14465:U		
+D	Fire_Elemental	124	0	4104:A,4104:C,4104:C		
+D	Goblin_Bouncer	124	0	508:R,507:VR,748:VR		
+D	Goblin_Digger_jungle	124	0	511:R,510:VR		
+D	Goblin_Hunter	124	0	511:R,510:VR,748:VR		
+D	Goblin_Pathfinder	124	0	1708:R,511:R,510:VR,749:VR		
+D	Goblin_Poacher	124	0	511:R,510:VR,749:VR		
+D	Goblin_Reaper	124	0	508:R,507:VR,4876:VR,4877:VR,4878:VR,749:VR		
+D	Goblin_Robber	124	0	511:R,510:VR,749:VR		
+D	Goblin_Shaman	124	0	511:R,510:VR,749:VR		
+D	Goblin_Smithy	124	0	508:R,507:VR		
+D	Goblin_Trader	124	0	511:R,510:VR,828:UR		
 D	Hoar-knuckled_Rimberry	124	1	16034:R		
-D	Hobgoblin_Beastmaster	124	1			
-D	Hobgoblin_Black_Mage	124	1			
-D	Hobgoblin_Dark_Knight	124	1			
-D	Hobgoblin_Ranger	124	1			
-D	Hobgoblin_Red_Mage	124	1			
-D	Hobgoblin_Thief	124	1			
-D	Hobgoblin_Warrior	124	1			
-D	Hobgoblin_White_Mage	124	1			
-D	Kappa_Akuso	124	1			
-D	Kappa_Biwa	124	1			
-D	Kappa_Bonze	124	1			
-D	Noctonberry_Black_Mage	124	1			
-D	Noctonberry_Ninja	124	1			
-D	Noctonberry_Summoner	124	1			
-D	Noctonberry_Thief	124	1			
+D	Master_Coeurl	124	0	4377:C,863:U,927:R		
 D	Powderer_Penny	124	1	16016:C		
+D	Puroboros	124	0	928:C,17316:U		
+D	Tonberry_Chopper	124	0	1438:U,1119:C,4158:U,1137:R,17303:VR,4962:SR,4953:UR		
+D	Tonberry_Creeper	124	0	1119:C,1162:R,4157:U,1604:U,1605:U		
+D	Tonberry_Decimator	124	0	1604:U,1605:U		
+D	Tonberry_Harasser	124	0	1119:C,1162:R,4157:U,4901:VR		
+D	Tonberry_Hexer	124	0	1119:R,1162:R,4157:R,1486:R,1604:U,1605:U		
+D	Tonberry_Jinxer	124	0	1429:U,1119:C,1138:U,4803:R,4774:VR		
+D	Tonberry_Shadower	124	0	1119:C,4158:U,748:R,1145:R		
+D	Water_Elemental	124	0	4109:A,4109:C,4109:C		
+D	White_Lizard	124	0	926:C,4362:U,852:R,852:VR,852:VR		
 D	Woodland_Sage	124	1	17529:U		
-D	Young_Opo-opo	124	0	4468:U		
-D	Antican_Eques	125	0	643:VR		
-D	Antican_Essedarius	125	0	643:VR		
-D	Antican_Retiarius	125	0	643:VR		
-D	Awoken_Dendainsonne	125	1			
-D	Cactuar	125	0	4509:VC		
+D	Worker_Crawler	124	0	839:U,816:R,4357:VR		
+D	Yhoator_Mandragora	124	0	4368:U,17868:VR		
+D	Yhoator_Wasp	124	0	912:C,4370:U,846:R,925:VR		
+D	Young_Opo-opo	124	0	17296:C,4468:U,5187:R,4597:VR		
+D	Antican_Eques	125	0	16995:C,1118:U,4720:R,643:VR		
+D	Antican_Essedarius	125	0	16995:C,1121:U,17320:R,643:VR		
+D	Antican_Hoplomachus	125	0	16995:R,1118:R,1478:VR,644:VR		
+D	Antican_Lanista	125	0	1980:C,16995:U,1121:R,644:VR		
+D	Antican_Retiarius	125	0	16995:C,1121:U,643:VR		
+D	Antican_Secutor	125	0	16995:C,1118:U,1540:R,644:VR		
+D	Bigclaw_fished	125	0	936:A,4400:C,881:U		
+D	Cactuar	125	0	4509:VC,1817:VC,916:U,1663:U		
 D	Cactuar_Cantautor	125	1	916:A,1236:A,916:A,14128:U		
 D	Calchas	125	1	19278:U		
 D	Celphie	125	1	893:U,15505:C,4359:VC,938:VR		
 D	Dahu	125	1	2835:U		
-D	Desert_Worm	125	0	643:VR		
-D	Eastern_Sphinx	125	1			
-D	Goblin_Welldigger	125	0	4509:C		
-D	King_Uropygid	125	1			
+D	Desert_Beetle	125	0	846:C,889:U,894:R		
+D	Desert_Dhalmel	125	0	4359:VC,857:U,857:R,4359:VC,857:R,893:U,938:R		
+D	Desert_Manticore	125	0	1163:C,1116:U,1123:R		
+D	Desert_Spider	125	0	838:R		
+D	Desert_Worm	125	0	768:C,640:U,642:R,643:VR		
+D	Earth_Elemental	125	0	4107:A,4107:C,4107:C		
+D	Fallen_Knight	125	0	880:C,4860:VR,4878:VR,4876:VR,4877:VR,940:R		
+D	Fire_Elemental	125	0	4104:A,4104:C,4104:C		
+D	Goblin_Bouncer	125	0	508:R,507:VR,748:VR		
+D	Goblin_Digger_far	125	0	511:R,510:VR		
+D	Goblin_Enchanter	125	0	511:R,510:VR,650:VR,744:VR,745:SR,746:SR		
+D	Goblin_Hunter	125	0	511:R,510:VR,748:VR		
+D	Goblin_Welldigger	125	0	4509:C,605:U,511:R,510:VR,4518:R		
+D	Ironshell_fished	125	0	936:C,4400:R,881:VR		
 D	King_Vinegarroon	125	1	15223:C,901:U,18255:U		
-D	Maharaja	125	1			
+D	Lich	125	0	880:C,940:U		
+D	Phorusrhacos	125	0	842:C,843:R		
 D	Picolaton	125	1	11343:C		
-D	Sabotender_Campeador	125	1			
-D	Sabotender_Enamorado	125	1			
-D	Sabotender_Mercenario	125	1			
-D	Western_Sphinx	125	1			
+D	Tulwar_Scorpion	125	0	897:C,896:U,1209:R		
+D	Acrophies	126	0	924:U,1125:VR		
+D	Ancient_Bat_Qufim	126	0	922:C,924:VR		
 D	Atkorkamuy	126	1	2813:U,2816:U		
-D	Awoken_Tanngrisnir	126	1			
-D	Dazbog_Qufim	126	1			
+D	Banshee	126	0	825:C,940:U,4871:R,529:VR		
+D	Clipper	126	0	936:C,4400:R,881:VR		
+D	Dancing_Weapon	126	0	16631:R		
+D	Dark_Bats	126	0	922:C		
 D	Dosetsu_Tree	126	1	17814:C		
-D	Echion	126	1			
-D	Giant_Beastmaster	126	1			
-D	Giant_High_Ranger	126	1			
-D	Giant_Monk	126	1			
-D	Giant_Warrior	126	1			
-D	Gloom_Phantom_Qufim	126	1			
-D	Hobgoblin_Beastmaster	126	1			
-D	Hobgoblin_Black_Mage	126	1			
-D	Hobgoblin_Dark_Knight	126	1			
-D	Hobgoblin_Ranger	126	1			
-D	Hobgoblin_Red_Mage	126	1			
-D	Hobgoblin_Thief	126	1			
-D	Hobgoblin_Warrior	126	1			
-D	Hobgoblin_White_Mage	126	1			
-D	Ingaevon	126	1			
-D	Jester_Malatrix	126	1			
-D	Kaggen	126	1			
+D	Giant_Ascetic	126	0	1538:VR		
+D	Giant_Hunter	126	0	1199:R,1604:U,1605:U		
+D	Giant_Ranger	126	0	1538:VR,1604:U,1605:U		
+D	Giant_Trapper	126	0	1538:VR		
+D	Glow_Bat	126	0	922:C,924:VR		
+D	Goblin_Bounty_Hunter	126	0	508:R,507:VR		
+D	Greater_Pugil_QI	126	0	868:U,4484:R		
+D	Greater_Pugil_fished	126	0	868:R,4484:VR		
+D	Hunting_Chief	126	0	1604:U,1605:U		
+D	Kraken	126	0	888:C,4484:VR		
 D	Kraken_fished_NM	126	1	888:C,4484:R,1726:R,770:VR		
-D	Magh_Bihu_Qufim	126	1			
-D	Malefic_Fencer	126	1			
+D	Land_Worm_Qufim	126	0	768:C,640:U,642:R,736:VR		
+D	Light_Elemental	126	0	4110:A,4110:C,4110:C		
 D	Qoofim	126	1	16033:C		
-D	Seed_Mandragora	126	1			
+D	Sea_Bishop	126	0	888:C,4484:R,770:VR		
+D	Seeker_Bats_KT_RP_Qufim	126	0	922:C		
 D	Slippery_Sucker	126	1	16023:C		
+D	Thunder_Elemental	126	0	4108:A,4108:C,4108:C		
 D	Trickster_Kinetix	126	1	16657:C		
-D	Ancient_Weapon	127	1			
+D	Wight_blm	126	0	880:C,4872:VR		
+D	Wight_war	126	0	880:C,4872:VR		
 D	Behemoth	127	1	860:VC,860:VC,3342:R		
-D	Doglix_Muttsnout	127	1			
-D	Gudanna	127	1			
+D	Bhuta	127	0	825:C,940:R,529:VR		
+D	Greater_Gayla	127	0	922:C,891:C,891:C,924:VR		
 D	King_Behemoth	127	1	860:A,860:C,6416:R,883:A,831:VC,883:C,1527:VC		
-D	Legendary_Weapon	127	1			
-D	Moxnix_Nightgoggle	127	1			
-D	Picklix_Longindex	127	1			
-D	Pil_VNM	127	1			
-D	Sovereign_Behemoth	127	1			
+D	Lesser_Gaylas	127	0	922:C,891:C,891:C		
+D	Light_Elemental	127	0	4110:A,4110:C,4110:C		
+D	Lost_Soul_blm	127	0	880:C,4860:VR		
+D	Lost_Soul_war	127	0	880:C,4860:VR		
+D	Master_Coeurl	127	0	4377:C,863:U,927:VC		
+D	Thunder_Elemental	127	0	4108:A,4108:C,4108:C		
 D	Adamantoise	128	1	646:A,646:VC,646:C,646:C,12361:U,13794:R,3344:R		
+D	Air_Elemental	128	0	4106:A,4106:C,4106:C		
 D	Aspidochelone	128	1	646:A,646:VC,646:C,646:C,908:C,1525:VC,12361:U,13794:R		
-D	Tolba	128	1			
-D	Count_Bifrons	129	1			
-D	Gherrmoga	129	1			
+D	Fire_Elemental	128	0	4104:A,4104:C,4104:C		
+D	Peryton	128	0	842:C,843:R		
+D	Valley_Manticore	128	0	1163:C,1116:U,1123:R		
+D	Velociraptor	128	0	853:U		
+D	Lambton_Worm	129	0	11285:VC,16275:VC,16344:VC,17751:VC,909:C,901:C,836:C		
 D	Serket	129	1	4175:VR,4173:VR,11287:VC,19213:VC,12348:VR,13552:VR,16767:VR,901:VR		
-D	Aello	130	1			
-D	Aellos_Handmaiden	130	1			
+D	Air_Elemental	130	0	4106:A,4106:C,4106:C		
 D	Byakko	130	1	1406:A,18163:A,1406:C,18198:C,722:U,837:U,860:U,860:U,12818:C,658:VR,1311:VR		
+D	Dark_Elemental	130	0	4111:A,4111:C,4111:C		
 D	Despot	130	1	1422:A,1442:VC,1422:C,18044:U		
+D	Earth_Elemental	130	0	4107:A,4107:C,4107:C		
+D	Fire_Elemental	130	0	4104:A,4104:C,4104:C		
+D	Flamingo	130	0	847:C,4570:U,1058:R		
 D	Genbu	130	1	1404:A,18161:A,1404:C,12296:C,12434:C,1110:VR,901:C,908:U,1311:U,655:R,722:VR		
-D	Kirin_Strange_Happenings	130	1			
+D	Groundskeeper	130	0	914:U,1165:R,1058:VR		
+D	Ice_Elemental	130	0	4105:A,4105:C,4105:C		
+D	Light_Elemental	130	0	4110:A,4110:C,4110:C		
 D	Mimic	130	1	1058:A		
 D	Seiryu	130	1	1405:A,1405:C,18162:A,17659:C,12690:C,903:U,1133:U,4272:U,836:VR,837:VR,4486:VR		
+D	Sprinkler	130	0	1430:U,954:C,914:U,1058:R		
 D	Suzaku	130	1	1407:A,1407:C,18164:A,12946:C,18043:C,836:U,747:R,831:R,901:VR,1110:U,1313:C,1313:U,1313:U		
+D	Thunder_Elemental	130	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	130	0	4109:A,4109:C,4109:C		
 D	Adamastor	132	1	11558:C	1482	
 D	Akash	132	1	2490:VR		
-D	Angler_Tiger	132	0	2893:U		
+D	Angler_Tiger	132	0	2893:U,884:U,861:U		
 D	Baba_Yaga	132	1	11745:C	1486	
-D	Bathyal_Gigas	132	0	2894:U		
-D	Black_Merino	132	0	2891:U		
-D	Brae_Opo-Opo	132	0	4468:U		
+D	Bathyal_Gigas	132	0	2894:U,497:U,499:R		
+D	Black_Merino	132	0	2891:U,878:U,5571:U		
+D	Brae_Opo-Opo	132	0	4468:U,4412:R,17296:C,2490:U		
 D	Briareus	132	1	11519:A,2929:A,2929:VC,16379:VC,3228:VC,3226:R,2498:R	1480	1280
 D	Brooder	132	1	11552:C,14085:R		
-D	Cankercap	132	0	2901:U		
+D	Cankercap	132	0	2901:U,5680:U		
 D	Carabosse	132	1	11512:A,2930:A,2930:VC,16428:VC,3229:VC,3227:R,15427:R	1481	1282
 D	Chasmic_Hornet	132	1	2936:A,2936:VC,11549:C,11599:R	1421	
-D	Crepuscule_Puk	132	0	2899:U		
-D	Demersal_Gigas	132	0	2896:U		
+D	Crapaudy	132	0	2490:SR		
+D	Crepuscule_Puk	132	0	2899:U,5569:C,2148:C		
+D	Demersal_Gigas	132	0	2896:U,497:U,499:R		
 D	Dozing_Dorian	132	1	11559:C		1286
-D	Farfadet	132	0	2898:U		
+D	Ephemeral_Clionid	132	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_Large	132	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_Small	132	0	2890:R,2888:VR		
+D	Ephemeral_Clionid_XLarge	132	0	2890:R,2888:VR		
+D	Ephemeral_Limule	132	0	2889:R,2888:VR		
+D	Ephemeral_Limule_Large	132	0	2889:R,2888:VR		
+D	Ephemeral_Limule_Small	132	0	2889:R,2888:VR		
+D	Ephemeral_Limule_XLarge	132	0	2889:R,2888:VR		
+D	Farfadet	132	0	2898:U,2874:U		
+D	Geier	132	0	847:U,4570:R,2490:VR		
+D	Gigadaphnia	132	0	2889:R,2888:VR		
+D	Gigadaphnia_HI	132	0	2889:R,2888:VR		
 D	Grandgousier	132	1	11742:C	1484	
-D	Hadal_Gigas	132	0	2895:U		
+D	Great_Wasp	132	0	912:C,4370:U,846:R,925:VR,2490:VR		
+D	Hadal_Gigas	132	0	2895:U,497:U,499:R		
 D	Hadhayosh	132	1	15474:A,12920:VC,14060:R,883:U,3227:VC,3228:U		1279
-D	Hammering_Ram	132	0	2892:U		
+D	Hammering_Ram	132	0	2892:U,895:VC,859:A,531:R,895:C,859:VC,859:VC,859:C,859:C,859:C		
+D	Irate_Sheep	132	0	505:U,4372:U,882:U,2490:VR		
 D	Irrlicht	132	1	15060:VC,11736:R		
 D	Karkinos	132	1	11515:A,11732:VC,3227:VC,3228:VC,16540:R		1281
 D	Keesha_Poppo	132	1	2941:A,2941:VC,12999:C,11602:R		
 D	La_Theine_Liege	132	1	11562:C	1485	
 D	Lugarhoo	132	1	11418:C		1285
-D	Luison	132	0	2902:U		
+D	Luison	132	0	2902:U,2521:R		
 D	Mangy-tailed_Marvin	132	1	2935:A,2935:VC,11638:VC,11554:R	1412	
 D	Meditator	132	1	2490:VR		
 D	Megamaw_Mikey	132	1	2942:A,2942:VC,18961:C,11738:R		1287
@@ -2349,18 +3825,25 @@ D	Nahn	132	1	16488:VC,11600:R	1487
 D	Nguruvilu	132	1	11420:C		
 D	Ovni	132	1	11734:A,14365:C,3226:VC,3229:VC,11728:R,1788:R	1380	1284
 D	Pantagruel	132	1	11606:C	1483	
+D	Pasture_Funguar	132	0	4374:U,4373:U,4375:U,2490:VR		
 D	Piasa	132	1	12320:C,11601:R		
-D	Plateau_Glider	132	0	2897:U		
+D	Plateau_Glider	132	0	2897:U,846:R		
+D	Plateau_Hare	132	0	856:U,4358:C,2490:VR		
 D	Poroggo_Dom_Juan	132	1	19324:A,11608:C		
 D	Poroggo_Seducteur	132	0	2900:U		
+D	Psychopomp	132	0	2490:VR		
+D	Rock_Grinder	132	0	768:U,642:R,736:VR,738:SR,2490:VR		
 D	Ruminator	132	1	11510:A,15020:VC,19282:R,3226:U,3229:U		1283
+D	Sentinel_Crab	132	0	4400:C,16188:U,881:R		
 D	Toppling_Tuber	132	1	11744:C		
 D	Trudging_Thomas	132	1	11557:C	1478	
-D	Adamantking_Image	134	1			
+D	Veld_Clionid	132	0	2890:R,2888:VR		
+D	Veld_Clionid_HI	132	0	2890:R,2888:VR		
+D	Adamantking_Effigy	134	0	4248:R,1474:U,749:R,1470:R,748:VR,1455:VR		
 D	Angra_Mainyu	134	1	3424:A,3493:R		
 D	Arch_Angra_Mainyu	134	1	3493:C,11919:C,18623:C,19763:C		
 D	Ascetox_Ratgums	134	1	3357:VC,1470:VR,1520:VR,3493:R		
-D	Avatar_Idol	134	1			
+D	Avatar_Icon	134	0	4248:R,1474:U,749:R,1470:R,748:VR,1449:VR		
 D	BeZhe_Keeprazer	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
 D	Bhuu_Wjato_the_Firepool	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
 D	Bordox_Kittyback	134	1	3357:VC,1470:VR,1520:VR,3493:R		
@@ -2368,21 +3851,18 @@ D	Brewnix_Bittypupils	134	1	3357:VC,1470:VR,1520:VR,3493:R
 D	Caa_Xaza_the_Madpiercer	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
 D	Cavanneche	134	1	3428:A,11821:C,3493:C		
 D	Cobraclaw_Buchzvotch	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
-D	Dagourmarche	134	1			
 D	DeBho_Pyrohand	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
 D	Deathcaller_Bidfbid	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	Drakefeast_Wubmfub	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	Draklix_Scalecrust	134	1	3357:VC,1470:VR,1520:VR,3493:R		
 D	Droprix_Granitepalms	134	1	3357:VC,1470:VR,1520:VR,3493:R		
 D	Elvaanlopper_Grokdok	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
-D	Fire_Pukis	134	1			
 D	Foo_Peku_the_Bloodcloak	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
 D	GaFho_Venomtouch	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
 D	Galkarider_Retzpratz	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	Gibberox_Pimplebeak	134	1	3357:VC,1470:VR,1520:VR,3493:R		
 D	GoTyo_Magenapper	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
-D	Goblin_Statue	134	1			
-D	Goublefaupe	134	1			
+D	Goblin_Replica	134	0	4248:R,1474:U,749:R,1470:R,748:VR		
 D	GuKhu_Dukesniper	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
 D	GuNha_Wallstormer	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
 D	Guu_Waji_the_Preacher	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
@@ -2390,6 +3870,36 @@ D	Heavymail_Djidzbad	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR
 D	Hee_Mida_the_Meticulous	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
 D	Hitaume	134	1	3427:A,11918:C,3493:C		
 D	Humegutter_Adzjbadj	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
+D	Hydra_Bard	134	0	3360:R,3493:R		
+D	Hydra_Bard_HI	134	0	3360:R,3398:R,3493:U		
+D	Hydra_Beastmaster	134	0	3363:R,3493:VR		
+D	Hydra_Beastmaster_HI	134	0	3363:R,3397:R,3493:U		
+D	Hydra_Black_Mage	134	0	3360:R,3493:R		
+D	Hydra_Black_Mage_HI	134	0	3360:R,3396:R,3493:U		
+D	Hydra_Dark_Knight	134	0	3362:R,3493:VR		
+D	Hydra_Dark_Knight_HI	134	0	3362:R,3397:R,3493:U		
+D	Hydra_Dragoon	134	0	3363:R,3493:VR		
+D	Hydra_Dragoon_HI	134	0	3363:R,3399:R,3493:U		
+D	Hydra_Monk	134	0	3361:R,3493:R		
+D	Hydra_Monk_HI	134	0	3361:R,3398:R,3493:U		
+D	Hydra_Ninja	134	0	3361:R,3493:R		
+D	Hydra_Ninja_HI	134	0	3361:R,3398:R,3493:U		
+D	Hydra_Paladin	134	0	3359:R,3493:R		
+D	Hydra_Paladin_HI	134	0	3359:R,3396:R,3493:U		
+D	Hydra_Ranger	134	0	3362:R,3493:VR		
+D	Hydra_Ranger_HI	134	0	3362:R,3396:R,3493:U		
+D	Hydra_Red_Mage	134	0	3359:R,3493:R		
+D	Hydra_Red_Mage_HI	134	0	3359:R,3397:R,3493:U		
+D	Hydra_Samurai	134	0	3362:R,3493:VR		
+D	Hydra_Samurai_HI	134	0	3362:R,3397:R,3493:U		
+D	Hydra_Summoner	134	0	3363:R,3493:VR		
+D	Hydra_Summoner_HI	134	0	3363:R,3396:R,3493:U		
+D	Hydra_Thief	134	0	3361:R,3493:R		
+D	Hydra_Thief_HI	134	0	3361:R,3399:R,3493:U		
+D	Hydra_Warrior	134	0	3359:R,3493:R		
+D	Hydra_Warrior_HI	134	0	3359:R,3398:R,3493:U		
+D	Hydra_White_Mage	134	0	3360:R,3493:R		
+D	Hydra_White_Mage_HI	134	0	3360:R,3399:R,3493:U		
 D	Jeunoraider_Gepkzip	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	JiFhu_Infiltrator	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
 D	JiKhu_Towercleaver	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
@@ -2399,7 +3909,6 @@ D	Kuu_Xuka_the_Nimble	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR
 D	Lockbuster_Zapdjipp	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	Maa_Zaua_the_Wyrmkeeper	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
 D	MiRhe_Whisperblade	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
-D	Mildaunegeux	134	1			
 D	Mithraslaver_Debhabob	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	Moltenox_Stubthumbs	134	1	3357:VC,1470:VR,1520:VR,3493:R		
 D	Morblox_Chubbychin	134	1	3357:VC,1470:VR,1520:VR,3493:R		
@@ -2407,15 +3916,12 @@ D	MuGha_Legionkiller	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR
 D	NaHya_Floodmaker	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
 D	Nee_Huxa_the_Judgmental	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
 D	NuBhi_Spiraleye	134	1	3357:VC,1469:VR,1470:VR,1521:VR,3493:R,1456:VR		
-D	Petro_Pukis	134	1			
 D	Pignonpausard	134	1	3426:A,11820:C,3493:C		
-D	Poison_Pukis	134	1			
 D	Puu_Timu_the_Phantasmal	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
-D	Quiebitiel	134	1			
-D	Rearguard_Eye	134	1			
 D	Routsix_Rubbertendon	134	1	3357:VC,1470:VR,1520:VR,3493:R		
 D	Ruffbix_Jumbolobes	134	1	3357:VC,1470:VR,1520:VR,3493:R		
 D	Ryy_Qihi_the_Idolrobber	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
+D	Serjeant_Tombstone	134	0	4248:R,1474:U,749:R,1470:R,748:VR,1452:VR		
 D	Shisox_Widebrow	134	1	3357:VC,1470:VR,1520:VR,3493:R		
 D	Skinmask_Ugghfogg	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	Slinkix_Trufflesniff	134	1	3357:VC,1470:VR,1520:VR,3493:R		
@@ -2429,14 +3935,72 @@ D	Taquede	134	1	3425:A,11456:C,3493:C
 D	Taruroaster_Biggsjig	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	Tocktix_Thinlids	134	1	3357:VC,1470:VR,1520:VR,3493:R		
 D	Ultrasonic_Zeknajak	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
+D	Vanguard_Alchemist	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Ambusher	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Amputator	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Armorer	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Assassin	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Backstabber	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Beasttender	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Bugler	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Chanter	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Constable	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Defender	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Dollmaster	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Dragontamer	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Drakekeeper	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Enchanter	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Exemplar	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
 D	Vanguard_Eye	134	1	4248:U		
-D	Velosareon	134	1			
-D	Warchief_Tombstone	134	1			
+D	Vanguard_Footsoldier	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Grappler	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Gutslasher	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Hatamoto	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Hawker	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Hitman	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Impaler	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Inciter	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Kusa	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Liberator	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Maestro	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Mason	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Mesmerizer	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Militant	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Minstrel	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Neckchopper	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Necromancer	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Ogresoother	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Oracle	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Partisan	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Pathfinder	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Persecutor	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Pillager	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Pitfighter	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Predator	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Prelate	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Priest	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Protector	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Purloiner	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Ronin	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Salvager	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Sentinel	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Shaman	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Skirmisher	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Smithy	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Thaumaturge	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Tinkerer	134	0	1470:VR,1520:VR,3493:VR		
+D	Vanguard_Trooper	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Undertaker	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Vexer	134	0	1470:VR,1516:VR,1517:VR,1519:VR,3493:VR		
+D	Vanguard_Vigilante	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Vindicator	134	0	1469:VR,1470:VR,1521:VR,3493:VR		
+D	Vanguard_Visionary	134	0	1464:VR,1466:VR,1518:VR,3493:VR		
+D	Vanguard_Welldigger	134	0	1470:VR,1520:VR,3493:VR		
 D	Whistrix_Toadthroat	134	1	3357:VC,1470:VR,1520:VR,3493:R		
-D	Wind_Pukis	134	1			
 D	Wraithdancer_Gidbnod	134	1	3357:VC,1516:VR,1517:VR,1519:VR,3493:R,1453:VR		
 D	Xaa_Chau_the_Roctalon	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
 D	Xhoo_Fuza_the_Sublime	134	1	3357:VC,1466:VR,1464:VR,1518:VR,3493:R,1450:VR		
+D	Adamantking_Effigy	135	0	4248:R,1474:U,749:R,1470:R,748:VR,1455:VR		
 D	Animated_Claymore	135	1	1574:A		
 D	Animated_Dagger	135	1	1572:A		
 D	Animated_Great_Axe	135	1	1576:A		
@@ -2454,6 +4018,7 @@ D	Animated_Staff	135	1	1582:A
 D	Animated_Tabar	135	1	1575:A		
 D	Animated_Tachi	135	1	1580:A		
 D	Arch_Dynamis_Lord	135	1	3502:A,3502:R,10975:C,11674:C,3494:C		
+D	Avatar_Icon	135	0	4248:R,1474:U,749:R,1470:R,748:VR,1449:VR		
 D	Baron_Avnas	135	1	3432:A,11673:C,3494:C		
 D	Count_Haagenti	135	1	3433:A,19765:C,3494:C		
 D	Count_Raum	135	1	4249:A,3358:VC,3494:R,15107:C		
@@ -2464,8 +4029,37 @@ D	Duke_Gomory	135	1	4249:A,3358:VC,3494:R,15073:C
 D	Duke_Haures	135	1	3430:A,11777:C,3494:C		
 D	Duke_Scox	135	1	4249:A,3358:VC,15079:C,3494:R		
 D	Dynamis_Lord	135	1	3429:A,13658:C,14646:U,3494:R		
-D	Effigy_Prototype	135	1			
-D	Icon_Prototype	135	1			
+D	Goblin_Replica	135	0	4248:R,1474:U,749:R,1470:R,748:VR		
+D	Kindred_Bard	135	0	3494:R		
+D	Kindred_Bard_HI	135	0	3401:R,3494:U		
+D	Kindred_Beastmaster	135	0	3494:R		
+D	Kindred_Beastmaster_HI	135	0	3403:R,3494:U		
+D	Kindred_Black_Mage	135	0	3494:R		
+D	Kindred_Black_Mage_HI	135	0	3403:R,3494:U		
+D	Kindred_Dark_Knight	135	0	3494:R		
+D	Kindred_Dark_Knight_HI	135	0	3400:R,3494:U		
+D	Kindred_Dragoon	135	0	3494:R		
+D	Kindred_Dragoon_HI	135	0	3402:R,3494:U		
+D	Kindred_Monk	135	0	3494:R		
+D	Kindred_Monk_HI	135	0	3402:R,3494:U		
+D	Kindred_Ninja	135	0	3494:R		
+D	Kindred_Ninja_HI	135	0	3401:R,3494:U		
+D	Kindred_Paladin	135	0	3494:R		
+D	Kindred_Paladin_HI	135	0	3403:R,3494:U		
+D	Kindred_Ranger	135	0	3494:R		
+D	Kindred_Ranger_HI	135	0	3403:R,3494:U		
+D	Kindred_Red_Mage	135	0	3494:R		
+D	Kindred_Red_Mage_HI	135	0	3400:R,3494:U		
+D	Kindred_Samurai	135	0	3494:R		
+D	Kindred_Samurai_HI	135	0	3400:R,3494:U		
+D	Kindred_Summoner	135	0	3494:R		
+D	Kindred_Summoner_HI	135	0	3401:R,3494:U		
+D	Kindred_Thief	135	0	3494:R		
+D	Kindred_Thief_HI	135	0	3402:R,3494:U		
+D	Kindred_Warrior	135	0	3494:R		
+D	Kindred_Warrior_HI	135	0	3401:R,3494:U		
+D	Kindred_White_Mage	135	0	3494:R		
+D	Kindred_White_Mage_HI	135	0	3402:R,3494:U		
 D	King_Zagan	135	1	4249:A,3358:VC,15085:C		
 D	Marquis_Andras	135	1	4249:A,3358:VC,3494:R,15110:C		
 D	Marquis_Caim	135	1	3431:A,19764:C,3494:C		
@@ -2476,7 +4070,6 @@ D	Marquis_Nebiros	135	1	4249:A,3358:VC,3494:R,15086:C
 D	Marquis_Orias	135	1	4249:A,3358:VC,3494:R,15075:C		
 D	Marquis_Sabnak	135	1	4249:A,3358:VC,15093:C,3494:R		
 D	Prince_Seere	135	1	4249:A,3358:VC,15104:C,3494:R		
-D	Prototype_Eye	135	1			
 D	Satellite_Claymores	135	1	3367:U		
 D	Satellite_Daggers	135	1	3365:U		
 D	Satellite_Great_Axes	135	1	3369:U		
@@ -2493,434 +4086,724 @@ D	Satellite_Spears	135	1	3371:U
 D	Satellite_Staves	135	1	3375:U		
 D	Satellite_Tabars	135	1	3368:U		
 D	Satellite_Tachi	135	1	3373:U		
-D	Statue_Prototype	135	1			
-D	Tombstone_Prototype	135	1			
+D	Serjeant_Tombstone	135	0	4248:R,1474:U,749:R,1470:R,748:VR,1452:VR		
+D	Vanguard_Dragon	135	0	4249:A,1589:C		
 D	Vanguard_Eye	135	1	4248:U		
-D	Yang	135	1			
-D	Ying	135	1			
-D	Allied_Armored_Belfry	136	1			
 D	Amphiptere	136	1	2750:VC,2752:VR,2753:VR		
-D	Astika	136	1			
-D	BoDho_Hundredfist	136	1			
+D	Angler_Crab	136	0	936:C,4400:VR		
 D	Came-cruse	136	1	2819:U,2822:U		
-D	DiDha_Adamantfist	136	1			
+D	Dark_Elemental	136	0	4111:A,4111:C,4111:C		
+D	Dryptotaur	136	0	1620:U,1621:R		
+D	Ekimmu	136	0	825:C,529:VR		
 D	Erebus	136	1	11587:U		
-D	Eurytos	136	1			
 D	Feuerunke	136	1	16056:U		
-D	Frost_Bomb	136	1			
-D	Gjenganger	136	1			
-D	Gorehound	136	1			
+D	Fulminator	136	0	2549:VC,18729:C		
+D	Gargouille	136	0	2747:VR,2748:C,2749:U,2823:R		
+D	Gawper	136	0	921:C,557:U,935:R		
+D	Gigas_Cleaver	136	0	2824:R,2652:U,2653:VR		
+D	Gigas_Flesher	136	0	2652:U,2653:R		
+D	Gigas_Pelter	136	0	2824:R,2652:U,2653:VR		
+D	Gigas_Pounder	136	0	2824:R,2652:U,2653:VR		
+D	Glacial_Imp	136	0	2163:C,2157:R		
 D	GrandGoule	136	1	18453:U		
-D	Kaiser_Behemoth_S	136	1			
-D	Kaliya	136	1			
+D	Ice_Elemental	136	0	4105:A,4105:C,4105:C		
+D	Icefang_Tiger	136	0	2518:U,5668:R		
 D	Lord_Ruthven	136	1	2883:VC,2883:VC,11628:U,15953:U,2877:C		
-D	Maat_campaign	136	1			
-D	Moo_Ouzi_the_SwiftbladeS	136	1			
-D	One-eyed_Gwajboj_S	136	1			
-D	Orcish_Bloodletter	136	1			
+D	Ruszor	136	0	5755:C,2755:U,2754:U		
+D	Ruszor_Large	136	0	5755:C,2755:U,2754:U		
 D	Scylla	136	1	2810:A,2755:VC,2755:VC,2824:VC,2824:VC,1311:U,1312:R,19126:U		
-D	Shesha	136	1			
-D	Time_Bomb	136	1			
-D	Vasuki	136	1			
+D	Thawed_Bones_blm	136	0	880:C		
+D	Thawed_Bones_war	136	0	880:C		
 D	Yilbegan	136	1	19248:U,11629:R,11633:R,14162:U,2878:C		
-D	Allied_Armored_Belfry	137	1			
-D	BoDho_Hundredfist	137	1			
-D	DiDha_Adamantfist	137	1			
+D	Adjudicator_Demon	137	0	902:U,2825:R,886:R,4897:VR		
+D	Berserker_Demon	137	0	902:U,2825:R,886:R		
+D	Caracal	137	0	2512:C,5667:U		
+D	Dark_Elemental	137	0	4111:A,4111:C,4111:C		
+D	Demon_Befouler	137	0	902:U,2825:VR		
+D	Demon_Justiciar	137	0	902:U,2825:VR		
+D	Demon_Magus	137	0	902:U,2825:VR		
+D	Demon_Warrior	137	0	902:U,2825:VR		
+D	Dire_Gargouille	137	0	2747:VR,2748:C,2749:U,2823:R		
+D	Eclipse_Demon	137	0	2825:R,902:U,886:R,4875:VR		
 D	Erebus	137	1	11587:U		
-D	Eurytos	137	1			
 D	Feuerunke	137	1	16056:U		
-D	Frost_Bomb	137	1			
-D	Gjenganger	137	1			
-D	Gorehound	137	1			
+D	Fusty_Gnole	137	0	2521:U		
+D	Gidim	137	0	825:C,529:VR		
+D	Gigas_Flogger	137	0	2652:U,2653:R		
+D	Gigas_Hurler	137	0	2652:U,2653:R		
+D	Gigas_Lopper	137	0	2824:R,2652:U,2653:VR		
+D	Gigas_Slugger	137	0	2824:R,2652:U,2653:VR		
+D	Gorgotaur	137	0	1620:U,1621:R		
 D	Graoully	137	1	17766:U		
 D	Greater_Amphiptere	137	1	2750:C,2750:U,2750:U,2752:VR,2753:VR		
-D	Kaiser_Behemoth_S	137	1			
+D	Harum-scarum	137	0	2549:VC,18729:C		
+D	Ice_Elemental	137	0	4105:A,4105:C,4105:C		
+D	Inferno_Demon	137	0	902:U,886:R,2825:R,4754:R,4783:R,4784:VR,4755:VR,4812:SR		
 D	Lord_Ruthven	137	1	2883:VC,2883:VC,11628:U,15953:U,2877:C		
-D	Maat_campaign	137	1			
-D	Moo_Ouzi_the_SwiftbladeS	137	1			
-D	One-eyed_Gwajboj_S	137	1			
 D	Prince_Orobas	137	1	19161:U		
+D	Ruly_Imp	137	0	2163:C,2157:R		
+D	Savage_Ruszor	137	0	5755:C,2755:U,2754:U		
+D	Savage_Ruszor_Large	137	0	5755:C,2755:U,2754:U		
+D	Snow_Wight_blm	137	0	880:C		
+D	Snow_Wight_war	137	0	880:C		
+D	Tarbotaur	137	0	1620:U,1621:R		
 D	Tikbalang	137	1	18609:U		
-D	Time_Bomb	137	1			
 D	Yilbegan	137	1	19248:U,11629:R,11633:R,14162:U,2878:C		
 D	Zirnitra	137	1	2810:A,2810:C,2750:VC,2750:VC,2823:VC,2823:VC,2823:VC,647:C,19236:C		
-D	Allied_Armored_Belfry	138	1			
-D	BiGho_Headtaker_past	138	1			
-D	DeVyu_Headhunter_past	138	1			
-D	Eurytos	138	1			
-D	Eurytos_Small	138	1			
-D	GoBhu_Herohunter	138	1			
-D	Jagidbod_of_Clan_Reaper	138	1			
-D	Kaiser_Behemoth_S	138	1			
-D	Maat_campaign	138	1			
-D	Shadowguard_Demon	138	1			
-D	Zvahl_Fortalice	138	1			
-D	Armsmaster_Dekbuk	139	1			
-D	Armsmaster_Dekbuk_2	139	1			
-D	Atori-Tutori_qm	139	1			
-D	Bisan	139	1			
-D	Bonesetter_Medokvok	139	1			
-D	Bruteborn_Krushkosh	139	1			
-D	Chest_OPlenty	139	1			
-D	Chlevnik	139	1			
-D	Coffer_OPlenty	139	1			
-D	Compound_Eyes	139	1			
-D	Crackshot_Zwogchog	139	1			
-D	Darokbok_of_Clan_Reaper	139	1			
-D	Derakbak_of_Clan_Wolf	139	1			
-D	Dragonian_Berzerker	139	1			
-D	Dragonian_Minstrel	139	1			
-D	Dread_Dragon	139	1			
-D	Evil_Oscar	139	1			
-D	Fighting_Sheep	139	1			
-D	Gerjis	139	1			
-D	Helltail_Harry	139	1			
-D	Helltail_Harry_2	139	1			
-D	Huntfly	139	1			
-D	Invulnerable_Mazzgozz	139	1			
-D	Invulnerable_Mazzgozz_2	139	1			
-D	Jagidbod_of_Clan_Reaper	139	1			
-D	Keeneyed_Aufwuf	139	1			
-D	Keeneyed_Aufwuf_2	139	1			
-D	Longarmed_Gottditt	139	1			
-D	Longarmed_Gottditt_2	139	1			
-D	Maat_blm	139	1			
-D	Maat_rng	139	1			
-D	Maat_war	139	1			
-D	Malodorous_Mort	139	1			
-D	Minds-eyed_Klugwug	139	1			
-D	Minds-eyed_Klugwug_2	139	1			
-D	Orcish_Onager	139	1			
-D	Pilwiz	139	1			
-D	Reaper_Clan_Warmachine	139	1			
-D	Sobbing_Eyes	139	1			
-D	Spotter	139	1			
-D	Undefeatable_Sappdapp	139	1			
-D	Undefeatable_Sappdapp_2	139	1			
-D	Wolf_Clan_Warmachine	139	1			
-D	Wyvernkin_Dragzagg	139	1			
-D	Carrion_Dragon	140	1			
-D	Colo-colo	140	1			
-D	Cyranuce_M_Cutauleon	140	1			
-D	Fodderchief_Vokdek	140	1			
-D	Kalamainu	140	1			
-D	Kilioa	140	1			
-D	Strongarm_Zodvad	140	1			
-D	Sureshot_Snatgat	140	1			
-D	Thousandarm_Deshglesh	140	1			
-D	Warchief_Vatgit	140	1			
+D	Adaman_Quadav_past	138	0	2504:R,2505:R		
+D	Ancient_Quadav_past	138	0	2504:R,2505:R		
+D	Dark_Elemental	138	0	4111:A,4111:C,4111:C		
+D	Deathwreaker_Demon	138	0	902:U,2825:R,886:R		
+D	Demon_Befouler	138	0	902:U,2825:VR		
+D	Demon_Condemner	138	0	902:U,2825:VR		
+D	Demon_Condemner_Large	138	0	902:U,2825:VR		
+D	Demon_Corrupter	138	0	902:U,2825:VR		
+D	Demon_Corrupter_Large	138	0	902:U,2825:VR		
+D	Demon_Entomber	138	0	902:U,2825:VR		
+D	Demon_Entomber_Large	138	0	902:U,2825:VR		
+D	Demon_Justiciar	138	0	902:U,2825:VR		
+D	Demon_Magus	138	0	902:U,2825:VR		
+D	Demon_Suppressor	138	0	902:U,2825:VR		
+D	Demon_Suppressor_Large	138	0	902:U,2825:VR		
+D	Demon_Warrior	138	0	902:U,2825:VR		
+D	Dire_Gargouille	138	0	2747:VR,2748:C,2749:U,2823:R		
+D	Doom_Lens_CZBS	138	0	921:C,557:U,935:R		
+D	Errand_Imp	138	0	2163:C,2157:R		
+D	Foredoomer_Demon	138	0	902:U,2825:R,886:R		
+D	Gold_Quadav_CZBS	138	0	2504:R,2505:R		
+D	Ice_Elemental	138	0	4105:A,4105:C,4105:C		
+D	Icefall	138	0	17306:C,17306:U		
+D	Iron_Quadav_CZBS	138	0	2504:R,2505:R		
+D	Magnes_Quadav_CZBS	138	0	4862:R,4866:R,2525:R		
+D	Ogler	138	0	921:C,557:U,935:R		
+D	Orcish_Champion_CZBS	138	0	2525:U		
+D	Orcish_Dragonbrander_CZB	138	0	2525:U		
+D	Orcish_Protector_CZBS	138	0	2525:U		
+D	Orcish_Veteran_CZBS	138	0	2510:U		
+D	Orcish_Warlord_CZBS	138	0	2525:U		
+D	Soulsearer_Demon	138	0	902:U,886:R,2825:R,4754:R,4783:R,4784:VR,4755:VR,4812:SR		
+D	Star_Ruby_Quadav_CZBS	138	0	2531:U		
+D	Woebringer_Demon	138	0	902:U,2825:R,886:R		
+D	Yagudo_Chanter_past	138	0	5022:U,5072:R		
+D	Yagudo_Eradicator_past	138	0	2520:R		
+D	Yagudo_High_Priest_past	138	0	2525:VC,841:C,841:C,841:U,841:U		
+D	Yagudo_Knight_Templar	138	0	2520:R		
+D	Yagudo_Prelate_past	138	0	4764:R,4765:VR,4793:R,4794:VR,4816:VR		
+D	Yagudo_Sentinel_past	138	0	841:U,841:U,841:U,841:U,2525:R		
+D	Cheiroptera_GO	140	0	922:C,924:VR		
+D	Ghelsba_Pugil	140	0	868:U		
+D	Orcish_Barricader	140	0	12342:R		
+D	Orcish_Fodder	140	0	16656:U,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Orcish_Grappler	140	0	12448:VR,12832:VR,12960:VR,12704:VR		
+D	Orcish_Grunt	140	0	12944:VR,12432:VR,12688:VR,12816:VR		
+D	Orcish_Mesmerizer	140	0	4866:R,4862:R,12472:VR,12728:VR,12856:VR,12984:VR		
+D	Orcish_Neckchopper	140	0	12944:VR,12432:VR,12688:VR,12816:VR		
+D	Orcish_Stonechucker	140	0	12440:VR,12696:VR,12824:VR,12952:VR		
+D	Orcish_Stonelauncher	140	0	17255:VR		
+D	Orcish_Wallbreacher	140	0	16701:R		
+D	Puffer_Pugil	140	0	868:U		
+D	Pug_Pugil_fished	140	0	868:U		
+D	Pugil_fished	140	0	868:U		
+D	Spectacled_Bats_GO	140	0	922:C		
+D	Toadstool	140	0	4374:C		
+D	Watch_Lizard	140	0	926:C		
 D	Chariotbuster_Byakzak	141	1	17708:A		
-D	Hundredscar_Hajwaj	141	1			
+D	Cheiroptera_FG	141	0	922:C,924:VR		
 D	Kegpaunch_Doshgnosh	141	1	11529:C		
-D	Orcish_Panzer	141	1			
-D	Ashmaker_Gotblut	142	1			
-D	Awoken_Ariri_Samariri	143	1			
+D	Land_Pugil_fished	141	0	868:U		
+D	Orcish_Cursemaker	141	0	1018:U,1024:R,12737:SR,12865:SR,12993:SR		
+D	Orcish_Fighter	141	0	1662:C,1024:R,1528:R,12441:VR,12697:VR,12825:VR,12953:VR		
+D	Orcish_Fodder	141	0	16656:U,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Orcish_Grappler	141	0	12448:VR,12832:VR,12960:VR,12704:VR		
+D	Orcish_Grunt	141	0	12944:VR,12432:VR,12688:VR,12816:VR		
+D	Orcish_Mesmerizer	141	0	4866:R,4862:R,12472:VR,12728:VR,12856:VR,12984:VR		
+D	Orcish_Neckchopper	141	0	12944:VR,12432:VR,12688:VR,12816:VR		
+D	Orcish_Serjeant	141	0	1024:R,530:R		
+D	Orcish_Stonechucker	141	0	12440:VR,12696:VR,12824:VR,12952:VR		
+D	Puffer_Pugil	141	0	868:U		
+D	Pug_Pugil_fished	141	0	868:U		
+D	Sentry_Lizard	141	0	926:U,852:VR		
+D	Spectacled_Bats_FG	141	0	922:C		
+D	Grotto_Bats	142	0	922:C		
+D	Orcish_Cursemaker	142	0	1018:U,1024:R,12737:SR,12865:SR,12993:SR		
+D	Orcish_Fighter	142	0	1662:C,2757:R,1024:R,1528:R,12441:VR,12697:VR,12825:VR,12953:VR		
+D	Orcish_Grunt	142	0	2757:R,12944:VR,12432:VR,12688:VR,12816:VR		
+D	Orcish_Neckchopper	142	0	2757:R,12944:VR,12432:VR,12688:VR,12816:VR		
+D	Orcish_Serjeant	142	0	2757:R,1024:R,530:R		
+D	Orcish_Stonechucker	142	0	2757:R,12440:VR,12696:VR,12824:VR,12952:VR		
+D	Riding_Lizard	142	0	926:C,852:R		
+D	Stealth_Bat	142	0	922:C,924:VR		
+D	Amber_Quadav	143	0	4866:VR,4862:VR		
+D	Amethyst_Quadav	143	0	596:C,4666:VR,4745:VR,4733:VR,4680:VR,12728:VR,12984:VR,12472:VR,12856:VR		
 D	BeHya_Hundredwall	143	1	2841:C		
-D	BuGhi_Howlblade	143	1			
-D	Incensed_Pineapple	143	1			
-D	Mind-warped_Scorpion	143	1			
+D	Brass_Quadav	143	0	17397:C,2758:R,1025:R,12833:VR,12449:VR,12961:VR,12705:VR		
+D	Cave_Funguar	143	0	4374:VC		
+D	Copper_Beetle	143	0	846:R,894:VR		
+D	Copper_Quadav	143	0	1984:C,1025:R,1529:R,2758:R,12833:VR,12449:VR,12961:VR,12705:VR		
+D	Coral_Crab	143	0	936:C,4400:VR		
+D	Greater_Quadav	143	0	13116:C,2758:R		
+D	Mine_Crab	143	0	936:C		
+D	Mine_Scorpion	143	0	16783:R,897:VC,896:U		
 D	NiGhu_Nestfender	143	1	1101:A		
-D	NoMho_Crimsonarmor	143	1			
+D	Old_Quadav	143	0	1025:R,2758:R,1984:C,1984:R,12833:VR,12449:VR,12961:VR,12705:VR		
+D	Onyx_Quadav	143	0	2758:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Pit_Hare	143	0	856:U,4358:C		
 D	QuVho_Deathhurler	143	1	15052:C		
-D	ZiGhi_Boneeater	143	1			
-D	Atori-Tutori_qm	144	1			
-D	Chest_OPlenty	144	1			
-D	Coffer_OPlenty	144	1			
-D	Dark_Dragon	144	1			
-D	Fee	144	1			
-D	Gaki	144	1			
-D	GoBha_Slaughterer	144	1			
-D	KuJhu_Graniteskin	144	1			
-D	Maat_bst	144	1			
-D	Maat_rdm	144	1			
-D	Maat_thf	144	1			
-D	Maats_Pet	144	1			
-D	Macha	144	1			
-D	Metsanhaltija	144	1			
-D	Metsanneitsyt	144	1			
-D	Onki	144	1			
-D	Osschaarts_Bat	144	1			
-D	Rasetsu	144	1			
-D	SaNha_Soulsaver	144	1			
-D	Seeker	144	1			
-D	Tartaruga_Gigante	144	1			
-D	The_Waughroon_Kid	144	1			
-D	Time_Bomb	144	1			
-D	Titanis_Dax	144	1			
-D	Titanis_Jax	144	1			
-D	Titanis_Max	144	1			
-D	Titanis_Xax	144	1			
+D	Rabid_Rat	143	0	856:U,4358:C		
+D	Scimitar_Scorpion	143	0	1025:R,897:A,896:U,16783:R		
+D	Stag_Crab	143	0	936:C,4400:R,881:VR		
+D	Veteran_Quadav	143	0	2758:R,12432:VR,12688:VR,12816:VR,12944:VR		
+D	Young_Quadav	143	0	12415:U,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Digger_Wasp_aggro	145	0	912:C,4370:U,846:R,925:VR		
+D	Dirt_Eater	145	0	768:C,640:U,642:R,736:VR		
+D	Earth_Eater	145	0	768:C,640:U,642:R,736:VR		
 D	Eyy_Mon_the_Ironbreaker	145	1	16509:A		
+D	Giant_Pugil	145	0	868:U		
+D	Giddeus_Bee	145	0	912:C,4370:U,846:R,925:VR		
+D	Giddeus_Pugil	145	0	868:U		
 D	Hoo_Mjuu_the_Torrent	145	1	12798:C,4746:C,17132:R		
-D	Juu_Duzu_the_Whirlwind	145	1			
+D	Land_Pugil_fished	145	0	868:U		
+D	Puffer_Pugil	145	0	868:U		
+D	Pug_Pugil_fished	145	0	868:U		
+D	Pugil_fished	145	0	868:U		
 D	Quu_Xijo_the_Illusory	145	1	2838:C		
-D	Vaa_Huja_the_Erudite	145	1			
 D	Vuu_Puqu_the_Beguiler	145	1	4994:C		
-D	Yagudo_Lookout	145	1			
+D	Yagudo_Acolyte	145	0	498:C,4666:VR,4733:VR,4680:VR,4745:VR,12472:VR,12728:VR,12856:VR,12984:R		
+D	Yagudo_Initiate	145	0	498:C,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Yagudo_Mendicant	145	0	2759:R,498:C,750:U,12736:VR,12864:VR,12992:VR		
+D	Yagudo_Persecutor	145	0	2759:R,498:C,750:U,12456:VR,12712:VR,12840:VR,12968:VR		
+D	Yagudo_Piper	145	0	2759:R,498:C,5071:U,4994:R,12472:VR,12856:VR,12728:VR,12984:VR		
+D	Yagudo_Priest	145	0	2759:R,1026:R,4695:VR,4744:VR,4746:VR,4667:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Yagudo_Scribe	145	0	498:C,4862:R,4866:R,12472:VR,12728:VR,12856:VR,12984:VR		
+D	Yagudo_Theologist	145	0	1026:R,2759:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Yagudo_Votary	145	0	2759:R,1026:R,1530:R,1982:C,12457:SR,12713:SR,12841:SR,12969:SR		
 D	Zhuu_Buxu_the_Silent	145	1	12298:A		
-D	Atori-Tutori_qm	146	1			
-D	Bitoso	146	1			
-D	Black_Dragon	146	1			
-D	Buu_Xolo_the_Bloodfaced	146	1			
-D	Chest_OPlenty	146	1			
-D	Coffer_OPlenty	146	1			
-D	Dromiceiomimus	146	1			
-D	Giant_Moa	146	1			
-D	Juu_Zeni_the_Poisonmist	146	1			
-D	Kaa_Xehi_the_Doomsayer	146	1			
-D	King_of_Batons	146	1			
-D	King_of_Coins	146	1			
-D	King_of_Cups	146	1			
-D	King_of_Swords	146	1			
-D	Kutkha	146	1			
-D	Large_Box	146	1			
-D	Maat_mnk	146	1			
-D	Maat_smn	146	1			
-D	Maat_whm	146	1			
-D	Maats_Avatar	146	1			
-D	Macan_Gadangan	146	1			
-D	Medium_Box	146	1			
-D	Pha_Groxo_the_Aloof	146	1			
 D	Queen_of_Batons	146	1	984:U		
 D	Queen_of_Cups	146	1	971:U		
-D	Searcher	146	1			
-D	Small_Box	146	1			
-D	Wyrm	146	1			
-D	Xee_Khoyi_the_Shrouded	146	1			
-D	Zuu_Feya_the_Impassive	146	1			
-D	BiGho_Headtaker_B	147	1			
-D	DaDha_Hundredmask	147	1			
+D	Ancient_Quadav	147	0	1043:R,1426:U,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Big_Jaw_Beadeaux	147	0	868:U		
+D	Big_Jaw_Large	147	0	868:U		
+D	Brass_Quadav	147	0	17397:C,12833:VR,12449:VR,12961:VR,12705:VR		
+D	Bronze_Quadav	147	0	1533:R,12944:VR,12432:VR,12688:VR,12816:VR		
+D	Broo	147	0	4372:VC,505:VC,4372:VC,505:VC,4378:C,4372:VC,505:C,4378:U,882:U,4378:U,882:R,1034:R		
+D	Caterpillar	147	0	816:U		
+D	Charging_Sheep	147	0	4378:C,882:U,505:C,4378:R,882:R,4372:U,505:C,4372:VC,505:U		
+D	Copper_Quadav	147	0	12833:VR,12449:VR,12961:VR,12705:VR		
+D	Darksteel_Quadav	147	0	1432:U,1043:R,748:VR		
 D	DeVyu_Headhunter	147	1	495:A,495:VC,495:VC,495:VC		
-D	GaBhu_Unvanquished	147	1			
+D	Elder_Quadav	147	0	1034:R,12416:UR,12672:UR,12800:UR,12928:UR		
+D	Emerald_Quadav	147	0	1685:R,1034:VR,12450:SR,12706:SR,12836:SR,12962:SR		
+D	Garnet_Quadav	147	0	17045:U,4743:R,4701:R,12474:UR,12730:UR,12858:UR,12986:UR		
 D	GeDha_Evileye	147	1	4744:U,4745:U,13073:C,13731:R		
+D	Gloop	147	0	637:C,637:U,1034:R		
+D	Gloop_Large	147	0	637:C,637:U,1034:R		
 D	GoBhu_Gascon	147	1	494:A,494:VC,494:VC,494:VC		
-D	Magnes_Quadav_NM	147	1			
+D	Gold_Quadav	147	0	12450:SR,12706:SR,12836:SR,12962:SR		
+D	Iron_Quadav	147	0	1034:R,12416:UR,12672:UR,12800:UR,12928:UR		
+D	Land_Pugil_Beadeaux	147	0	868:U		
+D	Land_Pugil_Small_Beadeaux	147	0	868:U		
+D	Larva	147	0	816:U		
 D	Mimic	147	1	1043:A		
-D	Nickel_Quadav_NM	147	1			
-D	ZoKhu_Blackcloud	147	1			
+D	Mythril_Quadav	147	0	12417:UR,12673:UR,12801:UR,12929:UR,4878:VR,4877:VR,4876:VR		
+D	Old_Quadav	147	0	501:C		
+D	Ooze	147	0	637:U,13366:VR		
+D	Platinum_Quadav	147	0	1043:R,656:C,748:R		
+D	Sapphire_Quadav	147	0	1429:U,1043:VR,4779:R,4808:VR,4809:VR,4780:VR,4822:VR,12739:UR,12867:UR,12995:UR		
+D	Silver_Quadav	147	0	1533:R,12449:VR,12705:VR,12833:VR,12961:VR		
+D	Spinel_Quadav	147	0	1034:R,12475:SR,12731:SR,12859:SR,12987:SR		
+D	Steel_Quadav	147	0	4720:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Thunder_Elemental	147	0	4108:A,4108:C,4108:C		
+D	Topaz_Quadav	147	0	1114:R,4704:U,4743:U,12739:UR,12867:UR,12995:UR		
+D	Water_Elemental	147	0	4109:A,4109:C,4109:C		
+D	Zircon_Quadav	147	0	1533:R,12474:UR,12730:UR,12858:UR,12986:UR		
 D	Adaman_Quadav	148	1	1433:VC,748:R		
+D	Ancient_Quadav	148	0	1426:U,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Darksteel_Quadav	148	0	1432:U,748:VR		
 D	Diamond_Quadav	148	1	787:A,1428:A,4741:U,4621:R,4719:U,13616:U,4613:R,4618:VR		
+D	Platinum_Quadav	148	0	656:C,748:R		
 D	Ruby_Quadav	148	1	1430:VC,4659:C,786:VC		
+D	Sapphire_Quadav	148	0	1429:U,4779:R,4808:VR,4809:VR,4780:VR,4822:VR,12739:UR,12867:UR,12995:UR		
 D	ZaDha_Adamantking_QD	148	1	751:A,1428:A,4748:A,17073:R,4172:VR,4174:VR,4175:VR		
-D	Barakbok	149	1			
-D	Bilopdop	149	1			
 D	Blubbery_Bulge	149	1	637:C,637:C		
-D	Deloknok	149	1			
+D	Davoi_Hornet	149	0	912:C,4370:U,846:R,925:VR		
+D	Davoi_Mush	149	0	637:C,637:C		
+D	Davoi_Pugil	149	0	868:R		
+D	Davoi_Wasp	149	0	912:C,4370:U,846:R,925:VR		
 D	Dirtyhanded_Gochakzuk	149	1	17437:A,17437:A		
-D	Gavotvut	149	1			
-D	Hawkeyed_Dnatbat	149	1			
-D	Hematic_Cyst	149	1			
+D	Geezard	149	0	926:A,852:U,4362:VC,852:U,4362:VC		
+D	Gloop_fished	149	0	637:C		
+D	Morbol	149	0	920:VC,920:C,16937:R,920:C		
+D	Oil_Spill_fished	149	0	637:C		
 D	One-eyed_Gwajboj	149	1	1095:A		
-D	Poisonhand_Gnadgad	149	1			
+D	Orcish_Beastrider	149	0	4878:VR,4876:VR,4877:VR,12424:VR,12808:VR,12680:VR,12936:VR		
+D	Orcish_Bowshooter	149	0	1033:R,12443:SR,12699:SR,12827:SR,12955:SR		
+D	Orcish_Brawler	149	0	1532:R,12458:SR,12714:SR,12842:SR,12970:SR		
+D	Orcish_Champion	149	0	1427:U,1042:R,12450:SR,12706:SR,12836:SR,12962:SR		
+D	Orcish_Cursemaker	149	0	1018:U,12737:SR,12865:SR,12993:SR		
+D	Orcish_Dragoon	149	0	1439:U,1042:R		
+D	Orcish_Dreadnought	149	0	1426:U,1042:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Orcish_Farkiller	149	0	1436:U,1042:R,5010:VR		
+D	Orcish_Fighter	149	0	12441:VR,12697:VR,12825:VR,12953:VR		
+D	Orcish_Firebelcher_D	149	0	17292:U,17256:R,1033:R		
+D	Orcish_Footsoldier	149	0	1686:U,1033:R,12425:SR,12681:SR,12809:SR,12937:SR		
+D	Orcish_Gladiator	149	0	1033:R,12450:SR,12706:SR,12836:SR,12962:SR		
+D	Orcish_Impaler	149	0	1532:R,12424:VR,12808:VR,12680:VR,12936:VR		
+D	Orcish_Nightraider	149	0	1532:R,12442:SR,12698:SR,12826:SR,12954:SR		
+D	Orcish_Predator	149	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Orcish_Serjeant	149	0	530:U,12441:VR,12825:VR,12697:VR,12953:VR		
+D	Orcish_Trooper	149	0	554:U,4720:R,1033:R,12416:UR,12672:UR,12800:UR,12928:UR		
+D	Orcish_Veteran	149	0	12417:UR,12673:UR,12801:UR,12929:UR		
+D	Orcish_Warchief	149	0	4720:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Orcish_Zerker	149	0	4878:R,4876:R,4877:R,4860:R,12417:UR,12673:UR,12801:UR,12929:UR		
 D	Purpleflash_Brukdok	149	1	1103:A		
-D	Steelbiter_Gudrud	149	1			
-D	Three-eyed_Prozpuz_D	149	1			
+D	Thunder_Elemental	149	0	4108:A,4108:C,4108:C		
 D	Tigerbane_Bakdak	149	1	4876:R,4877:R,4878:VR		
-D	Bugaboo	150	1			
+D	War_Lizard	149	0	926:A,4362:C,852:U,4362:U,852:R		
+D	Water_Elemental	149	0	4109:A,4109:C,4109:C		
+D	Wolf_Bat	149	0	922:C,924:VR		
+D	Wood_Bats	149	0	922:C		
 D	Mimic	150	1	1042:A		
-D	Orcish_Bewitcher	150	1			
+D	Orcish_Bowshooter	150	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Orcish_Champion	150	0	1427:U,1042:R,12450:SR,12706:SR,12836:SR,12962:SR		
+D	Orcish_Dragoon	150	0	1439:U,1042:R		
+D	Orcish_Dreadnought	150	0	1426:U,1042:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Orcish_Farkiller	150	0	1436:U,1042:R,5010:VR		
+D	Orcish_Footsoldier	150	0	1686:U,1033:R,12425:SR,12681:SR,12809:SR,12937:SR		
+D	Orcish_Gladiator	150	0	1033:R,12450:SR,12706:SR,12836:SR,12962:SR		
 D	Orcish_Hexspinner	150	1	1429:VC,4769:C,4799:R,4798:U,4818:R,4770:VR		
 D	Orcish_Overlord	150	1	554:A,751:A,1432:A,16938:U		
+D	Orcish_Predator	150	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Orcish_Protector	150	0	1432:U		
+D	Orcish_Trooper	150	0	554:U,4720:R,1033:R,12416:UR,12672:UR,12800:UR,12928:UR		
+D	Orcish_Veteran	150	0	12417:UR,12673:UR,12801:UR,12929:UR		
+D	Orcish_Warchief	150	0	4720:R,12417:UR,12673:UR,12801:UR,12929:UR		
 D	Orcish_Warlord	150	1	1433:VC,4860:C,4798:R,4769:VR,4770:VR,4799:VR,4818:VR		
+D	Orcish_Zerker	150	0	4878:R,4876:R,4877:R,4860:R,12417:UR,12673:UR,12801:UR,12929:UR		
 D	Overlord_Bakgodek	150	1	1432:A,17928:VC,4172:VR,4174:VR,4175:VR		
-D	Shatterskull_Mippdapp	150	1			
+D	Bastion_Bats	151	0	922:C		
+D	Bulwark_Bat	151	0	922:C,891:U,924:VR		
+D	Cutter	151	0	936:A,4400:C,881:C,4400:C,4400:U		
+D	Earth_Elemental	151	0	4107:A,4107:C,4107:C,776:U		
+D	Fire_Elemental	151	0	4104:A,4104:C,4104:C		
 D	Huu_Xalmo_the_Savage	151	1	1100:A		
 D	Lii_Jixa_the_Somnolist	151	1	18607:VC		
-D	Mee_Deggi_the_Punisher	151	1			
+D	Meat_Maggot	151	0	816:U,776:R		
 D	Mimic	151	1	1044:A		
-D	Moo_Ouzi_the_Swiftblade	151	1			
 D	Odontotyrannus	151	1	4562:A		
-D	Quu_Domi_the_Gallant	151	1			
+D	Ooze	151	0	637:C,13367:VR,637:U,1035:VR		
 D	Saa_Doyi_the_Fervid	151	1	2857:VC		
 D	Tzee_Xicu_the_Manifest	151	1	751:A,1440:A,17528:R,4172:VR,4174:VR,4175:VR,17619:A		
-D	Yaa_Haqa_the_Profane	151	1			
+D	Yagudo_Abbot	151	0	1097:C,4704:R,4743:VR,12611:SR		
+D	Yagudo_Assassin	151	0	1438:U,1044:R,17303:C,4962:R,4956:VR,4953:VR		
 D	Yagudo_Avatar	151	1	751:A,1440:A,4898:A		
+D	Yagudo_Chanter	151	0	4980:VR,5020:R,5030:VR		
+D	Yagudo_Conductor	151	0	1435:U,1044:R,5022:U,5016:U,5072:U,4981:R,5028:VR,5000:VR,5005:SR,5073:SR		
+D	Yagudo_Conquistador	151	0	1035:R,17302:R,4941:VR,4944:VR,4929:VR,4932:VR,4935:VR,4938:VR		
+D	Yagudo_Drummer	151	0	4984:R,5070:R,1535:R		
+D	Yagudo_Flagellant	151	0	1427:U,1044:R,1142:U,12444:UR,12700:UR,12828:UR,12956:UR		
+D	Yagudo_Herald	151	0	1535:R,17302:VR		
 D	Yagudo_High_Priest	151	1	1428:VC,4750:VC,4741:U,4613:R,4621:R,4719:R,4618:VR		
+D	Yagudo_Inquisitor	151	0	12444:UR,12700:UR,12828:UR,12956:UR		
+D	Yagudo_Interrogator	151	0	1535:R,12458:SR,12714:SR,12842:SR,12970:SR		
+D	Yagudo_Lutenist	151	0	1035:VR,5008:R,5012:VR		
+D	Yagudo_Oracle	151	0	4898:R,12474:UR,12730:UR,12858:UR,12986:UR		
+D	Yagudo_Parasite	151	0	924:U,1099:C,1035:VR		
+D	Yagudo_Prelate	151	0	1044:R,1429:U,4764:R,4765:VR,4793:R,4794:VR,4816:VR,12739:UR,12867:UR,12995:UR		
+D	Yagudo_Priest	151	0	4695:VR,4744:VR,4746:VR,4667:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Yagudo_Prior	151	0	1035:VR,12739:UR,12867:UR,12995:UR		
+D	Yagudo_Sentinel	151	0	12443:SR,12699:SR,12827:SR,12955:SR		
 D	Yagudo_Templar	151	1	1437:VC		
-D	Duu_Masa_the_Onecut	152	1			
-D	Kee_Taw_the_Nightingale	152	1			
-D	Yagudo_Avatar	152	1			
-D	Agas	153	1			
+D	Yagudo_Theologist	151	0	12473:VR,12729:VR,12857:VR,12985:VR		
+D	Yagudo_Votary	151	0	12457:SR,12713:SR,12841:SR,12969:SR		
+D	Yagudo_Zealot	151	0	1035:R,12443:SR,12955:SR,12699:SR,12827:SR		
 D	Ancient_Goobbue	153	1	919:A,1237:A,1264:A,16990:R		
 D	Aquarius	153	1	881:A,4400:A		
-D	Ayapec	153	1			
-D	Beet_Leafhopper	153	1			
+D	Bark_Spider	153	0	838:U,1052:R		
+D	Bark_Tarantula	153	0	838:U		
+D	Bouncing_Ball_fished	153	0	924:R,1052:VR,1125:VR,930:VR		
+D	Boyahda_Sapling	153	0	953:C,574:R		
+D	Darter	153	0	846:C		
+D	Death_Cap	153	0	1052:R,4374:C,4373:U,4375:R		
+D	Demonic_Rose	153	0	920:VC,920:VC,1446:R		
+D	Elder_Goobbue	153	0	919:VC,1237:VC,1414:U,1264:R		
 D	Ellyllon	153	1	4374:A,13913:C,4386:R,4449:U		
-D	Fafnir_Strange_Happenings	153	1			
-D	Hidhaegg	153	1			
+D	Knight_Crawler_BT	153	0	839:U,4357:VR,4600:R,1052:R		
+D	Korrigan	153	0	4368:R,17868:R,1265:VR		
 D	Leshonki	153	1	574:A,574:A,1263:A,1236:C,953:U		
 D	Mimic	153	1	1052:A		
-D	Modron	153	1			
-D	Modrons_Druid	153	1			
-D	Templar_Crawler	153	1			
+D	Morbol_Menace	153	0	920:VC,920:VC,1446:R		
+D	Moss_Eater	153	0	1052:R,4358:C,856:U		
+D	Mourioche	153	0	4368:U,17868:R,1052:R,1150:VR		
+D	Mourning_Crawler	153	0	839:C,816:U,3541:U,3542:R,3550:R		
+D	Old_Goobbue	153	0	1052:VR,919:C,1237:U,1181:R		
+D	Processionaire	153	0	839:U,816:R,4357:VR		
+D	Robber_Crab	153	0	4400:C,881:U,1052:R,1193:VR		
+D	Scavenger_Crab_fished	153	0	936:C,4400:U,4400:U,881:R		
+D	Skimmer	153	0	846:C		
+D	Snaggletooth_Peapuk	153	0	3541:U,3542:R,3504:C,5569:U,2229:R		
+D	Steelshell	153	0	4400:VC,881:U,1193:VR		
+D	Stygian_Pugil_fished	153	0	1052:R		
+D	Thunder_Elemental	153	0	4108:A,4108:C,4108:C		
 D	Unut	153	1	856:A,856:A,856:A,14287:U		
+D	Viseclaw	153	0	3541:U,3542:R,4400:C,881:U,1193:VR		
 D	Voluptuous_Vivian	153	1	920:A,13574:U,837:R,13301:R		
+D	Water_Elemental	153	0	4109:A,4109:C,4109:C		
+D	Bark_Tarantula	154	0	838:U		
+D	Darter	154	0	846:C		
+D	Demonic_Rose	154	0	920:VC,920:VC,1446:R		
 D	Fafnir	154	1	903:A,14075:VC,13914:C,867:VC,867:VC,4486:C,16942:U,17653:U,3340:R,16555:VR		
 D	Nidhogg	154	1	4486:A,1133:VC,1133:VC,4272:R,865:U,865:U,865:U,865:U,1526:VC		
-D	Allied_Armored_Belfry	155	1			
-D	BiGho_Headtaker_past	155	1			
-D	DeVyu_Headhunter_past	155	1			
-D	Eurytos	155	1			
-D	Eurytos_Small	155	1			
-D	Gargouille_Warden	155	1			
-D	GoBhu_Herohunter	155	1			
-D	Jagidbod_of_Clan_Reaper	155	1			
-D	Kaiser_Behemoth_S	155	1			
-D	Maat_campaign	155	1			
-D	Shadowbreath	155	1			
-D	Shadowguard_Demon	155	1			
-D	Varkolak	155	1			
-D	Zvahl_Fortalice	155	1			
-D	Marquis_Amon_past	156	1			
-D	Zeid	156	1			
+D	Adjudicator_Demon	155	0	902:U,2825:R,886:R,4897:VR		
+D	Baetyl_Quadav_CZKS	155	0	4862:R,4866:R,2525:U		
+D	Berserker_Demon	155	0	902:U,2825:R,886:R		
+D	Dark_Elemental	155	0	4111:A,4111:C,4111:C		
+D	Demon_Befouler	155	0	902:U,2825:VR		
+D	Demon_Condemner	155	0	902:U,2825:VR		
+D	Demon_Condemner_Large	155	0	902:U,2825:VR		
+D	Demon_Corrupter	155	0	902:U,2825:VR		
+D	Demon_Corrupter_Large	155	0	902:U,2825:VR		
+D	Demon_Entomber	155	0	902:U,2825:VR		
+D	Demon_Entomber_Large	155	0	902:U,2825:VR		
+D	Demon_Justiciar	155	0	902:U,2825:VR		
+D	Demon_Magus	155	0	902:U,2825:VR		
+D	Demon_Suppressor	155	0	902:U,2825:VR		
+D	Demon_Suppressor_Large	155	0	902:U,2825:VR		
+D	Demon_Warrior	155	0	902:U,2825:VR		
+D	Desmodus	155	0	922:C,922:C		
+D	Doom_Lens_CZKS	155	0	921:C,557:U,935:R		
+D	Doyen_Quadav_CZKS	155	0	2504:R,2505:R		
+D	Eclipse_Demon	155	0	2825:R,902:U,886:R,4875:VR		
+D	Errand_Imp	155	0	2163:C,2157:R		
+D	Gnarled_Gargouille	155	0	2747:VR,2748:C,2749:U,2823:R		
+D	Ice_Elemental	155	0	4105:A,4105:C,4105:C		
+D	Inferno_Demon	155	0	902:U,886:R,2825:R,4754:R,4783:R,4784:VR,4755:VR,4812:SR		
+D	Keep_Imp	155	0	2157:VR		
+D	Meteor_Quadav_CZKS	155	0	2531:U		
+D	Ogler	155	0	921:C,557:U,935:R		
+D	Orcish_Dreadnought_CZKS	155	0	2510:U,2511:VR		
+D	Orcish_Farkiller_CZKS	155	0	2511:VR		
+D	Orcish_Imperial_Guard_CZ	155	0	2510:U,2511:VR		
+D	Orcish_Strategist_CZKS	155	0	2525:U,2511:VR		
+D	Orcish_Wyrmbrander_CZKS	155	0	2525:U		
+D	Platinum_Quadav_CZKS	155	0	2531:U		
+D	Steel_Quadav_CZKS	155	0	2504:R,2505:R		
+D	Titanotaur	155	0	1620:U,1621:R		
+D	Yagudo_Abbot_indoor_S	155	0	841:U,841:U,841:U		
+D	Yagudo_Conductor_past	155	0	5022:U,5072:R		
+D	Yagudo_Flagellant_past	155	0	841:U,841:U,841:U,841:U,2519:VR,2520:U		
+D	Yagudo_Nokizaru	155	0	2519:VR,2520:U		
+D	Yagudo_Yojimbo	155	0	2519:VR,2520:U		
+D	Banshee	157	0	825:C,940:U,4871:R,529:VR		
+D	Big_Bat	157	0	922:C,891:U,924:VR		
 D	Eurytos	157	1	497:A,499:C,14018:U,12290:VC		
-D	Gerwitzs_Scythe	157	1			
+D	Evil_Spirit_MDT	157	0	825:C,940:R,1036:R,529:VR		
+D	Giant_Gatekeeper	157	0	1538:VR		
+D	Giant_Guard	157	0	1538:VR		
+D	Giant_Lobber	157	0	1199:R		
+D	Giant_Sentry	157	0	1538:VR		
+D	Goblin_Furrier	157	0	850:VR,848:VR,855:SR,506:UR,12442:SR,12698:SR,12826:SR,12954:SR		
+D	Goblin_Pathfinder	157	0	12817:VR,12433:VR,12689:VR,12945:VR		
+D	Goblin_Shaman	157	0	12474:UR,12730:UR,12858:UR,12986:UR		
+D	Goblin_Smithy	157	0	12424:VR,12808:VR,12680:VR,12936:VR		
+D	Jagd_Doll	157	0	1165:R,914:U		
+D	Light_Elemental	157	0	4110:A,4110:C,4110:C		
+D	Magic_Jar	157	0	954:C,914:U		
+D	Magic_Pot	157	0	954:C,914:U		
+D	Mold_Bats	157	0	922:C		
 D	Ogygos	157	1	497:A,12292:C,499:U,14019:U		
 D	Ophion	157	1	497:A,499:C,14018:U,12290:VC		
+D	Panzer_Doll	157	0	914:U,1165:R		
 D	Polybotes	157	1	497:A,499:C,14018:U,12290:VC		
 D	Rhoikos	157	1	497:A,499:C,14018:U,12290:VC		
 D	Rhoitos	157	1	497:A,499:C,14018:U,12290:VC		
+D	Stirge	157	0	922:VC,924:VR		
+D	Thunder_Elemental	157	0	4108:A,4108:C,4108:C		
+D	Tower_Bats	157	0	922:C		
 D	Alkyoneus	158	1	12292:VC,497:A,499:U,14022:R		
 D	Autarch	158	1	18507:C		
+D	Demonic_Doll	158	0	1165:R,914:U		
+D	Dire_Bat_UDT_TC_SSG	158	0	922:VC,891:U,924:R,930:VR		
 D	Enkelados	158	1	497:A,12292:VC,499:C,14020:U		
+D	Gigas_Bonecutter	158	0	1036:R		
+D	Gigas_Spirekeeper	158	0	1036:R		
+D	Gigas_Stonemason	158	0	1036:R		
+D	Gigas_Torturer	158	0	1036:R		
+D	Incubus_Bats_UDT	158	0	922:VC,891:U,924:R,930:VR		
 D	Ixtab	158	1	940:U,1281:U		
+D	Jotunn_Gatekeeper	158	0	1426:U,497:U,499:VR		
+D	Jotunn_Hallkeeper	158	0	1427:U,497:U,499:VR		
+D	Jotunn_Wallkeeper	158	0	1436:U,5010:VR,497:C,499:VR		
+D	Jotunn_Wildkeeper	158	0	1434:U,497:C,499:VR		
+D	Light_Elemental	158	0	4110:A,4110:C,4110:C		
+D	Magic_Pot_UDT	158	0	954:C,914:U,1430:U		
+D	Magic_Urn	158	0	954:C,914:U,1036:R		
 D	Mimas	158	1	16721:R		
 D	Pallas	158	1	497:A,12292:C,499:U,14021:R		
+D	Phasma_UDT	158	0	827:U,940:C		
 D	Porphyrion	158	1	549:A,549:A,549:A,549:A,549:A,549:A		
-D	Azure-toothed_Clawberry	159	1			
+D	Thunder_Elemental	158	0	4108:A,4108:C,4108:C		
 D	Beryl-footed_Molberry	159	1	1119:A,1162:VC,16899:R,1443:VR		
+D	Bloodsucker_fished	159	0	924:U,930:R,1125:VR		
 D	Bonze_Marberry	159	1	1143:A,1143:A		
-D	Cleuvarion_M_Resoaix	159	1			
-D	Cook_Nalberry	159	1			
-D	Cook_Solberry	159	1			
+D	Bouncing_Ball_fished	159	0	924:U,1125:VR		
+D	Branding_Iron	159	0	1165:R,914:U		
 D	Crimson-toothed_Pawberry	159	1	1119:A,1162:VC,1443:R,4902:U,14062:A,1443:VR		
 D	Death_from_Above	159	1	17980:A,4370:A,4370:A,4508:C		
+D	Fire_Elemental	159	0	4104:A,4104:C,4104:C		
 D	Flauros	159	1	1282:A,1591:C,4377:C,863:U,927:R		
 D	Habetrot	159	1	1295:A,1295:VC,1295:C,1295:C		
+D	Hover_Tank	159	0	954:C,4726:R,914:U,1430:U,1049:R		
+D	Iron_Maiden	159	0	1049:VR,1165:R,914:U		
 D	Manipulator	159	1	12378:A,1165:VC,914:VC,1165:VC		
 D	Mimic	159	1	1049:A		
-D	Neith	159	1			
-D	Nio-A	159	1			
-D	Nio-Hum	159	1			
-D	Rompaulion_S_Citalle	159	1			
+D	Rumble_Crawler	159	0	839:U,816:R,4357:VR		
 D	Sacrificial_Goblet	159	1	12381:A,954:VC,954:VC,914:C		
 D	Sozu_Rogberry	159	1	1119:A,1162:C,16480:A,1443:R		
 D	Sozu_Sarberry	159	1	1119:A,1162:C,17303:VC,4962:U,4953:U,4956:R,1443:R,16924:VR		
-D	Sozu_Terberry	159	1			
-D	Temple_Opo-opo	159	0	4468:U		
+D	Temple_Bee	159	0	912:C,4370:U,846:R,1049:R,925:VR		
+D	Temple_Guardian	159	0	1049:R		
+D	Temple_Opo-opo	159	0	4468:U,17296:C,4432:R,4412:VR		
+D	Tonberry_Cutter	159	0	1136:U,1119:R,1543:R,17303:R,1484:VR,4953:UR,4962:VR,4956:SR		
+D	Tonberry_Dismayer	159	0	1440:U,1119:C,1049:R,4158:U,4901:R		
+D	Tonberry_Harrier	159	0	1119:C,1162:R,4171:U,4901:VR,1485:VR		
 D	Tonberry_Kinq	159	1	1119:VC,1162:C,4901:R,1443:R,4902:R		
-D	Tonberry_Pursuer	159	0	2387:VR		
-D	Trompe_LOeil	159	1			
-D	Wespe_TU	159	0	1267:VR		
-D	Azrael	160	1			
+D	Tonberry_Maledictor	159	0	1429:U,1119:C,1138:U,1049:R,4803:R,4774:VR		
+D	Tonberry_Pursuer	159	0	1119:C,4158:U,1049:R,1145:R,2387:VR		
+D	Tonberry_Stabber	159	0	1438:U,1119:C,1049:R,1137:R,4158:U,677:R,17303:VR,4962:SR,4956:UR,4953:UR		
+D	Tonberry_Stalker	159	0	4171:U,904:R,1543:R		
+D	Torama	159	0	4377:C,927:U,1591:R		
+D	Uggalepih_Leech	159	0	924:U,930:R,1125:VR		
+D	Water_Elemental	159	0	4109:A,4109:C,4109:C		
+D	Wespe_TU	159	0	912:C,4370:U,846:R,1267:VR		
+D	Bifrons_Den_of_Rancor	160	0	928:C,17316:U,1050:R		
 D	Bistre-hearted_Malberry	160	1	1119:A,1162:C,17455:U,4809:U,4780:R,4808:U,4779:R,4822:R		
-D	Bullbeggar	160	0	4468:U,4596:VR		
+D	Bloodsucker_fished	160	0	924:U,930:R,1125:VR		
+D	Bullbeggar	160	0	17296:C,4468:U,5187:R,4596:VR		
 D	Carmine-tailed_Janberry	160	1	17454:A,1119:A,4901:U,1162:VC,1443:R		
-D	Cave_Worm_DoR	160	0	643:VR		
+D	Cave_Worm_DoR	160	0	768:C,640:U,642:R,643:VR		
 D	Celeste-eyed_Tozberry	160	1	16912:U,1119:A,1162:VC,1443:R		
+D	Cutlass_Scorpion_DR	160	0	897:C,896:U,1473:VR,1050:R		
+D	Demonic_Pugil	160	0	868:U		
+D	Den_Scorpion	160	0	897:VC,896:U,1473:VR		
+D	Dire_Bat	160	0	922:C,891:U,924:VR		
+D	Doom_Toad	160	0	849:C		
+D	Fire_Elemental	160	0	4104:A,4104:C,4104:C		
 D	Friar_Rush	160	1	18139:A,928:VC,17316:U		
 D	Hakutaku	160	1	13915:A,4174:VR,4175:VC,4173:VC,4754:U,4784:U,4755:R,4812:VR		
+D	Million_Eyes_DR	160	0	939:VC,1288:R,4784:VR,4754:R,4755:VR,4812:VR		
 D	Mimic	160	1	1050:A		
-D	Mokumokuren	160	1			
+D	Mousse_DoR_PMS	160	0	1050:R,637:VC,637:C		
+D	Mousse_fished	160	0	1050:R,637:VC,637:C		
 D	Ogama	160	1	16911:A,849:VC,940:C		
-D	Rancor_Torch	160	1			
+D	Puck	160	0	4368:U,17868:R		
+D	Rock_Crab_fished	160	0	936:C,4400:U,881:VR		
 D	Sozu_Bliberry	160	1	1119:A,1162:C,4809:U,4780:C,1443:R		
+D	Succubus_Bats	160	0	922:C,891:U,1050:R,924:R		
 D	Tawny-fingered_Mugberry	160	1	1119:A,1162:VC,13147:A,1443:R		
+D	Tonberry_Beleaguerer	160	0	1440:U,1119:C,1050:R,4158:U,4901:R		
 D	Tonberry_Decapitator	160	1	1438:VC,1119:A,1162:VC,17303:VC,16904:R,4962:R,4956:R,4953:VR,1443:R		
+D	Tonberry_Imprecator	160	0	1429:U,1119:C,1138:U,4803:R,4774:VR		
 D	Tonberry_Pontifex	160	1	1429:VC,1119:A,1162:C,4809:U,4780:R,4808:U,4779:C,4822:R,751:VC,1443:R		
+D	Tonberry_Slasher	160	0	1438:U,1119:C,1050:R,1137:R,4158:U,17303:VR,4962:SR,4956:UR,4953:UR		
 D	Tonberry_Tracker	160	1	1431:U,1119:C,1162:U,12748:R,1443:R		
-D	Tonberry_Trailer	160	0	2387:VR		
-D	Dark_Spark	161	1			
+D	Tonberry_Trailer	160	0	1119:C,4158:U,1050:R,1145:R,2387:VR		
+D	Tormentor	160	0	926:C,852:U,4362:C		
+D	Water_Elemental	160	0	4109:A,4109:C,4109:C		
+D	Abyssal_Demon	161	0	16867:C,902:U,4897:R,1048:R		
+D	Ahriman	161	0	921:C,557:U,1048:R,935:R		
+D	Arch_Demon	161	0	17415:C,902:U,1048:R		
+D	Blood_Demon	161	0	17293:U,1437:U,1048:R,1653:U		
+D	Dark_Elemental	161	0	4111:A,4111:C,4111:C		
+D	Demon_Chancellor	161	0	1157:R,1106:U		
+D	Demon_Commander	161	0	1106:U		
+D	Demon_General	161	0	1106:U,1653:R,4876:VR,4877:VR,4878:R		
+D	Demon_Knight	161	0	1537:R,1038:R,4876:VR,4877:VR,4878:R		
+D	Demon_Magistrate	161	0	1157:R,1106:U,4897:VR		
+D	Demon_Pawn	161	0	1537:R,1038:R		
+D	Demon_Warlock	161	0	1038:R,4897:VR		
+D	Demon_Wizard	161	0	1537:R,1038:R		
+D	Demons_Elemental	161	0	1038:VR		
+D	Doom_Demon	161	0	902:R,1048:R		
+D	Dread_Demon_CZB	161	0	902:U,4783:U,4754:R,4755:VR,4784:VR,4812:SR		
 D	Duke_Haborym	161	1	902:VC,16786:VC,4875:VC,886:C		
+D	Elder_Quadav	161	0	12416:UR,12672:UR,12800:UR,12928:UR		
+D	Emerald_Quadav	161	0	1685:R,12450:SR,12706:SR,12836:SR,12962:SR		
+D	Evil_Eye	161	0	921:U,557:R		
+D	Goblin_Poacher	161	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Goblin_Reaper	161	0	4860:R,4876:VR,4877:VR,4878:VR		
+D	Goblin_Robber	161	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Goblin_Trader	161	0	828:UR,12443:SR,12699:SR,12827:SR,12955:SR		
+D	Gore_Demon_CZB	161	0	1437:U,17293:U		
 D	Grand_Duke_Batym	161	1	902:VC,16787:C,886:C		
+D	Ice_Elemental	161	0	4105:A,4105:C,4105:C		
+D	Iron_Quadav	161	0	4720:R,12416:UR,12672:UR,12800:UR,12928:UR		
+D	Judicator_Demon_CZB	161	0	17415:C,902:U		
 D	Likho	161	1	2849:C		
 D	Marquis_Allocen	161	1	902:VC,16757:VC,886:C		
 D	Marquis_Amon	161	1	902:VC,17232:VC,4754:U,886:C,4784:R,4755:R,4812:VR		
-D	Marquis_Andrealphus	161	1			
 D	Marquis_Naberius	161	1	2831:C		
 D	Marquis_Sabnock	161	1	19239:C		
 D	Mimic	161	1	1048:A		
+D	Morbid_Eye	161	0	1038:R,921:C,557:U,935:R		
+D	Orcish_Bowshooter	161	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Orcish_Footsoldier	161	0	1686:U,12425:SR,12681:SR,12809:SR,12937:SR		
+D	Orcish_Gladiator	161	0	12450:SR,12706:SR,12836:SR,12962:SR		
+D	Orcish_Trooper	161	0	554:U,4720:R,12416:UR,12672:UR,12800:UR,12928:UR		
+D	Spinel_Quadav	161	0	12475:SR,12731:SR,12859:SR,12987:SR		
+D	Stygian_Demon_CZB	161	0	16867:C,902:U,4897:R		
+D	Yagudo_Conquistador	161	0	17302:R,4941:VR,4944:VR,4929:VR,4932:VR,4935:VR,4938:VR		
+D	Yagudo_Lutenist	161	0	5008:R,5012:VR		
+D	Yagudo_Prior	161	0	12739:UR,12867:UR,12995:UR		
+D	Yagudo_Zealot	161	0	12443:SR,12699:SR,12827:SR,12955:SR		
 D	Baron_Vapula	162	1	902:C,4803:C,886:C,4794:C		
 D	Baronet_Romwe	162	1	902:C,16711:U,886:C		
 D	Count_Bifrons	162	1	902:VC,16792:U,886:C,4875:C		
+D	Deadly_Iris	162	0	921:C,557:U,935:R,1038:VR		
+D	Demon_Knight	162	0	1537:R,1038:R,4876:VR,4877:VR,4878:R		
+D	Demon_Pawn	162	0	1537:R,1038:R		
+D	Demon_Warlock	162	0	1038:R,4897:VR		
+D	Demon_Wizard	162	0	1537:R,1038:R		
+D	Elder_Quadav	162	0	12416:UR,12672:UR,12800:UR,12928:UR		
+D	Emerald_Quadav	162	0	1685:R,12450:SR,12706:SR,12836:SR,12962:SR		
+D	Evil_Eye	162	0	921:U,557:R		
+D	Goblin_Bouncer	162	0	1038:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Goblin_Enchanter	162	0	1038:R,650:VR,744:VR,745:SR,746:SR,12739:UR,12867:UR,12995:UR		
+D	Goblin_Hunter	162	0	1038:R,12444:UR,12700:UR,12828:UR,12956:UR		
+D	Goblin_Poacher	162	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Goblin_Reaper	162	0	4860:R,4876:VR,4877:VR,4878:VR		
+D	Goblin_Robber	162	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Goblin_Trader	162	0	828:UR,12443:SR,12699:SR,12827:SR,12955:SR		
+D	Gold_Quadav	162	0	1038:R,12450:SR,12706:SR,12836:SR,12962:SR		
+D	Iron_Quadav	162	0	4720:R,12416:UR,12672:UR,12800:UR,12928:UR		
+D	Morbid_Eye	162	0	1038:R,921:C,557:U,935:R		
+D	Mythril_Quadav	162	0	1038:R,12417:UR,12673:UR,12801:UR,12929:UR,4878:VR,4877:VR,4876:VR		
+D	Orcish_Bowshooter	162	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Orcish_Footsoldier	162	0	1686:U,12425:SR,12681:SR,12809:SR,12937:SR		
+D	Orcish_Gladiator	162	0	12450:SR,12706:SR,12836:SR,12962:SR		
+D	Orcish_Predator	162	0	1038:R,12443:SR,12699:SR,12827:SR,12955:SR		
+D	Orcish_Trooper	162	0	554:U,4720:R,12416:UR,12672:UR,12800:UR,12928:UR		
+D	Orcish_Veteran	162	0	1038:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Orcish_Warchief	162	0	1038:R,4720:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Orcish_Zerker	162	0	1038:R,4878:R,4876:R,4877:R,4860:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Spinel_Quadav	162	0	12475:SR,12731:SR,12859:SR,12987:SR		
+D	Steel_Quadav	162	0	4720:R,1038:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Topaz_Quadav	162	0	1038:R,1114:R,4704:U,4743:U,12739:UR,12867:UR,12995:UR		
 D	Viscount_Morax	162	1	886:C,902:C,4903:U		
-D	Cyaneous-toed_Yallberry	163	1			
-D	Cyaneous-toed_Yallberry_2	163	1			
-D	D_Shantotto	163	1			
-D	Graviton	163	1			
-D	Hyohh_the_Conchblower	163	1			
-D	Hyohh_the_Conchblower_2	163	1			
-D	Molybiton	163	1			
-D	Pevv_the_Riverleaper	163	1			
-D	Pevv_the_Riverleaper_2	163	1			
-D	Qull_the_Fallstopper	163	1			
-D	Qull_the_Fallstopper_2	163	1			
-D	Rauu_the_Whaleswooner	163	1			
-D	Rauu_the_Whaleswooner_2	163	1			
-D	Sable-tongued_Gonberry	163	1			
-D	Sable-tongued_Gonberry_2	163	1			
-D	Shantotto	163	1			
-D	Tungsiton	163	1			
-D	Vermilion-eared_Noberry	163	1			
-D	Vermilion-eared_Noberry_2	163	1			
-D	Virid-faced_Shanberry	163	1			
-D	Virid-faced_Shanberry_2	163	1			
-D	Allied_Armored_Belfry	164	1			
+D	Yagudo_Abbot	162	0	1038:R,1097:C,4704:R,4743:VR,12611:SR		
+D	Yagudo_Chanter	162	0	1038:R,4980:VR,5020:R,5030:VR		
+D	Yagudo_Conquistador	162	0	17302:R,4941:VR,4944:VR,4929:VR,4932:VR,4935:VR,4938:VR		
+D	Yagudo_Inquisitor	162	0	1038:R,12444:UR,12700:UR,12828:UR,12956:UR		
+D	Yagudo_Lutenist	162	0	5008:R,5012:VR		
+D	Yagudo_Prior	162	0	12739:UR,12867:UR,12995:UR		
+D	Yagudo_Sentinel	162	0	1038:R,12443:SR,12699:SR,12827:SR,12955:SR		
+D	Yagudo_Zealot	162	0	12443:SR,12699:SR,12827:SR,12955:SR		
 D	Buarainech	164	1	2858:A,2858:C,2275:C,747:R,2858:C,2859:VC,19307:C,11411:U		
 D	Citadel_Pipistrelles	164	1	2818:U,2814:U		
+D	Dire_Bat_Garlaige Citadel_S	164	0	922:VC,891:U,924:R,930:VR		
+D	Earth_Elemental	164	0	4107:A,4107:C,4107:C		
 D	Elatha	164	1	2858:A,2858:C,2275:C,747:R,2858:C,2859:VC,19162:C,15057:U		
-D	Eurytos	164	1			
-D	Kaiser_Behemoth_S	164	1			
-D	Laidly_Laurence	164	1			
-D	Maat_campaign	164	1			
-D	Moo_Ouzi_the_SwiftbladeS	164	1			
-D	Wildfire	164	1			
-D	Crimson_Grimoire	165	1			
-D	Shadow_Lord_1	165	1			
-D	Shadow_Lord_1_2	165	1			
-D	Shadow_Lord_2	165	1			
-D	Shadow_Lord_2_2	165	1			
-D	Shadow_of_Rage	165	1			
-D	Zeid	165	1			
+D	Explosure_past	164	0	928:C,17316:U		
+D	Incubus_Bats_GCS	164	0	922:VC,891:U,924:R,930:VR		
+D	Mousse_SSG	164	0	637:C		
+D	Scolopendrid	164	0	897:VC,896:R		
+D	Thunder_Elemental	164	0	4108:A,4108:C,4108:C		
+D	Yagudo_Abbot_outdoor_S	164	0	841:C,841:C,2562:U		
+D	Yagudo_Lutenist_past	164	0	2558:C,2562:C,5022:U,5072:R		
+D	Yagudo_Missionary	164	0	2562:C,2520:R		
+D	Yagudo_Prior_past	164	0	2562:C,4764:R,4765:VR,4793:R,4794:VR,4816:VR		
+D	Yagudo_Pythoness	164	0	2562:C,4898:R		
+D	Yagudo_Templar_past	164	0	2562:C,2520:R		
+D	Yagudo_Zealot_past	164	0	841:C,2525:R,2562:U		
+D	Bat_Eye	166	0	557:C,16675:R,921:A		
+D	Bilesucker	166	0	922:C,924:VR		
+D	Blade_Bat_Ranguemont_Pass	166	0	922:C,924:VR		
+D	Cave_Scorpion	166	0	897:A,896:C,16784:R		
+D	Evil_Weapon	166	0	1107:C		
+D	Giant_Scorpion	166	0	897:A,896:C,16785:R		
 D	Gloom_Eye	166	1	16300:C		
-D	Harnessed_Smilodon_Ranguemont	166	1			
-D	Hyakume	166	1			
+D	Goblin_Artificer	166	0	12424:VR,12808:VR,12680:VR,12936:VR		
+D	Goblin_Chaser	166	0	12817:VR,12433:VR,12689:VR,12945:VR		
+D	Goblin_Gambler	166	0	952:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Hoodoo	166	0	12474:UR,12730:UR,12858:UR,12986:UR		
+D	Goblin_Leecher	166	0	4666:R,4680:R,4667:R,4681:VR,4733:R,4745:R,4744:VR,4746:VR,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Mugger	166	0	12449:VR,12705:VR,12833:VR,12961:VR		
+D	Goblin_Tanner	166	0	850:VR,848:VR,855:SR,506:UR,12442:SR,12698:SR,12826:SR,12954:SR		
+D	Goblin_Thug	166	0	4387:C,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Goblin_Weaver	166	0	817:R,824:VR,818:VR,825:VR,12472:VR,12728:VR,12856:VR,12984:VR		
+D	Hecteyes_RP	166	0	914:U,914:U,939:U,939:U		
+D	Hovering_Oculus	166	0	921:C,557:U,935:R,3541:U,3542:U		
 D	Mucoid_Mass	166	1	16186:C		
+D	Oil_Slick_RP	166	0	637:C		
+D	Ooze	166	0	637:U		
+D	Seeker_Bats_KT_RP_Qufim	166	0	922:C		
+D	Stirge	166	0	922:C,891:C,924:VR		
+D	Taisai	166	0	914:C,939:C		
 D	Taisaijin	166	1	914:C,939:C,15222:R		
-D	Tros	166	1			
+D	Wind_Bats_RP	166	0	922:C		
+D	Acid_Grease_fished	167	0	637:C		
 D	Arioch	167	1	1272:A,922:VC,930:C		
+D	Blind_Bat	167	0	922:C,3543:U,924:VR		
+D	Bloodsucker_BO	167	0	924:U,930:R,1125:VR		
 D	Bloodsucker_NM	167	1	1271:A,930:C,13302:C		
-D	Bodach	167	1			
+D	Bloodsucker_fished	167	0	924:U,930:R,1125:VR		
+D	Dabilla	167	0	858:C,940:U,3543:R		
+D	Dark_Aspic	167	0	637:C,637:U,637:U		
 D	Drexerion_the_Condemned	167	1	13912:C,17234:U		
+D	Funnel_Bats_BO	167	0	922:VC,891:U,924:R,930:VR		
+D	Garm_BO	167	0	858:C,940:U		
+D	Gespenst	167	0	829:U,940:C		
+D	Gespenst_Large	167	0	829:U,940:C		
+D	Haunt	167	0	940:C,827:U		
+D	Hecatomb_Hound	167	0	858:C,940:U		
 D	Manes	167	1	1279:A,1279:VC,1279:C,1279:C		
+D	Mousse_BO	167	0	637:C,637:U,637:U		
+D	Mousse_fished	167	0	637:C		
+D	Nachtmahr	167	0	940:C,829:R,3541:U,3543:U		
+D	Panna_Cotta	167	0	637:U,3541:R,3543:R		
 D	Phanduron_the_Condemned	167	1	13912:C,16943:R		
 D	Sewer_Syrup	167	1	637:VC,637:VC,637:VC		
 D	Shii	167	1	16980:A,858:VC,940:VC		
-D	Trion_Bostaunieux	167	1			
-D	Centurio_V-III	168	1			
-D	Centurio_XI-I	168	1			
-D	Centurio_XI-I_2	168	1			
-D	Goblin_Enforcer	168	1			
-D	Goblin_Intimidator	168	1			
-D	Goblin_Repossessor	168	1			
-D	Hoplomachus_XI-XXVI	168	1			
-D	Hoplomachus_XI-XXVI_2	168	1			
-D	Maat_drg	168	1			
-D	Maat_nin	168	1			
-D	Maat_sam	168	1			
-D	Maats_Wyvern	168	1			
-D	Princeps_V-XI	168	1			
-D	Retiarius_XI-XIX	168	1			
-D	Retiarius_XI-XIX_2	168	1			
-D	Secutor_XI-XXXII	168	1			
-D	Secutor_XI-XXXII_2	168	1			
-D	Triarius_V-VIII	168	1			
+D	Werebat	167	0	922:VC,891:U,924:R,930:VR		
+D	Wurdalak	167	0	3541:C,3543:R		
+D	Bigclaw_aggro	169	0	936:A,4400:C,4400:C,881:C		
+D	Bigclaw_fished	169	0	936:A,4400:C,4400:C,881:C		
+D	Blackwater_Pugil	169	0	3542:R,868:U		
+D	Bloodsucker_TC	169	0	924:U,1125:VR		
+D	Bloodsucker_fished	169	0	924:U,1125:VR		
+D	Bouncing_Ball	169	0	924:U,1057:VR,1125:VR,930:R		
 D	Brazen_Bones	169	1	16303:C		
+D	Canal_Bats_TC	169	0	922:C,891:C,891:C		
 D	Canal_Moocher	169	1	2817:U,2820:U		
+D	Dark_Aspic	169	0	637:VC,637:VC,637:U		
+D	Deviling_Bats	169	0	922:C,3542:R,3541:R		
+D	Dire_Bat_UDT_TC_SSG	169	0	922:C,891:U,924:R,1057:R,930:VR		
+D	Doom_Mage_TC	169	0	880:C,940:U,1057:VR,4759:R		
+D	Doom_Soldier_TC	169	0	880:C,1433:U,940:U,1057:VR		
+D	Drowned_Bones	169	0	3541:U,880:C		
+D	Fallen_Knight	169	0	880:C,4876:VR,4877:VR,4878:VR		
+D	Fleshcraver	169	0	880:C,940:U,1057:R		
+D	Flume_Toad	169	0	3542:R		
+D	Girtab	169	0	896:A,897:A,897:A,16676:R,1057:R		
+D	Hell_Bat_TC	169	0	922:C,891:U,924:VR		
+D	Impish_Bats	169	0	1057:R,922:VC,891:U,924:R,930:VR		
 D	Konjac	169	1	2812:C,2813:C		
-D	Magic_Sludge	169	1			
+D	Lich	169	0	880:C,940:R		
+D	Makara	169	0	868:U		
 D	Mimic	169	1	1057:A		
+D	Mindcraver	169	0	1057:R,880:C,940:U,4759:R		
+D	Mousse_SSG	169	0	1057:R,637:VC,637:C		
+D	Mousse_fished	169	0	1057:R,637:VC,637:C		
 D	Oni_Carcass	169	1	849:A,849:VC,849:VC,16969:C,940:VR		
+D	Plunderer_Crab	169	0	3541:R,3542:R,936:C,4400:U,881:VR		
+D	Poroggo_Excavator	169	0	3541:U,3542:R		
+D	Rapier_Scorpion	169	0	3541:U,3542:R,897:C,896:U,1473:VR		
+D	Rock_Crab_fished	169	0	936:C,4400:U,881:VR		
+D	Rotten_Sod	169	0	940:C,849:U,1057:R		
+D	Scavenger_Crab	169	0	4400:C,881:U,1057:R,1193:VR		
+D	Sodden_Bones	169	0	3541:U,880:C,940:U		
+D	Starborer	169	0	846:C,889:U,894:R,3542:U,3541:R		
+D	Starmite	169	0	846:VC,906:U,894:R,1057:VR		
+D	Stygian_Pugil	169	0	1057:R,868:U		
 D	Ace_of_Batons	170	1	973:VR		
 D	Ace_of_Batons_Large	170	1	973:VR		
 D	Ace_of_Coins	170	1	999:VR		
@@ -2929,286 +4812,252 @@ D	Ace_of_Cups	170	1	960:VR
 D	Ace_of_Cups_Large	170	1	960:VR		
 D	Ace_of_Swords	170	1	986:VR		
 D	Ace_of_Swords_Large	170	1	986:VR		
-D	Carbuncle_Prime	170	1			
-D	Clone_of_Boulders	170	1			
-D	Clone_of_Flames	170	1			
-D	Clone_of_Glaciers	170	1			
-D	Clone_of_Gusts	170	1			
-D	Clone_of_Lights	170	1			
-D	Clone_of_Shadows	170	1			
-D	Clone_of_Sparks	170	1			
-D	Clone_of_Torrents	170	1			
-D	Fenrir_Prime	170	1			
-D	Garuda_Prime_WTB	170	1			
-D	Ifrit_Prime_WTB	170	1			
-D	Leviathan_Prime_WTB	170	1			
-D	Ramuh_Prime_WTB	170	1			
-D	Shiva_Prime_WTB	170	1			
-D	Titan_Prime_WTB	170	1			
 D	Abatwa	171	1	2818:U,2822:U		
-D	Allied_Armored_Belfry	171	1			
-D	Apex_Blazer_Elytra	171	1			
-D	Apex_Helm_Elytra	171	1			
-D	Apex_Mycelar	171	1			
-D	Apex_Nest_Elytra	171	1			
-D	BiGho_Headtaker_past	171	1			
-D	BoDho_Hundredfist	171	1			
-D	DeVyu_Headhunter_past	171	1			
-D	DiDha_Adamantfist	171	1			
-D	Eurytos	171	1			
-D	GoBhu_Herohunter	171	1			
-D	Goldcap	171	1			
-D	Kaiser_Behemoth_S	171	1			
-D	Kalos_Eunomia	171	1			
-D	Locus_Blazer_Elytra	171	1			
-D	Locus_Nest_Elytra	171	1			
+D	Brass_Quadav_past	171	0	2504:R,2505:R		
+D	Bronze_Quadav_past	171	0	2504:R,2505:R		
+D	Doom_Scorpion_past	171	0	897:C,896:U		
+D	Electrumcap	171	0	5680:VR		
+D	Emerald_Quadav	171	0	4727:U,2531:U,2525:VR		
+D	Fire_Elemental	171	0	4104:A,4104:C,4104:C		
+D	Heliodor_Quadav	171	0	4866:VR,4862:VR		
+D	Labyrinth_Lizard_CNS	171	0	926:C,852:R,4362:U		
 D	Lugh	171	1	2858:A,2858:C,2275:C,747:R,2858:C,2859:VC,17767:C,11410:U		
-D	Maat_campaign	171	1			
 D	Morille_Mortelle	171	1	11497:C		
-D	Nympha_Eunomia	171	1			
-D	Brass_Quadav_TVR	172	1			
-D	Copper_Quadav_TVR	172	1			
-D	DoBho_Venomtail	172	1			
-D	Gloom_Phantom_Zeruhn	172	1			
-D	Old_Quadav_TVR	172	1			
+D	Old_Quadav_past	171	0	2556:U,2504:R,2505:R		
+D	Processionaire_past	171	0	816:U		
+D	Puroboros	171	0	928:C,17316:U		
+D	Sapphirine_Quadav	171	0	2556:U,596:U,4745:VR,4733:VR,4666:VR,4680:VR		
+D	Silver_Quadav	171	0	2531:U,2525:R		
+D	Water_Elemental	171	0	4109:A,4109:C,4109:C		
+D	Wespe_CNS	171	0	912:C,846:U,4508:R,925:VR		
+D	Witch_Hazel_past	171	0	953:C,574:U		
+D	Burrower_Worm	172	0	768:C,560:U,642:R,736:VR		
+D	Colliery_Bat	172	0	922:C,560:U		
+D	Ding_Bats	172	0	922:C,560:U		
+D	River_Crab	172	0	560:U,936:C		
+D	Soot_Crab	172	0	560:U,936:C,4400:R,881:VR		
+D	Veindigger_Leech	172	0	560:U		
+D	Bogy	173	0	825:C,940:U		
 D	Cargo_Crab_Colin	173	1	4400:A,4400:A,881:VC,881:VC,17650:U		
+D	Clipper	173	0	4400:C,881:U		
+D	Combat_KT	173	0	922:C,891:U,924:VR		
 D	Dame_Blanche	173	1	1280:A,1280:VC,1280:C,1280:C		
-D	Dazbog_Korroloka	173	1			
 D	Falcatus_Aranei	173	1	838:VC,838:VC,838:VC,18040:C		
-D	Gloom_Phantom_Korroloka	173	1			
-D	Jammer_Leech	173	1			
-D	Korroloka_Leech	173	1			
-D	Land_Worm_Korroloka	173	0	643:VR		
-D	Magh_Bihu_Korroloka	173	1			
+D	Gigas_Foreman	173	0	1985:U,497:U,12290:R,499:VR,1836:SR		
+D	Gigas_Stonecarrier	173	0	1985:U,497:U,12290:R,499:VR,1836:SR		
+D	Gigas_Stonegrinder	173	0	1985:U,497:U,12290:R,499:VR,1836:SR		
+D	Gigas_Stonemason	173	0	1985:U,497:U,12290:R,499:VR,1836:SR		
+D	Goblin_Bounty_Hunter	173	0	508:R,507:VR		
+D	Greater_Pugil_KT_GM	173	0	868:U		
+D	Greater_Pugil_fished	173	0	868:U		
+D	Huge_Spider	173	0	838:VR		
+D	Jelly_KT_GM	173	0	637:C,637:U,637:U		
+D	Kraken_fished	173	0	888:C,4484:R,770:VR		
+D	Land_Worm_Korroloka	173	0	768:C,640:U,642:R,643:VR		
 D	Morion_Worm	173	1	18136:U		
+D	Sea_Monk	173	0	888:C,4484:VR		
+D	Seeker_Bats_KT_RP_Qufim	173	0	922:VC,891:U,924:VR		
+D	Snipper_fished	173	0	936:C,4400:R,881:VR		
+D	Spool_Leech	173	0	924:U		
 D	Thoon	173	1	16024:U		
+D	Thread_Leech	173	0	924:U,1125:VR		
+D	Thunder_Elemental	173	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	173	0	4109:A,4109:C,4109:C		
+D	Air_Elemental	174	0	4106:A,4106:C,4106:C		
 D	Amemet	174	1	1275:A,1275:VC,1275:C,1275:C		
 D	Arachne	174	1	1270:A,1270:VC,1270:C,1270:C		
 D	Bloodthirster_Madkix	174	1	507:A,508:A,748:A,17926:C		
 D	Cancer	174	1	4400:A,4400:VC,936:U,16945:R,881:A		
-D	Dervos_Ghost	174	1			
-D	Gizerls_Ghost	174	1			
-D	Gordovs_Ghost	174	1			
+D	Cave_Worm_KT	174	0	768:C,640:U,641:R,1051:R,737:VR		
+D	Deinonychus	174	0	853:U,1051:VR		
+D	Devil_Manta_fished	174	0	876:C,4484:U,1312:R		
+D	Diplopod	174	0	897:C,896:U,1473:VR		
+D	Fire_Elemental	174	0	4104:A,4104:C,4104:C		
+D	Goblin_Alchemist	174	0	1428:U,4702:U,4719:R,4613:VR,4618:VR,4741:R,4750:R		
+D	Goblin_Bandit	174	0	511:R,510:VR,748:VR		
+D	Goblin_Mercenary	174	0	1426:R,508:R,507:VR		
+D	Goblin_Tamer	174	0	1434:U,1541:C,17017:U		
+D	Greater_Cockatrice	174	0	4435:C,842:U,854:VR		
 D	Guivre	174	1	1124:C,1122:C,909:VC		
-D	Kettenkaefer	174	1			
-D	Koura	174	1			
+D	Haunt	174	0	940:C,827:U,1844:R,1051:R		
+D	Kuftal_Delver	174	0	3541:U,3542:R,768:C,640:U,737:VR		
+D	Kuftal_Digger	174	0	768:C,640:U,641:R,738:VR		
+D	Ladon	174	0	1124:R,1122:U,866:R		
+D	Machairodus	174	0	3541:U,3542:R,2518:U,5668:R		
 D	Mimic	174	1	1051:A		
-D	Moki	174	1			
-D	Pekapeka	174	1			
+D	Ovinnik	174	0	884:C,2121:U		
 D	Pelican	174	1	12382:A,4435:C,854:C,4435:C,854:C,4435:C,854:C,4435:C,854:C		
 D	Phantom_Worm	174	1	18140:U		
+D	Recluse_Spider	174	0	1051:R,838:U,1148:R		
+D	Robber_Crab	174	0	4400:C,881:U,1051:R,1193:VR		
 D	Sabotender_Mariachi	174	1	916:A,17981:U,1236:U,1592:U		
-D	Sabotender_Sediendo	174	0	4509:U		
-D	Specter_Worm	174	1			
-D	Tangaroa	174	1			
+D	Sabotender_Sediendo	174	0	4509:U,1817:U,1236:U,916:U,1051:R		
+D	Sand_Lizard	174	0	926:C,4362:U,852:R,1051:R		
+D	Scavenger_Crab_fished	174	0	1051:R,936:VC,936:VC,4400:C,4400:C,881:U		
+D	Stygian_Pugil_fished	174	0	1051:R		
 D	Yowie	174	1	1296:A,1296:U,1296:R,853:C		
-D	Allied_Armored_Belfry	175	1			
-D	Dhoul	175	1			
-D	Ellylldan	175	1			
-D	Enkelados_Eldieme	175	1			
+D	Earth_Elemental	175	0	4107:A,4107:C,4107:C		
+D	Eastern_Spriggan	175	0	940:VR		
 D	Ethniu	175	1	2858:A,2858:C,2275:C,747:R,2858:C,2859:VC,19128:C,16376:U		
-D	Eurytos	175	1			
-D	Giltine	175	1			
-D	Jagidbod_of_Clan_Reaper	175	1			
-D	Kaiser_Behemoth_S	175	1			
+D	Gazer	175	0	914:C,939:C		
+D	Goblin_Blastmaster	175	0	511:R,510:VR		
+D	Goblin_Corpsman	175	0	511:R,510:VR		
+D	Goblin_Freesword	175	0	508:R,507:VR		
+D	Goblin_Pioneer	175	0	2542:R,2543:R		
+D	Hell_Hound	175	0	858:U,940:R		
+D	Ice_Elemental	175	0	4105:A,4105:C,4105:C		
+D	Ignis_Djinn	175	0	2549:VC,18729:C		
 D	Laelaps	175	1	2813:U,2821:U		
-D	Maat_campaign	175	1			
-D	One-eyed_Gwajboj_S	175	1			
-D	SaJho_Shieldbreaker	175	1			
-D	Sharpshot_Luttdrutt	175	1			
+D	Lich_ENS	175	0	880:C,940:U		
+D	Lost_Soul_war_ENS	175	0	880:C,940:R		
+D	Northern_Spriggan	175	0	940:VR		
+D	Orcish_Brawler_past	175	0	2557:U,2525:R		
+D	Orcish_Chasseur	175	0	2557:U		
+D	Orcish_Cursemaker	175	0	2525:VR		
+D	Orcish_Trooper_past	175	0	2557:U,2510:R		
+D	Revenant_SoZ_ENS_FY	175	0	825:C,940:R,529:VR		
+D	Southern_Spriggan	175	0	940:VR		
 D	Tethra	175	1	2858:A,2858:C,2275:C,747:R,2858:C,2859:VC,18617:C,16302:U		
+D	War_Smilodon	175	0	2518:U,5668:R		
+D	Western_Spriggan	175	0	940:VR		
 D	Abyss_Sahagin	176	1	1435:VC,4981:C,5074:R,5073:SR		
-D	Bakunawa	176	1			
-D	Bog_Sahagin	176	0	4514:VR		
+D	Bigclaw_aggro	176	0	936:R,4400:C,881:U,1055:VR		
+D	Bigclaw_fished	176	0	936:R,4400:C,881:U,1055:VR		
+D	Blubber_Eyes	176	0	939:C,1290:R,1059:R		
+D	Bog_Sahagin	176	0	888:C,624:R,1059:R,4514:VR,4484:R,793:VR,4360:VR,4443:VR		
+D	Brook_Sahagin	176	0	888:C,4579:R,1664:U,1055:R,4599:VR,1542:R,1480:VR,792:VR		
 D	Charybdis	176	1	17652:A,4484:C,792:U,1311:VR		
+D	Coastal_Sahagin	176	0	888:U,1435:U,5022:U,4981:R,5072:R,4990:VR,5000:VR,5005:SR,5073:SR,887:VR		
 D	Coral_Sahagin	176	1	1428:VC,4750:C,4621:R,4638:R		
-D	Delta_Sahagin	176	0	4514:SR		
+D	Delta_Sahagin	176	0	1439:U,888:C,4484:R,4360:R,624:R,887:VR,4443:VR,4514:SR		
 D	Denn_the_Orcavoiced	176	1	4484:C,624:C,4360:R,4443:U,4514:VR,4981:R,5073:VR,5005:VR,5000:VR		
+D	Devil_Manta	176	0	876:C,4484:R,888:U		
+D	Dire_Bat_UDT_TC_SSG	176	0	922:VC,891:U,924:R,930:VR		
 D	Fyuu_the_Seabellow	176	1	14286:C,624:C,4360:U,4443:U,4514:R		
-D	Glyryvilu	176	1			
-D	Kanavid	176	1			
-D	Marsh_Sahagin	176	0	4514:VR		
+D	Ghast_blm	176	0	880:C,940:U,1055:R,4876:VR,4877:VR,4878:VR		
+D	Ghast_war	176	0	880:C,940:U,1055:R,4876:VR,4877:VR,4878:VR		
+D	Greatclaw	176	0	4400:C,881:U,1193:VR		
+D	Grotto_Pugil	176	0	868:U,1055:VR		
+D	Ironshell	176	0	4400:C,881:U,1055:VR		
+D	Lagoon_Sahagin	176	0	1428:U,4638:VR,4618:VR,4719:R,4741:R,4613:R,4703:R,887:SR		
+D	Lake_Sahagin	176	0	888:C,1664:U,4484:R,792:VR		
+D	Marsh_Sahagin	176	0	1059:R,888:C,4484:R,624:R,4360:R,4443:VR,4514:VR,793:VR		
 D	Masan	176	1	1271:A,924:VC,924:VC,930:C		
 D	Mimic	176	1	1059:A		
+D	Mindgazer_SSG	176	0	939:C,1291:R,4754:U		
+D	Mousse_SSG	176	0	637:C,637:C		
 D	Mouu_the_Waverider	176	1	16883:U,624:C,4360:R,4443:R,4484:VC,4514:R		
 D	Namtar	176	1	880:A,1273:A,880:A,940:U		
+D	Nightmare_Bats_NM_SSG	176	0	922:C,891:U,930:R,1133:VR		
 D	Novv_the_Whitehearted	176	1	624:C,4360:U,4443:U,4741:U,4719:U,4613:R,4618:R,13804:C		
 D	Ocean_Sahagin	176	1	1439:VC,4484:C,16855:R		
+D	Ooze	176	0	637:C,637:C,1055:R		
 D	Pahh_the_Gullcaller	176	1	16882:VC,624:C,4360:R,4443:R,4514:R		
+D	Pond_Sahagin	176	0	888:VC,1664:U,4484:R,792:VR		
 D	Qull_the_Shellbuster	176	1	17503:C,624:C,4360:C,4443:U,4514:R		
+D	Razorjaw_Pugil	176	0	868:U,1059:R		
+D	Riparian_Sahagin	176	0	888:C,1664:U,1542:R,1055:VR,792:VR		
+D	Rivulet_Sahagin	176	0	888:U,4579:U,1055:R,4704:U,4718:R		
+D	Robber_Crab_SSG	176	0	4400:C,881:U,1193:VR		
+D	Rock_Crab	176	0	4400:C,881:U,1059:R,936:VR		
+D	Rock_Crab_fished	176	0	4400:C,881:U,1059:R,936:VR		
+D	Royal_Leech	176	0	1979:VC,1979:VC,1125:VR		
+D	Sahagin_Parasite	176	0	924:U,930:R,1125:VR		
+D	Sea_Bonze	176	0	888:C,4484:VR		
 D	Sea_Hog	176	1	1274:A,4484:A,4484:A,4484:A		
 D	Seww_the_Squidlimbed	176	1	1483:A		
-D	Swamp_Sahagin	176	0	4514:SR		
+D	Shore_Sahagin	176	0	1427:U,888:U,887:VR		
+D	Spring_Sahagin	176	0	4290:U,4484:U,4701:U,1481:VR		
+D	Swamp_Sahagin	176	0	1059:R,888:C,624:R,4484:R,4443:VR,793:VR,4360:VR,4514:SR		
+D	Thunder_Elemental	176	0	4108:A,4108:C,4108:C		
+D	Undead_Bats_SSG	176	0	922:C,891:U,924:VR		
+D	Vampire_Bat	176	0	922:C,891:U,924:R,1055:R		
 D	Voll_the_Sharkfinned	176	1	13875:U,624:C,4360:U,4443:VR,4484:U		
+D	Water_Elemental	176	0	4109:A,4109:C,4109:C		
 D	Worr_the_Clawfisted	176	1	17504:C,624:C,4360:U,4443:U,4514:R		
 D	Wuur_the_Sandcomber	176	1	18137:U,624:C,4360:U,4443:U,4514:R		
 D	Yarr_the_Pearleyed	176	1	624:C,4443:U,4360:U,4484:C,4514:R,4613:VR,4750:R,4719:VR,4741:VR,4618:VR		
 D	Zuug_the_Shoreleaper	176	1	16884:C,624:C,4360:U,4443:R,4514:R		
-D	Bisa	177	1			
+D	Air_Elemental	177	0	4106:A,4106:C,4106:C		
 D	Brigandish_Blade	177	1	1420:A,1420:C,1441:VC		
+D	Caretaker	177	0	1165:R,914:U		
+D	Detector	177	0	1060:R		
+D	Dustbuster	177	0	1060:VR,1430:U,954:C,914:U		
+D	Earth_Elemental	177	0	4107:A,4107:C,4107:C		
+D	Enkidu	177	0	644:C,955:R		
+D	Fire_Elemental	177	0	4104:A,4104:C,4104:C		
+D	Ice_Elemental	177	0	4105:A,4105:C,4105:C		
 D	Mimic	177	1	1060:A		
+D	Mystic_Weapon	177	0	1060:R		
+D	Ornamental_Weapon	177	0	1060:R		
 D	Steam_Cleaner	177	1	1418:A,1418:C,1441:C,17511:U,1445:R		
-D	Trna	177	1			
-D	Uptala	177	1			
+D	Thunder_Elemental	177	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	177	0	4109:A,4109:C,4109:C		
 D	Zipacna	177	1	1424:A,1424:C,1442:C,17804:U		
-D	Aura_Statue	178	0	2388:VR		
-D	Bai_Hu	178	1			
-D	Byakko_pet	178	1			
+D	Air_Elemental	178	0	4106:A,4106:C,4106:C		
+D	Aura_Butler	178	0	1165:R,914:U		
+D	Aura_Gear	178	0	1165:R,914:U		
+D	Aura_Pot	178	0	954:U,1430:U,914:R,1195:R		
+D	Aura_Sculpture	178	0	644:C,3541:U,3543:R,955:R		
+D	Aura_Statue	178	0	644:U,955:R,1132:VR,2388:VR		
+D	Dark_Elemental	178	0	4111:A,4111:C,4111:C		
+D	Earth_Elemental	178	0	4107:A,4107:C,4107:C		
 D	Faust	178	1	1421:A,1421:C,1442:C,16838:U		
-D	Genbu_pet	178	1			
+D	Fire_Elemental	178	0	4104:A,4104:C,4104:C		
+D	Ice_Elemental	178	0	4105:A,4105:C,4105:C		
 D	Kirin	178	1	17567:C,12562:C,4748:U,4818:U		
 D	Mother_Globe	178	1	1419:A,1419:C,1441:C,17774:U		
 D	Olla_Grande	178	1	1425:A,1425:C,1441:C,16956:U,1445:R		
-D	Olla_Media	178	1			
-D	Olla_Pequena	178	1			
-D	Qilin	178	1			
-D	Qing_Long	178	1			
-D	Seiryu_pet	178	1			
-D	Slave_Globe	178	1			
-D	Suzaku_pet	178	1			
+D	Thunder_Elemental	178	0	4108:A,4108:C,4108:C		
 D	Ullikummi	178	1	1423:A,1423:C,1442:C,18199:U		
-D	Xuan_Wu	178	1			
-D	Zhu_Que	178	1			
-D	Counselor_Gadalar	179	1			
-D	Counselor_Najelith	179	1			
-D	Counselor_Rughadjeen	179	1			
-D	Counselor_Zazarg	179	1			
-D	Esoteric_Scrivening	179	1			
-D	Kamlanaut	179	1			
-D	Kamlanaut_2	179	1			
-D	Ark_Angel_EV	180	1			
-D	Ark_Angel_EV_2	180	1			
-D	Ark_Angel_GK	180	1			
-D	Ark_Angel_GK_2	180	1			
-D	Ark_Angel_HM	180	1			
-D	Ark_Angel_HM_2	180	1			
-D	Ark_Angel_MR	180	1			
-D	Ark_Angel_MR_2	180	1			
-D	Ark_Angel_TT	180	1			
-D	Ark_Angel_TT_2	180	1			
-D	Ark_Angels_Mandragora	180	1			
-D	Ark_Angels_Mandragora_2	180	1			
-D	Ark_Angels_Tiger	180	1			
-D	Ark_Angels_Tiger_2	180	1			
-D	Ark_Angels_Wyvern	180	1			
-D	Ark_Angels_Wyvern_2	180	1			
-D	Exoplates	181	1			
-D	Exoplates_2	181	1			
-D	Orbital	181	1			
-D	Orbital_2	181	1			
-D	Albino_Antlion	182	1			
-D	Anguis	182	1			
-D	Anhanguera	182	1			
-D	Annihilative_Adenium	182	1			
-D	Anthracite_Antlion	182	1			
-D	Barra_Edinazu	182	1			
-D	Bedraggled_Bale	182	1			
-D	Begrimed_Bale	182	1			
-D	Berry_Syrup	182	1			
-D	Cait_Sith_Ceithir	182	1			
-D	Caldera_Crab	182	1			
-D	Canis_Dirus	182	1			
-D	Coeurl_Mystic	182	1			
-D	Coeurl_Prentice	182	1			
-D	Coeurl_Tiro	182	1			
-D	Cyanic_Crab	182	1			
-D	Damask_Crab	182	1			
-D	Electrified_Yanthu	182	1			
-D	Elemental_Gyves	182	1			
-D	GloomScale	182	1			
-D	Gloomtalon	182	1			
-D	Grenade_Syrup	182	1			
-D	Harpimaira	182	1			
-D	Iron_CraniumV1	182	1			
-D	Iron_CraniumV2	182	1			
-D	Ironclad_Harbinger	182	1			
-D	Ironclad_Vaporizer	182	1			
-D	Jebutoise	182	1			
-D	Killer_Korrigan	182	1			
-D	Lady_Lilith	182	1			
-D	Larzos	182	1			
-D	Leucosia	182	1			
-D	Ligeia	182	1			
-D	Lilith_Ascendant	182	1			
-D	Lunatic_Lycopodium	182	1			
-D	Malicious_Magpie	182	1			
-D	Mingyi	182	1			
-D	Morbid_Molasses	182	1			
-D	Murderous_Mandragora	182	1			
-D	Myin	182	1			
-D	Myrmeleontide	182	1			
-D	Natrix	182	1			
-D	Ne	182	1			
-D	Pardus	182	1			
-D	Pernicious_Pachypodium	182	1			
-D	Portia	182	1			
-D	Pteranodon	182	1			
-D	Ragelise	182	1			
-D	Raidne	182	1			
-D	Saltopus	182	1			
-D	Sanguine_Sapsucker	182	1			
-D	Scorched_Yanthu	182	1			
-D	Sin	182	1			
-D	Sitke	182	1			
-D	Tapana	182	1			
-D	Tapanas_Minion	182	1			
-D	Varanus	182	1			
-D	Yahhta	182	1			
-D	Auspicious_Entity_Dark	183	1			
-D	Auspicious_Entity_Earth	183	1			
-D	Auspicious_Entity_Ice	183	1			
-D	Auspicious_Entity_Wind	183	1			
-D	Lofty_Adamantoise	183	1			
-D	Lofty_Behemoth	183	1			
-D	Lofty_Elasmoth	183	1			
-D	Lofty_Ferromantoise	183	1			
-D	Lofty_Harpeia	183	1			
-D	Lofty_Wyrm	183	1			
-D	Lofty_Zilant	183	1			
-D	Mired_Alfard	183	1			
-D	Mired_Cerberus	183	1			
-D	Mired_Hydra	183	1			
-D	Mired_Khimaira	183	1			
-D	Mired_Khrysokhimaira	183	1			
-D	Mired_Mantis	183	1			
-D	Mired_Orthrus	183	1			
-D	Paramount_Botulus	183	1			
-D	Paramount_Gallu	183	1			
-D	Paramount_Harpeia	183	1			
-D	Paramount_Ironclad	183	1			
-D	Paramount_Mantis	183	1			
-D	Paramount_Naraka	183	1			
-D	Soaring_Dvergr	183	1			
-D	Soaring_Dweorg	183	1			
-D	Soaring_Kumakatok	183	1			
-D	Soaring_Naraka	183	1			
-D	Soaring_Strigoi	183	1			
-D	Veiled_Amphiptere	183	1			
-D	Veiled_Gigaworm	183	1			
-D	Veiled_Ironclad	183	1			
-D	Veiled_Ixion	183	1			
-D	Veiled_Sanguiptere	183	1			
-D	Akvan	184	1			
-D	Disaster_Idol	184	1			
+D	Water_Elemental	178	0	4109:A,4109:C,4109:C		
+D	Ancient_Bat_LDT_MoS	184	0	922:C,924:VR		
+D	Bogy_LDT	184	0	540:C,940:R,529:VR		
+D	Chaos_Idol	184	0	1165:R,914:U		
 D	Epialtes	184	1	497:A,499:C,14018:U,12290:VC		
 D	Eurymedon	184	1	497:A,499:C,14018:U,12290:VC		
-D	Fomorian_Spear	184	1			
+D	Giant_Gatekeeper	184	0	1538:VR		
+D	Giant_Guard	184	0	1538:VR		
+D	Giant_Lobber	184	0	1199:R		
+D	Giant_Sentry	184	0	1538:VR		
+D	Gigas_Hallwatcher	184	0	1036:R		
+D	Gigas_Punisher	184	0	1036:R		
+D	Gigas_Sculptor	184	0	1036:R		
+D	Goblin_Leecher	184	0	4666:R,4680:R,4667:R,4681:VR,4733:R,4745:R,4744:VR,4746:VR,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Mugger	184	0	12449:VR,12705:VR,12833:VR,12961:VR		
 D	Hippolytos	184	1	497:A,499:C,14018:U,12290:VC		
-D	Orna	184	1			
+D	Light_Elemental	184	0	4110:A,4110:C,4110:C		
+D	Magic_Pot	184	0	954:C,914:U		
+D	Magic_Urn	184	0	954:C,914:U,1036:VR		
+D	Seeker_Bats_LDT	184	0	922:C		
+D	Thunder_Elemental	184	0	4108:A,4108:C,4108:C		
 D	Tyrant	184	1	2845:U		
 D	Arch_Overlord_Tombstone	185	1	11774:U,19790:U,11816:U,3495:C,1474:U,1470:R,749:R,748:R,1453:VR,1452:VR		
-D	Battlechoir_Gitchfotch	185	1			
 D	Bladeburner_Rokgevok	185	1	3405:A,11772:C,1453:VR,3495:C,1516:VR,1517:VR,1519:VR		
 D	Bloodfist_Voshgrosh	185	1	3407:A,11773:C,1453:VR,3495:C,1516:VR,1517:VR,1519:VR		
 D	Overlords_Tombstone	185	1	3404:A,1474:U,749:R,3495:R,1470:VR,748:VR,1452:VR,1453:VR		
 D	Reapertongue_Gadgquok	185	1	3353:VC,1453:VR,3495:R,1516:VR,1517:VR,1519:VR		
-D	Soulsender_Fugbrag	185	1			
+D	Serjeant_Tombstone	185	0	1474:U,749:VR,1470:VR,748:VR,1452:VR		
 D	Spellspear_Djokvukk	185	1	3408:A,10973:C,1453:VR,3495:C,1516:VR,1517:VR,1519:VR		
 D	Steelshank_Kratzvatz	185	1	3406:A,10972:C,1453:VR,3495:C,1516:VR,1517:VR,1519:VR		
+D	Vanguard_Amputator	185	0	1516:VR,1517:VR,1519:VR,3495:VR		
+D	Vanguard_Backstabber	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3382:R		
+D	Vanguard_Bugler	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3381:R		
+D	Vanguard_Dollmaster	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3382:R		
+D	Vanguard_Footsoldier	185	0	1516:VR,1517:VR,1519:VR,3495:VR		
+D	Vanguard_Grappler	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3381:R		
+D	Vanguard_Gutslasher	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3381:R		
+D	Vanguard_Hawker	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3383:R		
+D	Vanguard_Impaler	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3383:R		
+D	Vanguard_Mesmerizer	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3383:R		
+D	Vanguard_Neckchopper	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3382:R		
+D	Vanguard_Pillager	185	0	1516:VR,1517:VR,1519:VR,3495:VR		
+D	Vanguard_Predator	185	0	1516:VR,1517:VR,1519:VR,3495:VR		
+D	Vanguard_Trooper	185	0	1516:VR,1517:VR,1519:VR,3495:VR,3381:R		
+D	Vanguard_Vexer	185	0	1516:VR,1517:VR,1519:VR,3495:VR		
 D	Voidstreaker_Butchnotch	185	1	3353:VC,1453:VR,3495:R,1516:VR,1517:VR,1519:VR		
-D	Warchief_Tombstone	185	1			
 D	Wyrmgnasher_Bjakdek	185	1	3353:VC,1453:VR,3495:R,1516:VR,1517:VR,1519:VR		
-D	Adamantking_Image	186	1			
+D	Adamantking_Effigy	186	0	1474:U,749:VR,1470:VR,748:VR,1455:VR		
 D	Arch_GuDha_Effigy	186	1	11670:U,18519:U,11817:U,1474:U,749:R,3496:U,1470:VR,748:VR,1455:VR,1456:VR		
 D	BuBho_Truesteel	186	1	3413:A,19767:C,1469:VR,1470:VR,1521:VR,1456:VR,3496:C		
 D	GiPha_Manameister	186	1	3354:VC,1469:VR,1470:VR,1521:VR,3496:R,1456:VR		
@@ -3216,19 +5065,77 @@ D	GuDha_Effigy	186	1	3409:A,1474:U,749:R,3496:R,1470:VR,748:VR,1455:VR,1456:VR
 D	GuNhi_Noondozer	186	1	3354:VC,1469:VR,1470:VR,1521:VR,3496:R,1456:VR		
 D	KoDho_Cannonball	186	1	3354:VC,1469:VR,1470:VR,1521:VR,3496:R,1456:VR		
 D	RaGho_Darkfount	186	1	3411:A,11776:C,1469:VR,1470:VR,1521:VR,1456:VR,3496:C		
+D	Vanguard_Beasttender	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3386:R		
+D	Vanguard_Beasttender_Large	186	0	3386:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Constable	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3386:R		
+D	Vanguard_Constable_Large	186	0	3386:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Defender	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3384:R		
+D	Vanguard_Defender_Large	186	0	3384:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Drakekeeper	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3385:R		
+D	Vanguard_Drakekeeper_Large	186	0	3385:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Hatamoto	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3385:R		
+D	Vanguard_Hatamoto_Large	186	0	3385:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Kusa	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3384:R		
+D	Vanguard_Kusa_Large	186	0	3384:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Mason	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3387:R		
+D	Vanguard_Mason_Large	186	0	3387:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Militant	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3385:R		
+D	Vanguard_Militant_Large	186	0	3385:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Minstrel	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3387:R		
+D	Vanguard_Minstrel_Large	186	0	3387:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Protector	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3387:R		
+D	Vanguard_Protector_Large	186	0	3387:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Purloiner	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3386:R		
+D	Vanguard_Purloiner_Large	186	0	3386:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Thaumaturge	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3387:R		
+D	Vanguard_Thaumaturge_Large	186	0	3387:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Undertaker	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3386:R		
+D	Vanguard_Undertaker_Large	186	0	3386:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Vigilante	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3385:R		
+D	Vanguard_Vigilante_Large	186	0	3385:R,1469:VR,1470:VR,1521:VR,3496:U		
+D	Vanguard_Vindicator	186	0	1469:VR,1470:VR,1521:VR,3496:VR,3384:R		
+D	Vanguard_Vindicator_Large	186	0	3384:R,1469:VR,1470:VR,1521:VR,3496:U		
 D	Vazhe_Pummelsong	186	1	3412:A,17358:C,1469:VR,1470:VR,1521:VR,1456:VR,3496:C		
 D	ZeVho_Fallsplitter	186	1	3354:VC,1469:VR,1470:VR,1521:VR,3496:R,1456:VR		
 D	ZoPha_Forgesoul	186	1	3410:A,11775:C,1469:VR,1470:VR,1521:VR,1456:VR,3496:C		
 D	Arch_Tzee_Xicu_Idol	187	1	10933:U,19295:U,11818:U,1474:U,748:VR,749:R,1470:VR,3497:U,1450:VR		
-D	Avatar_Idol	187	1			
+D	Avatar_Icon	187	0	1474:U,749:VR,1470:VR,748:VR,1449:VR		
 D	Fuu_Tzapo_the_Blessed	187	1	3416:A,11030:C,1466:VR,1464:VR,1518:VR,1450:VR,3497:C		
 D	Haa_Pevi_the_Stentorian	187	1	3355:VC,1466:VR,1464:VR,1518:VR,1450:VR,3497:R		
 D	Loo_Hepe_the_Eyepiercer	187	1	3355:VC,1466:VR,1464:VR,1518:VR,1450:VR,3497:R		
-D	Maa_Febi_the_Steadfast	187	1			
-D	Muu_Febi_the_Steadfast	187	1			
 D	Naa_Yixo_the_Stillrage	187	1	3417:A,11672:C,1466:VR,1464:VR,1518:VR,1450:VR,3497:C		
 D	Tee_Zaksa_the_Ceaseless	187	1	3418:A,10932:C,1466:VR,1464:VR,1518:VR,1450:VR,3497:C		
 D	Tzee_Xicu_Idol	187	1	3414:A,1474:U,748:VR,749:R,1470:VR,3497:R,1450:VR		
+D	Vanguard_Assassin	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3390:R		
+D	Vanguard_Assassin_Large	187	0	3390:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Chanter	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3390:R		
+D	Vanguard_Chanter_Large	187	0	3390:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Exemplar	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3389:R		
+D	Vanguard_Exemplar_Large	187	0	3389:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Inciter	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3388:R		
+D	Vanguard_Inciter_Large	187	0	3388:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Liberator	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3389:R		
+D	Vanguard_Liberator_Large	187	0	3389:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Ogresoother	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3391:R		
+D	Vanguard_Ogresoother_Large	187	0	3391:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Oracle	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3388:R		
+D	Vanguard_Oracle_Large	187	0	3388:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Partisan	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3389:R		
+D	Vanguard_Partisan_Large	187	0	3389:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Persecutor	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3391:R		
+D	Vanguard_Persecutor_Large	187	0	3391:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Prelate	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3389:R		
+D	Vanguard_Prelate_Large	187	0	3389:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Priest	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3390:R		
+D	Vanguard_Priest_Large	187	0	3390:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Salvager	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3388:R		
+D	Vanguard_Salvager_Large	187	0	3388:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Sentinel	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3391:R		
+D	Vanguard_Sentinel_Large	187	0	3391:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Skirmisher	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3391:R		
+D	Vanguard_Skirmisher_Large	187	0	3391:R,1464:VR,1466:VR,1518:VR,3497:U		
+D	Vanguard_Visionary	187	0	1464:VR,1466:VR,1518:VR,3497:VR,3388:R		
+D	Vanguard_Visionary_Large	187	0	3388:R,1464:VR,1466:VR,1518:VR,3497:U		
 D	Wuu_Qoho_the_Razorclaw	187	1	3355:VC,1466:VR,1464:VR,1518:VR,1450:VR,3497:R		
 D	Xoo_Kaza_the_Solemn	187	1	3355:VC,1466:VR,1464:VR,1518:VR,1450:VR,3497:R		
 D	Xuu_Bhoqa_the_Enigma	187	1	3415:A,11671:C,1466:VR,1464:VR,1518:VR,1450:VR,3497:C		
@@ -3245,7 +5152,7 @@ D	Eremix_Snottynostril	188	1	3356:C,1470:VR,1520:VR
 D	Feralox_Honeylips	188	1	3421:A,19762:C,1470:VR,1520:VR		
 D	Gabblox_Magpietongue	188	1	3356:C,1470:VR,1520:VR		
 D	Goblin_Golem	188	1	3419:A,1474:U,748:VR,749:R,1470:VR		
-D	Goblin_Statue	188	1			
+D	Goblin_Replica	188	0	1474:U,749:VR,1470:VR,748:VR		
 D	Hermitrix_Toothrot	188	1	3356:C,1470:VR,1520:VR		
 D	Humnox_Drumbelly	188	1	3356:C,1470:VR,1520:VR		
 D	Jabbrox_Grannyguise	188	1	3356:C,1470:VR,1520:VR		
@@ -3269,68 +5176,289 @@ D	Ticktox_Beadyeyes	188	1	3356:C,1470:VR,1520:VR
 D	Trailblix_Goatmug	188	1	3356:C,1470:VR,1520:VR		
 D	Tufflix_Loglimbs	188	1	3356:C,1470:VR,1520:VR		
 D	Tymexox_Ninefingers	188	1	3356:C,1470:VR,1520:VR		
+D	Vanguard_Alchemist	188	0	1470:VR,1520:VR,3394:R		
+D	Vanguard_Alchemist_Large	188	0	3394:R,1470:VR,1520:VR		
+D	Vanguard_Ambusher	188	0	1470:VR,1520:VR,3392:R		
+D	Vanguard_Ambusher_Large	188	0	3392:R,1470:VR,1520:VR		
+D	Vanguard_Armorer	188	0	1470:VR,1520:VR,3393:R		
+D	Vanguard_Armorer_Large	188	0	3393:R,1470:VR,1520:VR		
+D	Vanguard_Dragontamer	188	0	1470:VR,1520:VR,3393:R		
+D	Vanguard_Dragontamer_Large	188	0	3393:R,1470:VR,1520:VR		
+D	Vanguard_Enchanter	188	0	1470:VR,1520:VR,3392:R		
+D	Vanguard_Enchanter_Large	188	0	3392:R,1470:VR,1520:VR		
+D	Vanguard_Hitman	188	0	1470:VR,1520:VR,3394:R		
+D	Vanguard_Hitman_Large	188	0	3394:R,1470:VR,1520:VR		
+D	Vanguard_Maestro	188	0	1470:VR,1520:VR,3394:R		
+D	Vanguard_Maestro_Large	188	0	3394:R,1470:VR,1520:VR		
+D	Vanguard_Necromancer	188	0	1470:VR,1520:VR,3392:R		
+D	Vanguard_Necromancer_Large	188	0	3392:R,1470:VR,1520:VR		
+D	Vanguard_Pathfinder	188	0	1470:VR,1520:VR,3395:R		
+D	Vanguard_Pathfinder_Large	188	0	3395:R,1470:VR,1520:VR		
+D	Vanguard_Pitfighter	188	0	1470:VR,1520:VR,3395:R		
+D	Vanguard_Pitfighter_Large	188	0	3395:R,1470:VR,1520:VR		
+D	Vanguard_Ronin	188	0	1470:VR,1520:VR,3395:R		
+D	Vanguard_Ronin_Large	188	0	3395:R,1470:VR,1520:VR		
+D	Vanguard_Shaman	188	0	1470:VR,1520:VR,3393:R		
+D	Vanguard_Shaman_Large	188	0	3393:R,1470:VR,1520:VR		
+D	Vanguard_Smithy	188	0	1470:VR,1520:VR,3395:R		
+D	Vanguard_Smithy_Large	188	0	3395:R,1470:VR,1520:VR		
+D	Vanguard_Tinkerer	188	0	1470:VR,1520:VR,3392:R		
+D	Vanguard_Tinkerer_Large	188	0	3392:R,1470:VR,1520:VR		
+D	Vanguard_Welldigger	188	0	1470:VR,1520:VR,3393:R		
+D	Vanguard_Welldigger_Large	188	0	3393:R,1470:VR,1520:VR		
 D	Wasabix_Callusdigit	188	1	3356:C,1470:VR,1520:VR		
 D	Wilywox_Tenderpalm	188	1	3423:A,11032:C,1470:VR,1520:VR		
 D	Wyrmwix_Snakespecs	188	1	3356:C,1470:VR,1520:VR		
-D	Airi	190	1			
 D	Ankou	190	1	18604:VC		
-D	Arcus_Blades	190	1			
 D	Barbastelle	190	1	17967:C		
+D	Carrion_Worm	190	0	768:C,640:U,642:R,736:VR		
 D	Cemetery_Cherry	190	1	17070:R,722:R		
-D	Corrupted_Soffeil	190	1			
-D	Corrupted_Ulbrig	190	1			
-D	Corrupted_Yorgos	190	1			
+D	Cherry_Sapling	190	0	953:VC,574:R		
+D	Crypt_Ghost	190	0	825:C,940:U,12922:U,529:R,1027:VR		
+D	Ding_Bats	190	0	922:C,1112:U		
+D	Enchanted_Bones_blm	190	0	880:C		
+D	Enchanted_Bones_war	190	0	880:C		
+D	Goblin_Ambusher	190	0	937:C,2757:R,1027:VR,12440:VR,12696:VR,12824:VR,12952:VR		
+D	Goblin_Butcher	190	0	2757:R,1027:VR,12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Gambler	190	0	2757:R,952:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Gruel	190	0	13364:R,1027:R		
+D	Goblin_Leecher	190	0	2757:R,4666:R,4680:R,4667:R,4681:VR,4733:R,4745:R,4744:VR,4746:VR,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Mugger	190	0	2757:R,12449:VR,12705:VR,12833:VR,12961:VR		
+D	Goblin_Thug	190	0	4387:C,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Goblin_Tinkerer	190	0	1027:VR,2757:R,12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Weaver	190	0	817:R,824:VR,818:VR,825:VR,12472:VR,12728:VR,12856:VR,12984:VR		
+D	Grave_Bat	190	0	922:U,891:U,924:VR		
 D	Gwyllgi	190	1	15940:C		
-D	Hahava	190	1			
-D	Iruci	190	1			
-D	Pey	190	1			
+D	Hati	190	0	858:C,940:U		
+D	Locus_Armet_Beetle	190	0	846:C,889:U,894:R		
+D	Locus_Cutlass_Scorpion	190	0	897:VC,896:U,1473:R		
+D	Locus_Dire_Bat	190	0	922:C,924:VR		
+D	Locus_Hati	190	0	858:C,940:U		
+D	Locus_Lemures	190	0	940:C,827:U		
+D	Locus_Spartoi_Sorcerer	190	0	880:VC,940:C,4759:VR,4788:VR,4789:VR,4760:VR,4814:VR		
+D	Locus_Spartoi_Warrior	190	0	880:VC,940:VR		
+D	Locus_Thousand_Eyes	190	0	939:C,4754:R		
+D	Locus_Tomb_Worm	190	0	768:C,640:U,642:R,736:VR		
+D	Mouse_Bat_KRT	190	0	922:C,891:U,924:VR		
+D	Nachzehrer_blm	190	0	880:C,1027:R		
+D	Nachzehrer_war	190	0	880:C,1027:R		
+D	Plague_Bats	190	0	1027:R,922:C		
+D	Rock_Eater_KRT	190	0	768:A,640:C,642:U,13440:R,1027:R		
+D	Spartoi_Sorcerer	190	0	880:VC,940:C,4759:VR,4788:VR,4789:VR,4760:VR,4814:VR		
+D	Spartoi_Warrior	190	0	880:VC,940:VR		
+D	Spook	190	0	825:C,940:C,13613:U,529:R		
+D	Stone_Eater	190	0	13440:R,768:VC,640:C,642:U		
+D	Tomb_Bat	190	0	1027:R,922:C,891:U,924:VR		
 D	Vrtra	190	1	1712:A,1712:A,1713:A,1713:A,15175:C		
-D	Celaeno	191	1			
+D	Wind_Bats_KRT	190	0	922:C		
 D	Chocoboleech	191	1	18412:A		
+D	Coral_Crab_Dangruf	191	0	936:C,4400:VR		
+D	Couloir_Leech	191	0	924:U		
 D	Fire_Elemental_SA	191	1	4104:A,4104:C,4104:C		
+D	Fume_Lizard	191	0	926:C,4362:U		
 D	Geyser_Lizard	191	1	12567:C,852:C,4362:C		
-D	Natty_Gibbon	191	0	4468:U		
+D	Goblin_Ambusher	191	0	937:C,2758:R,1028:VR,12440:VR,12696:VR,12824:VR,12952:VR		
+D	Goblin_Bladesmith	191	0	3541:R,3543:R,12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Brigand	191	0	12449:VR,12705:VR,12833:VR,12961:VR		
+D	Goblin_Bushwhacker	191	0	3541:R,3543:R,937:U,12440:VR,12696:VR,12824:VR,12952:VR		
+D	Goblin_Butcher	191	0	2758:R,1028:VR,12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Conjurer	191	0	3541:R,3543:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Fisher	191	0	17390:R,17389:VR,17383:SR,17388:VR,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Goblin_Headsman	191	0	12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Healer	191	0	12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Thug	191	0	4387:C,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Goblin_Tinkerer	191	0	1028:VR,12432:VR,12944:VR,12688:VR,12816:VR		
+D	Goblin_Weaver	191	0	817:R,824:VR,818:VR,825:VR,12472:VR,12728:VR,12856:VR,12984:VR		
+D	Hoarder_Hare	191	0	856:U,4358:C		
+D	Land_Crab_fished	191	0	936:C,4400:R,881:VR		
+D	Natty_Gibbon	191	0	3541:R,3543:R,17296:C,4468:U		
+D	Prim_Pika	191	0	4358:C,534:U		
+D	Rock_Lizard	191	0	926:C		
+D	Steam_Lizard	191	0	926:C,4362:U,1028:R		
+D	Stone_Eater	191	0	13475:R,768:VC,1108:C,642:U		
 D	Teporingo	191	1	19045:VC		
+D	Thread_Leech_fished	191	0	924:U		
+D	Trimmer	191	0	3541:R,3543:R,4400:C,881:U,1193:VR		
+D	Wadi_Crab	191	0	936:C,4400:VR		
+D	Wadi_Hare	191	0	4358:C,534:C		
+D	Wadi_Leech	191	0	924:U		
+D	Wadi_Leech_fished	191	0	924:U		
+D	Witchetty_Grub	191	0	768:C,1108:U,642:R		
+D	Balloon	192	0	928:C,17316:U,12796:R		
+D	Battle_Bat	192	0	922:C,1029:R,924:VR		
+D	Battue_Bats	192	0	922:C		
+D	Blade_Bat_Inner_Horutoto	192	0	922:C,924:VR		
+D	Blob	192	0	1029:VR		
+D	Boggart	192	0	4716:R		
+D	Covin_Bat	192	0	922:C,924:VR		
+D	Deathwatch_Beetle	192	0	846:C,889:U,894:R		
+D	Goblin_Flesher	192	0	12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Gambler	192	0	1029:VR,952:R,12473:SR,12729:SR,12857:SR,12985:SR		
+D	Goblin_Leecher	192	0	2759:R,1029:VR,4666:R,4680:R,4667:R,4681:VR,4733:R,4745:R,4744:VR,4746:VR,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Lurcher	192	0	4387:C,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Goblin_Metallurgist	192	0	12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Mugger	192	0	2759:R,1029:VR,12449:VR,12705:VR,12833:VR,12961:VR		
+D	Goblin_Thug	192	0	4387:C,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Goblin_Trailblazer	192	0	937:C,12440:VR,12696:VR,12824:VR,12952:VR		
+D	Goblin_Weaver	192	0	817:R,824:VR,818:VR,825:VR,12472:VR,12728:VR,12856:VR,12984:VR		
+D	Magicked_Bones_club	192	0	880:C,16753:VR		
+D	Magicked_Bones_dagger	192	0	880:C,16753:VR		
 D	Maltha	192	1	14464:VC,637:VC		
 D	Nocuous_Weapon	192	1	19044:C		
+D	Skinnymajinx	192	0	880:C		
+D	Skinnymalinks	192	0	880:C,940:U		
 D	Slendlix_Spindlethumb	192	1	11494:U		
+D	Troika_Bats	192	0	922:C		
+D	Wendigo_blm	192	0	880:C,544:R,4824:VR		
+D	Wendigo_war	192	0	880:C,16447:U		
+D	Will-o-the-Wisp	192	0	928:C,17316:U		
 D	Agar_Agar	193	1	16030:U		
+D	Air_Elemental	193	0	4106:A,4106:C,4106:C,1030:R		
 D	Air_Elemental_SA	193	1	4106:A,4106:C,4106:C,1030:R		
-D	Aroma_Leech	193	1			
+D	Ancient_Bat	193	0	922:C,924:VR		
+D	Bilis_Leech	193	0	924:U		
+D	Blood_Bunny	193	0	856:U,4358:C		
 D	Bombast	193	1	16017:C		
+D	Buds_Bunny	193	0	856:U,4358:C		
+D	Clipper	193	0	936:C,881:R		
 D	Donggu	193	1	16022:C		
+D	Dung_Beetle	193	0	846:C,889:U,894:R		
+D	Fly_Agaric_OC	193	0	4374:C		
 D	Gerwitzs_Axe	193	1	16681:A		
-D	Gerwitzs_Soul	193	1			
 D	Gerwitzs_Sword	193	1	16940:A		
-D	Krabimanjaro	193	1			
+D	Goblin_Ambusher	193	0	937:C,12440:VR,12696:VR,12824:VR,12952:VR		
+D	Goblin_Butcher	193	0	12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Furrier	193	0	1030:R,1531:R,850:VR,848:VR,855:SR,506:UR,12442:SR,12698:SR,12826:SR,12954:SR		
+D	Goblin_Gambler	193	0	952:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Leecher	193	0	4666:R,4680:R,4667:R,4681:VR,4733:R,4745:R,4744:VR,4746:VR,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Mugger	193	0	12449:VR,12705:VR,12833:VR,12961:VR		
+D	Goblin_Pathfinder	193	0	1030:R,1531:R,12817:VR,12433:VR,12689:VR,12945:VR		
+D	Goblin_Shaman	193	0	1030:R,12474:UR,12730:UR,12858:UR,12986:UR		
+D	Goblin_Smithy	193	0	1030:R,12424:VR,12808:VR,12680:VR,12936:VR		
+D	Goblin_Tinkerer	193	0	12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goliath_Beetle_aggro	193	0	1030:VR,846:VC,889:C,894:U		
+D	Hognosed_Bat	193	0	922:C,924:VR		
+D	Jelly_MS_OC	193	0	637:U		
 D	Morbolger	193	1	1013:A,920:VC,920:VC,920:VC		
-D	Necroplasm	193	1			
-D	Polevik	193	1			
+D	Napalm	193	0	928:C,17316:U,1030:R,16522:R		
+D	Poison_Leech_OC	193	0	924:U,1125:VR		
+D	Rancid_Ooze_fished	193	0	637:C		
+D	Seeker_Bats_MoS_Ord	193	0	922:C,2777:U		
+D	Shrieker_OC	193	0	4374:C,4375:U		
+D	Slash_Pine	193	0	953:C,575:U,572:R,17134:VR		
+D	Snipper_OC	193	0	936:C,4400:R,881:VR		
+D	Stag_Crab	193	0	936:C,4400:R,881:VR		
+D	Stalking_Sapling_OC	193	0	953:C,573:U,572:R,575:VR		
+D	Stink_Bats	193	0	922:C,2777:U		
+D	Stroper	193	0	920:A,920:C,920:U,1030:R,13118:R		
+D	Stroper_Chyme	193	0	637:U,637:U,1030:R,15551:VR		
+D	Swagger_Spruce	193	0	953:C,573:U,572:R,575:R		
+D	Targe_Beetle	193	0	846:C,889:U,894:R		
+D	Thread_Leech_OC	193	0	924:U		
+D	Thread_Leech_fished	193	0	924:U		
+D	Vorpal_Bunny	193	0	856:U,4358:C		
+D	Water_Elemental	193	0	4109:A,4109:C,4109:C,1030:R		
+D	Will-o-the-Wisp	193	0	928:C,17316:U		
 D	Ah_Puch	194	1	18610:VC		
+D	Balloon_OHR	194	0	928:C,17316:U,17290:R		
+D	Battue_Bats	194	0	922:C		
+D	Black_Slime	194	0	637:C		
+D	Blade_Bat	194	0	922:C,924:VR		
 D	Bomb_King	194	1	928:A,13506:C,17316:VC		
-D	Custom_Cardian	194	1			
+D	Combat_OH	194	0	1029:VR,922:C,924:VR		
 D	Desmodont	194	1	11531:C		
 D	Doppelganger_Dio	194	1	940:A,16773:C		
 D	Doppelganger_Gog	194	1	940:A,16863:C		
+D	Eight_of_Batons	194	0	980:U		
+D	Eight_of_Coins	194	0	1006:U		
+D	Eight_of_Cups	194	0	967:U		
+D	Eight_of_Swords	194	0	993:U		
+D	Fetor_Bats	194	0	922:C		
+D	Five_of_Batons	194	0	1029:R,977:U		
+D	Five_of_Coins	194	0	1029:R,1003:U		
+D	Five_of_Cups	194	0	1029:R,964:U		
+D	Five_of_Swords	194	0	1029:R,990:U		
+D	Four_of_Batons	194	0	976:U		
+D	Four_of_Coins	194	0	1002:U		
+D	Four_of_Cups	194	0	963:U		
+D	Four_of_Swords	194	0	989:U		
+D	Fuligo	194	0	637:U		
+D	Ghoul_blm	194	0	880:U,4824:R,538:R		
+D	Ghoul_war	194	0	880:U,4824:R,538:R		
+D	Goblin_Ambusher	194	0	937:C,12440:VR,12696:VR,12824:VR,12952:VR		
+D	Goblin_Butcher	194	0	12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Thug	194	0	4387:C,12448:VR,12704:VR,12832:VR,12960:VR		
+D	Goblin_Tinkerer	194	0	12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Weaver	194	0	817:R,824:VR,818:VR,825:VR,12472:VR,12728:VR,12856:VR,12984:VR		
 D	Jack_of_Batons	194	1	983:U		
 D	Jack_of_Coins	194	1	1009:U		
 D	Jack_of_Cups	194	1	970:U		
 D	Jack_of_Swords	194	1	996:U		
 D	Legalox_Heftyhind	194	1	2846:C		
+D	Nine_of_Batons	194	0	981:U		
+D	Nine_of_Coins	194	0	1007:U		
+D	Nine_of_Cups	194	0	968:U		
+D	Nine_of_Swords	194	0	994:U		
 D	Queen_of_Coins	194	1	1010:U		
 D	Queen_of_Swords	194	1	997:U		
+D	Rotten_Jam	194	0	1029:VR		
+D	Seven_of_Batons	194	0	979:U		
+D	Seven_of_Coins	194	0	1005:U		
+D	Seven_of_Cups	194	0	966:U		
+D	Seven_of_Swords	194	0	992:U		
+D	Six_of_Batons	194	0	1029:VR,978:U		
+D	Six_of_Coins	194	0	1029:VR,1004:U		
+D	Six_of_Cups	194	0	1029:VR,965:U		
+D	Six_of_Swords	194	0	1029:VR,991:U		
+D	Stink_Bats_OHR	194	0	922:C,1029:R		
+D	Ten_of_Batons	194	0	982:U		
+D	Ten_of_Coins	194	0	1008:U		
+D	Ten_of_Cups	194	0	969:U,4718:R		
+D	Ten_of_Swords	194	0	995:U		
+D	Thorn_Bat	194	0	922:C,924:VR		
+D	Three_of_Batons	194	0	975:U		
+D	Three_of_Coins	194	0	1001:U		
+D	Three_of_Cups	194	0	962:U		
+D	Three_of_Swords	194	0	988:U		
 D	Thunder_Elemental_SA	194	1	4108:A,4108:C,4108:C		
-D	Voidwrought	194	1			
+D	Two_of_Batons	194	0	974:U		
+D	Two_of_Coins	194	0	1000:U		
+D	Two_of_Cups	194	0	961:U		
+D	Two_of_Swords	194	0	987:U		
+D	Anemone	195	0	920:VC,920:C,920:C,13368:R		
+D	Azer	195	0	1039:R,928:C,17316:U		
+D	Blood_Soul	195	0	825:C,940:R,1039:R,529:VR		
 D	Cwn_Cyrff	195	1	17709:VC		
-D	Dark_Stalker_blm	195	0	1098:R		
-D	Dark_Stalker_rng	195	0	1098:R		
-D	Dark_Stalker_thf	195	0	1098:R		
-D	Dark_Stalker_war	195	0	1098:R		
-D	Dog_Guardian	195	1			
+D	Dark_Stalker_blm	195	0	1098:R,4876:VR,4877:VR,4878:R,940:VR		
+D	Dark_Stalker_rng	195	0	1098:R,4876:VR,4877:VR,4878:R,940:VR		
+D	Dark_Stalker_thf	195	0	1098:R,940:VR		
+D	Dark_Stalker_war	195	0	1098:R,4876:VR,4877:VR,4878:R,940:VR		
+D	Earth_Elemental	195	0	4107:A,4107:C,4107:C		
+D	Fallen_Knight_EN	195	0	880:VC,1039:R,4876:VR,4877:VR,4878:VR		
+D	Gazer	195	0	914:VC,939:VC,1289:R		
+D	Haunt_EN	195	0	825:C,4788:U,1046:R,4814:R		
+D	Hell_Hound	195	0	858:U,940:R		
+D	Hellbound_Warlock	195	0	880:C		
+D	Ice_Elemental	195	0	4105:A,4105:C,4105:C		
 D	Ice_Elemental_SA	195	1	4105:A,4105:C,4105:C		
+D	Ka_blm	195	0	1039:R,940:VR,4878:VR,4876:VR,4877:VR		
+D	Ka_rng	195	0	1039:R,940:VR,4878:VR,4876:VR,4877:VR		
+D	Ka_thf	195	0	1039:R,940:VR,4878:VR,4876:VR,4877:VR		
+D	Ka_war	195	0	1039:R,940:VR,4878:VR,4876:VR,4877:VR		
+D	Lich	195	0	1088:C,880:C,1039:R		
+D	Lich_C_Magnus	195	0	880:A,17072:C		
+D	Lost_Soul_blm_EN	195	0	880:C		
+D	Lost_Soul_war_EN	195	0	880:C		
+D	Marchosias	195	0	858:U,940:R		
 D	Mimic	195	1	1046:A		
-D	Namorodo	195	1			
-D	Owl_Guardian	195	1			
+D	Mummy	195	0	1039:R,880:C,4860:VR,4876:VR,4877:VR,4878:VR		
+D	Nekros_Hound	195	0	858:C,940:U		
+D	Puroboros_EN_GC	195	0	928:C,17316:U		
+D	Revenant_NGS_EN_GC	195	0	825:C,940:R,529:VR		
+D	Shade_drk	195	0	940:U,4860:R,4878:VR,4876:VR,4877:VR		
+D	Shade_rng	195	0	940:U,4860:R,4878:VR,4876:VR,4877:VR		
+D	Shade_thf	195	0	940:U,4860:R,4878:VR,4876:VR,4877:VR		
+D	Shade_war	195	0	940:U,4860:R,4878:VR,4876:VR,4877:VR		
 D	Skull_of_Envy	195	1	784:A,16870:U		
 D	Skull_of_Gluttony	195	1	801:A,16830:U		
 D	Skull_of_Greed	195	1	810:A,16831:U		
@@ -3338,241 +5466,360 @@ D	Skull_of_Lust	195	1	797:A,16765:U
 D	Skull_of_Pride	195	1	791:A,17522:U		
 D	Skull_of_Sloth	195	1	805:A,17136:U		
 D	Skull_of_Wrath	195	1	803:A,16679:U		
-D	Sturm	195	1			
-D	Yum_Kimil	195	1			
-D	Aroma_Fly	196	1			
+D	Spriggan_blm	195	0	1046:R,940:VR		
+D	Spriggan_rng	195	0	1046:R,940:VR		
+D	Spriggan_thf	195	0	1046:R,940:VR		
+D	Spriggan_war	195	0	1046:R,940:VR		
+D	Tomb_Mage	195	0	880:C,4759:R,1046:R		
+D	Tomb_Warrior	195	0	880:C,1046:R		
+D	Tomb_Wolf	195	0	1039:R,858:C,940:U		
+D	Utukku_EN_FY	195	0	1039:VR,825:C,940:U,529:VR		
+D	Accursed_Soldier	196	0	880:C,940:U		
+D	Accursed_Sorcerer	196	0	880:C		
+D	Amphisbaena	196	0	768:C,640:C,642:R,736:VR,1031:VR		
 D	Asphyxiated_Amsel	196	1	825:A,13512:C,940:U,529:VR		
+D	Bandersnatch	196	0	858:U,940:R		
+D	Banshee_GM	196	0	825:C,940:U,4871:R,1031:R,529:VR		
 D	Blind_Moby	196	1	563:A,868:VC		
+D	Bogy	196	0	540:C,940:R,529:VR		
 D	Burned_Bergmann	196	1	825:A,13510:C,940:U,529:VR		
 D	Crushed_Krause	196	1	825:A,13508:C,940:U,529:VR		
+D	Earth_Elemental	196	0	4107:A,4107:C,4107:C,1031:R		
 D	Earth_Elemental_SA	196	1	4107:A,4107:C,4107:C		
+D	Feu_Follet	196	0	928:C,17316:U,1031:VR		
+D	Fly_Agaric_GM	196	0	4374:C,4373:U		
+D	Foul_Meat	196	0	849:U,940:C,13120:U		
+D	Gallinipper_GM	196	0	846:U,1031:R		
+D	Ghast_blm_GM	196	0	880:VC,2776:U,1031:R		
+D	Ghoul_blm_GM	196	0	880:C,538:R,2776:U,4824:VR		
+D	Ghoul_war_GM_MoS	196	0	880:C,538:R,2776:U,4824:VR		
+D	Greater_Pugil_KT_GM	196	0	868:U,1031:R		
+D	Greater_Pugil_fished	196	0	868:U,1031:R		
+D	Jelly_KT_GM	196	0	637:C		
 D	Juggler_Hecatomb	196	1	16868:VC		
-D	Lorbulcrud	196	1			
-D	Pudding	196	1			
+D	Madfly	196	0	846:U		
+D	Mauthe_Doog_GM	196	0	858:U,940:R,1031:R		
+D	Mush	196	0	637:C		
+D	Myconid	196	0	4374:C,4373:U,1031:R		
+D	Ooze_fished	196	0	637:C		
+D	Ore_Eater	196	0	768:C,640:U,642:R,736:VR		
 D	Pulverized_Pfeffer	196	1	825:A,13509:C,940:U,529:VR		
+D	Rancid_Ooze	196	0	637:C,637:U,1031:R		
+D	Rockmill	196	0	768:C,640:U,642:R,736:VR		
+D	Sadfly	196	0	846:U,1031:R		
+D	Skeleton_Warrior_GM	196	0	880:C		
 D	Smothered_Schmidt	196	1	825:C,940:R,529:VR		
+D	Spunkie_GM	196	0	928:C,17316:U,1031:VR		
+D	Thunder_Elemental	196	0	4108:A,4108:C,4108:C,1031:R		
 D	Wandering_Ghost	196	1	13122:A		
+D	Wendigo_war	196	0	880:C,2776:U,1031:VR		
+D	Wight_blm	196	0	880:C,2776:U,1031:R,4872:VR,4877:VR,4878:VR,4876:VR		
+D	Wight_war_GM	196	0	880:C,2776:U,1031:R,4872:VR,4877:VR,4878:VR,4876:VR		
 D	Wounded_Wurfel	196	1	825:A,13511:C,940:U,529:VR		
 D	Aqrabuamelu	197	1	2818:U,2817:U		
 D	Awd_Goggie	197	1	6603:A,4508:A,816:VC,4357:U		
+D	Blazer_Beetle	197	0	846:A,889:VC,894:VC,889:VC,1040:R		
+D	Caveberry	197	0	2016:VC,2016:VC,574:R		
+D	Crawler_Hunter	197	0	896:A,897:A,897:A,1045:R		
+D	Dancing_Jewel	197	0	846:U		
+D	Death_Jacket_CN_RFS	197	0	912:C,846:U,4508:R,925:VR		
 D	Demonic_Tiphia	197	1	18254:C,4508:VC,4508:VC,4508:VC		
+D	Doom_Scorpion	197	0	897:A,896:C,533:U		
+D	Dragonfly_CN	197	0	846:U,1040:VR		
 D	Dreadbug	197	1	17001:A,17001:VC,17001:VC,17001:VC		
 D	Drone_Crawler	197	1	4530:A,816:C,4357:U		
 D	Dynast_Beetle	197	1	15853:C		
+D	Exoray	197	0	4374:A,4373:C,1040:R,4375:R,1089:C		
+D	Fire_Elemental	197	0	1040:R,4104:A,1105:VC,4104:C,4104:C		
 D	Guardian_Crawler	197	1	4529:A,816:C,4357:U		
+D	Helm_Beetle_aggro	197	0	846:A,889:VC,894:VC,889:VC,1045:R		
+D	Hornfly	197	0	846:U,1040:R		
+D	Killer_Mushroom	197	0	4373:C,4375:U,4386:R		
+D	King_Crawler	197	0	816:U,3550:R		
+D	Knight_Crawler_CN	197	0	1045:R,816:U		
+D	Labyrinth_Lizard_CN	197	0	1040:R,4362:VC,852:C,4362:VC,926:A,4362:VC,852:C,4362:C,4362:C,852:U,4362:C,852:U,852:U		
 D	Matron_Crawler	197	1	4531:A,816:C,4357:U		
-D	Mellonia	197	1			
+D	Maze_Lizard	197	0	4362:VC,926:A,4362:VC,852:C,4362:C,4362:C,852:U,852:U		
 D	Mimic	197	1	1045:A		
+D	Mushussu_CN	197	0	896:A,897:A,897:A,1040:R		
+D	Nest_Beetle	197	0	846:A,889:C,894:C,889:C		
+D	Olid_Funguar	197	0	4373:C,4375:U,4386:VR		
+D	Puroboros	197	0	928:A,17316:C,13229:R		
 D	Queen_Crawler	197	1	4531:A,816:C,4357:U		
+D	Rumble_Crawler	197	0	1040:R,816:U		
+D	Soldier_Crawler	197	0	816:U		
+D	Soul_Stinger	197	0	912:C,4370:U,846:R,1040:VR,925:VR		
+D	Vespo	197	0	912:C,4370:U,846:R,925:VR		
+D	Water_Elemental	197	0	1105:VC,4109:A,4109:C,4109:C,1040:R		
 D	Water_Elemental_SA	197	1	4109:A,4109:C,4109:C		
+D	Wespe_CN	197	0	1040:VR,912:VC,4370:U,846:R,925:VR		
+D	Witch_Hazel	197	0	2016:VC,1040:R		
+D	Worker_Crawler_CN	197	0	816:U		
+D	Abyss_Worm	198	0	768:VC,640:U,642:R,1032:VR,736:VR		
+D	Air_Elemental	198	0	4106:A,4106:C,4106:C,1032:R		
+D	Ancient_Bat_LDT_MoS	198	0	922:C,924:VR		
 D	Argus	198	1	914:A,939:VC,939:VC,15515:VC		
-D	Aroma_Crawler	198	1			
+D	Bleeder_Leech	198	0	924:U,1125:VR		
+D	Carnivorous_Crawler_MS	198	0	816:U,2778:U		
+D	Caterchipillar	198	0	816:U,2778:U,1032:R		
+D	Chaser_Bats	198	0	922:C		
+D	Combat_MoS	198	0	922:C,924:VR		
+D	Crypterpillar	198	0	816:U,2778:R		
 D	Dark_Elemental_SA	198	1	4111:A,4111:C,4111:C		
+D	Earth_Elemental	198	0	4107:A,4107:C,4107:C,1032:R		
+D	Ghoul_war_GM_MoS	198	0	880:C,538:R		
 D	Gloombound_Lurker	198	1	2844:C		
+D	Goblin_Ambusher	198	0	937:C,12440:VR,12696:VR,12824:VR,12952:VR		
+D	Goblin_Butcher	198	0	12432:VR,12688:VR,12816:VR,12944:VR		
+D	Goblin_Furrier	198	0	1032:R,850:VR,848:VR,855:SR,506:UR,12442:SR,12698:SR,12826:SR,12954:SR		
+D	Goblin_Gambler	198	0	952:R,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Leecher	198	0	4666:R,4680:R,4667:R,4681:VR,4733:R,4745:R,4744:VR,4746:VR,12473:VR,12729:VR,12857:VR,12985:VR		
+D	Goblin_Mugger	198	0	12449:VR,12705:VR,12833:VR,12961:VR		
+D	Goblin_Pathfinder	198	0	1032:R,12817:VR,12433:VR,12689:VR,12945:VR		
+D	Goblin_Shaman	198	0	1032:R,1534:R,12474:UR,12730:UR,12858:UR,12986:UR		
+D	Goblin_Smithy	198	0	1032:R,1534:R,12424:VR,12808:VR,12680:VR,12936:VR		
+D	Goblin_Tinkerer	198	0	12432:VR,12688:VR,12816:VR,12944:VR		
 D	Ichorous_Ire	198	1	16511:A,637:U		
+D	Jelly_MS_OC	198	0	637:U		
+D	Labyrinth_Scorpion	198	0	1032:R,897:VC,1017:C,896:U		
 D	Leech_King	198	1	13359:C,924:VC,1125:R		
 D	Lesath	198	1	16015:C		
-D	Lost_Soul_NM	198	1			
-D	Ogbunabali	198	1			
+D	Maze_Maker	198	0	768:C,640:U,642:R,736:VR		
+D	Maze_Scorpion	198	0	897:VC,896:U,1017:U		
+D	Poison_Leech	198	0	924:U,1125:VR		
+D	Protozoan	198	0	637:C,637:R,1032:R		
+D	Seeker_Bats_MoS_Ord	198	0	922:C		
+D	Stink_Bats	198	0	922:C		
 D	Trembler_Tabitha	198	1	2848:C		
-D	Wyrmfly	198	1			
+D	Warren_Bat	198	0	922:C,924:VR		
+D	Wendigo_blm_MoS	198	0	880:C,4824:R		
+D	Wight_blm	198	0	880:C,543:U,1032:R,4872:VR,4877:VR,4878:VR,4876:VR		
+D	Wight_war	198	0	880:C,543:U,1032:R,4872:VR,4877:VR,4878:VR,4876:VR		
+D	Acid_Grease	200	0	637:VC,637:C,637:R,1041:R		
+D	Bhuta	200	0	825:C,940:R,529:VR		
+D	Borer_Beetle	200	0	846:A,889:VC,889:VC,894:VC		
+D	Chamber_Beetle	200	0	846:A,889:VC,894:VC,889:VC		
 D	Chandelier	200	1	1091:A		
+D	Citadel_Bats	200	0	891:VC,891:C,922:C		
+D	Clockwork_Pod_GC	200	0	954:C,914:U,801:VR,1200:R		
+D	Donjon_Bat	200	0	922:C,924:VR		
+D	Droma_GC	200	0	954:C,914:U,1041:R,784:VR		
+D	Earth_Elemental	200	0	4107:A,4107:C,4107:C		
+D	Explosure	200	0	1090:VC,1041:R		
+D	Fallen_Evacuee_blm	200	0	880:C,502:R,4878:VR,4876:SR,4877:SR		
+D	Fallen_Evacuee_war	200	0	880:C,502:R,4878:VR,4876:SR,4877:SR		
+D	Fallen_Mage	200	0	880:C,1047:R,4759:R		
+D	Fallen_Major	200	0	1047:R		
+D	Fallen_Officer_blm	200	0	880:C,1041:R,4878:VR,4876:VR,4877:VR		
+D	Fallen_Officer_war	200	0	880:C,1041:R,4878:VR,4876:VR,4877:VR		
+D	Fallen_Soldier_blm	200	0	880:C,4860:VR,4878:VR,4876:VR,4877:VR		
+D	Fallen_Soldier_war	200	0	880:C,4860:VR,4878:VR,4876:VR,4877:VR		
+D	Fetid_Flesh	200	0	849:C,940:C,1041:R		
+D	Fortalice_Bats	200	0	922:C		
 D	Frogamander	200	1	15944:C		
+D	Funnel_Bats_GC	200	0	891:VC,891:VC,922:VC,1041:R		
 D	Guardian_Statue	200	1	1094:A		
 D	Hazmat	200	1	11404:C		
+D	Hellmine	200	0	1047:R		
 D	Hovering_Hotpot	200	1	19121:U		
+D	Kaboom	200	0	928:C,17316:U		
 D	Light_Elemental_SA	200	1	4110:A,4110:C,4110:C		
-D	Mephitas	200	1			
+D	Magic_Jug	200	0	1047:R,4724:U,4659:R		
 D	Mimic	200	1	1047:A		
+D	Oil_Spill	200	0	637:C,637:C		
 D	Old_Two-Wings	200	1	924:A,13598:VC		
-D	Roly-Poly	200	1			
+D	Over_Weapon	200	0	1047:R		
+D	Puroboros_EN_GC	200	0	928:C,17316:U		
+D	Revenant_NGS_EN_GC	200	0	825:C,940:R,529:VR		
 D	Serket	200	1	4172:A,4173:C,4174:A,4175:C,12348:C,13552:C,901:U,16767:C		
+D	Siege_Bat	200	0	891:VC,891:C,922:C,924:VR		
 D	Skewer_Sam	200	1	854:A,16857:C,854:VC,854:VC		
-D	Garuda_Prime_ASA	201	1			
-D	Garuda_Prime_TBW	201	1			
-D	Garuda_Prime_TBW_2	201	1			
-D	Garuda_Prime_TSTBW	201	1			
-D	Garuda_Prime_WTB	201	1			
-D	Lightning_Gremlin	202	1			
-D	Ramuh_Prime_ASA	202	1			
-D	Ramuh_Prime_TBL	202	1			
-D	Ramuh_Prime_TBL_2	202	1			
-D	Ramuh_Prime_TSTBL	202	1			
-D	Ramuh_Prime_WTB	202	1			
-D	Thunder_Gremlin	202	1			
-D	Shiva_Prime_ASA	203	1			
-D	Shiva_Prime_TBI	203	1			
-D	Shiva_Prime_TBI_2	203	1			
-D	Shiva_Prime_TSTBI	203	1			
-D	Shiva_Prime_WTB	203	1			
+D	Tainted_Flesh_GC	200	0	1047:R,849:U,849:U		
+D	Thunder_Elemental	200	0	4108:A,4108:C,4108:C,1041:R		
+D	Vault_Weapon	200	0	1047:R		
+D	Warden_Beetle	200	0	846:C,889:U,894:R		
+D	Wingrats_GC	200	0	891:C,891:C,922:C		
+D	Wraith	200	0	825:C,1047:R,940:R,529:VR		
 D	Altedour_I_Tavnazia	204	1	13842:A,940:R		
-D	Arcus_Blades	204	1			
-D	Australis_Shadow	204	1			
-D	Borealis_Shadow	204	1			
+D	Balayang	204	0	922:C,3541:U,924:VR		
+D	Camazotz_FY	204	0	922:VC,891:VC,891:VC,924:VR		
 D	Capricious_Cassie	204	1	4172:VC,4174:VC,13622:VC,4175:C,13978:C,4173:C,13402:C,837:U		
-D	Carousing_Celine	204	1			
-D	Dabotzs_Ghost	204	1			
+D	Clockwork_Pod_FY	204	0	954:C,914:U,1200:R,805:VR		
+D	Colossus	204	0	644:C,955:R		
+D	Dark_Elemental	204	0	4111:A,4111:C,4111:C		
+D	Droma_FY	204	0	954:VC,4722:R,914:R,797:VR		
+D	Drone	204	0	1165:R,914:U		
 D	Eastern_Shadow	204	1	940:A,18714:U		
 D	Goliath	204	1	1465:A,644:C,955:C		
+D	Hellish_Weapon	204	0	4749:R		
+D	Ice_Elemental	204	0	4105:A,4105:C,4105:C		
 D	Jenglot	204	1	2821:U,2822:U		
 D	Mind_Hoarder	204	1	16299:U		
 D	Miser_Murphy	204	1	1093:A		
 D	Northern_Shadow	204	1	940:A,16723:U		
-D	Occidentalis_Shadow	204	1			
-D	Orientalis_Shadow	204	1			
+D	Ore_Golem	204	0	644:C,955:R,1037:VR		
+D	Revenant_SoZ_ENS_FY	204	0	825:C,940:R,529:VR		
+D	Sentient_Carafe	204	0	3541:U,954:C,914:U		
+D	Shadow_blm	204	0	1682:R,1037:R,940:VR		
+D	Shadow_rng	204	0	1682:R,1037:R,940:VR		
+D	Shadow_thf	204	0	1682:R,1037:R,940:VR		
+D	Shadow_war	204	0	1682:R,1037:R,940:VR		
 D	Sluagh	204	1	2856:C		
 D	Southern_Shadow	204	1	940:A,12344:C		
+D	Specter_blm	204	0	940:VR,4878:VR,4876:VR,4877:VR		
+D	Specter_rng	204	0	940:VR,4878:VR,4876:VR,4877:VR		
+D	Specter_thf	204	0	940:VR,4878:VR,4876:VR,4877:VR		
+D	Specter_war	204	0	940:VR,4878:VR,4876:VR,4877:VR		
+D	Talos	204	0	1165:R,914:U		
+D	Undead_Bats_FY	204	0	922:C,891:C		
+D	Underworld_Bats	204	0	1037:VR,891:VC,922:VC,891:VC		
+D	Utukku_EN_FY	204	0	825:C,940:U,1158:R,529:VR		
+D	Vampire_Bat_FY	204	0	922:C,891:U,924:VR		
+D	Wekufe	204	0	825:C,940:U,3541:U,529:VR		
 D	Western_Shadow	204	1	940:A,18752:C		
 D	Ash_Dragon	205	1	903:A,867:C,1133:R,4486:R,16961:VR		
-D	Ash_Lizard	205	0	1189:VR		
-D	Bomb_Bastard	205	1			
-D	Bomb_Prince	205	1			
-D	Bomb_Princess	205	1			
+D	Ash_Lizard	205	0	1189:VR,926:C,852:U,4362:C		
 D	Bomb_Queen	205	1	13567:A,928:A,17316:A,16426:U		
-D	Coca	205	1			
+D	Dire_Bat	205	0	1053:R,922:C,891:U,924:U,930:VR		
+D	Dodomeki	205	0	939:C,4754:U,1292:R,1053:R		
+D	Eotyrannus	205	0	853:U		
 D	Foreseer_Oramix	205	1	17563:C,511:A,510:A,4719:U,4613:U,4618:R,4741:C		
-D	Hraun_Dragon	205	1			
-D	Ildebrann	205	1			
+D	Goblin_Alchemist	205	0	1428:U,4702:U,4719:R,4613:VR,4618:VR,4741:R,4750:R		
+D	Goblin_Bandit	205	0	511:R,510:VR,748:VR		
+D	Goblin_Mercenary	205	0	1426:R,508:R,507:VR		
+D	Goblin_Shepherd	205	0	17088:VC,859:C,1434:U,17865:R		
+D	Hurricane_Wyvern	205	0	905:U,1122:U,1124:VR		
 D	Lindwurm	205	1	1277:A,1277:U,17983:U,853:U		
 D	Magma	205	1	1160:A,1160:A,1160:A,1160:A,1160:A,1160:A		
 D	Mimic	205	1	1053:A		
-D	Old_Opo-opo	205	0	4468:U		
-D	Salamander	205	1			
+D	Nightmare_Bats_Ifrits_Cauldron	205	0	922:C,891:U,930:R,1133:VR		
+D	Old_Opo-opo	205	0	17296:C,4468:U,1053:R,4432:R,4412:VR		
+D	Sulfur_Scorpion	205	0	897:VC,896:U,1473:VR		
 D	Tarasque	205	1	18042:U,1276:A,1276:C,1276:U		
 D	Tyrannic_Tunnok	205	1	17927:A,897:A,896:A,901:VR		
+D	Volcanic_Bomb	205	0	928:VC,928:VC,17316:VC,1186:R		
+D	Volcanic_Gas	205	0	1053:R,928:VC,928:VC,17316:VC,1187:R		
+D	Volcano_Wasp	205	0	1053:R,912:C,4370:U,846:R,925:VR		
 D	Vouivre	205	1	16885:A,1124:A,1124:VC,1122:VC,866:A		
-D	Ancient_Sorcerer	206	1			
-D	Annihilated_Anthony	206	1			
-D	Archlich_Taberquoan	206	1			
-D	Atori-Tutori_qm	206	1			
-D	Chahnameed	206	1			
-D	Chahnameeds_Intestines	206	1			
-D	Chahnameeds_Liver	206	1			
-D	Chahnameeds_Stomach	206	1			
-D	Death_Clan_Destroyer	206	1			
-D	Doll_Factory	206	1			
-D	Earth_Golem	206	1			
-D	Fire_Golem	206	1			
-D	Generic_Doll	206	1			
-D	Generic_Doll_Small	206	1			
-D	Generic_Doll_XLarge	206	1			
-D	Hell_Fly	206	1			
-D	Maat_brd	206	1			
-D	Maat_drk	206	1			
-D	Maat_pld	206	1			
-D	Mauled_Murdock	206	1			
-D	Nephiyl_Keepcollapser	206	1			
-D	Nephiyl_Keepcollapser_2	206	1			
-D	Nephiyl_Moatfiller	206	1			
-D	Nephiyl_Moatfiller_2	206	1			
-D	Nephiyl_Pinnacletosser	206	1			
-D	Nephiyl_Pinnacletosser_2	206	1			
-D	Nephiyl_Rampartbreacher	206	1			
-D	Nephiyl_Rampartbreacher_2	206	1			
-D	Punctured_Percy	206	1			
-D	Rallbrog_of_Clan_Death	206	1			
-D	Rojgnojs_Left_Hand	206	1			
-D	Rojgnojs_Right_Hand	206	1			
-D	Shredded_Samson	206	1			
-D	Vangknok_of_Clan_Death	206	1			
-D	Warlord_Rojgnoj	206	1			
-D	Water_Golem	206	1			
-D	Wind_Golem	206	1			
-D	Worgbut_of_Clan_Death	206	1			
-D	Yukvok_of_Clan_Death	206	1			
-D	Ifrit_Prime_ASA	207	1			
-D	Ifrit_Prime_TBF	207	1			
-D	Ifrit_Prime_TBF_2	207	1			
-D	Ifrit_Prime_TSTBF	207	1			
-D	Ifrit_Prime_WTB	207	1			
-D	Ancient_Vessel	208	1			
+D	Antican_Aedilis	208	0	16995:C,1121:R,1436:U,1476:VR,5010:VR		
+D	Antican_Antesignanus	208	0	1432:U,645:VR,16995:VC,1118:R		
 D	Antican_Consul	208	1	16729:R,1118:A,645:A,1426:VC,1118:VR		
+D	Antican_Hastatus	208	0	16995:C,1118:U,1540:R,1054:R,644:VR		
 D	Antican_Legatus	208	1	17662:R,1432:U,645:A,1118:C		
 D	Antican_Magister	208	1	16686:U,644:A,1118:A		
 D	Antican_Praefectus	208	1	16604:U,644:A,1118:A		
 D	Antican_Praetor	208	1	645:VC,1429:VC,4770:U,4799:U		
+D	Antican_Princeps	208	0	16995:C,1118:U,1540:R,1054:R,644:VR		
 D	Antican_Proconsul	208	1	644:VC,4770:U,4799:U		
+D	Antican_Quaestor	208	0	16995:VC,4770:U,1121:VC,1429:U,4798:U,4799:R		
+D	Antican_Signifer	208	0	1980:U,16995:U,1121:R,1054:R,644:VR,1477:VR		
+D	Antican_Triarius	208	0	16995:C,1426:U,1118:R,645:VR		
 D	Antican_Tribunus	208	1	644:A,1121:A,17191:U		
-D	Centurio_IV-VII	208	1			
 D	Centurio_X-I	208	1	1121:A,643:A,13803:C,4769:C,644:VC,4798:C,4799:U,645:U,4770:U,4818:R,646:R		
-D	Centurio_XX-I	208	1			
 D	Diamond_Daig	208	1	14063:A,889:C,894:C,846:C		
-D	Girtablulu	208	1			
+D	Girtab	208	0	897:VC,896:U,1473:VR		
 D	Hastatus_XI-XII	208	1	1479:A		
-D	Honor	208	1			
-D	Malleator_Maurok	208	1			
+D	Helm_Beetle	208	0	846:C,889:U,894:R,1054:R		
 D	Mimic	208	1	1054:A		
 D	Nussknacker	208	1	926:VC,14064:U,852:R,4362:U		
-D	Peon_Pounder	208	1			
-D	Princeps_IV-XLV	208	1			
 D	Proconsul_XII	208	1	1118:A,643:A,643:A,644:VC,644:C,645:C,646:R,646:R,17651:C		
-D	Sabotender_Bailaor	208	0	4509:U		
+D	Sabotender_Bailaor	208	0	1054:R,4509:U,916:U,1817:U,1236:U		
 D	Sabotender_Bailarin	208	1	18138:VC,1592:C,18138:VC,18138:C		
 D	Sabotender_Bailarina	208	1	14168:A,1592:VC,1236:C,916:C		
 D	Sagittarius_X-XIII	208	1	1121:A,17199:VC,643:A,643:A,644:VC,644:C,645:U,645:U,646:R,646:R		
-D	Sand_Eater	208	0	643:VR		
-D	Sand_Lizard_TVR	208	1			
-D	Sand_Tarantula_TVR	208	1			
-D	Spelunking_Sabotender_TVR	208	1			
-D	Triarius_IV-XIV	208	1			
+D	Sand_Digger	208	0	1147:R		
+D	Sand_Eater	208	0	768:C,640:U,642:R,1054:VR,643:VR		
+D	Sand_Lizard	208	0	926:C,852:R,4362:C,852:R,1054:R		
+D	Sand_Spider	208	0	838:VR,1054:VR		
+D	Sand_Tarantula	208	0	838:U		
+D	Spelunking_Sabotender	208	0	916:U,1817:U,1149:U,1236:U		
 D	Triarius_X-XV	208	1	1118:A,16734:C,643:A,643:A,644:VC,644:C,645:U,645:U,646:R,646:R		
 D	Tribunus_VII-I	208	1	1118:A,17924:C,643:A,643:A,644:VC,644:C,645:U,645:U,646:R,646:R		
-D	Uran-Mafran_Quicksand	208	1			
-D	Valor	208	1			
-D	Titan_Prime_ASA	209	1			
-D	Titan_Prime_HTBF	209	1			
-D	Titan_Prime_TBE	209	1			
-D	Titan_Prime_TSTBE	209	1			
-D	Titan_Prime_WTB	209	1			
-D	Leviathan_Prime_ASA	211	1			
-D	Leviathan_Prime_TBL	211	1			
-D	Leviathan_Prime_TBL_2	211	1			
-D	Leviathan_Prime_TSTBW	211	1			
-D	Leviathan_Prime_WTB	211	1			
 D	Amikiri	212	1	897:A,896:A,16968:A,901:VR		
+D	Antares_GT	212	0	897:VC,896:U,1473:VR		
 D	Baobhan_Sith	212	1	1281:A,1281:VC,1281:C,1281:C		
-D	Baronial_Bat	212	1			
-D	Bompupu	212	1			
+D	Boulder_Eater	212	0	3541:U,3543:R,640:C,641:U,738:VR		
 D	Bune	212	1	866:R,1122:VC,1122:VC,1122:VC,1122:VC,1124:C,1124:C,1124:C,16605:R		
-D	Gigaplasm	212	1			
+D	Demonic_Pugil	212	0	868:U		
+D	Doom_Guard	212	0	880:C,1433:U		
+D	Doom_Mage	212	0	880:C,940:U,4759:R		
+D	Doom_Soldier	212	0	880:C,940:U,1433:R		
+D	Doom_Warlock	212	0	880:VC,940:C		
+D	Earth_Elemental	212	0	4107:A,4107:C,4107:C		
+D	Erlik	212	0	825:C,940:U		
+D	Fire_Elemental	212	0	4104:A,4104:C,4104:C		
+D	Goblin_Alchemist	212	0	1428:U,4702:U,4719:R,4613:VR,4618:VR,4741:R,4750:R		
+D	Goblin_Mercenary	212	0	1426:R,508:R,507:VR		
+D	Goblin_Poacher	212	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Goblin_Reaper	212	0	4860:R,4876:VR,4877:VR,4878:VR		
+D	Goblin_Robber	212	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Goblin_Shepherd	212	0	17088:VC,859:C,1434:U,17865:R		
 D	Goblinsavior_Heronox	212	1	507:A,508:A,748:A,16727:C		
-D	Gorattz	212	1			
-D	Macroplasm	212	1			
-D	Microplasm	212	1			
-D	Nanoplasm	212	1			
-D	Renfred	212	1			
+D	Greater_Gaylas	212	0	922:VC,891:U,924:R,930:VR		
+D	Hawker	212	0	846:C		
+D	Hell_Bat	212	0	922:VC,891:U,924:R,930:VR		
+D	Labyrinth_Leech	212	0	924:U,930:R,1125:VR		
+D	Labyrinth_Lizard_GT	212	0	926:C,852:R,4362:U		
+D	Makara	212	0	868:U		
+D	Pygmytoise	212	0	3541:U,3543:R,646:R		
+D	Robber_Crab	212	0	4400:C,881:U,1193:VR		
 D	Taxim	212	1	880:A,880:A,17564:C		
+D	Typhoon_Wyvern	212	0	1124:R,1122:U		
 D	Ungur	212	1	18141:A,1124:VC,1124:C,1122:VC,1122:C,1122:U,1122:R,866:A		
-D	Wyvernhunter_Bambrox	212	1			
 D	Wyvernpoacher_Drachlox	212	1	510:A,511:A,748:A,17244:C		
+D	Air_Elemental	213	0	4106:A,4106:C,4106:C		
+D	Babaulas	213	0	3541:U,3543:R,880:C,940:U		
+D	Boribaba	213	0	3541:U,3543:R,880:C,940:U		
+D	Cockatrice	213	0	4435:C,854:U,1056:R		
+D	Flying_Manta	213	0	876:C,888:U,4484:R,1056:VR		
+D	Goblin_Alchemist	213	0	1428:U,4702:U,4719:R,4613:VR,4618:VR,4741:R,4750:R		
+D	Goblin_Bandit	213	0	511:R,510:VR,748:VR		
+D	Goblin_Bouncer	213	0	1056:R,12417:UR,12673:UR,12801:UR,12929:UR		
+D	Goblin_Enchanter	213	0	1056:R,650:VR,744:VR,745:SR,746:SR,12739:UR,12867:UR,12995:UR		
+D	Goblin_Hunter	213	0	1056:R,12444:UR,12700:UR,12828:UR,12956:UR		
+D	Goblin_Mercenary	213	0	1426:R,508:R,507:VR		
+D	Goblin_Miner	213	0	605:U,17314:R,1056:R,737:VR		
+D	Goblin_Poacher	213	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Goblin_Reaper	213	0	4860:R,4876:VR,4877:VR,4878:VR		
+D	Goblin_Robber	213	0	12443:SR,12699:SR,12827:SR,12955:SR		
+D	Goblin_Shepherd	213	0	17088:VC,859:C,1434:U,17865:R		
+D	Goblin_Trader	213	0	828:UR,12443:SR,12699:SR,12827:SR,12955:SR		
 D	Hellion	213	1	18041:A,849:VC,940:C		
+D	Labyrinth_Leech	213	0	2014:VC,2014:C,2014:C,1125:VR,930:VR		
+D	Labyrinth_Manticore	213	0	1163:VC,1116:U,1123:R		
 D	Lord_of_Onzozo	213	1	4484:A,4484:C,4484:C,18852:R		
-D	Megapod_Megalops	213	1			
+D	Mushussu_LO	213	0	897:C,896:U,1056:R		
 D	Mysticmaker_Profblix	213	1	510:A,511:A,14724:C		
 D	Narasimha	213	1	1163:VC,1293:A,1293:C,1123:VC,1163:C,1163:C,1163:C,1123:C,1163:U,1163:U		
 D	Ose	213	1	1283:A,1591:VC,4377:VC,13805:C		
 D	Peg_Powler	213	1	16728:A,4484:C,4484:C,792:C		
 D	Soulstealer_Skullnix	213	1	510:A,511:A,748:A,17982:C		
-D	Ubume	213	1			
-D	Voso	213	1			
+D	Tainted_Flesh_LoO	213	0	849:U		
+D	Torama	213	0	4377:C,927:R,1591:U		
+D	Water_Elemental	213	0	4109:A,4109:C,4109:C		
+D	Wyvern	213	0	1124:R,1122:U		
 D	Aggressor_Antlion	215	1	18620:VC		
-D	Amuckatrice	215	0	3083:U		
+D	Amuckatrice	215	0	3083:U,4435:C,842:R,854:VR		
 D	Amun	215	1	18833:R	1492	
-D	Ateuvhi	215	1			
 D	Berstuk	215	1	11937:U		1316
 D	Blazing_Eruca	215	1	18834:U	1489	
-D	Chasm_Coeurl	215	0	3081:U		
-D	Decayed_Flesh	215	0	3075:U		
-D	Defile_Scorpion	215	0	3079:U		
+D	Chasm_Coeurl	215	0	3081:U,4377:C,4377:R,863:VR		
+D	Chasm_Gnat	215	0	2522:C		
+D	Crevice_Amoeban	215	0	2641:R,2888:VR		
+D	Decayed_Flesh	215	0	3075:U,940:U,849:U		
+D	Defile_Scorpion	215	0	3079:U,897:C,896:R		
 D	Drekavac	215	1	17855:C	1495	
-D	Edifier	215	1			
-D	Eseuvhi	215	1			
+D	Entozoon	215	0	3074:U,768:C,642:R,736:VR		
+D	Ephemeral_Amoeban	215	0	2641:R,2888:VR		
+D	Ephemeral_Murex	215	0	2640:R,2888:VR		
+D	Funnel_Antlion	215	0	1616:R,1649:VR		
 D	Gaizkin	215	1	19261:U	1493	
 D	Gieremund	215	1	18456:C	1496	
 D	Granite_Borer	215	1	11695:U	1488	
-D	Gullycampa	215	0	3072:U		
-D	Hannequet	215	0	3082:U		
-D	Ignis_Eruca	215	0	3073:U		
+D	Gullycampa	215	0	3072:U,2173:R		
+D	Hannequet	215	0	3082:U,4368:R,4369:SR		
+D	Ignis_Eruca	215	0	3073:U,839:U,816:U		
+D	Inugami	215	0	858:U,940:R		
 D	Ironclad_Cleaver	215	1	19254:A,16208:A,11430:VC,11359:R,3220:VC,3221:VC		
 D	Itzpapalotl	215	1	2962:A,2962:VC,11432:A,18776:R,3210:A,3213:VC,3214:VC,3215:U		1309
 D	Kampe	215	1	11650:U		1315
@@ -3580,165 +5827,242 @@ D	Kharon	215	1	19056:U	1494
 D	Lusca	215	1	19130:R,19167:R,3213:A,3211:VC,3214:VC,3217:VC		1314
 D	Maahes	215	1	18802:C		1317
 D	Mielikki	215	1	16190:U	1381	
+D	Murrain_Chigoe	215	0	2229:C,2365:VR		
+D	Myriadeyes	215	0	914:VC,939:R		
 D	Nightshade	215	1	11647:U		1318
-D	Overseer	215	1			
 D	Pallid_Percy	215	1	19257:U	1491	
-D	Ravager_Chariot	215	1			
 D	Rift_Dragon	215	0	3078:U		
 D	Rift_Treant	215	0	3084:U		
-D	Schnitter	215	0	3076:U		
-D	Scrutinizer	215	1			
+D	Rock_Murex	215	0	2640:R,2888:VR		
+D	Schnitter	215	0	3076:U,940:U,4876:VR,4877:VR,4878:VR		
 D	Smok	215	1	11616:A,16205:A,11934:R,3214:VC,3218:VC		1313
-D	Spuk	215	0	3077:U		
+D	Spuk	215	0	3077:U,825:C,940:R,529:VR		
 D	Svarbhanu	215	0		1497	
-D	Tejas	215	1			
+D	Terminus_Eft	215	0	4362:U,1623:R,1741:VR		
 D	Titlacauan	215	1	18513:R,19189:A,3212:A,3210:VC,3216:VC,3217:VC		1311
-D	Treacle_Slug	215	0	3080:U		
+D	Treacle_Slug	215	0	3080:U,2509:VR		
 D	Tunga	215	1	18533:VC,11787:R,2951:VR	1490	
 D	Ulhuadshi	215	1	11884:A,18455:R,2963:A,2963:VC,3211:A,3212:VC,3218:VC,3219:U		1310
-D	Vigilant_Gear	215	1			
-D	Vigilant_Gears	215	1			
 D	Warbler	215	1	19289:C	1435	
 D	Wherwetrice	215	1	19052:U	1395	
 D	Whiro	215	1	19190:R		
 D	Yaanei	215	1	11617:A,16204:A,11784:R		1312
 D	Abyssic_Cluster	216	1	11621:C,18778:U	1507	
+D	Abyssobugard	216	0	3085:U,1640:VC,1622:VR		
 D	Amhuluk	216	1	19129:A,18532:R,3223:A,3224:C,3215:U,3216:U		1320
+D	Ancient_Orobon	216	0	3089:U,5563:VR		
 D	Asanbosam	216	1	18967:C	1503	
 D	Athamas	216	1	11752:R		
+D	Atrociraptor	216	0	3091:U,853:R		
 D	Avalerion	216	1	11648:U		1326
+D	Brine_Crab	216	0	2954:U		
+D	Buzzfly	216	0	846:C		
 D	Cep-Kamuy	216	1	11696:U	1504	
 D	Cirein-croin	216	1	2965:A,2965:VC,18891:A,3224:A,3222:VC,3221:VC,17066:R,3218:R		1321
-D	Edifier	216	1			
-D	Flame_Skimmer	216	0		1431	
+D	Coastal_Colibri	216	0	3092:U,2150:C,2171:R		
+D	Dusk_Lizard	216	0	3086:U,852:U,4362:C		
+D	Dynamo_Cluster	216	0	1667:C,17305:VR,1630:R		
+D	Ephemeral_Amoeban	216	0	2641:R,2888:VR		
+D	Ephemeral_Murex	216	0	2640:R,2888:VR		
+D	Escarp_Murex	216	0	2640:R,2888:VR		
+D	Flame_Skimmer	216	0	19313:C	1431	
+D	Frigatebird	216	0	3088:U,847:C,4570:R		
 D	Funereal_Apkallu	216	1	11754:U	1501	
+D	Gasher	216	0	3093:U,4400:C,881:R		
+D	Gore_Bats	216	0	922:C,891:U,924:R,930:VR		
 D	Gukumatz	216	1	2961:A,2961:VC,18514:C	1500	
 D	Heqet	216	1	19193:R	1505	
 D	Ironclad_Observer	216	1	19314:C	1506	
 D	Ironclad_Pulverizer	216	1	11620:A,16206:A,11936:R,3215:VC,3219:VC		1323
 D	Ironclad_Severer	216	1	11619:A,11751:A,16203:A,11360:R,3216:VC,3220:VC		
-D	Jala	216	1			
 D	Karkatakam	216	1	16210:C		1327
 D	Kutharei	216	1	16209:A,19260:A,11786:R		1322
+D	Limestone_Hare	216	0	3097:U		
 D	Manohra	216	1	11694:U	1502	
-D	Mighrah	216	1			
+D	Maritime_Peiste	216	0	2524:U,2523:R		
 D	Minax_Bugard	216	1	19315:U,1622:R	1498	
-D	Mxghrah	216	1			
 D	Nehebkau	216	1	19053:U		1325
 D	Nonno	216	1	19055:U		1328
 D	Npfundlwa	216	1	19059:U	1398	
-D	Overseer	216	1			
-D	Ravager_Chariot	216	1			
-D	Scrutinizer	216	1			
+D	Observer	216	0	3090:U		
+D	Orapodium	216	0	3095:U,4368:R,4369:SR		
+D	Overking_Apkallu	216	0	3087:U,2149:C,5568:R,5568:R		
+D	Protoamoeban	216	0	2641:R,2888:VR		
+D	Shore_Spider	216	0	838:U		
 D	Sirrush	216	1	18801:U	1499	
+D	Slasher	216	0	3094:U,4400:C,881:R		
 D	Sobek	216	1	19287:VC,19312:R,2964:A,2964:C,3222:A,3225:VC,3214:VC,3217:R		1319
 D	Tristitia	216	1	18892:R,19187:R,3225:A,3223:VC,3219:VC,3220:VC		1324
 D	Tuskertrap	216	1	11623:U	1416	
-D	Vigilant_Gear	216	1			
-D	Vigilant_Gears	216	1			
+D	Aestutaur	217	0	3098:U,1620:R,1621:VR		
 D	Armillaria	217	1	18803:U	1410	
 D	Ayravata	217	1	18894:C,19194:R	1517	
+D	Blademaw_Pugil	217	0	868:U,4484:R		
 D	Bukhis	217	1	18454:A,18619:R,2966:A,2966:VC,3226:A,3229:U,3214:U,3216:U		1329
 D	Chhir_Batti	217	1	19054:U		1337
+D	Clammy_Imp	217	0	2163:C		
+D	Coccinelle	217	0	3105:U,2506:C		
+D	Devegetator	217	0	3108:U,4357:C,816:R		
 D	Div-e_Sepid	217	1	11434:R	1515	
 D	Durinn	217	1	11431:A,18966:R,3228:A,3226:VC,3220:VC,3221:U		1331
 D	Dvalinn	217	1	11649:U	1513	
-D	Edifier	217	1			
-D	Fulmotondro	217	1			
+D	Ephemeral_Amoeban	217	0	2641:R,2888:VR		
+D	Ephemeral_Murex	217	0	2640:R,2888:VR		
 D	Gnawtooth_Gary	217	1	19259:U		
+D	Gruesome_Gargouille	217	0	3099:U,2747:VR,2748:C,2749:R		
 D	Hanuman	217	1	17047:C		1338
+D	Helter-skelter	217	0	3106:U,2549:C,18729:R		
 D	Hrosshvalur	217	1	19131:C	1512	
 D	Iktomi	217	1	11886:R	1407	
 D	Iku-Turso	217	1	19057:U	1511	
 D	Ironclad_Executioner	217	1	11750:A,19255:A,19256:A,11361:R,3218:C,3219:C		
+D	Jasconius	217	0	3100:U,888:C,4484:R		
 D	Kadraeth_the_Hatespawn	217	1	19258:U	1514	
 D	Karkadann	217	1	11615:A,16207:A,3217:VC,3221:VC,11935:R		1333
 D	Ketea	217	1	11885:A,19191:R,3229:A,3227:VC,3215:VC,3216:VC		1334
 D	Khalkotaur	217	1	19058:U	1508	
 D	Lord_Varney	217	1	18893:C	1510	
-D	Overseer	217	1			
+D	Morose_Marid	217	0	2151:C,2166:R		
 D	Pascerpot	217	1		1392	
+D	Peapuk	217	0	3104:U,3504:R,2229:R,5569:R		
+D	Pneumaflayer	217	0	3102:U,2335:C,1724:R		
 D	Quasimodo	217	1	18968:U	1509	
 D	Rakshas	217	1	19316:C	1516	
-D	Ravager_Chariot	217	1			
-D	Scrutinizer	217	1			
+D	River_Murex	217	0	2640:R,2888:VR		
+D	Russet_Rarab	217	0	3109:U,4358:C,856:R		
 D	Sedna	217	1	2967:A,2967:VC,19288:R,11433:A,3227:A,3228:VC,3215:VC,3217:U		1330
 D	Seps	217	1	17856:U		1335
+D	Shewriwhile	217	0	3101:U		
 D	Sippoy	217	1	11618:A,19253:A,11785:R		1332
-D	Vigilant_Gear	217	1			
-D	Vigilant_Gears	217	1			
-D	Wily_Opo-opo	217	0	4468:U		
+D	Slaughterous_Smilodon	217	0	3103:U,2518:C,5668:R		
+D	Slough_Bats	217	0	922:C,891:U,924:R,930:VR		
+D	Speltercap	217	0	3107:U,4374:C,4375:R		
+D	Spitting_Spider	217	0	2953:U,838:U		
+D	Stream_Amoeban	217	0	2641:R,2888:VR		
+D	Wily_Opo-opo	217	0	17296:C,4468:U,4432:R,4412:VR		
 D	Xan	217	1	11753:C		1336
-D	Akrab	218	0	3242:U		
+D	Akrab	218	0	3242:U,897:C,896:R		
 D	Amarok	218	1	11898:U	1520	1347
 D	Ansherekh	218	1	18781:C,11719:U,3232:VC,2518:C,5668:R		
-D	Barrens_Treant	218	0	3244:U		
+D	Arid_Limule	218	0	2889:R,2888:VR		
+D	Badlands_Crab	218	0	2976:C,4400:U,881:R		
+D	Barrens_Treant	218	0	3244:U,923:C,4448:R		
 D	Battlerigged_Chariot	218	1	11801:C,19731:C,11711:R		
 D	Bennu	218	1	18474:A,18896:R,3215:A,3217:U		1342
-D	Bonfire	218	0	3236:U		
+D	Bonfire	218	0	3236:U,928:C,17316:R		
 D	Brulo	218	1	3294:A,3294:VC,11699:C,18473:VC,18552:R		1345
 D	Bugul_Noz	218	1	3234:C,11445:U		
-D	Camelopardalis	218	0	3238:U		
+D	Camelopardalis	218	0	3238:U,4359:C,4359:C,893:R,857:VR,938:SR		
 D	Chickcharney	218	1	11701:U		
 D	Cuijatender	218	1	11758:A,18477:A,4509:VC,17077:R,916:C,1236:U		1344
-D	Desert_Puk	218	0	3239:U		
+D	Desert_Clionid	218	0	2890:R,2888:VR		
+D	Desert_Puk	218	0	3239:U,2148:C,5569:R,2229:VR		
 D	Dragua	218	1	18476:A,18534:R,3288:A,3221:A,3288:VC,3219:U		1341
-D	Dune_Cockatrice	218	0	3240:U		
-D	Dune_Manticore	218	0	3237:U		
+D	Dune_Cockatrice	218	0	3240:U,4435:C,842:R,854:VR		
+D	Dune_Manticore	218	0	3237:U,1163:C,1116:R,1123:VR		
 D	Emperador_de_Altepa	218	1	11902:U		1351
-D	Fear_Dearg	218	0	3243:U		
+D	Ergdrake	218	0	1122:U,1124:R		
+D	Fear_Dearg	218	0	3243:U,4368:R		
+D	Gastornis	218	0	842:U,843:VR		
 D	Hazhdiha	218	1	18554:C,11714:U	1521	1348
 D	Hedjedjet	218	1	11759:VC,17105:R,3217:VC,3216:VC		1343
 D	Ironclad_Smiter	218	1	3293:A,3293:U,18900:U	1518	1346
 D	Koios	218	1	11718:U,11722:U	1411	
 D	Long-Barreled_Chariot	218	1	11948:C,11705:U	1519,1399	
-D	Nannakola	218	0	3241:U		
+D	Manigordo	218	0	2975:U,2518:C,5668:R		
+D	Nannakola	218	0	3241:U,2506:C		
+D	Oasis_Amoeban	218	0	2641:R,2888:VR		
 D	Orthrus	218	1	3287:A,16260:A,3287:VC,17801:R,3214:A,3216:VC		1340
 D	Ouzelum	218	1	19292:C,11706:U,842:U,843:VR	1522	1349
 D	Rani	218	1	18804:A,11698:A,11651:R		1339
-D	Sand_Sweeper	218	0	3235:U		
+D	Sand_Murex	218	0	2640:R,2888:VR		
+D	Sand_Pugil	218	0	868:U		
+D	Sand_Sweeper	218	0	3235:U,914:C,1165:R		
 D	Sharabha	218	1	11653:U,3231:VC		
 D	Shaula	218	1	11906:U		1350
 D	Tablilla	218	1	3230:VC,11800:U		
 D	Vadleany	218	1	3233:VC,11444:U		
 D	Waugyl	218	1	11574:C,18898:C,2148:C,5569:R,2229:VR	1384	
-D	Enagakure	220	1			
+D	Ocean_Crab	220	0	580:A		
+D	Phantom	220	0	825:C,940:U,4858:R,529:VR		
+D	Sea_Crab	220	0	936:C,4400:VR		
 D	Sea_Horror	220	1	4484:VC,4484:VC,4484:VC,14122:R		
+D	Sea_Monk	220	0	888:C,4484:VR		
+D	Sea_Monk_fished	220	0	888:C,4484:VR		
+D	Sea_Pugil	220	0	868:U		
+D	Sea_Pugil_fished	220	0	868:U		
+D	Thunder_Elemental	220	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	220	0	4109:A,4109:C,4109:C		
+D	Ocean_Crab	221	0	580:A		
+D	Phantom	221	0	825:C,940:U,4858:R,529:VR		
+D	Sea_Crab	221	0	936:C,4400:VR		
 D	Sea_Horror	221	1	4484:VC,4484:VC,4484:VC,14122:R		
-D	Asb	222	1			
-D	Crystal_Fetter	222	1			
-D	Pil_provenance	222	1			
-D	Rukh	222	1			
-D	Sarbaz	222	1			
-D	Shah	222	1			
-D	Wazir	222	1			
+D	Sea_Monk	221	0	888:C,4484:VR		
+D	Sea_Monk_fished	221	0	888:C,4484:VR		
+D	Sea_Pugil	221	0	868:U		
+D	Sea_Pugil_fished	221	0	868:U		
+D	Thunder_Elemental	221	0	4108:A,4108:C,4108:C		
+D	Water_Elemental	221	0	4109:A,4109:C,4109:C		
 D	Blackbeard	227	1	880:C,18396:C		
-D	Enagakure	227	1			
+D	Crossbones_blm	227	0	880:C,13095:U		
+D	Crossbones_war	227	0	880:C,13095:U		
+D	Ocean_Crab	227	0	936:C,4400:VR		
+D	Phantom	227	0	825:C,940:U,4858:R,529:VR		
+D	Sea_Crab	227	0	936:C,4400:VR		
+D	Sea_Monk	227	0	888:C,4484:VR		
+D	Sea_Monk_fished	227	0	888:C,4484:VR		
+D	Sea_Pugil	227	0	868:U		
+D	Sea_Pugil_fished	227	0	868:U		
+D	Ship_Wight	227	0	880:C		
+D	Crossbones_blm	228	0	880:C,13095:U		
+D	Crossbones_war	228	0	880:C,13095:U		
+D	Ocean_Crab	228	0	936:C,4400:VR		
+D	Phantom	228	0	825:C,940:U,4858:R,529:VR		
+D	Sea_Crab	228	0	936:C,4400:VR		
+D	Sea_Monk	228	0	888:C,4484:VR		
+D	Sea_Monk_fished	228	0	888:C,4484:VR		
+D	Sea_Pugil	228	0	868:U		
+D	Sea_Pugil_fished	228	0	868:U		
+D	Ship_Wight	228	0	880:C		
 D	Silverhook	228	1	880:C,18395:C		
-D	Oshasha	229	1			
-D	Shadow_Lord_TR	229	1			
-D	Volker_Throne_V	229	1			
+D	Adasaurus	253	0	853:R		
+D	Anemic_Aloysius	253	0	11949:C,18805:C,768:VC,642:R,736:VR		
 D	Apademak	253	1	3289:A,3289:VC,11627:VC,19136:R,3216:A,3215:U		1353
 D	Audumbla	253	1	3249:VC,11652:C		
 D	Awahondo	253	1	19137:C,11717:U	1527	1362
+D	Benumbed_Vodoriga	253	0	3257:U,2748:C,2747:VR,2823:R		
 D	Blanga	253	1	11903:U		1363
+D	Bluffalo	253	0	3258:U,5152:R,1628:VR		
 D	Chillwing_Hwitti	253	1	3248:VC,16308:U		
 D	Chione	253	1	11709:U,11721:U	1423	
+D	Crag_Limule	253	0	2889:R,2888:VR		
 D	Dhorme_Khimaira	253	1	11901:U	1525	1360
+D	Ectozoon	253	0	3255:U,768:C,642:R,736:VR		
 D	Empousa	253	1	11757:A,16854:R,3214:VC,3217:VC		1356
-D	Frost_Bomb_Mk-II	253	1			
+D	Ermit_Imp	253	0	3256:U,2163:C		
+D	Floe_Amoeban	253	0	2641:R,2888:VR		
+D	Hoarmite	253	0	1700:U,1626:R		
+D	Iceberg_Murex	253	0	2640:R,2888:VR		
 D	Impervious_Chariot	253	1	16843:VC,11712:U	1524,1402	
 D	Indrik	253	1	11761:A,18779:R,3214:VC,3215:VC		1357
 D	Ironclad_Triturator	253	1	3293:A,3293:U,11905:U	1523	1359
 D	Isgebind	253	1	3290:A,3290:VC,11756:A,19133:R,18897:R		1354
 D	Koghatu	253	1	3245:VC,11909:U		
 D	Kur	253	1	19730:C,11704:U	1526	1361
+D	Mechanical_Menace	253	0	3250:U		
 D	Ogopogo	253	1	3294:A,3294:VC,11760:A,15960:C,18780:R		1358
+D	Olyphant	253	0	3253:U,2151:C,2166:R		
 D	Pantokrator	253	1	18343:A,11626:A,11799:U		1352
+D	Range_Clionid	253	0	2890:R,2888:VR		
 D	Refitted_Chariot	253	1	11446:C,18899:C,11715:U		
 D	Resheph	253	1	18479:A,18535:R,3218:A,3220:VC		1355
+D	Sierra_Tiger	253	0	3259:U,884:C		
 D	Sisyphus	253	1	3247:VC,19169:C,11710:U,644:C,955:R		
+D	Snowflake	253	0	3252:U,17306:C		
+D	Sub-zero_Gear	253	0	3251:U		
+D	Svelldrake	253	0	3254:U,1124:R,1122:C		
 D	Upas-Kamuy	253	1	3246:VC,15910:U		
+D	Verglas_Golem	253	0	644:C,955:R		
 D	Veri_Selen	253	1	11572:U	1429	
 D	Yaguarogui	253	1	11899:U		1364
 D	Alfard	254	1	3291:A,3291:VC,12345:VC,18515:R,3214:U,3217:A		1366
@@ -3748,388 +6072,69 @@ D	Azdaja	254	1	18480:A,19134:R,3292:A,3292:C,3219:A,3218:U		1367
 D	Bomblix_Flamefinger	254	1	11900:U		1377
 D	Burstrox_Powderpate	254	1	3264:VC,11908:C,12318:C,511:R,510:VR		
 D	Deelgeed	254	1	18516:C,11707:U,1640:C,1622:VR	1531	1374
-D	Faunus_Wyvern	254	0	3267:U		
+D	Deimobugard	254	0	1640:C,1622:VR		
+D	Faunus_Wyvern	254	0	3267:U,1122:C		
 D	Fleshflayer_Killakriq	254	1	11755:A,17078:U,19291:R,1638:U,1631:R		1370
 D	Fuath	254	1	18475:A,18553:R,3215:VC,3216:VC		1369
 D	Gamayun	254	1	17110:U,11703:U	1426	
-D	Glade_Wivre	254	0	3268:U		
-D	Goblin_Meatgrinder	254	0	3274:U		
-D	Goblin_Plunderer	254	0	3273:U		
+D	Glade_Wivre	254	0	3268:U,2426:R,2427:C,2428:VR		
+D	Glen_Crab	254	0	4400:C,881:U,1193:VR		
+D	Goblin_Meatgrinder	254	0	3274:U,507:R,508:VR		
+D	Goblin_Plunderer	254	0	3273:U,511:R,510:VR		
+D	Hillock_Murex	254	0	2640:R,2888:VR		
 D	Ika-Roa	254	1	11947:U		
 D	Ironclad_Sunderer	254	1	3293:A,3293:U,19732:U	1528	1372
 D	Jaculus	254	1	3262:VC,17806:C,11716:U,3504:U,5569:R		
+D	Knoll_Clionid	254	0	2890:R,2888:VR		
 D	Lorelei	254	1	3263:VC,11702:U		
 D	Maere	254	1	3294:A,3294:VC,11762:A,11700:VC,19135:R		1371
 D	Melo_Melo	254	1	18536:C,888:C,11708:U,1889:U,1618:R	1532	1375
 D	Minaruja	254	1	3261:VC,11573:U		
 D	Ningishzida	254	1	11904:U	1530	1373
-D	Peak_Pugil	254	0	3270:U		
+D	Peak_Pugil	254	0	3270:U,868:C		
+D	Pond_Amoeban	254	0	2641:R,2888:VR		
+D	Putrid_Peapuk	254	0	3504:R,5569:R,2229:R		
 D	Raja	254	1	11896:A,11897:A,14241:C		1365
 D	Rencounter_Chariot	254	1	17079:C,15909:C,11713:U		
 D	Seelie	254	0	3271:U		
-D	Sensenmann	254	0	3269:U		
-D	Sinister_Seidel	254	0	3265:U		
-D	Stygian_Djinn	254	0	3266:U		
+D	Sensenmann	254	0	3269:U,880:C,940:R		
+D	Sinister_Seidel	254	0	3265:U,954:R,914:R		
+D	Stream_Limule	254	0	2889:R,2888:VR		
+D	Stygian_Djinn	254	0	3266:U,2549:C,18729:R		
 D	Teekesselchen	254	1	3260:VC,16309:U		
 D	Teugghia	254	1	11907:U		1376
 D	Unseelie	254	0	3272:U		
 D	Xibalba	254	1	3315:VC,11910:U	1438	
 D	Shinryu	255	1	15959:R,16259:U,11625:R		
 D	Shinryu_Star	255	1	15959:R,16259:U,11625:R		
-D	Awoken_Hakenmann	258	1			
-D	Balamor	259	1			
-D	Balamors_Sycophant	259	1			
-D	Colkhab	259	1			
-D	Kumhau	259	1			
-D	Regicidal_Dullahan	259	1			
-D	Zurko-Bazurko	259	1			
-D	Bothersome_Chapuli	260	1			
-D	Cerise_Wasp	260	1			
-D	Numbing_Blossom	260	1			
-D	Startled_Uragnite	260	1			
-D	Blanched_Mandragora	261	0	6012:R		
-D	Careening_Twitherym	261	0	6013:R		
-D	Colkhab	261	1			
-D	Colossal_Spider	261	0	6014:R		
-D	Deathmaw_Orobon	261	0	6012:R		
-D	Downy_Emerald	261	0	6014:R		
-D	Fernfelling_Chapuli	261	0	6015:R		
-D	Frenzied_Mantis	261	0	6015:R		
-D	Mastop	261	1			
-D	Molted_Mantis	261	1			
-D	Numbing_Blossom	261	1			
-D	Prosperous_Luckybug	261	1			
-D	Supernal_Chapuli	261	1			
-D	Taxet	261	1			
-D	Transcendent_Scorpion	261	1			
-D	Truculent_Mantis	261	1			
-D	Cinder_Crab	262	1			
-D	Craklaw_FdH	262	1			
-D	Cunning_Craklaw	262	1			
-D	Divagating_Jagil	262	1			
-D	Faded_Craklaw	262	1			
-D	Insidio	262	1			
-D	Krabakarpo	262	1			
-D	Nerrivik	262	1			
-D	Numbing_Blossom	262	1			
-D	Pungent_Patricia	262	1			
-D	Sere_Stump	262	1			
-D	Wetlands_Orobon	262	1			
-D	Arboreal_Bastion	263	1			
-D	Crabapple_Treant	263	1			
-D	Fervid_Funguar	263	1			
-D	Furfluff_Lapinion	263	1			
-D	Furibund_Rafflesia	263	1			
-D	Inquisitor_Mortuus	263	1			
-D	Jovial_Ahriman	263	1			
-D	Larkish_Opo-opo	263	1			
-D	Morseiu	263	1			
-D	Numbing_Blossom	263	1			
-D	Soiled_Funguar	263	1			
-D	Tenacious_Panopt	263	1			
-D	Underwood_Eruca	263	1			
-D	Uprooted_Sapling	263	1			
-D	Burgeoning_Flames	265	1			
-D	Deranged_Ameretat	265	1			
-D	Kurma	265	1			
-D	Matamata	265	1			
-D	Shimmering_Tarichuk	265	1			
-D	Steam_Spout	265	1			
-D	Tutewehiwehi	265	1			
-D	Wivre_Cragdweller	265	1			
-D	Avian_Roost	266	1			
-D	Gorge_Vulture	266	1			
-D	Gramk-Droog	266	1			
-D	Hakawai	266	1			
-D	Ironbeak_Inguza	266	1			
-D	Mligni-Vorgut	266	1			
-D	Podarge	266	1			
-D	Precipice_Vulture	266	1			
-D	Preening_Tulfaire	266	1			
-D	Resilient_Colibri	266	1			
-D	Undaunted_Colibri	266	1			
-D	Velkk_Defiler_TVR	266	1			
-D	Velkk_Inquisitor_TVR	266	1			
-D	Velkk_Sentinel	266	1			
-D	Alpine_Rabbit	267	1			
-D	Awoken_Nihhus	267	1			
-D	Calydontis	267	1			
-D	Cherti	267	1			
-D	Contumacious_Ovim	267	1			
-D	Famished_Raaz	267	1			
-D	Frostfang_Tiger	267	1			
-D	Incensed_Lucerewe	267	1			
-D	Kumhau	267	1			
-D	Mirka	267	1			
-D	Pungent_Ovim	267	1			
-D	Raptor_Nightstalker	267	1			
-D	Sharptusk_Raaz	267	1			
-D	Snowpaw_Rabbit	267	1			
-D	Territorial_Lucerewe	267	1			
-D	Umberwood_Tiger	267	1			
-D	Craklaw_SG	268	1			
-D	Fomor_Pioneer	268	1			
-D	Furious_Arundmite	268	1			
-D	Pungent_Fungus	268	1			
-D	Conflagrant_Eruca	269	1			
-D	Erupting_Geyser	269	1			
-D	Incandescent_Baelfyr	269	1			
-D	Liquidbone_Leech	269	1			
-D	Murkmoan_Umbril	269	1			
-D	Pungent_Fungus	269	1			
-D	Staumarth	269	1			
-D	Ancestral_Rage	270	1			
-D	Banespore	270	1			
-D	Bloodmoon_Umbril	270	1			
-D	Frightful_Funguar	270	1			
-D	Fulvous_Bats	270	1			
-D	Livid_Umbril	270	1			
-D	Molten_Clot	270	1			
-D	Plodding_Funguar	270	1			
-D	Pungent_Fungus	270	1			
-D	Putrid_Funguar	270	1			
-D	Pyre_Bat	270	1			
-D	Sordid_Lizard	270	1			
-D	Blightdella	272	1			
-D	Pungent_Fungus	272	1			
-D	Surly_Craklaw	272	1			
-D	Cowll_Hippogryph	273	1			
-D	Schorl_Umbril	273	1			
-D	Amaranth_Barrier	274	1			
-D	Dimensional_Tether	274	1			
-D	Festering_Umbril	274	1			
-D	Procrustean_Draugar_drg	274	1			
-D	Procrustean_Draugar_drk	274	1			
-D	Suspended_Sculpture	274	1			
-D	Vengeful_Shunned_1	274	1			
-D	Vengeful_Shunned_2	274	1			
-D	Vengeful_Shunned_3	274	1			
-D	Vengeful_Shunned_4	274	1			
-D	Vengeful_Shunned_5	274	1			
-D	Vengeful_Shunned_6	274	1			
-D	Vengeful_Shunned_7	274	1			
-D	Vengeful_Shunned_8	274	1			
-D	Dimensional_Tether	276	1			
-D	Distraught_Draugar_4843	276	1			
-D	Distraught_Draugar_6577	276	1			
-D	Heliotrope_Barrier	276	1			
-D	Indomitable_Spurned_1	276	1			
-D	Indomitable_Spurned_2	276	1			
-D	Indomitable_Spurned_3	276	1			
-D	Indomitable_Spurned_4	276	1			
-D	Indomitable_Spurned_4840	276	1			
-D	Indomitable_Spurned_4841	276	1			
-D	Indomitable_Spurned_4842	276	1			
-D	Indomitable_Spurned_5	276	1			
-D	Ironclad_Animus	276	1			
-D	Ironclad_Wrecker	276	1			
-D	Suspended_Sculpture	276	1			
-D	Dazbog_Gwora_Corridor	278	1			
-D	Gloom_Phantom_Gwora_Corridor	278	1			
-D	Magh_Bihu_Gwora_Corridor	278	1			
-D	Mimic	279	1			
-D	Lofty_Adamantoise	287	1			
-D	Lofty_Behemoth	287	1			
-D	Lofty_Elasmoth	287	1			
-D	Lofty_Ferromantoise	287	1			
-D	Lofty_Harpeia	287	1			
-D	Lofty_Wyrm	287	1			
-D	Lofty_Zilant	287	1			
-D	Mired_Alfard	287	1			
-D	Mired_Cerberus	287	1			
-D	Mired_Hydra	287	1			
-D	Mired_Khimaira	287	1			
-D	Mired_Khrysokhimaira	287	1			
-D	Mired_Mantis	287	1			
-D	Mired_Orthrus	287	1			
-D	Paramount_Botulus	287	1			
-D	Paramount_Gallu	287	1			
-D	Paramount_Harpeia	287	1			
-D	Paramount_Ironclad	287	1			
-D	Paramount_Mantis	287	1			
-D	Paramount_Naraka	287	1			
-D	Soaring_Dvergr	287	1			
-D	Soaring_Dweorg	287	1			
-D	Soaring_Kumakatok	287	1			
-D	Soaring_Naraka	287	1			
-D	Soaring_Strigoi	287	1			
-D	Varanus	287	1			
-D	Veiled_Amphiptere	287	1			
-D	Veiled_Gigaworm	287	1			
-D	Veiled_Ironclad	287	1			
-D	Veiled_Ixion	287	1			
-D	Veiled_Sanguiptere	287	1			
-D	Abyssdiver	288	1			
-D	Alpluachra	288	1			
-D	Angrboda	288	1			
-D	Azi_Dahaka	288	1			
-D	Azi_Dahakas_Dragon	288	1			
-D	Beist	288	1			
-D	Bucca	288	1			
-D	Cunnast	288	1			
-D	Gestalt	288	1			
-D	Hugemaw_Harold	288	1			
-D	Immanibugard	288	1			
-D	Ionos	288	1			
-D	Jester_Malatrix	288	1			
-D	Kamohoalii	288	1			
-D	Keeper_of_Heiligtum	288	1			
-D	Lustful_Lydia	288	1			
-D	Muut	288	1			
-D	Muuts_Hound_Warrior	288	1			
-D	Muuts_Sacrifice	288	1			
-D	Nosoi	288	1			
-D	Pazuzu	288	1			
-D	Prickly_Pitriv	288	1			
-D	Puca	288	1			
-D	Revetaur	288	1			
-D	Sensual_Sandy	288	1			
-D	Serpopard_Ninlil	288	1			
-D	Shockmaw	288	1			
-D	Tangata_Manu	288	1			
-D	Umdhlebi	288	1			
-D	Urmahlullu	288	1			
-D	Vidala	288	1			
-D	Voso	288	1			
-D	Vyala	288	1			
-D	Wepwawet	288	1			
-D	Wrathare	288	1			
-D	Amymone	289	1			
-D	Amymones_Peapuk	289	1			
-D	Ark_Angel_EV	289	1			
-D	Ark_Angel_GK	289	1			
-D	Ark_Angel_HM	289	1			
-D	Ark_Angel_MR	289	1			
-D	Ark_Angel_TT	289	1			
-D	Ark_Angels_Gnat	289	1			
-D	Ark_Angels_Wyvern_ER	289	1			
-D	Asida	289	1			
-D	Balamor_ER	289	1			
-D	Bia	289	1			
-D	Byakko_ER	289	1			
-D	Duke_Vepar	289	1			
-D	Duke_Vepars_Gnat	289	1			
-D	Emputa	289	1			
-D	Genbu_ER	289	1			
-D	Hanbi	289	1			
-D	Hanbis_Demon	289	1			
-D	Kammavaca	289	1			
-D	Kammavacas_Amoeban	289	1			
-D	Kammavacas_Clionid	289	1			
-D	Kammavacas_Limule	289	1			
-D	Kammavacas_Murex	289	1			
-D	Khon	289	1			
-D	Khun	289	1			
-D	Kirin_ER	289	1			
-D	Kouryu	289	1			
-D	Ma	289	1			
-D	Met	289	1			
-D	Naga_Raja	289	1			
-D	Naphula	289	1			
-D	Naphulas_Corpselight	289	1			
-D	Pakecet	289	1			
-D	Pakecets_Pugil	289	1			
-D	Palilas_Vulture	289	1			
-D	Peirithoos	289	1			
-D	Ruea	289	1			
-D	Sava_Savanovic	289	1			
-D	Seiryu_ER	289	1			
-D	Suzaku_ER	289	1			
-D	Tenodera	289	1			
-D	Virava	289	1			
-D	Viravas_Rafflesia	289	1			
-D	Warder_of_Courage	289	1			
-D	Warder_of_Dignity	289	1			
-D	Warder_of_Faith	289	1			
-D	Warder_of_Fortitude	289	1			
-D	Warder_of_Hope	289	1			
-D	Warder_of_Justice	289	1			
-D	Warder_of_Love	289	1			
-D	Warder_of_Loyalty	289	1			
-D	Warder_of_Mercy	289	1			
-D	Warder_of_Prudence	289	1			
-D	Warder_of_Temperance	289	1			
-D	Warders_Ghrah	289	1			
-D	Warders_Phuabo	289	1			
-D	Warders_Xzomit_5658	289	1			
-D	Warders_Xzomit_5663	289	1			
-D	Wasserspeier	289	1			
-D	Yilan	289	1			
-D	Yilans_Dragon	289	1			
-D	Sempurne	290	1			
-D	Albumens_Korrigan	291	1			
-D	Albumens_Lycopodium	291	1			
-D	Albumens_Pachypodium	291	1			
-D	Ascended_Beetle	291	1			
-D	Ascended_Chapuli	291	1			
-D	Ascended_Chigoe	291	1			
-D	Ascended_Cyhiraeth	291	1			
-D	Ascended_Faaz	291	1			
-D	Ascended_Gefyrst	291	1			
-D	Ascended_Hippogryph	291	1			
-D	Ascended_Lucani	291	1			
-D	Ascended_Luckybug	291	1			
-D	Ascended_Mantis	291	1			
-D	Ascended_Mosquito	291	1			
-D	Ascended_Naraka	291	1			
-D	Ascended_Panopt	291	1			
-D	Ascended_Poroggo	291	1			
-D	Ascended_Porxie	291	1			
-D	Ascended_Tiger	291	1			
-D	Ascended_Ungeweder	291	1			
-D	Awoken_Stoorworm	291	1			
-D	Bashmu	291	1			
-D	Belphegor	291	1			
-D	Boobrie	291	1			
-D	Crom_Dubh	291	1			
-D	Dazzling_Dolores	291	1			
-D	Erinys	291	1			
-D	Gajasimha	291	1			
-D	Golden_Kist	291	1			
-D	Heavenly_Veela	291	1			
-D	Ironside	291	1			
-D	Kabandha	291	1			
-D	Maju	291	1			
-D	Mauve-Wristed_Gomberry	291	1			
-D	Neak	291	1			
-D	Old_Shuck	291	1			
-D	Onycophoras_Sandworm	291	1			
-D	Oryx	291	1			
-D	Quetzalcoatl	291	1			
-D	Sabotender_Royal	291	1			
-D	Sang_Buaya	291	1			
-D	Sarsaok	291	1			
-D	Schah	291	1			
-D	Schahs_Ashva	291	1			
-D	Schahs_Bhata	291	1			
-D	Schahs_Gaja	291	1			
-D	Schahs_Mantri	291	1			
-D	Schahs_Ratha	291	1			
-D	Selkit	291	1			
-D	Strophadia	291	1			
-D	Taelmoth_the_Diremaw	291	1			
-D	Teles	291	1			
-D	Vinipata	291	1			
-D	Vinipatas_Naraka_1	291	1			
-D	Vinipatas_Naraka_2	291	1			
-D	Zduhac	291	1			
-D	Zerde	291	1			
-D	Zerdes_Drisheen	291	1			
-D	Zerdes_Haupia	291	1			
-D	Zerdes_Kacamak	291	1			
-D	Cloud_of_Darkness	293	1			
-D	Darkness	293	1			
-D	Alexander_NP	298	1			
-D	Mimic	298	1			
-D	Odin_Prime	298	1			
-D	Chaos_Gwora_Throne	299	1			
-D	Dazbog_Gwora_Throne	299	1			
-D	Dazbog_Gwora_Throne_2	299	1			
-D	Gloom_Phantom_Gwora_Throne	299	1			
-D	Gloom_Phantom_Gwora_Throne_2	299	1			
-D	Magh_Bihu_Gwora_Throne	299	1			
-D	Magh_Bihu_Gwora_Throne_2	299	1			
-D	Ragelise	299	1			
+D	Belaboring_Wasp	261	0	912:C,4370:U,846:R,925:VR,3960:VR		
+D	Blanched_Mandragora	261	0	4368:U,6012:R,3960:VR		
+D	Careening_Twitherym	261	0	3930:R,6013:R,3960:VR		
+D	Colossal_Spider	261	0	838:U,6014:R,3960:VR		
+D	Deathmaw_Orobon	261	0	5563:R,6012:R,3960:VR		
+D	Downy_Emerald	261	0	846:C,6014:R,3960:VR		
+D	Fernfelling_Chapuli	261	0	3941:U,3932:R,6015:R,3960:VR		
+D	Frenzied_Mantis	261	0	3938:R,6015:R,3960:VR		
+D	Knobby_Treant	261	0	923:C,918:U,4448:R,701:UR,3960:VR		
+D	Longclaw_Raptor	261	0	853:U,3960:VR		
+D	Resplendent_Luckybug	261	0	2506:C,3960:VR		
+D	Sedge_Scorpion	261	0	897:C,896:U,3960:VR		
+D	Undergrowth_Hornet	261	0	912:C,4370:U,846:R,925:VR,3960:VR		
+D	Velkk_Torturer	261	0	3928:U,3960:VR		
+D	Bellicose_Tarichuk	262	0	4362:U,1623:R,6017:R,3961:VR		
+D	Hoary_Craklaw	262	0	3933:R,6018:R,3961:VR		
+D	Perfidious_Crab	262	0	4400:U,881:R,6017:R,3961:VR		
+D	Phantasmagoric_Umbril	262	0	3935:R,3917:R,3961:VR		
+D	Primordial_Orobon	262	0	5563:R,3961:VR		
+D	Scummy_Slug	262	0	2509:VR,6019:R,3961:VR		
+D	Skinsipper_Chigoe	262	0	6016:R,3961:VR		
+D	Vampire_Leech	262	0	924:U,6020:R,3961:VR		
+D	Velkk_Destructeur	262	0	3928:U,3961:VR		
+D	Velkk_Sage	262	0	3929:U,3961:VR		
+D	Vorst_Gnat	262	0	2522:C,6019:R,3961:VR		
+D	Zoldeff_Jagil	262	0	868:U,4484:R,6016:R,3961:VR		
+D	Zoldeff_Jagil_Small	262	0	868:U,4484:R,6016:R,3961:VR		
+D	Snippy_Rafflesia	270	0	8996:U,2513:C,2514:C		
 R	seraph_blade	sword	light	125	war,rdm,pld,drk,blu,run
 R	seraph_strike	club	light	40	war,whm,pld,drk,sam,blu,geo
 R	tachi_koki	great_katana	light	175	sam,nin
@@ -4147,45 +6152,87 @@ I	485	broken_willow_fishing_rod
 I	494	quadav_augury_shell
 I	495	quadav_charm
 I	497	gigas_socks
+I	498	yagudo_bead_necklace
 I	499	gigas_necklace
+I	501	quadav_helm
+I	502	garlaige_key
 I	505	sheepskin
+I	506	square_of_coeurl_leather
 I	507	goblin_mail
 I	508	goblin_helm
 I	510	goblin_armor
 I	511	goblin_mask
 I	529	luminicloth
+I	530	copy_of_the_castle_floor_plans
 I	531	lanolin_cube
+I	533	chunk_of_derfland_humus
+I	534	clump_of_gausebit_wildgrass
 I	535	engraved_key
+I	537	damselfly_worm
+I	538	magicked_skull
+I	539	crab_apron
+I	540	bloody_robe
+I	541	cup_of_dhalmel_saliva
+I	542	wild_rabbit_tail
+I	543	rusty_key
+I	544	pile_of_answer_sheets
 I	549	delkfutt_key
 I	550	steam_clock
+I	551	bruised_starfruit
 I	554	gold_orcmask
 I	557	ahriman_lens
+I	560	pinch_of_zeruhn_soot
 I	563	chunk_of_glocolite
 I	572	bag_of_herb_seeds
 I	573	bag_of_vegetable_seeds
 I	574	bag_of_fruit_seeds
 I	575	bag_of_grain_seeds
+I	580	bronze_box
+I	582	meteorite
+I	583	smooth_stone
+I	584	torn_epistle
+I	585	muddy_bar_tab
+I	586	odd_postcard
+I	587	damp_envelope
+I	596	quadav_backplate
 I	605	pickaxe
 I	613	faded_crystal
 I	624	clump_of_pamtam_kelp
 I	637	vial_of_slime_oil
 I	640	chunk_of_copper_ore
+I	641	chunk_of_tin_ore
+I	642	chunk_of_zinc_ore
 I	643	chunk_of_iron_ore
 I	644	chunk_of_mythril_ore
 I	645	chunk_of_darksteel_ore
 I	646	chunk_of_adaman_ore
 I	647	chunk_of_molybdenum_ore
+I	650	brass_ingot
 I	655	adaman_ingot
+I	656	beastcoin
 I	658	damascus_ingot
+I	677	chunk_of_white_steel
 I	688	arrowwood_log
 I	690	elm_log
+I	699	oak_log
+I	701	rosewood_log
 I	703	petrified_log
 I	722	divine_log
+I	724	piece_of_magnolia_lumber
+I	725	piece_of_hickory_lumber
+I	736	chunk_of_silver_ore
+I	737	chunk_of_gold_ore
+I	738	chunk_of_platinum_ore
 I	739	chunk_of_orichalcum_ore
+I	744	silver_ingot
+I	745	gold_ingot
+I	746	platinum_ingot
 I	747	orichalcum_ingot
 I	748	gold_beastcoin
 I	749	mythril_beastcoin
+I	750	silver_beastcoin
 I	751	platinum_beastcoin
+I	768	flint_stone
 I	769	red_rock
 I	770	blue_rock
 I	771	yellow_rock
@@ -4199,13 +6246,21 @@ I	786	ruby
 I	787	diamond
 I	791	aquamarine
 I	792	pearl
+I	793	black_pearl
 I	797	painite
 I	801	chrysoberyl
 I	803	sunstone
 I	805	zircon
 I	810	fluorite
 I	816	spool_of_silk_thread
+I	817	spool_of_grass_thread
+I	818	spool_of_cotton_thread
+I	824	square_of_grass_cloth
 I	825	square_of_cotton_cloth
+I	826	square_of_linen_cloth
+I	827	square_of_wool_cloth
+I	828	square_of_velvet_cloth
+I	829	square_of_silk_cloth
 I	831	square_of_shining_cloth
 I	833	clump_of_moko_grass
 I	834	ball_of_saruta_cotton
@@ -4214,14 +6269,18 @@ I	837	spool_of_malboro_fiber
 I	838	spider_web
 I	839	piece_of_crawler_cocoon
 I	840	chocobo_feather
+I	841	yagudo_feather
 I	842	giant_bird_feather
 I	843	giant_bird_plume
 I	846	insect_wing
 I	847	bird_feather
+I	848	square_of_dhalmel_leather
 I	849	undead_skin
+I	850	square_of_sheep_leather
 I	852	lizard_skin
 I	853	raptor_skin
 I	854	cockatrice_skin
+I	855	square_of_black_tiger_leather
 I	856	rabbit_hide
 I	857	dhalmel_hide
 I	858	wolf_hide
@@ -4234,12 +6293,15 @@ I	866	handful_of_wyvern_scales
 I	867	handful_of_dragon_scales
 I	868	handful_of_pugil_scales
 I	874	amaltheia_hide
+I	876	manta_skin
+I	878	karakul_skin
 I	880	bone_chip
 I	881	crab_shell
 I	882	sheep_tooth
 I	883	behemoth_horn
 I	884	black_tiger_fang
 I	886	demon_skull
+I	887	coral_fragment
 I	888	seashell
 I	889	beetle_shell
 I	891	bat_fang
@@ -4251,6 +6313,10 @@ I	897	scorpion_claw
 I	901	venomous_claw
 I	902	demon_horn
 I	903	dragon_talon
+I	904	set_of_giant_fish_bones
+I	905	wyvern_skull
+I	906	starmite_shell
+I	907	cold_bone
 I	908	adamantoise_shell
 I	909	guivres_skull
 I	910	lumbering_horn
@@ -4270,34 +6336,96 @@ I	926	lizard_tail
 I	927	coeurl_whisker
 I	928	pinch_of_bomb_ash
 I	930	vial_of_beastman_blood
+I	934	pinch_of_yuhtunga_sulfur
 I	935	ahriman_wing
 I	936	chunk_of_rock_salt
+I	937	block_of_animal_glue
 I	938	sprig_of_papaka_grass
 I	939	hecteyes_eye
 I	940	revival_tree_root
 I	942	philosophers_stone
 I	943	pinch_of_poison_dust
+I	947	jar_of_firesand
 I	948	carnation
+I	952	bag_of_poison_flour
 I	953	treant_bulb
 I	954	magic_pot_shard
 I	955	golem_shard
 I	959	dahlia
 I	960	ace_of_cups_card
+I	961	two_of_cups_card
+I	962	three_of_cups_card
+I	963	four_of_cups_card
+I	964	five_of_cups_card
+I	965	six_of_cups_card
+I	966	seven_of_cups_card
+I	967	eight_of_cups_card
+I	968	nine_of_cups_card
+I	969	ten_of_cups_card
 I	970	jack_of_cups_card
 I	971	queen_of_cups_card
 I	973	ace_of_batons_card
+I	974	two_of_batons_card
+I	975	three_of_batons_card
+I	976	four_of_batons_card
+I	977	five_of_batons_card
+I	978	six_of_batons_card
+I	979	seven_of_batons_card
+I	980	eight_of_batons_card
+I	981	nine_of_batons_card
+I	982	ten_of_batons_card
 I	983	jack_of_batons_card
 I	984	queen_of_batons_card
 I	986	ace_of_swords_card
+I	987	two_of_swords_card
+I	988	three_of_swords_card
+I	989	four_of_swords_card
+I	990	five_of_swords_card
+I	991	six_of_swords_card
+I	992	seven_of_swords_card
+I	993	eight_of_swords_card
+I	994	nine_of_swords_card
+I	995	ten_of_swords_card
 I	996	jack_of_swords_card
 I	997	queen_of_swords_card
 I	999	ace_of_coins_card
+I	1000	two_of_coins_card
+I	1001	three_of_coins_card
+I	1002	four_of_coins_card
+I	1003	five_of_coins_card
+I	1004	six_of_coins_card
+I	1005	seven_of_coins_card
+I	1006	eight_of_coins_card
+I	1007	nine_of_coins_card
+I	1008	ten_of_coins_card
 I	1009	jack_of_coins_card
 I	1010	queen_of_coins_card
 I	1012	nue_fang
 I	1013	morbolger_vine
 I	1014	dodo_skin
+I	1015	sand_bat_fang
+I	1016	remi_shell
+I	1017	scorpion_stinger
+I	1018	bulb_of_shaman_garlic
+I	1019	chunk_of_lufet_salt
+I	1024	ghelsba_chest_key
+I	1025	palborough_chest_key
+I	1026	giddeus_chest_key
+I	1027	ranperre_chest_key
+I	1028	dangruf_chest_key
+I	1029	horutoto_chest_key
 I	1030	ordelle_chest_key
+I	1031	gusgen_chest_key
+I	1032	shakhrami_chest_key
+I	1033	davoi_chest_key
+I	1034	beadeaux_chest_key
+I	1035	oztroja_chest_key
+I	1036	delkfutt_chest_key
+I	1037	feiyin_chest_key
+I	1038	zvahl_chest_key
+I	1039	eldieme_chest_key
+I	1040	nest_chest_key
+I	1041	garlaige_chest_key
 I	1042	davoi_coffer_key
 I	1043	beadeaux_coffer_key
 I	1044	oztroja_coffer_key
@@ -4311,22 +6439,38 @@ I	1051	kuftal_coffer_key
 I	1052	boyahda_coffer_key
 I	1053	cauldron_coffer_key
 I	1054	quicksand_coffer_key
+I	1055	grotto_chest_key
+I	1056	onzozo_chest_key
 I	1057	toraimarai_coffer_key
 I	1058	ruaun_coffer_key
 I	1059	grotto_coffer_key
 I	1060	velugannon_coffer_key
+I	1061	sacrarium_chest_key
+I	1062	oldton_chest_key
 I	1063	newton_coffer_key
+I	1064	psoxja_chest_key
+I	1088	piece_of_ancient_papyrus
+I	1089	clump_of_exoray_mold
+I	1090	chunk_of_bomb_coal
 I	1091	lump_of_chandelier_coal
 I	1093	antique_coin
 I	1094	nail_puller
 I	1095	well_weight
 I	1096	tavnazia_pass
+I	1097	canteen_of_yagudo_holy_water
 I	1098	tavnazia_bell
+I	1099	parasite_skin
 I	1100	xalmo_feather
 I	1101	mottled_quadav_egg
 I	1103	davoi_storage_key
 I	1104	glowstone
+I	1105	bag_of_seeds
+I	1106	whine_cellar_key
+I	1107	pinch_of_glittersand
+I	1108	pinch_of_sulfur
 I	1110	vial_of_black_beetle_blood
+I	1112	handful_of_orcish_mail_scales
+I	1114	vial_of_quadav_mage_blood
 I	1116	manticore_hide
 I	1118	antican_pauldron
 I	1119	tonberry_coat
@@ -4335,22 +6479,49 @@ I	1122	wyvern_skin
 I	1123	manticore_fang
 I	1124	wyvern_wing
 I	1125	carbuncles_ruby
+I	1132	square_of_raxa
 I	1133	vial_of_dragon_blood
+I	1136	uggalepih_key
+I	1137	prelate_key
+I	1138	unlit_lantern
 I	1139	rancor_flame
+I	1142	judgment_key
 I	1143	cursed_key
+I	1145	tonberry_board
+I	1146	slab_of_elshimo_marble
+I	1147	rock_of_ancient_salt
+I	1148	clump_of_shoalweed
+I	1149	star_spinel
+I	1150	snobby_letter
 I	1152	lump_of_bomb_steel
+I	1154	three-leaf_mandragora_bud
+I	1155	handful_of_iron_sand
+I	1156	crawler_calculus
+I	1157	handful_of_the_sands_of_silence
+I	1158	wandering_bulb
 I	1160	frag_rock
 I	1162	tonberry_lantern
 I	1163	lock_of_manticore_hair
 I	1165	doll_shard
+I	1168	sack_of_fish_bait
+I	1181	clump_of_goobbue_humus
 I	1183	offering_to_uggalepih
 I	1184	uggalepih_whistle
+I	1186	bomb_queen_core
+I	1187	pinch_of_bomb_queen_ash
 I	1189	rattling_egg
 I	1190	antican_tag
+I	1193	high-quality_crab_shell
+I	1195	flask_of_romaeve_spring_water
+I	1196	qiqirn_cape
+I	1199	northern_fur
+I	1200	piece_of_eastern_pottery
+I	1209	vial_of_desert_venom
 I	1236	bag_of_cactus_stems
 I	1237	bag_of_tree_cuttings
 I	1263	leshonki_bulb
 I	1264	clump_of_great_boyahda_moss
+I	1265	four-leaf_korrigan_bud
 I	1266	tonberry_rattle
 I	1267	bag_of_bee_larvae
 I	1270	arachne_web
@@ -4366,6 +6537,11 @@ I	1280	square_of_sarcenet_cloth
 I	1281	square_of_cheviot_cloth
 I	1282	flauros_whisker
 I	1283	ose_whisker
+I	1288	wooden_hakutaku_eye
+I	1289	burning_hakutaku_eye
+I	1290	earthen_hakutaku_eye
+I	1291	golden_hakutaku_eye
+I	1292	damp_hakutaku_eye
 I	1293	narasimha_hide
 I	1295	twincoon
 I	1296	yowie_skin
@@ -4377,6 +6553,8 @@ I	1404	seal_of_genbu
 I	1405	seal_of_seiryu
 I	1406	seal_of_byakko
 I	1407	seal_of_suzaku
+I	1408	bottle_of_illuminink
+I	1414	piece_of_wisteria_lumber
 I	1418	gem_of_the_east
 I	1419	springstone
 I	1420	gem_of_the_south
@@ -4386,13 +6564,16 @@ I	1423	autumnstone
 I	1424	gem_of_the_north
 I	1425	winterstone
 I	1426	warriors_testimony
+I	1427	monks_testimony
 I	1428	white_mages_testimony
 I	1429	black_mages_testimony
 I	1430	red_mages_testimony
 I	1431	thiefs_testimony
 I	1432	paladins_testimony
 I	1433	dark_knights_testimony
+I	1434	beastmasters_testimony
 I	1435	bards_testimony
+I	1436	rangers_testimony
 I	1437	samurais_testimony
 I	1438	ninjas_testimony
 I	1439	dragoons_testimony
@@ -4402,6 +6583,7 @@ I	1442	oblation_abjuration
 I	1443	pinch_of_dried_mugwort
 I	1445	freyas_tear
 I	1446	lacquer_tree_log
+I	1449	tukuku_whiteshell
 I	1450	lungo-nango_jadeshell
 I	1452	ordelle_bronzepiece
 I	1453	montiont_silverpiece
@@ -4412,9 +6594,19 @@ I	1465	slab_of_granite
 I	1466	pile_of_relic_iron
 I	1469	chunk_of_wootz_ore
 I	1470	sparkling_stone
+I	1473	high-quality_scorpion_shell
 I	1474	infinity_core
+I	1476	bag_of_xhifhut_strings
+I	1477	xhifhut_body
+I	1478	xhifhut_bow
 I	1479	xhifhut_head
+I	1480	mermaid_head
+I	1481	mermaid_body
+I	1482	mermaid_hands
 I	1483	mermaid_tail
+I	1484	rancor_mantle
+I	1485	rancor_globe
+I	1486	rancor_tank
 I	1487	rancor_handle
 I	1516	griffon_hide
 I	1517	giant_frozen_head
@@ -4425,6 +6617,22 @@ I	1521	vial_of_slime_juice
 I	1525	adamantoise_egg
 I	1526	wyrm_beard
 I	1527	behemoth_tongue
+I	1528	red_cryptex
+I	1529	darksteel_engraving
+I	1530	seven-knot_quipu
+I	1531	sack_of_galka_fangs
+I	1532	jade_cryptex
+I	1533	silver_engraving
+I	1534	sack_of_mithra_fangs
+I	1535	thirteen-knot_quipu
+I	1536	tiger_leather_missive
+I	1537	behemoth_leather_missive
+I	1538	ram_leather_missive
+I	1539	sack_of_hell_hound_fangs
+I	1540	dhalmel_leather_missive
+I	1541	sack_of_beach_bunny_fangs
+I	1542	sheep_leather_missive
+I	1543	coeurl_leather_missive
 I	1571	mystic_fragment
 I	1572	ornate_fragment
 I	1573	holy_fragment
@@ -4440,40 +6648,94 @@ I	1582	celestial_fragment
 I	1583	snarled_fragment
 I	1584	mysterial_fragment
 I	1585	ethereal_fragment
+I	1589	shard_of_necropsyche
 I	1591	high-quality_coeurl_hide
 I	1592	cactuar_root
 I	1604	mannequin_legs
 I	1605	mannequin_feet
 I	1614	corse_bracelet
+I	1615	buffalo_horn
 I	1616	antlion_jaw
 I	1617	flytrap_leaf
 I	1618	uragnite_shell
+I	1619	hippogryph_feather
+I	1620	taurus_horn
+I	1621	taurus_wing
 I	1622	bugard_tusk
 I	1623	eft_skin
 I	1624	bugbear_mask
+I	1625	moblin_helm
 I	1626	bottle_of_avatar_blood
 I	1628	buffalo_hide
 I	1630	pinch_of_cluster_ash
 I	1631	moblin_armor
+I	1632	moblin_mail
+I	1633	handful_of_clot_plasma
 I	1638	moblin_mask
 I	1639	corse_robe
 I	1640	bugard_skin
+I	1649	scarlet_stone
 I	1650	chunk_of_kopparnickel_ore
+I	1651	spool_of_moblin_thread
+I	1653	demon_pen
+I	1654	igneous_rock
 I	1658	sealion_crest_key
+I	1659	coral_crest_key
+I	1660	bronze_key
+I	1661	bulb_of_misareaux_garlic
+I	1662	cathedral_tapestry
+I	1663	arnica_root
+I	1664	eastern_gem
+I	1665	copper_key
+I	1666	chameleon_diamond
 I	1667	cluster_core
 I	1668	cleanly_snapped_rod
+I	1669	pinch_of_hoary_bomb_ash
+I	1680	high-quality_bugard_skin
+I	1682	ingot_of_royal_treasury_gold
+I	1683	piece_of_attohwa_ginseng
+I	1684	gold_key
+I	1685	bottle_of_warding_oil
+I	1686	soiled_letter
+I	1687	recollection_of_fear
+I	1688	recollection_of_pain
+I	1689	recollection_of_guilt
 I	1690	hippogryph_tailfeather
 I	1691	giant_scale
+I	1692	carmine_chip
+I	1693	cyan_chip
+I	1694	gray_chip
+I	1695	bunch_of_habanero_peppers
+I	1696	magicked_steel_ingot
+I	1697	piece_of_spruce_lumber
+I	1698	extra-fine_file
+I	1700	spool_of_bloodthread
 I	1703	chunk_of_kunwu_ore
+I	1704	chunk_of_kunwu_iron
+I	1706	nyumomo_doll
+I	1707	piece_of_eastern_paper
+I	1708	handful_of_counterfeit_gil
+I	1709	naphille_pochette
+I	1710	copy_of_fernans_diaries
 I	1712	clump_of_cashmere_wool
 I	1713	spool_of_cashmere_thread
+I	1714	square_of_cashmere_cloth
 I	1718	megalobugard_tusk
 I	1719	harajnite_shell
 I	1720	teal_memosphere
 I	1721	beryl_memosphere
 I	1722	indigo_memosphere
 I	1723	white_memosphere
+I	1724	soulflayer_robe
+I	1725	snow_lily
 I	1726	egret_fishing_rod
+I	1727	piece_of_garhada_teak_lumber
+I	1728	chunk_of_ordrynite
+I	1729	moblin_hotrok
+I	1738	shakudo_ingot
+I	1739	square_of_balloon_cloth
+I	1740	iolite
+I	1741	high-quality_eft_skin
 I	1756	remnant_of_a_cerebrator
 I	1757	remnant_of_a_coveter
 I	1758	remnant_of_a_satiator
@@ -4483,12 +6745,23 @@ I	1761	recollection_of_anxiety
 I	1781	sylvan_stone
 I	1782	florid_stone
 I	1783	sample_of_luminian_tissue
+I	1784	phuabo_organ
+I	1785	xzomit_organ
+I	1786	aern_organ
+I	1787	hpemde_organ
 I	1788	yovra_organ
 I	1816	wyrm_horn
 I	1817	cactus_arm
+I	1818	euvhi_organ
+I	1819	luminion_chip
 I	1822	supernal_fragment
 I	1824	haunted_muleta
 I	1827	premium_bag
+I	1830	sack_of_lugworm_sand
+I	1831	sack_of_little_worm_mulch
+I	1836	marble_slab
+I	1843	square_of_spectral_crimson
+I	1844	square_of_spectral_goldenrod
 I	1847	fifth_virtue
 I	1848	fourth_virtue
 I	1849	sixth_virtue
@@ -4499,12 +6772,18 @@ I	1853	second_virtue
 I	1854	deed_of_moderation
 I	1855	high-quality_xzomit_organ
 I	1856	third_virtue
+I	1858	moblumin_ingot
+I	1861	moblin_sheepskin
+I	1864	high-quality_antlion_jaw
 I	1869	lamia_skin
 I	1870	deed_of_sensibility
 I	1871	high-quality_hpemde_organ
+I	1872	ghrah_m_chip
+I	1877	fomor_codex
 I	1878	air_tank
 I	1880	pot_of_clustered_tar
 I	1885	chunk_of_zincite
+I	1888	sack_of_silica
 I	1889	sack_of_white_sand
 I	1898	vial_of_fresh_blood
 I	1899	high-quality_euvhi_organ
@@ -4518,20 +6797,59 @@ I	1916	sin_of_invidiousness
 I	1917	sin_of_insolence
 I	1918	sin_of_infatuation
 I	1919	sin_of_intemperance
+I	1979	cup_of_leech_saliva
+I	1980	jar_of_antican_acid
+I	1981	skull_locust
+I	1982	king_locust
+I	1983	mushroom_locust
+I	1984	snapping_mole
+I	1985	helmet_mole
+I	2013	vial_of_lizard_blood
+I	2014	vial_of_bird_blood
 I	2015	vial_of_beast_blood
+I	2016	lump_of_loam
 I	2108	monarchs_orb
+I	2121	ovinnik_hide
+I	2123	catoblepas_hide
 I	2146	merrow_scale
 I	2148	puk_wing
+I	2149	apkallu_feather
+I	2150	colibri_feather
+I	2151	marid_hide
+I	2153	qiqirn_sandbag
+I	2157	imp_horn
 I	2158	hydra_fang
+I	2159	qutrub_bandage
 I	2160	troll_pauldron
 I	2161	troll_vambrace
 I	2162	mamool_ja_helmet
+I	2163	imp_wing
+I	2164	pephredo_hive_chip
+I	2165	qutrub_gorget
+I	2166	lock_of_marid_hair
 I	2167	lamian_armlet
 I	2168	cerberus_claw
 I	2169	cerberus_hide
+I	2171	colibri_beak
 I	2172	hydra_scale
+I	2173	wamoura_cocoon
+I	2174	archaic_mirror
+I	2175	chunk_of_flan_meat
+I	2188	wyvern_tailskin
+I	2198	water_spiders_web
+I	2212	gunpowder_swathe
+I	2218	lamian_claw_key
+I	2219	lamian_fang_key
+I	2220	lamian_bone_key
+I	2221	halvung_shakudo_key
+I	2222	halvung_bronze_key
+I	2223	halvung_brass_key
+I	2224	mamook_silverscale_key
+I	2225	mamook_tanscale_key
+I	2226	mamook_blackscale_key
 I	2227	mamool_ja_collar
 I	2229	vial_of_chimera_blood
+I	2274	square_of_mohbwa_cloth
 I	2275	scintillant_ingot
 I	2307	vial_of_jodys_acid
 I	2322	attuner
@@ -4542,10 +6860,19 @@ I	2326	target_marker
 I	2327	mana_channeler
 I	2328	eraser
 I	2329	smoke_screen
+I	2331	blue_mages_testimony
+I	2332	corsairs_testimony
+I	2333	puppetmasters_testimony
+I	2334	poroggo_hat
+I	2335	soulflayer_tentacle
+I	2336	soulflayer_staff
+I	2337	clump_of_wamoura_hair
+I	2338	wamoura_scale
 I	2355	ja_jas_chestplate
 I	2356	gurfurlurs_helmet
 I	2357	medusas_armlet
 I	2361	ameretat_vine
+I	2365	vial_of_demon_blood
 I	2371	khimaira_horn
 I	2372	khimaira_mane
 I	2373	khimaira_tail
@@ -4559,6 +6886,12 @@ I	2387	flickering_lantern
 I	2388	chunk_of_diorite
 I	2413	coiler
 I	2414	steam_jacket
+I	2426	wivre_horn
+I	2427	wivre_maul
+I	2428	wivre_hide
+I	2461	rusty_medal
+I	2462	frayed_arrow
+I	2463	tuft_of_colorful_hair
 I	2488	piece_of_alexandrite
 I	2490	forbidden_key
 I	2497	kukulkans_skin
@@ -4570,15 +6903,33 @@ I	2505	heavy_quadav_backplate
 I	2506	ladybug_wing
 I	2507	lycopodium_flower
 I	2509	slug_eye
+I	2510	orc_helmet
+I	2511	orc_pauldron
 I	2512	lynx_hide
 I	2513	rafflesia_vine
 I	2514	rafflesia_petal
 I	2518	smilodon_hide
+I	2519	yagudo_osode
 I	2520	yagudo_kote
 I	2521	gnole_claw
 I	2522	gnat_wing
 I	2523	peiste_skin
 I	2524	peiste_stinger
+I	2525	bottled_pixie
+I	2527	red_oven_mitt
+I	2531	shard_of_obsidian
+I	2539	tuft_of_dhalmel_hair
+I	2542	goblin_mess_tin
+I	2543	goblin_weel
+I	2549	pinch_of_djinn_ash
+I	2556	dancers_testimony
+I	2557	scholars_testimony
+I	2558	block_of_yagudo_glue
+I	2562	one_hundred_eight-knot_quipu
+I	2564	jar_of_peiste_pellets
+I	2565	jar_of_gnole_pellets
+I	2566	jar_of_gnat_pellets
+I	2567	dorter_key
 I	2570	pelt_of_dawon
 I	2572	pandemonium_key
 I	2573	jug_of_monkey_wine
@@ -4641,6 +6992,10 @@ I	2635	verdelets_wing
 I	2636	velioniss_bone
 I	2637	lil_apkallus_egg
 I	2638	chigre
+I	2640	murex_spicule
+I	2641	amoeban_pseudopod
+I	2652	gigas_helm
+I	2653	gigas_gauntlets
 I	2654	dark_ixion_horn
 I	2655	dark_ixion_tail
 I	2678	maple_strongbox
@@ -4667,10 +7022,26 @@ I	2698	bamboo_birdcage
 I	2699	bamboo_charcoal_basket
 I	2700	bamboo_tea_basket
 I	2701	bamboo_snakecage
+I	2711	khroma_nugget
+I	2728	cernunnos_bulb
+I	2729	hydrangea
+I	2740	seedspall_lux
+I	2741	seedspall_luna
+I	2742	seedspall_astrum
+I	2747	gargouille_horn
+I	2748	gargouille_shank
+I	2749	gargouille_eye
 I	2750	amphiptere_hide
 I	2752	amphiptere_whisker
 I	2753	amphiptere_claw
+I	2754	ruszor_fang
 I	2755	ruszor_hide
+I	2757	orcish_armor_plate
+I	2758	quadav_backscale
+I	2759	block_of_yagudo_caulk
+I	2776	pumice_stone
+I	2777	vial_of_magicked_blood
+I	2778	inferior_cocoon
 I	2808	vial_of_ebon_pigment
 I	2809	vial_of_furia_pigment
 I	2810	vial_of_ebur_pigment
@@ -4722,6 +7093,9 @@ I	2856	square_of_ensanguined_cloth
 I	2857	lump_of_tokkyu_tama-hagane
 I	2858	wolfram_steel_ingot
 I	2859	chunk_of_cobalt_ore
+I	2860	slab_of_plumbago
+I	2861	timeworn_talisman
+I	2874	lambent_scale
 I	2875	ethereal_squama
 I	2876	muculent_ingot
 I	2877	ingot_of_befouled_silver
@@ -4797,6 +7171,8 @@ I	2948	clump_of_acidic_humus
 I	2949	quivering_eft_egg
 I	2950	smooth_whisker
 I	2951	piece_of_malachite
+I	2953	jar_of_viscous_spittle
+I	2954	powder_casket
 I	2961	sanguine_spike
 I	2962	itzpapalotls_scale
 I	2963	ulhuadshis_fang
@@ -4804,8 +7180,12 @@ I	2964	sobeks_skin
 I	2965	cirein-croins_lantern
 I	2966	bukhiss_wing
 I	2967	sednas_tusk
+I	2975	manigordo_tusk
+I	2976	chunk_of_badlands_salt
+I	2977	punch_bug
 I	3072	withered_cocoon
 I	3073	eruca_egg
+I	3074	lump_of_blanched_silver
 I	3075	vial_of_undying_ooze
 I	3076	handful_of_bone_chips
 I	3077	set_of_wailing_rags
@@ -4816,6 +7196,30 @@ I	3081	coeurl_round
 I	3082	withered_bud
 I	3083	mangled_cockatrice_skin
 I	3084	great_root
+I	3085	bewitching_tusk
+I	3086	handful_of_molt_scraps
+I	3087	handful_of_apkallu_down
+I	3088	avian_remex
+I	3089	chunk_of_orobon_cheekmeat
+I	3090	spheroid_plate
+I	3091	hardened_raptor_skin
+I	3092	mocking_beak
+I	3093	slice_of_high-quality_crab_meat
+I	3094	chunk_of_high-quality_rock_salt
+I	3095	worm-eaten_bud
+I	3097	black_rabbit_tail
+I	3098	gnarled_taurus_horn
+I	3099	gargouille_stone
+I	3100	moonbeam_clam
+I	3101	dented_skull
+I	3102	stiffened_tentacle
+I	3103	black_whisker
+I	3104	opaque_wing
+I	3105	fortune_wing
+I	3106	vial_of_djinn_ashes
+I	3107	shockshroom
+I	3108	crawler_floatstone
+I	3109	high-quality_rabbit_hide
 I	3210	stone_of_vision
 I	3211	coin_of_vision
 I	3212	jewel_of_vision
@@ -4856,6 +7260,16 @@ I	3246	snow_god_core
 I	3247	sisyphus_fragment
 I	3248	rimed_wing
 I	3249	audumbla_hide
+I	3250	helical_gear
+I	3251	vial_of_gear_fluid
+I	3252	gelid_arm
+I	3253	high-quality_marid_hide
+I	3254	ice_wyvern_scale
+I	3255	handful_of_whiteworm_clay
+I	3256	imp_sentrys_horn
+I	3257	benumbed_eye
+I	3258	high-quality_buffalo_horn
+I	3259	high-quality_black_tiger_hide
 I	3260	teekesselchen_fragment
 I	3261	minaruja_skull
 I	3262	jaculus_wing
@@ -4896,6 +7310,11 @@ I	3355	divine_bijou
 I	3356	roving_bijou
 I	3357	leering_bijou
 I	3358	shrouded_bijou
+I	3359	despots_fortune_parchment
+I	3360	sadists_fortune_parchment
+I	3361	villains_fortune_parchment
+I	3362	deluders_fortune_parchment
+I	3363	traitors_fortune_parchment
 I	3364	mystic_goad
 I	3365	ornate_goad
 I	3366	holy_goad
@@ -4912,6 +7331,29 @@ I	3376	snarled_goad
 I	3377	ethereal_goad
 I	3378	mysterial_goad
 I	3379	supernal_goad
+I	3381	square_of_odious_leather
+I	3382	odious_cryptex
+I	3383	odious_strongbox
+I	3384	odious_charm
+I	3385	odious_backscale
+I	3386	odious_engraving
+I	3387	odious_letterbox
+I	3388	odious_necklace
+I	3389	odious_feather
+I	3390	canteen_of_odious_holy_water
+I	3391	odious_quipu
+I	3392	odious_cup
+I	3393	odious_die
+I	3394	odious_mask
+I	3395	odious_grenade
+I	3396	odious_talisman
+I	3397	odious_bell
+I	3398	odious_tree_root
+I	3399	odious_mirror
+I	3400	odious_skull
+I	3401	odious_horn
+I	3402	vial_of_odious_blood
+I	3403	odious_pen
 I	3404	fiendish_tome_chapter_1
 I	3405	fiendish_tome_chapter_2
 I	3406	fiendish_tome_chapter_3
@@ -4942,6 +7384,20 @@ I	3430	fiendish_tome_chapter_27
 I	3431	fiendish_tome_chapter_28
 I	3432	fiendish_tome_chapter_29
 I	3433	fiendish_tome_chapter_30
+I	3456	creepers_juju
+I	3457	revelatory_juju
+I	3458	undying_juju
+I	3459	heralds_juju
+I	3460	nightmare_log
+I	3461	nightmare_bud
+I	3462	flask_of_nightmare_water
+I	3463	nightmare_shank
+I	3464	nightmare_roast
+I	3465	nightmare_loin
+I	3466	nightmare_chop
+I	3467	nightmare_shell
+I	3468	vial_of_nightmare_blood
+I	3469	nightmare_shard
 I	3470	fiendish_tome_ii_chapter_1
 I	3471	fiendish_tome_ii_chapter_2
 I	3472	fiendish_tome_ii_chapter_3
@@ -4956,6 +7412,9 @@ I	3480	fiendish_tome_ii_chapter_11
 I	3481	fiendish_tome_ii_chapter_12
 I	3482	fiendish_tome_ii_chapter_13
 I	3483	fiendish_tome_ii_chapter_14
+I	3484	fiendish_tome_ii_chapter_15
+I	3485	fiendish_tome_ii_chapter_16
+I	3486	fiendish_tome_ii_chapter_17
 I	3493	forgotten_thought
 I	3494	forgotten_hope
 I	3495	forgotten_touch
@@ -4964,6 +7423,22 @@ I	3497	forgotten_step
 I	3502	vial_of_umbral_marrow
 I	3503	chunk_of_mulcibars_scoria
 I	3504	peapuk_wing
+I	3541	seasoning_stone
+I	3542	fossilized_bone
+I	3543	fossilized_fang
+I	3550	spool_of_wyrdstrand
+I	3552	squamous_hide
+I	3917	leafkin_frond
+I	3928	velkk_necklace
+I	3929	velkk_mask
+I	3930	twitherym_wing
+I	3932	chapuli_horn
+I	3933	craklaw_pincer
+I	3935	jar_of_umbril_ooze
+I	3938	mantid_foreleg
+I	3941	chapuli_wing
+I	3960	celadon_yggrete_rock
+I	3961	zaffre_yggrete_rock
 I	4104	fire_cluster
 I	4105	ice_cluster
 I	4106	wind_cluster
@@ -4972,6 +7447,9 @@ I	4108	lightning_cluster
 I	4109	water_cluster
 I	4110	light_cluster
 I	4111	dark_cluster
+I	4157	flask_of_poison_potion
+I	4158	flask_of_venom_potion
+I	4171	flask_of_vitriol
 I	4172	reraiser
 I	4173	hi-reraiser
 I	4174	vile_elixir
@@ -4981,26 +7459,33 @@ I	4197	rusty_bolt_case
 I	4248	copy_of_ginuvas_battle_theory
 I	4249	copy_of_schultz_stratagems
 I	4272	slice_of_dragon_meat
+I	4290	elshimo_frog
 I	4357	crawler_egg
 I	4358	slice_of_hare_meat
 I	4359	slice_of_dhalmel_meat
 I	4360	bastore_sardine
 I	4362	lizard_egg
 I	4365	rolanberry
+I	4366	la_theine_cabbage
 I	4368	two-leaf_mandragora_bud
 I	4369	four-leaf_mandragora_bud
 I	4370	pot_of_honey
 I	4372	slice_of_giant_sheep_meat
+I	4373	woozyshroom
 I	4374	sleepshroom
+I	4375	danceshroom
 I	4377	slice_of_coeurl_meat
 I	4378	jug_of_selbina_milk
 I	4382	frost_turnip
 I	4386	king_truffle
+I	4387	wild_onion
 I	4400	slice_of_land_crab_meat
 I	4412	thundermelon
 I	4432	kazham_pineapple
 I	4435	slice_of_cockatrice_meat
 I	4443	cobalt_jellyfish
+I	4444	rarab_tail
+I	4448	puffball
 I	4449	reishi_mushroom
 I	4468	bunch_of_pamamas
 I	4484	shall_shell
@@ -5009,6 +7494,7 @@ I	4495	chunk_of_goblin_chocolate
 I	4508	serving_of_royal_jelly
 I	4509	flask_of_distilled_water
 I	4514	quus
+I	4518	strip_of_sheep_jerky
 I	4526	silkworm_egg
 I	4527	jug_of_marys_milk
 I	4529	rolanberry_881_c.e.
@@ -5017,27 +7503,62 @@ I	4531	rolanberry_864_c.e.
 I	4541	bottle_of_goblin_drink
 I	4562	odontotyrannus
 I	4570	bird_egg
+I	4579	elshimo_newt
 I	4596	bunch_of_wild_pamamas
+I	4597	wild_melon
 I	4598	wild_pineapple
+I	4599	blackened_toad
+I	4600	lucky_egg
+I	4602	warm_egg
 I	4613	scroll_of_cure_v
 I	4618	scroll_of_curaga_iv
 I	4621	scroll_of_raise_ii
 I	4638	scroll_of_banish_iii
 I	4659	scroll_of_shell_iv
+I	4666	scroll_of_paralyze
+I	4667	scroll_of_silence
+I	4680	scroll_of_barsleep
+I	4681	scroll_of_barpoison
+I	4695	scroll_of_barpoisonra
+I	4701	scroll_of_cura
+I	4702	scroll_of_sacrifice
+I	4703	scroll_of_esuna
+I	4704	scroll_of_auspice
+I	4716	scroll_of_regen
+I	4718	scroll_of_regen_ii
 I	4719	scroll_of_regen_iii
+I	4720	scroll_of_flash
+I	4722	scroll_of_enfire_ii
+I	4723	scroll_of_enblizzard_ii
+I	4724	scroll_of_enaero_ii
+I	4725	scroll_of_enstone_ii
+I	4726	scroll_of_enthunder_ii
+I	4727	scroll_of_enwater_ii
+I	4733	scroll_of_protectra
 I	4741	scroll_of_shellra_iv
+I	4743	scroll_of_reraise
 I	4744	scroll_of_invisible
 I	4745	scroll_of_sneak
 I	4746	scroll_of_deodorize
 I	4748	scroll_of_raise_iii
+I	4749	scroll_of_reraise_ii
 I	4750	scroll_of_reraise_iii
 I	4754	scroll_of_fire_iii
 I	4755	scroll_of_fire_iv
+I	4759	scroll_of_blizzard_iii
+I	4760	scroll_of_blizzard_iv
+I	4764	scroll_of_aero_iii
+I	4765	scroll_of_aero_iv
 I	4769	scroll_of_stone_iii
 I	4770	scroll_of_stone_iv
+I	4774	scroll_of_thunder_iii
 I	4779	scroll_of_water_iii
 I	4780	scroll_of_water_iv
+I	4783	scroll_of_firaga_ii
 I	4784	scroll_of_firaga_iii
+I	4788	scroll_of_blizzaga_ii
+I	4789	scroll_of_blizzaga_iii
+I	4793	scroll_of_aeroga_ii
 I	4794	scroll_of_aeroga_iii
 I	4798	scroll_of_stonega_ii
 I	4799	scroll_of_stonega_iii
@@ -5045,33 +7566,69 @@ I	4803	scroll_of_thundaga_ii
 I	4808	scroll_of_waterga_ii
 I	4809	scroll_of_waterga_iii
 I	4812	scroll_of_flare
+I	4814	scroll_of_freeze
+I	4816	scroll_of_tornado
 I	4818	scroll_of_quake
 I	4822	scroll_of_flood
+I	4824	scroll_of_gravity
+I	4858	scroll_of_ice_spikes
 I	4860	scroll_of_stun
+I	4862	scroll_of_blind
+I	4866	scroll_of_bind
+I	4871	scroll_of_escape
+I	4872	scroll_of_tractor
 I	4875	scroll_of_absorb-dex
 I	4876	scroll_of_absorb-vit
 I	4877	scroll_of_absorb-agi
 I	4878	scroll_of_absorb-int
+I	4886	scroll_of_absorb-acc
+I	4897	ice_spirit_pact
 I	4898	air_spirit_pact
 I	4901	water_spirit_pact
 I	4902	light_spirit_pact
 I	4903	dark_spirit_pact
+I	4929	scroll_of_katon_ni
+I	4932	scroll_of_hyoton_ni
+I	4935	scroll_of_huton_ni
+I	4938	scroll_of_doton_ni
+I	4941	scroll_of_raiton_ni
+I	4944	scroll_of_suiton_ni
 I	4953	scroll_of_hojo_ni
 I	4956	scroll_of_kurayami_ni
 I	4962	scroll_of_tonko_ni
+I	4980	scroll_of_foe_requiem_v
 I	4981	scroll_of_foe_requiem_vi
+I	4984	scroll_of_horde_lullaby
+I	4990	scroll_of_armys_paeon_v
 I	4994	scroll_of_mages_ballad
 I	5000	scroll_of_knights_minne_iv
 I	5005	scroll_of_valor_minuet_iv
+I	5008	scroll_of_blade_madrigal
+I	5010	scroll_of_archers_prelude
+I	5012	scroll_of_dragonfoe_mambo
+I	5016	scroll_of_shining_fantasia
+I	5020	scroll_of_gold_capriccio
+I	5022	scroll_of_warding_round
+I	5028	scroll_of_victory_march
+I	5030	scroll_of_carnage_elegy
+I	5070	scroll_of_magic_finale
+I	5071	scroll_of_foe_lullaby
+I	5072	scroll_of_goddesss_hymnus
 I	5073	scroll_of_chocobo_mazurka
 I	5074	scroll_of_maidens_virelai
 I	5152	slice_of_buffalo_meat
+I	5154	tavnazian_sheep_liver
+I	5187	elshimo_coconut
+I	5208	slice_of_tavnazian_ram_meat
+I	5209	slice_of_diatryma_meat
 I	5210	bowl_of_adamantoise_soup
 I	5264	bottle_of_yellow_liquid
+I	5365	incus_cell
 I	5366	castellanus_cell
 I	5367	cumulus_cell
 I	5368	radiatus_cell
 I	5369	stratus_cell
+I	5370	cirrocumulus_cell
 I	5371	undulatus_cell
 I	5372	virga_cell
 I	5373	duplicatus_cell
@@ -5080,20 +7637,31 @@ I	5375	praecipitatio_cell
 I	5376	pannus_cell
 I	5377	fractus_cell
 I	5378	congestus_cell
+I	5379	nimbus_cell
+I	5380	velum_cell
 I	5381	pileus_cell
+I	5382	mediocris_cell
 I	5383	humilus_cell
 I	5384	spissatus_cell
 I	5415	page_from_balrahns_reflections
+I	5562	pot_of_white_honey
+I	5563	chunk_of_orobon_meat
 I	5564	chunk_of_hydra_meat
 I	5565	slice_of_cerberus_meat
+I	5568	apkallu_egg
 I	5569	puk_egg
+I	5571	slice_of_karakul_meat
 I	5581	slice_of_ziz_meat
+I	5595	bowl_of_nashmau_stew
 I	5667	slice_of_lynx_meat
 I	5668	smilodon_liver
 I	5680	agaricus_mushroom
+I	5682	purple_polypore
+I	5688	head_of_grauberg_lettuce
 I	5703	jug_of_uleguerand_milk
 I	5735	cotton_coin_purse
 I	5736	linen_coin_purse
+I	5755	slab_of_ruszor_meat
 I	5895	odorless_fungus
 I	5896	clump_of_absorbent_moss
 I	5897	redolent_root
@@ -5110,8 +7678,17 @@ I	6012	celadon_yggrete_shard_ii
 I	6013	celadon_yggrete_shard_iii
 I	6014	celadon_yggrete_shard_iv
 I	6015	celadon_yggrete_shard_v
+I	6016	zaffre_yggrete_shard_i
+I	6017	zaffre_yggrete_shard_ii
+I	6018	zaffre_yggrete_shard_iii
+I	6019	zaffre_yggrete_shard_iv
+I	6020	zaffre_yggrete_shard_v
 I	6416	hunk_of_behemoth_meat
 I	6603	bottle_of_rolanberry_854
+I	8801	vial_of_moblin_oil
+I	8996	slashed_vine
+I	9082	clump_of_bee_pollen
+I	9083	mandragora_dewdrop
 I	10754	moepapa_ring
 I	10755	moepapa_annulet
 I	10756	tjukurrpa_ring
@@ -5139,6 +7716,7 @@ I	11030	oneiros_earring
 I	11031	oneiros_pearl
 I	11032	mujin_stud
 I	11281	hachiryu_haramaki
+I	11285	morganas_cotehardie
 I	11286	avalon_breastplate
 I	11287	antares_harness
 I	11288	zahaks_mail
@@ -5163,6 +7741,7 @@ I	11408	moranas_pigaches
 I	11409	aoides_pumps
 I	11410	setantas_ledelsens
 I	11411	shrewd_pumps
+I	11416	clout_boots
 I	11417	theurgia_clogs
 I	11418	poise_shoes
 I	11419	lithe_boots
@@ -5396,12 +7975,14 @@ I	11936	bustle_dirs
 I	11937	sagacity_lappas
 I	11947	nisse_slacks
 I	11948	stanch_cuisses
+I	11949	haven_hose
 I	12290	maple_shield
 I	12292	mahogany_shield
 I	12296	genbus_shield
 I	12298	parana_shield
 I	12318	argos_shield
 I	12320	seigneur_shield
+I	12342	lantern_shield
 I	12344	master_shield
 I	12345	bloodbead_ecu
 I	12348	serket_shield
@@ -5414,20 +7995,117 @@ I	12374	tortoise_shield
 I	12378	hard_shield
 I	12381	charging_shield
 I	12382	astral_aspis
+I	12415	shell_shield
+I	12416	sallet
+I	12417	mythril_sallet
+I	12424	iron_mask
+I	12425	silver_mask
+I	12432	faceguard
+I	12433	brass_mask
 I	12434	genbus_kabuto
+I	12440	leather_bandana
+I	12441	lizard_helm
+I	12442	studded_bandana
+I	12443	cuir_bandana
+I	12444	raptor_helm
+I	12448	bronze_cap
+I	12449	brass_cap
+I	12450	padded_cap
+I	12456	hachimaki
+I	12457	cotton_hachimaki
+I	12458	soil_hachimaki
+I	12472	circlet
+I	12473	poets_circlet
+I	12474	wool_hat
+I	12475	velvet_hat
 I	12480	lizard_helm_+1
 I	12485	fungus_hat
 I	12562	kirins_osode
 I	12567	steam_scale_mail
+I	12611	white_cloak
+I	12672	gauntlets
+I	12673	mythril_gauntlets
+I	12680	chain_mittens
+I	12681	silver_mittens
+I	12688	scale_finger_gauntlets
+I	12689	brass_finger_gauntlets
 I	12690	seiryus_kote
+I	12696	leather_gloves
+I	12697	lizard_gloves
+I	12698	studded_gloves
+I	12699	cuir_gloves
+I	12700	raptor_gloves
+I	12704	bronze_mittens
+I	12705	brass_mittens
+I	12706	iron_mittens
+I	12712	tekko
+I	12713	cotton_tekko
+I	12714	soil_tekko
+I	12728	cuffs
+I	12729	linen_cuffs
+I	12730	wool_cuffs
+I	12731	velvet_cuffs
+I	12736	mitts
+I	12737	white_mitts
+I	12739	black_mitts
 I	12741	ludic_mitts
 I	12748	thiefs_kote
+I	12796	asbestos_mitts
 I	12798	zealots_mitts
+I	12800	cuisses
+I	12801	mythril_cuisses
+I	12808	chain_hose
+I	12809	silver_hose
+I	12816	scale_cuisses
+I	12817	brass_cuisses
 I	12818	byakkos_haidate
+I	12824	leather_trousers
+I	12825	lizard_trousers
+I	12826	studded_trousers
+I	12827	cuir_trousers
+I	12828	raptor_trousers
+I	12832	bronze_subligar
+I	12833	brass_subligar
+I	12836	iron_subligar
+I	12840	sitabaki
+I	12841	cotton_sitabaki
+I	12842	soil_sitabaki
+I	12856	slops
+I	12857	linen_slops
+I	12858	wool_slops
+I	12859	velvet_slops
+I	12864	slacks
+I	12865	black_slacks
+I	12867	white_slacks
 I	12920	matre_bragezenn
 I	12921	aces_hose
+I	12922	martial_slacks
 I	12924	magic_cuisses
+I	12928	plate_leggings
+I	12929	mythril_leggings
+I	12936	greaves
+I	12937	silver_greaves
+I	12944	scale_greaves
+I	12945	brass_greaves
 I	12946	suzakus_sune-ate
+I	12952	leather_highboots
+I	12953	lizard_ledelsens
+I	12954	studded_boots
+I	12955	cuir_highboots
+I	12956	raptor_ledelsens
+I	12960	bronze_leggings
+I	12961	brass_leggings
+I	12962	leggings
+I	12968	kyahan
+I	12969	cotton_kyahan
+I	12970	soil_kyahan
+I	12984	ash_clogs
+I	12985	holly_clogs
+I	12986	chestnut_sabots
+I	12987	ebony_sabots
+I	12992	solea
+I	12993	sandals
+I	12995	moccasins
 I	12997	danzo_sune-ate
 I	12999	susurrus_sabatons
 I	13000	praeda_sabatons
@@ -5437,20 +8115,33 @@ I	13057	buburimu_gorget
 I	13058	bloodbead_amulet
 I	13073	holy_phial
 I	13086	cerulean_pendant
+I	13095	sand_charm
+I	13096	dog_collar
 I	13112	rabbit_charm
 I	13114	moon_amulet
 I	13115	elemental_charm
+I	13116	silver_name_tag
+I	13118	shield_pendant
+I	13120	clay_amulet
 I	13122	miners_pendant
 I	13137	spider_torque
 I	13147	uggalepih_necklace
 I	13172	pachamacs_collar
 I	13178	auditory_torque
 I	13228	shamans_belt
+I	13229	oracles_belt
 I	13301	vivian_ring
 I	13302	bloodbead_ring
 I	13359	bloodbead_earring
+I	13360	twinstone_earring
+I	13364	valor_earring
+I	13366	dodge_earring
+I	13367	bull_earring
+I	13368	avengers_earring
 I	13401	arete_del_sol
 I	13402	cassie_earring
+I	13440	ascetics_ring
+I	13475	hermits_ring
 I	13506	bomb_ring
 I	13508	maldust_ring
 I	13509	malfrost_ring
@@ -5464,6 +8155,7 @@ I	13574	black_ribbon
 I	13576	night_cape
 I	13598	bat_cape
 I	13607	mist_silk_cape
+I	13613	travelers_mantle
 I	13616	dodge_cape
 I	13617	lightning_mantle
 I	13622	amity_cape
@@ -5514,8 +8206,16 @@ I	14466	fomor_tunic
 I	14467	archers_jupon
 I	14468	yinyang_robe
 I	14469	reverend_mail
+I	14547	enyos_breastplate
+I	14549	deimoss_cuirass
+I	14551	njords_jerkin
+I	14553	freyas_jerkin
 I	14555	hoshikazu_gi
 I	14557	hikazu_hara-ate
+I	14559	anus_doublet
+I	14561	enlils_gambison
+I	14563	nemains_robe
+I	14565	machas_coat
 I	14646	shadow_ring
 I	14658	atlauas_ring
 I	14659	hercules_ring
@@ -5553,8 +8253,10 @@ I	14960	evokers_gages
 I	14964	deimoss_gauntlets
 I	14966	njords_gloves
 I	14968	freyas_gloves
+I	14972	hikazu_gote
 I	14974	anus_gages
 I	14976	enlils_kolluks
+I	14980	machas_cuffs
 I	15013	vicious_mufflers
 I	15014	patricians_cuffs
 I	15017	toad_mittens
@@ -5631,6 +8333,19 @@ I	15371	darksteel_codpiece
 I	15372	magic_slacks
 I	15373	bravos_subligar
 I	15374	druids_slops
+I	15375	aries_subligar
+I	15376	taurus_subligar
+I	15377	gemini_subligar
+I	15378	cancer_subligar
+I	15379	leo_subligar
+I	15380	virgo_subligar
+I	15381	libra_subligar
+I	15382	scorpius_subligar
+I	15383	sagittarius_subligar
+I	15384	capricornus_subligar
+I	15385	aquarius_subligar
+I	15386	pisces_subligar
+I	15388	ophiuchus_subligar
 I	15422	black_hose
 I	15425	galliard_trousers
 I	15426	torrent_subligar
@@ -5663,22 +8378,32 @@ I	15531	qiqirn_collar
 I	15532	shark_necklace
 I	15546	fasting_ring
 I	15547	vilmas_ring
+I	15551	shikaree_ring
 I	15613	jet_seraweels
 I	15614	exorcist_hose
 I	15624	mercenarys_subligar
 I	15626	enyos_cuisses
 I	15628	deimoss_cuisses
+I	15632	freyas_trousers
 I	15634	hoshikazu_hakama
 I	15636	hikazu_hakama
+I	15638	anus_brais
+I	15640	enlils_brayettes
 I	15642	nemains_slops
 I	15644	machas_slops
 I	15700	skanda_boots
 I	15701	arborist_nails
+I	15702	spagyric_nails
 I	15709	mercenarys_boots
 I	15710	volunteers_nails
+I	15714	deimoss_leggings
+I	15716	njords_ledelsens
 I	15718	freyas_ledelsens
+I	15720	hoshikazu_kyahan
 I	15722	hikazu_sune-ate
 I	15724	anus_gaiters
+I	15726	enlils_crackows
+I	15730	machas_pigaches
 I	15736	trotter_boots
 I	15759	mahant_sandals
 I	15760	marabout_sandals
@@ -5756,15 +8481,20 @@ I	16072	brigands_mask
 I	16082	volunteers_khud
 I	16083	mercenarys_turban
 I	16085	enyos_mask
+I	16089	njords_mask
 I	16091	freyas_mask
 I	16093	hoshikazu_hachimaki
 I	16095	hikazu_kabuto
+I	16099	enlils_tiara
 I	16101	nemains_crown
+I	16103	machas_crown
 I	16150	saurian_helm
 I	16151	leonine_mask
 I	16152	hissho_hachimaki
 I	16153	reikyo_hairpin
 I	16154	karura_hachigane
+I	16166	januwiyah_-1
+I	16167	tariqah_-1
 I	16173	pallass_shield
 I	16174	riot_shield
 I	16175	muse_tariqah
@@ -5774,6 +8504,7 @@ I	16181	terror_shield
 I	16185	pelte
 I	16186	spellcasters_ecu
 I	16187	adoubeurs_pavise
+I	16188	rusty_shield
 I	16190	bloom_buckler
 I	16203	goetia_mantle
 I	16204	estoqueurs_cape
@@ -5795,6 +8526,7 @@ I	16259	twilight_cape
 I	16260	atheling_mantle
 I	16272	naraenten_bead_necklace
 I	16274	almah_torque
+I	16275	ancient_torque
 I	16277	bandolero_scarf
 I	16278	pipers_torque
 I	16296	armigers_lace
@@ -5813,6 +8545,7 @@ I	16320	kensei_sitabaki
 I	16338	ruby_seraweels
 I	16339	paddock_trousers
 I	16340	armadillo_cuisses
+I	16344	oily_trousers
 I	16354	malagigis_trousers
 I	16355	bediveres_hose
 I	16374	layqa_seraweels
@@ -5824,22 +8557,29 @@ I	16426	avengers
 I	16428	afflictors
 I	16434	sonic_knuckles
 I	16443	fruit_punches
+I	16447	rusty_dagger
 I	16480	thiefs_knife
 I	16486	beestinger
 I	16488	nguul
 I	16509	aspir_knife
 I	16511	burnite_shell_stone
+I	16522	flame_degen
 I	16540	tyrfing
 I	16555	ridill
 I	16575	curtana
 I	16580	bloodsword
 I	16604	save_the_queen
 I	16605	enhancing_sword
+I	16631	kaiser_sword
 I	16654	glyph_axe
+I	16656	orcish_axe
 I	16657	tabar
+I	16675	storm_axe
+I	16676	viking_axe
 I	16679	wrath_tabar
 I	16681	gerwitzs_axe
 I	16686	arcanabane
+I	16701	strike_baghnakhs
 I	16711	demons_axe
 I	16714	neckchopper
 I	16721	huge_moth_axe
@@ -5848,10 +8588,14 @@ I	16727	eisentaenzer
 I	16728	schwarz_axt
 I	16729	berserkers_axe
 I	16734	pendragon_axe
+I	16753	ceremonial_dagger
 I	16757	corsairs_knife
 I	16765	lust_dagger
 I	16767	triple_dagger
 I	16773	cruel_scythe
+I	16783	plantreaper
+I	16784	frostreaper
+I	16785	harvester
 I	16786	barbarians_scythe
 I	16787	demonslicer
 I	16792	goshishos_scythe
@@ -5864,6 +8608,7 @@ I	16854	vougiers_contus
 I	16855	colossal_lance
 I	16857	wind_spear
 I	16863	cruel_spear
+I	16867	orc_piercer
 I	16868	heavy_halberd
 I	16870	envy_spear
 I	16882	calamar
@@ -5876,6 +8621,7 @@ I	16911	amanojaku
 I	16912	kitsutsuki
 I	16913	shinogi
 I	16924	hocho
+I	16937	icicle_sword
 I	16938	glorious_sword
 I	16940	gerwitzs_sword
 I	16942	balmung
@@ -5888,19 +8634,25 @@ I	16968	kamewari
 I	16969	onikiri
 I	16980	sukesada
 I	16990	daihannya
+I	16995	piece_of_rotten_meat
 I	17001	giant_shell_bug
+I	17017	pet_food_beta_biscuit
+I	17045	maul
 I	17047	magnus_hammer
 I	17066	molva_maul
 I	17069	moepapa_mace
 I	17070	living_rod
+I	17072	liliths_rod
 I	17073	mistilteinn
 I	17077	beneficus
 I	17078	siriti
 I	17079	winged_wand
+I	17088	ash_staff
 I	17105	soulscourge
 I	17110	celeritas_pole
 I	17113	owleyes
 I	17132	monster_signa
+I	17134	dolphin_staff
 I	17136	sloth_wand
 I	17165	arco_de_velocidad
 I	17185	siege_bow
@@ -5912,14 +8664,31 @@ I	17232	lion_crossbow
 I	17234	flagellants_crossbow
 I	17244	othinus_bow
 I	17247	rikonodo
+I	17255	hakenbuechse
+I	17256	serpentine_gun
 I	17281	wingedge
+I	17290	coarse_boomerang
+I	17292	long_boomerang
+I	17293	yagudo_freezer
 I	17296	pebble
+I	17301	shuriken
+I	17302	juji_shuriken
 I	17303	manji_shuriken
 I	17305	cluster_arm
 I	17306	snoll_arm
+I	17314	quake_grenade
 I	17316	bomb_arm
+I	17320	iron_arrow
+I	17344	cornette
 I	17358	oneiros_harp
 I	17366	marys_horn
+I	17383	clothespole
+I	17385	glass_fiber_fishing_rod
+I	17388	fastwater_fishing_rod
+I	17389	bamboo_fishing_rod
+I	17390	yew_fishing_rod
+I	17397	shell_bug
+I	17415	shellbuster
 I	17416	arcana_breaker
 I	17437	curse_wand
 I	17450	healing_mace
@@ -5953,10 +8722,12 @@ I	17662	company_sword
 I	17708	auriga_xiphos
 I	17709	swan_bilbo
 I	17710	justice_sword
+I	17716	macuahuitl_-1
 I	17722	phantom_fleuret
 I	17737	corsairs_scimitar
 I	17738	hauteclaire
 I	17750	anthos_xiphos
+I	17751	fragarach
 I	17754	sylphid_epee
 I	17755	beast_slayer
 I	17756	sinfender
@@ -5978,6 +8749,8 @@ I	17843	oliphant
 I	17854	cradle_horn
 I	17855	ney
 I	17856	syrinx
+I	17865	jug_of_singing_herbal_broth
+I	17868	jug_of_humus
 I	17924	tungi
 I	17926	acha_darmas
 I	17927	lohar
@@ -6041,7 +8814,10 @@ I	18394	pilgrims_wand
 I	18395	seawolf_cudgel
 I	18396	sea_robber_cudgel
 I	18397	prudence_rod
+I	18409	jadagna_-1
 I	18412	gassan
+I	18418	otori
+I	18419	kugui
 I	18422	ryumon
 I	18428	kogitsunemaru
 I	18437	namikirimaru
@@ -6096,9 +8872,11 @@ I	18617	cracked_staff
 I	18619	chthonic_staff
 I	18620	magnus_pole
 I	18623	chtonic_staff
+I	18688	lamian_kaman_-1
 I	18706	peacemaker
 I	18707	fire_bomblet
 I	18714	valis_bow
+I	18729	djinn_arm
 I	18741	scogans_knuckles
 I	18752	retaliators
 I	18759	shenlongs_baghnakhs
@@ -6117,6 +8895,7 @@ I	18801	danger_grip
 I	18802	vallus_grip
 I	18803	pax_grip
 I	18804	uthers_grip
+I	18805	amicus_grip
 I	18811	oneiros_grip
 I	18833	cantabanks_horn
 I	18834	vihuela
@@ -6206,6 +8985,7 @@ I	19191	exequy_gun
 I	19193	aeolus_arrow
 I	19194	vertex_bolt
 I	19208	grand_crossbow
+I	19210	pinch_of_stygian_ash
 I	19211	reacton_arm
 I	19212	black_tathlum
 I	19213	white_tathlum
@@ -6226,6 +9006,7 @@ I	19238	jasper_tathlum
 I	19239	astrolabe
 I	19244	verthandis_gem
 I	19245	jinx_ampulla
+I	19247	savants_treatise
 I	19248	lucky_coin
 I	19249	thew_bomblet
 I	19250	witchstone
@@ -6254,6 +9035,7 @@ I	19305	pike
 I	19306	lyft_lance
 I	19307	blunt_lance
 I	19312	skogul_lance
+I	19313	magnus_lance
 I	19314	quint_spear
 I	19315	erebuss_lance
 I	19316	fetter_lance
