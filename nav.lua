@@ -13681,6 +13681,29 @@ end
 -- AutoAttack is stopped, so an Orcish Grappler that followed you kept hitting
 -- you while AA walked and rested. A mob claimed by you / your party (or
 -- targeting you) within 30y is fought first, wherever the farm is.
+-- v7.98 (Mark, 12-28: "its not working... I have 5 mobs attacking my trusts right
+-- now"): the mob tables' target / claim fields didn't show it -- every action a
+-- monster aims at you or a party member (Trusts too: melee, TP moves, spells)
+-- is seen and kept 15 s: that monster is an attacker
+N.VW_HIT = {}
+windower.register_event('action', function(act)
+    if not N.VW or type(act) ~= 'table' or not act.actor_id or not act.targets then return end
+    local c = act.category
+    if c ~= 1 and c ~= 4 and c ~= 7 and c ~= 8 and c ~= 11 then return end
+    local a = windower.ffxi.get_mob_by_id(act.actor_id)
+    if not (a and a.spawn_type == 16) then return end
+    local p = windower.ffxi.get_player()
+    local ids = {}
+    if p then ids[p.id] = true end
+    local pty = windower.ffxi.get_party() or {}
+    for _, k in ipairs({'p1', 'p2', 'p3', 'p4', 'p5'}) do
+        local m = pty[k]
+        if type(m) == 'table' and m.mob and m.mob.id then ids[m.mob.id] = true end
+    end
+    for _, tg in ipairs(act.targets) do
+        if tg and ids[tg.id] then N.VW_HIT[act.actor_id] = os.clock(); return end
+    end
+end)
 function N.vw_attacker()
     local p = windower.ffxi.get_player()
     local me_m = windower.ffxi.get_mob_by_target('me')
@@ -13695,11 +13718,13 @@ function N.vw_attacker()
     local best, bd
     for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
         if mb and mb.spawn_type == 16 and mb.x and (mb.hpp or 0) > 0 and mb.valid_target
-           and (ids[mb.claim_id or 0] or (mb.status == 1 and mb.target_index and idx[mb.target_index])) then
+           and (ids[mb.claim_id or 0] or (mb.status == 1 and mb.target_index and idx[mb.target_index])
+                or (N.VW_HIT[mb.id] and os.clock() - N.VW_HIT[mb.id] < 15)) then   -- v7.98: seen hitting you / a Trust
             local d = math.sqrt((mb.x - me_m.x) ^ 2 + (mb.y - me_m.y) ^ 2)
             if d <= 30 and (not bd or d < bd) then best, bd = mb, d end
         end
     end
+    for id, tm in pairs(N.VW_HIT) do if os.clock() - tm > 60 then N.VW_HIT[id] = nil end end   -- v7.98: tidy
     return best
 end
 function N.vw_fight(V, mob, plain)

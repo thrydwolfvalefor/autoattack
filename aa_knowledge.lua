@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v7.97 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +5 new
+-- AutoAttack group skillchain knowledge (master) v7.98 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +1 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "7.97",
+version = "7.98",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -756,7 +756,7 @@ wsm = {
     ["Rudra's Storm@Sunderclaw"] = {n = 2, a = 6.082, t = 1798489216},
     ["Rudra's Storm@Tablilla"] = {n = 2, a = 16.953, t = 1796081846},
     ["Rudra's Storm@Tethys"] = {n = 26, a = 12.720, t = 0},
-    ["Rudra's Storm@Yacumama"] = {n = 2, a = 13.389, t = 1798490831},
+    ["Rudra's Storm@Yacumama"] = {n = 3, a = 13.113, t = 1798494655},
     ["Savage Blade@Locus Dire Bat"] = {n = 31161, a = 14.040, t = 0},
     ["Seraph Blade@Adamastor"] = {n = 2, a = 0.827, t = 1796096624},
     ["Seraph Blade@Grandgousier"] = {n = 4, a = 0.886, t = 1795949864},
@@ -2018,7 +2018,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Smilodon", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Sunderclaw", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Tablilla", 2},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Yacumama", 2},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Yacumama", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Savage Blade@Locus Dire Bat", 1373},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Adamastor", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Grandgousier", 4},

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.97'
+_addon.version  = '7.98'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17728,6 +17728,11 @@ v7.97 - The Voidwalker farm fights during the hour's wait too (Mark, 12-28: "whe
         character/player... they are being ignored"). The wait only slept,
         so three Orcs beat on Joachim for minutes. It now checks every second,
         and a mob hitting one of your Trusts / party (not only you) counts.
+v7.98 - Mobs hitting your Trusts are seen (Mark, 12-28: "its not working... I have 5
+        mobs attacking my trusts right now"). The mob list's target / claim
+        fields didn't show them; every attack, TP move or spell a monster
+        aims at you or a party member (Trusts too) now marks it as an attacker
+        for 15 s, and the Voidwalker farm fights it -- hunting or waiting.
 ]]
 
 
