@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.63'
+_addon.version  = '7.64'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17462,6 +17462,13 @@ v7.63 - Mesh: a goal on a piece of mesh you can't get to (Mark, 12-27:
         piece of the mesh not joined to the street, so there was "no way
         through" and AA ran straight. Now the way goes on the mesh to the
         nearest spot on your piece within 20y of the goal, then straight on.
+v7.64 - Fill in the mesh by walking it (Mark, 12-27: "is there a command
+        where I can walk around the give POS data to fill in the mesh map?").
+        aa nav mesh rec, walk the way the mesh misses, aa nav mesh stop: AA
+        keeps your positions (every 1.5y) as a walk for that zone (shipped
+        with AA in the learned nav data). Where the mesh has no way between two
+        places, a walk passing near both carries it: mesh to the walk, along
+        it, then on to the goal. aa nav mesh walks | aa nav mesh forget <n|all>.
 ]]
 
 

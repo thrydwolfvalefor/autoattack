@@ -3075,6 +3075,7 @@ windower.register_event('prerender', function()
     end
     if N.seek then pcall(seek_tick, now) end
     if N.MW then pcall(N.mw_tick, now) end   -- v7.07: walking to an NM's spawn spot
+    if N.MREC then pcall(N.mrec_tick, now) end   -- v7.64: aa nav mesh rec
     if N.MESH_M and N.MESH_M.tick then   -- v7.08: drop an unused mesh (v7.35: kept while a farm runs)
         local F = N.RF
         local hold = F and F.on and not F.mesh_nohold and opt('farm_keep_mesh') ~= false
@@ -3511,6 +3512,9 @@ function aa_nav_command(ctx, words, reply)
     end
     if low == '' or low == 'help' then
         return reply('aa nav <name> | <n> | p<n> | party <name> | next | prev | close | cancel | unlocks | routes | forget <name> | pos <x> <y> | rec <name> | pt | rec done | rec cancel | <your route>')
+    end
+    if low:find('^mesh rec') or low == 'mesh stop' or low == 'mesh walks' or low:find('^mesh forget') then   -- v7.64
+        return N.mrec_cmd(low, reply)
     end
     if low == 'mesh all' or low == 'mesh get' or low == 'mesh get all' then   -- v7.54: every zone's mesh now
         local M = N.mesh()
@@ -5878,8 +5882,100 @@ function N.mesh()
             f = loadfile(windower.addon_path .. 'nav_mesh.lua')
         end
         N.MESH_M = f and f() or false
+        if N.MESH_M then N.MESH_M.links = function(z) return N.mrec_links(z) end end   -- v7.64: recorded walks
     end
     return N.MESH_M or nil
+end
+-- ===========================================================================
+-- v7.64 (Mark, 12-27: "how can we fill in the mesh data there... its still stuck?
+-- is there a command where I can walk around the give POS data to fill in the
+-- mesh map?"): aa nav mesh rec -- walk the way the mesh is missing (Upper Jeuno:
+-- from the street down to the stables) -- aa nav mesh stop. AA keeps your
+-- position every 1.5y you move (and your height); the walk is kept per zone
+-- ("meshlink:<zone>:<n>" in nav_learned -- it ships with AA). When the mesh has
+-- no way between two places, a walk that passes near both carries the way:
+-- the mesh to the walk's point nearest you, along the walk, then on to the goal.
+-- aa nav mesh walks: the walks kept here; aa nav mesh forget [n|all].
+-- A zone change or aa stop ends a recording (and keeps it).
+-- ===========================================================================
+function N.mrec_links(z)
+    local out = {}
+    local pre = 'meshlink:' .. tostring(z) .. ':'
+    local keys = {}
+    for k in pairs(N.learned or {}) do if type(k) == 'string' and k:sub(1, #pre) == pre then keys[#keys + 1] = k end end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+        local wk = {}
+        for x, y, h in tostring(N.learned[k]):gmatch('(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+)') do
+            wk[#wk + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(h)}
+        end
+        if #wk >= 2 then wk.key = k; out[#out + 1] = wk end
+    end
+    return out
+end
+function N.mrec_tick(now)
+    local R = N.MREC
+    if not R then return end
+    if zone_id() ~= R.zone then return N.mrec_end('zone change') end
+    if now < (R.next or 0) then return end
+    R.next = now + 0.25
+    local m = windower.ffxi.get_mob_by_target('me')
+    if not (m and m.x) then return end
+    local l = R.pts[#R.pts]
+    if not l or (m.x - l.x) ^ 2 + (m.y - l.y) ^ 2 >= 1.5 ^ 2 then
+        R.pts[#R.pts + 1] = {x = m.x, y = m.y, z = tonumber(m.z) or 0}
+        if #R.pts % 40 == 0 then tell_ctx(R.ctx, string.format('%s: mesh walk -- %d points so far (aa nav mesh stop keeps it).', my_name(), #R.pts)) end
+        if #R.pts >= 400 then N.mrec_end('400 points') end
+    end
+end
+function N.mrec_end(why)
+    local R = N.MREC
+    if not R then return end
+    N.MREC = nil
+    if #R.pts < 3 then return tell_ctx(R.ctx, my_name() .. ': mesh walk too short -- nothing kept.') end
+    local n = 1
+    while N.learned['meshlink:' .. R.zone .. ':' .. n] do n = n + 1 end
+    local parts = {}
+    for _, p in ipairs(R.pts) do parts[#parts + 1] = string.format('%.1f,%.1f,%.1f', p.x, p.y, p.z) end
+    N.learned['meshlink:' .. R.zone .. ':' .. n] = table.concat(parts, ';')
+    pcall(save_learned)
+    pcall(N.sync_nav_save)
+    local len, prev = 0, nil
+    for _, p in ipairs(R.pts) do if prev then len = len + math.sqrt((p.x - prev.x) ^ 2 + (p.y - prev.y) ^ 2) end; prev = p end
+    tell_ctx(R.ctx, string.format('%s: mesh walk %d kept for %s (%s) -- %d points, %.0fy. AA uses it where the mesh has no way; it ships with AA.',
+        my_name(), n, zname(R.zone), why or 'stopped', #R.pts, len))
+end
+function N.mrec_cmd(low, reply)
+    local ctx = {reply = reply}
+    if low == 'mesh stop' or low == 'mesh rec stop' or low == 'mesh record stop' then
+        if not N.MREC then return reply(my_name() .. ': no mesh walk being recorded.') end
+        N.MREC.ctx = ctx
+        return N.mrec_end('aa nav mesh stop')
+    end
+    if low:find('^mesh rec') then
+        if N.MREC then return reply(my_name() .. ': already recording a mesh walk (aa nav mesh stop keeps it).') end
+        local m = windower.ffxi.get_mob_by_target('me')
+        N.MREC = {zone = zone_id(), pts = {}, ctx = ctx}
+        if m and m.x then N.MREC.pts[1] = {x = m.x, y = m.y, z = tonumber(m.z) or 0} end
+        return reply(string.format('%s: recording a mesh walk in %s -- walk the way the mesh misses (from where AA can get to, to where it can\'t), then aa nav mesh stop.', my_name(), zname(zone_id())))
+    end
+    local z = zone_id()
+    local list = N.mrec_links(z)
+    if low:find('^mesh forget') then
+        local w = low:match('^mesh forget%s+(%S+)')
+        if not w then return reply(my_name() .. ': aa nav mesh forget <n> | all (aa nav mesh walks lists them).') end
+        local n = 0
+        for i, wk in ipairs(list) do
+            if w == 'all' or tonumber(w) == i then N.learned[wk.key] = nil; n = n + 1 end
+        end
+        pcall(save_learned)
+        return reply(string.format('%s: forgot %d mesh walk%s in %s.', my_name(), n, n == 1 and '' or 's', zname(z)))
+    end
+    if #list == 0 then return reply(my_name() .. ': no mesh walks kept for ' .. zname(z) .. ' (aa nav mesh rec to record one).') end
+    for i, wk in ipairs(list) do
+        local a, b = wk[1], wk[#wk]
+        reply(string.format('  %d: %d points, from (%.0f, %.0f) to (%.0f, %.0f)', i, #wk, a.x, a.y, b.x, b.y))
+    end
 end
 -- v7.08: in the game a mesh job took 1.3-2.2 s and froze the game that long.
 -- sleep = true: in an AA coroutine, cut into ~8 ms slices with a frame between;

@@ -566,6 +566,48 @@ local function path(nav, g, a, b)
             end
         end
     end
+    -- v7.64 (Mark, 12-27: "is there a command where I can walk around the give POS
+    -- data to fill in the mesh map?"): walks recorded with aa nav mesh rec (M.links)
+    -- join pieces the mesh doesn't: the mesh way to the walk's point nearest you
+    -- (on your piece), along the walk to its point nearest the goal, then the mesh
+    -- (or straight) on to the goal
+    if M.links then
+        local ok, list = pcall(M.links, M.zone_now)
+        for _, wk in ipairs(ok and list or {}) do
+            if #wk >= 2 then
+                local bi, bd, gi, gd = nil, math.huge, nil, math.huge
+                for i, p in ipairs(wk) do
+                    local d1 = (p.x - a.x) ^ 2 + (p.y - a.y) ^ 2
+                    local d2 = (p.x - b.x) ^ 2 + (p.y - b.y) ^ 2
+                    if d1 < bd then bi, bd = i, d1 end
+                    if d2 < gd then gi, gd = i, d2 end
+                end
+                if bi ~= gi and gd <= 15 ^ 2 then
+                    local w1 = (bd <= 4) and {} or path1(nav, g, a, wk[bi])
+                    if w1 then
+                        local out = {}
+                        for _, v in ipairs(w1) do out[#out + 1] = v end
+                        local step = bi < gi and 1 or -1
+                        local last = nil
+                        for i = bi, gi, step do
+                            local p = wk[i]
+                            if not last or (p.x - last.x) ^ 2 + (p.y - last.y) ^ 2 >= 4 or i == gi then
+                                out[#out + 1] = {x = p.x, y = p.y, z = p.z, rec = true}
+                                last = p
+                            end
+                        end
+                        local e = wk[gi]
+                        if (b.x - e.x) ^ 2 + (b.y - e.y) ^ 2 > 1 then
+                            local w2 = path1(nav, g, {x = e.x, y = e.y, z = e.z}, b)
+                            if w2 then for _, v in ipairs(w2) do out[#out + 1] = v end
+                            else out[#out + 1] = {x = b.x, y = b.y, z = e.z} end
+                        end
+                        return out
+                    end
+                end
+            end
+        end
+    end
     -- v7.63 (Mark, 12-27: "'//aa nav mapito' didnt use 3d mesh walking in upper
     -- jueno, but tried to walk straight and got stuck"): Mapitoto stands on a piece
     -- of the mesh (the stables, 8y below the street) that isn't joined to yours, and
@@ -594,7 +636,7 @@ M.path_in = path
 
 -- a way from a (you, with z) to b: list of points after a, or nil, why
 function M.detour(zone, a, b, done, sleep)
-    return M.with(zone, function(nav, g) return path(nav, g, a, b) end, done, sleep)
+    return M.with(zone, function(nav, g) M.zone_now = zone; return path(nav, g, a, b) end, done, sleep)
 end
 
 -- fill in a recorded route: wherever the straight line between two points
