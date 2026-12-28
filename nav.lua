@@ -84,6 +84,7 @@ local D = {
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
     redproc       = true,   -- v7.42: red proc Abyssea NMs that drop key items (aa redproc)
     redproc_trusts = true,  -- v7.43: in Abyssea call only Trusts that do no damage (true: Monberaux, Apururu (UC), Cornelia ...; or your own list; false: your usual group)
+    drops_gap     = 4,      -- v7.47: aa drops crawl: seconds between ffxidb pages
     farm_ph_slot  = true,   -- v7.38: an NM's placeholders that are never up together = one placeholder that pops at either spot: wait where both spots are in sight
     farm_learn_ph = false,  -- v7.37: a mob standing on an NM's spawn spot is NOT added as a placeholder (true: it is, as before)
     farm_keep_mesh = true,  -- v7.35: the PlayerNav mesh stays loaded while aa farm runs (no reload every few minutes); dropped if AA grows
@@ -7587,6 +7588,14 @@ function N.pops_read()
         local xok, xt = pcall(xc)
         if xok and type(xt) == 'string' then txt = txt .. '\n' .. xt end
     end
+    -- v7.47: drops read from ffxidb (aa drops crawl), data/pops_web.lua
+    local wc = loadfile(windower.addon_path .. 'data/pops_web.lua')
+    if wc then
+        setfenv(wc, {})
+        local wok, wt = pcall(wc)
+        if wok and type(wt) == 'string' then txt = txt .. '\n' .. wt end
+    end
+    local web = {}
     local P = {nm = {}, drop = {}, red = {}, iname = {}, kname = {}, by_item = {}, by_ki = {}}
     local function ids(s) local t = {}; for v in tostring(s or ''):gmatch('%d+') do t[#t + 1] = tonumber(v) end; return t end
     for line in txt:gmatch('[^\n]+') do
@@ -7596,19 +7605,31 @@ function N.pops_read()
             local pos = {}
             for x, y, z in tostring(f[5] or ''):gmatch('(%-?%d+),(%-?%d+),(%-?%d+)') do pos[#pos + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(z)} end
             P.nm[#P.nm + 1] = {name = f[2], zone = tonumber(f[3]), qm = ids(f[4]), pos = pos, items = ids(f[6]), kis = ids(f[7])}
-        elseif f[1] == 'D' then
+        elseif f[1] == 'D' or f[1] == 'W' then   -- v7.47: W = tracked drops (item:rate%)
             local d = {name = f[2], zone = tonumber(f[3]), nm = f[4] == '1', items = {}, kis = ids(f[6]), atma = ids(f[7])}
-            for id, ch in tostring(f[5] or ''):gmatch('(%d+):(%a+)') do
-                d.items[#d.items + 1] = {id = tonumber(id), ch = ch}
-                local l = P.by_item[tonumber(id)] or {}
-                l[#l + 1] = {d = d, ch = ch}
-                P.by_item[tonumber(id)] = l
-            end
-            for _, k in ipairs(d.kis) do local l = P.by_ki[k] or {}; l[#l + 1] = {d = d}; P.by_ki[k] = l end
-            P.drop[#P.drop + 1] = d
+            for id, ch in tostring(f[5] or ''):gmatch('(%d+):([%w%.]+)') do d.items[#d.items + 1] = {id = tonumber(id), ch = ch} end
+            if f[1] == 'W' then d.kis, d.atma, d.web = {}, {}, tonumber(f[6]) or true; web[#web + 1] = d
+            else P.drop[#P.drop + 1] = d end
         elseif f[1] == 'R' then P.red[#P.red + 1] = {ws = f[2], skill = f[3], element = f[4], level = tonumber(f[5]), jobs = f[6]}
-        elseif f[1] == 'I' then P.iname[tonumber(f[2])] = f[3]
+        elseif f[1] == 'I' then P.iname[tonumber(f[2])] = P.iname[tonumber(f[2])] or f[3]
         elseif f[1] == 'K' then P.kname[tonumber(f[2])] = f[3] end
+    end
+    -- v7.47: tracked drops take over the server's grades for the same mob; mobs not listed are added
+    local at = {}
+    for _, d in ipairs(P.drop) do at[d.name .. '|' .. tostring(d.zone)] = d end
+    for _, w in ipairs(web) do
+        local k = w.name .. '|' .. tostring(w.zone)
+        local d = at[k]
+        if d then
+            local pos = {}
+            for i, it in ipairs(d.items) do pos[it.id] = i end
+            for _, it in ipairs(w.items) do if pos[it.id] then d.items[pos[it.id]].ch = it.ch else d.items[#d.items + 1] = it end end
+            d.web = w.web
+        else P.drop[#P.drop + 1] = w; at[k] = w end
+    end
+    for _, d in ipairs(P.drop) do
+        for _, it in ipairs(d.items) do local l = P.by_item[it.id] or {}; l[#l + 1] = {d = d, ch = it.ch}; P.by_item[it.id] = l end
+        for _, k in ipairs(d.kis) do local l = P.by_ki[k] or {}; l[#l + 1] = {d = d}; P.by_ki[k] = l end
     end
     return P
 end
@@ -7636,7 +7657,7 @@ function N.pops_have()
     return items, kis
 end
 -- aa pops <thing>: the plan
-function N.pops_plan(P, q, items, kis)
+function N.pops_plan(P, q, items, kis, only)   -- v7.47: only = the source picked (normalized name)
     local nq = N.pops_norm(q)
     local nqs = nq:gsub('s$', '')
     local kind, id, nmname
@@ -7705,14 +7726,19 @@ function N.pops_plan(P, q, items, kis)
         if not quiet then add(depth, string.format('%s (%s)', N.pops_pretty(P.iname[i]), have_item(i))) end
         local src = {}
         for _, s in ipairs(P.by_item[i] or {}) do src[#src + 1] = s end
-        table.sort(src, function(a, b) return (RANK[a.ch] or 9) < (RANK[b.ch] or 9) end)
+        table.sort(src, function(a, b) return N.pop_pct(a.ch) > N.pop_pct(b.ch) end)   -- v7.47: tracked % or the grade's ~%
+        if only and depth == 0 then
+            local keep = {}
+            for _, s in ipairs(src) do if N.pops_norm(s.d.name) == only then keep[#keep + 1] = s end end
+            if #keep > 0 then src = keep end
+        end
         if #src == 0 then add(depth + 1, '(no known source)') end
         local shown = {}
         for _, s in ipairs(src) do
             if not shown[s.d.name] and #shown < 3 then
                 shown[s.d.name] = true
                 shown[#shown + 1] = true
-                add(depth + 1, string.format('<- %s%s drops it (%s)', N.pops_pretty(s.d.name), s.d.nm and ' (NM)' or '', CHN[s.ch] or s.ch))
+                add(depth + 1, string.format('<- %s%s drops it (%s)', N.pops_pretty(s.d.name), s.d.nm and ' (NM)' or '', N.pop_rate_txt(s.ch)))
                 if s.d.nm then nm_step(s.d.name, s.d.zone, depth + 2)
                 else
                     order[#order + 1] = string.format('kill %s (%s) for %s', N.pops_pretty(s.d.name), zname(s.d.zone), N.pops_pretty(P.iname[i]))
@@ -8520,7 +8546,7 @@ function N.pf_loop(PF)
             N.pf_say(PF, string.format('%s: %d%s now.', PF.label, have, PF.want and (' of ' .. PF.want) or ''))
         end
         PF.last_have = have
-        local _, _, steps = N.pops_plan(PF.P, PF.q, items, kis)
+        local _, _, steps = N.pops_plan(PF.P, PF.q, items, kis, PF.only)
         local st = N.pf_pick(PF, steps)   -- v7.45
         if not st then N.pf_stop('nothing in the plan to do (aa pops ' .. PF.q .. ')'); break end
         local mh = N.pf_mh_items(PF.P, {st})
@@ -8570,6 +8596,8 @@ end
 function N.pf_start(ctx, words, reply)
     local ws = {}
     for _, w in ipairs(words) do ws[#ws + 1] = tostring(w) end
+    local from
+    if #ws >= 2 and ws[#ws - 1]:lower() == 'from' then from = ws[#ws]; ws[#ws], ws[#ws - 1] = nil, nil end   -- v7.47
     local want = tonumber(ws[#ws])
     if want then ws[#ws] = nil end
     local q = table.concat(ws, ' ')
@@ -8578,10 +8606,37 @@ function N.pf_start(ctx, words, reply)
     local items, kis = N.pops_have()
     local lines, order, steps, kind, id = N.pops_plan(P, q, items, kis)
     if not lines or (kind ~= 'item' and kind ~= 'ki') then return false end
+    -- v7.47: more than one mob / NM drops it -- the player picks (a list with the rates)
+    local only
+    if kind == 'item' then
+        local src = N.pf_sources(P, id)
+        if #src > 1 and not from then
+            if N.PF.on then reply(my_name() .. ': pop farm ' .. N.PF.label .. ' is already running (aa farm stop).'); return true end
+            local base = {}
+            for _, w in ipairs(ws) do base[#base + 1] = w end
+            if want then base[#base + 1] = tostring(want) end
+            N.pf_choose(src, N.pops_pretty(P.iname[id]), function(k)
+                local w2 = {}
+                for _, w in ipairs(base) do w2[#w2 + 1] = w end
+                w2[#w2 + 1] = 'from'
+                w2[#w2 + 1] = tostring(k)
+                N.pf_start(ctx, w2, reply)
+            end, reply)
+            return true
+        end
+        if from and from:lower() ~= 'all' then
+            local s = src[tonumber(from) or 0]
+            if not s then for _, x in ipairs(src) do if N.pops_norm(x.d.name):find(N.pops_norm(from), 1, true) then s = x; break end end end
+            if not s then reply(string.format('%s: no source "%s" for %s -- aa farm %s shows the list.', my_name(), from, N.pops_pretty(P.iname[id]), q)); return true end
+            only = N.pops_norm(s.d.name)
+            lines, order, steps = N.pops_plan(P, q, items, kis, only)
+            reply(string.format('%s: farming %s from %s (%s, %s).', my_name(), N.pops_pretty(P.iname[id]), N.pops_pretty(s.d.name), zname(s.d.zone), N.pop_rate_txt(s.ch)))
+        end
+    end
     if N.PF.on then reply(my_name() .. ': pop farm ' .. N.PF.label .. ' is already running (aa farm stop).'); return true end
     if N.RF.on then reply(my_name() .. ': farm ' .. N.RF.name .. ' is running -- aa farm stop first.'); return true end
     local label = N.pops_pretty(kind == 'item' and P.iname[id] or P.kname[id])
-    local PF = {on = true, q = q, want = want, kind = kind, id = id, label = label, P = P, ctx = ctx, reply = reply, t0 = os.clock(), steps = 0}
+    local PF = {on = true, q = q, want = want, kind = kind, id = id, label = label, P = P, ctx = ctx, reply = reply, t0 = os.clock(), steps = 0, only = only}
     reply(string.format('%s: plan for %s --', my_name(), label))
     for _, l in ipairs(lines) do reply(l) end
     local mh = N.pf_mh_items(P, steps)
@@ -8595,6 +8650,320 @@ function N.pf_start(ctx, words, reply)
         if not ok then dbg('pop farm error: ' .. tostring(err)); if PF.on then N.pf_stop('error: ' .. tostring(err)) end end
     end, 0)
     return true
+end
+-- ===========================================================================
+-- v7.47 (Mark, 12-27: "please crawl the interwebs to find and populate the
+-- nm/mob DBs to populate drops" / "What happened with '//aa farm xxxx' item
+-- and multiple mobs drop the item... Do we get a gui with drop rates so player
+-- can make a decision?"):
+--   * aa drops crawl [missing | nms | all]: AA reads ffxidb.com (players'
+--     tracked kills: drop counts and rates) from your PC -- one page every
+--     few seconds while you're not fighting / zoning -- and keeps what it
+--     finds in data/pops_web.lua ("W" lines: name, zone, item:rate%, ...),
+--     shipped with AA at release. missing (default) = NMs with no drops
+--     known; nms = every NM; all = every mob on the zone pages too.
+--     aa drops stop | aa drops (progress) | aa drops <mob name> (one now) |
+--     aa drops raw <zone id> [mob] (saves the page to data/ to check).
+--   * aa farm <item> with more than one mob / NM that drops it: a list to
+--     pick from (click a line, or aa farm <item> [N] from <#>), with the
+--     drop rate (tracked % when known, else the server's grade ~%), NM or
+--     mob, zone, and how it comes (??? pop / spawns on its own / any one).
+--     "all" (the last line) keeps the mixed plan (every source, the
+--     respawn gaps filled).
+-- ===========================================================================
+N.DW = N.DW or {on = false}
+N.DW_BASE = 'https://ffxidb.com/zones/'
+-- the server's drop grades as rough percents (LandSandBoat: per 1000)
+N.POP_PCT = {A = 100, VC = 24, C = 15, U = 10, R = 5, VR = 1, SR = 0.5, UR = 0.1}
+N.POP_CHN = {A = 'always', VC = 'very common', C = 'common', U = 'uncommon', R = 'rare', VR = 'very rare', SR = 'super rare', UR = 'ultra rare'}
+function N.pop_pct(ch) return tonumber(ch) or N.POP_PCT[ch] or 0 end
+function N.pop_rate_txt(ch)
+    local v = tonumber(ch)
+    if v then return string.format('%s%% (tracked)', (v >= 10 or v == math.floor(v)) and string.format('%.0f', v) or string.format('%.1f', v)) end
+    local p = N.POP_PCT[ch]
+    return string.format('%s%s', N.POP_CHN[ch] or tostring(ch), p and string.format(' (~%s%%)', p >= 1 and string.format('%.0f', p) or tostring(p)) or '')
+end
+function N.dw_get(url)
+    if aa_http_get then
+        local b, e = aa_http_get(url)
+        if b then return b end
+        if not url:find('^http:') then
+            local ok, http = pcall(require, 'socket.http')
+            if ok then
+                local b2, code = http.request((url:gsub('^https:', 'http:')))
+                if b2 and code == 200 then return b2 end
+            end
+        end
+        return nil, e
+    end
+    return nil, 'no web access (aa_party.lua)'
+end
+-- a zone page: {norm name -> {slug, name}}
+function N.dw_zone(z)
+    local body, e = N.dw_get(N.DW_BASE .. z .. '/')
+    if not body then return nil, e end
+    local out = {}
+    for zz, slug, name in body:gmatch('href="[^"]-/zones/(%d+)/([^"/]+)"[^>]*>%s*([^<]-)%s*<') do
+        if tonumber(zz) == z and name ~= '' then
+            local k = N.pops_norm(name)
+            if k ~= '' and not out[k] then out[k] = {slug = slug, name = name} end
+        end
+    end
+    return out, nil, body
+end
+-- a mob page: {kills = n, items = {{id, name, rate, count}}}
+function N.dw_mob(z, slug)
+    local body, e = N.dw_get(N.DW_BASE .. z .. '/' .. slug)
+    if not body then return nil, e end
+    local r = {items = {}}
+    local seen = {}
+    for row in body:gmatch('<tr.-</tr>') do
+        local id = tonumber(row:match('/items/(%d+)'))
+        if id and not seen[id] then
+            local name = row:match('/items/%d+"[^>]*>%s*([^<]-)%s*<')
+            local rate = tonumber((row:match('([%d%.]+)%s*%%')))
+            local cells = {}
+            for c in row:gmatch('<td[^>]*>(.-)</td>') do cells[#cells + 1] = (c:gsub('<[^>]+>', ''):gsub('[,%s]', '')) end
+            local count = nil
+            for _, c in ipairs(cells) do local v = tonumber(c); if v then count = v; break end end
+            if rate then
+                seen[id] = true
+                r.items[#r.items + 1] = {id = id, name = name, rate = rate, count = count}
+            end
+        end
+    end
+    r.kills = tonumber(((body:match('([%d,]+)%s+[Kk]ills') or ''):gsub(',', '')))
+    return r, nil, body
+end
+function N.dw_file() return windower.addon_path .. 'data/pops_web.lua' end
+function N.dw_state_file() return windower.addon_path .. 'data/drops_crawl.lua' end
+-- what's kept: lines (W / I) by key
+function N.dw_load()
+    if N.DWD then return N.DWD end
+    local D = {w = {}, i = {}, order = {}}
+    local c = loadfile(N.dw_file())
+    if c then
+        setfenv(c, {})
+        local ok, txt = pcall(c)
+        for line in (ok and type(txt) == 'string' and txt or ''):gmatch('[^\n]+') do
+            local f = {}
+            for v in (line .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = v end
+            if f[1] == 'W' then D.w[f[2] .. '|' .. f[3]] = line; D.order[#D.order + 1] = f[2] .. '|' .. f[3]
+            elseif f[1] == 'I' then D.i[tonumber(f[2]) or 0] = line end
+        end
+    end
+    N.DWD = D
+    return D
+end
+function N.dw_save()
+    local D = N.DWD
+    if not D then return end
+    local out = {'-- AutoAttack: NM / mob drops read from ffxidb.com (tracked kills) by aa drops crawl.',
+                 '-- W name zone nm item:rate%,... kills -- I id key. Shipped with AA at release.', 'return [==['}
+    local keys = {}
+    for k in pairs(D.w) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do out[#out + 1] = D.w[k] end
+    local ids = {}
+    for id in pairs(D.i) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do out[#out + 1] = D.i[id] end
+    out[#out + 1] = ']==]'
+    local fh = io.open(N.dw_file(), 'w')
+    if fh then fh:write(table.concat(out, '\n') .. '\n'); fh:close() end
+    N.POPS_C = nil
+end
+function N.dw_add(name, z, nm, r)
+    local D = N.dw_load()
+    local its = {}
+    for _, it in ipairs(r.items) do
+        its[#its + 1] = string.format('%d:%s', it.id, it.rate == math.floor(it.rate) and string.format('%d', it.rate) or string.format('%.1f', it.rate))
+        if it.name and not D.i[it.id] then
+            D.i[it.id] = string.format('I\t%d\t%s', it.id, it.name:lower():gsub('%s+', '_'))
+        end
+    end
+    D.w[name .. '|' .. z] = string.format('W\t%s\t%d\t%d\t%s\t%s', name, z, nm and 1 or 0, table.concat(its, ','), tostring(r.kills or ''))
+end
+-- the crawl queue: zones with the mobs to read
+function N.dw_queue(mode)
+    local P = N.pops_read()
+    if not P then return nil end
+    local D = N.dw_load()
+    local Z, zones = {}, {}
+    for _, d in ipairs(P.drop) do
+        local want = (mode == 'all') or (d.nm and (mode == 'nms' or #d.items == 0))
+        if want and d.zone and d.zone > 0 and not D.w[d.name .. '|' .. d.zone] then
+            if not Z[d.zone] then Z[d.zone] = {}; zones[#zones + 1] = d.zone end
+            Z[d.zone][N.pops_norm(d.name)] = {name = d.name, nm = d.nm}
+        end
+    end
+    table.sort(zones)
+    return {zones = zones, want = Z, mode = mode}
+end
+function N.dw_busy()
+    local p = windower.ffxi.get_player()
+    if not p or p.status == 1 then return true end
+    local i = windower.ffxi.get_info()
+    if not i or i.zone == 0 then return true end
+    return false
+end
+function N.dw_loop(W)
+    local Q = W.q
+    local gap = tonumber(opt('drops_gap')) or 4
+    for zi = W.zi or 1, #Q.zones do
+        if not (N.DW == W and W.on) then return end
+        W.zi = zi
+        local z = Q.zones[zi]
+        local want = Q.want[z]
+        while N.dw_busy() and N.DW == W and W.on do coroutine.sleep(5) end
+        local list, e = N.dw_zone(z)
+        W.pages = W.pages + 1
+        coroutine.sleep(gap)
+        if not list then
+            W.errs = W.errs + 1
+            dbg(string.format('drops: zone %d page not read (%s).', z, tostring(e)))
+        else
+            local names = {}
+            if Q.mode == 'all' then
+                for k, v in pairs(list) do names[#names + 1] = {k = k, name = (want[k] and want[k].name) or v.name:gsub(' ', '_'), nm = want[k] and want[k].nm, slug = v.slug} end
+            else
+                for k, v in pairs(want) do if list[k] then names[#names + 1] = {k = k, name = v.name, nm = v.nm, slug = list[k].slug} else W.nf = W.nf + 1 end end
+            end
+            for _, m in ipairs(names) do
+                if not (N.DW == W and W.on) then N.dw_save(); return end
+                while N.dw_busy() and N.DW == W and W.on do coroutine.sleep(5) end
+                local r = N.dw_mob(z, m.slug)
+                W.pages = W.pages + 1
+                if r and #r.items > 0 then N.dw_add(m.name, z, m.nm, r); W.got = W.got + 1
+                elseif r then W.none = W.none + 1
+                else W.errs = W.errs + 1 end
+                if W.got % 10 == 0 then N.dw_save() end
+                coroutine.sleep(gap)
+            end
+        end
+        N.dw_save()
+        local fh = io.open(N.dw_state_file(), 'w')
+        if fh then fh:write(string.format('return {mode = %q, zi = %d}\n', Q.mode, zi + 1)); fh:close() end
+    end
+    N.dw_save()
+    W.on = false
+    local msg = string.format('%s: drops crawl done -- %d mob%s with drops read, %d with none tracked, %d not on ffxidb, %d page errors (%d pages).',
+        my_name(), W.got, W.got == 1 and '' or 's', W.none, W.nf, W.errs, W.pages)
+    if W.reply then W.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
+    os.remove(N.dw_state_file())
+end
+-- aa drops [crawl [missing|nms|all] | stop | raw <zone> [mob] | <mob name>]
+function aa_drops_command(ctx, words, reply)
+    local a = tostring(words[1] or ''):lower()
+    if a == 'stop' then
+        if N.DW.on then N.DW.on = false; N.dw_save(); return reply(my_name() .. ': drops crawl stopped (aa drops crawl picks it up again).') end
+        return reply(my_name() .. ': no drops crawl running.')
+    end
+    if a == 'crawl' then
+        if N.DW.on then return reply(my_name() .. ': the drops crawl is already running (aa drops for progress).') end
+        local mode = tostring(words[2] or ''):lower()
+        if mode ~= 'nms' and mode ~= 'all' then mode = 'missing' end
+        local q = N.dw_queue(mode)
+        if not q then return reply(my_name() .. ': the pop list (aa_pops.lua) is missing -- aa update.') end
+        local zi = 1
+        local sc = loadfile(N.dw_state_file())
+        if sc then local ok, s = pcall(sc); if ok and type(s) == 'table' and s.mode == mode then zi = 1 end end   -- the queue skips what's read
+        local W = {on = true, q = q, zi = zi, pages = 0, got = 0, none = 0, nf = 0, errs = 0, reply = reply, t0 = os.clock()}
+        N.DW = W
+        local n = 0
+        for _, z in ipairs(q.zones) do for _ in pairs(q.want[z]) do n = n + 1 end end
+        reply(string.format('%s: drops crawl (%s) -- %d mob%s in %d zone%s to look up on ffxidb.com, one page every %ds while you are not fighting (aa drops stop).',
+            my_name(), mode, n, n == 1 and '' or 's', #q.zones, #q.zones == 1 and '' or 's', tonumber(opt('drops_gap')) or 4))
+        coroutine.schedule(function()
+            local ok, err = pcall(N.dw_loop, W)
+            if not ok then W.on = false; N.dw_save(); reply(my_name() .. ': drops crawl error: ' .. tostring(err)) end
+        end, 0)
+        return
+    end
+    if a == 'raw' then
+        local z = tonumber(words[2]) or zone_id()
+        local slug = words[3]
+        coroutine.schedule(function()
+            local body, e = N.dw_get(N.DW_BASE .. z .. '/' .. (slug or ''))
+            if not body then return reply(my_name() .. ': could not read ffxidb (' .. tostring(e) .. ').') end
+            local path = windower.addon_path .. 'data/ffxidb_' .. z .. (slug and ('_' .. slug:gsub('[^%w]', '')) or '') .. '.html'
+            local fh = io.open(path, 'wb')
+            if fh then fh:write(body); fh:close() end
+            local mobs, items = 0, 0
+            if slug then local r = N.dw_mob(z, slug); items = r and #r.items or 0 else local l = N.dw_zone(z); for _ in pairs(l or {}) do mobs = mobs + 1 end end
+            reply(string.format('%s: saved %s (%d bytes) -- %s.', my_name(), path, #body, slug and (items .. ' drops read') or (mobs .. ' mobs listed')))
+        end, 0)
+        return
+    end
+    if a ~= '' then   -- one mob now (this zone first, then wherever the pop list has it)
+        local q = table.concat(words, ' ')
+        local nq = N.pops_norm(q)
+        local P = N.pops_read()
+        local z, nm, name = zone_id(), false, q:gsub(' ', '_')
+        for _, d in ipairs(P and P.drop or {}) do
+            if N.pops_norm(d.name) == nq then name, nm = d.name, d.nm; if d.zone == zone_id() then z = d.zone; break end; z = d.zone end
+        end
+        coroutine.schedule(function()
+            local list, e = N.dw_zone(z)
+            if not list then return reply(my_name() .. ': could not read ffxidb (' .. tostring(e) .. ').') end
+            local m = list[nq]
+            if not m then return reply(string.format('%s: ffxidb has no %s in %s.', my_name(), q, zname(z))) end
+            local r = N.dw_mob(z, m.slug)
+            if not (r and #r.items > 0) then return reply(string.format('%s: ffxidb has no tracked drops for %s.', my_name(), m.name)) end
+            N.dw_add(name, z, nm, r)
+            N.dw_save()
+            local parts = {}
+            for _, it in ipairs(r.items) do parts[#parts + 1] = string.format('%s %s%%', it.name or it.id, it.rate) end
+            reply(string.format('%s: %s (%s, %s kills tracked): %s -- kept.', my_name(), m.name, zname(z), tostring(r.kills or '?'), table.concat(parts, ', ')))
+        end, 0)
+        return
+    end
+    local W = N.DW
+    if W.on then
+        local n = 0
+        for _, z in ipairs(W.q.zones) do for _ in pairs(W.q.want[z]) do n = n + 1 end end
+        return reply(string.format('%s: drops crawl (%s) -- zone %d of %d; %d mob%s read, %d with none tracked, %d not found, %d errors, %d min.', my_name(), W.q.mode,
+            W.zi or 1, #W.q.zones, W.got, W.got == 1 and '' or 's', W.none, W.nf, W.errs, math.floor((os.clock() - W.t0) / 60)))
+    end
+    local D = N.dw_load()
+    local n = 0
+    for _ in pairs(D.w) do n = n + 1 end
+    reply(string.format('%s: %d mob%s with drops from ffxidb kept (data/pops_web.lua). aa drops crawl [missing|nms|all] | aa drops <mob> | aa drops stop | aa drops raw <zone> [mob].', my_name(), n, n == 1 and '' or 's'))
+end
+-- v7.47: the sources of an item, best rate first: {d, ch, pct, how}
+function N.pf_sources(P, id)
+    local src, seen = {}, {}
+    for _, s in ipairs(P.by_item[id] or {}) do
+        local k = s.d.name .. '|' .. tostring(s.d.zone)
+        if not seen[k] or N.pop_pct(s.ch) > N.pop_pct(seen[k].ch) then
+            if seen[k] then for i, x in ipairs(src) do if x == seen[k] then table.remove(src, i); break end end end
+            local how = 'any one (no wait)'
+            if s.d.nm then
+                how = 'spawns on its own'
+                for _, n in ipairs(P.nm) do if n.name == s.d.name and n.zone == s.d.zone then how = '??? pop'; break end end
+            end
+            local e = {d = s.d, ch = s.ch, pct = N.pop_pct(s.ch), how = how}
+            seen[k] = e
+            src[#src + 1] = e
+        end
+    end
+    table.sort(src, function(a, b) if a.pct ~= b.pct then return a.pct > b.pct end return a.d.name < b.d.name end)
+    return src
+end
+-- the pick list (window + chat); pick(n | 'all')
+function N.pf_choose(src, label, pick, reply)
+    reply(string.format('%s: %d mobs / NMs drop %s -- pick one (click it, or aa farm %s from <#>):', my_name(), #src, label, label:lower()))
+    local rows = {title = string.format(' aa farm %s -- who drops it (click one)        [X] close ', label)}
+    for k, s in ipairs(src) do
+        local line = string.format(' %2d  %-26s %-20s %-18s %-18s ', k, N.pops_pretty(s.d.name):sub(1, 26), zname(s.d.zone):sub(1, 20),
+            N.pop_rate_txt(s.ch), (s.d.nm and 'NM, ' or '') .. s.how)
+        reply(line)
+        rows[#rows + 1] = {text = line, trade = function() pick(k) end}
+    end
+    local la = ' all -- every one of them (the most common first, the rest in the respawn waits) '
+    rows[#rows + 1] = {text = la, trade = function() pick('all') end, hot = true}
+    reply(' ' .. la)
+    pcall(gui_show, 'farm', rows, 1)
 end
 -- v7.25: the sync folder (nav.sync_dir) -- every PC's learning in one place
 function N.sync_dir()
@@ -11821,7 +12190,7 @@ function aa_farm_command(ctx, words, reply)
     end
     -- v7.41: aa farm <pop item | key item> [count] -- the plan (walking it: the next stage)
     if a ~= '' and N.pops_read then
-        local q = table.concat(words, ' '):gsub('%s+%d+$', '')
+        local q = table.concat(words, ' '):gsub('%s+[Ff][Rr][Oo][Mm]%s+%S+$', ''):gsub('%s+%d+$', '')   -- v7.47: from <#>
         local nq = N.pops_norm(q)
         local nqs = nq:gsub('s$', '')
         local P = N.pops_read()

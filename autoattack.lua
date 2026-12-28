@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.46'
+_addon.version  = '7.47'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17325,6 +17325,19 @@ v7.46 - Meshes in AA; NM drops complete; NM kill restarts the slot (Mark,
         * aa farm <NM>: the NM's death restarts its placeholder slot's
           respawn (Bugbear Strongman: one slot that pops at either spot) --
           AA waits between the spots for it, not at a stale placeholder time.
+v7.47 - Drops from the web; pick who to farm (Mark, 12-27: "crawl the
+        interwebs to find and populate the nm/mob DBs to populate drops" / "Do
+        we get a gui with drop rates so player can make a decision?").
+        * aa drops crawl [missing | nms | all]: AA reads ffxidb.com (tracked
+          kills: drop rates) from your PC, one page every nav.drops_gap (4) s
+          while you're not fighting or zoning; kept in data/pops_web.lua (W
+          lines) and shipped with AA at release. Tracked rates take over the
+          server's grades. aa drops (progress) | aa drops <mob> | aa drops
+          stop | aa drops raw <zone> [mob] (saves the page to data/).
+        * aa farm <item> [N] with several mobs / NMs that drop it: a list with
+          the rates (tracked %, or the grade's ~%), NM / mob, zone and how it
+          comes -- click one, or aa farm <item> [N] from <#> (all = the mixed
+          plan). aa pops shows the rates the same way.
 ]]
 
 

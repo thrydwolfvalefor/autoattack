@@ -2894,6 +2894,14 @@ handle_command = function(ctx, text)
         else
             reply(ctx, my_name() .. ': aa find is not loaded (nav.lua missing -- "aa update force").')
         end
+    elseif c == 'drops' then   -- v7.47: aa drops [crawl | stop | raw | <mob>] (nav.lua)
+        local words = {}
+        for i = 2, #raw do words[#words + 1] = raw[i] end
+        if aa_drops_command then
+            aa_drops_command(ctx, words, function(t)
+                if ctx.src == 'party' then windower.add_to_chat(207, '[AA] ' .. t) else reply(ctx, t) end
+            end)
+        else reply(ctx, my_name() .. ': aa drops is not loaded (nav.lua missing -- "aa update force").') end
     elseif c == 'redproc' or c == 'rp' then   -- v7.42: aa redproc [on | off | now] (nav.lua)
         local words = {}
         for i = 2, #raw do words[#words + 1] = raw[i] end
