@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.87'
+_addon.version  = '7.88'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17661,6 +17661,11 @@ v7.87 - Out through zone lines (Mark, 12-28: "//aa farm Yacumama, took me to
         wall. nav_zones.lua now ships the way you face at every arrival spot
         (doorrot); AA runs the other way, through the zone line. Also: the
         Voidwalker farm no longer logs AA's own lines as the game's.
+v7.88 - Voidwalker farm says more (Mark, 12-28: "it just killed Quagmire, but did
+        the clear abyssite turn into colorful?"): after each kill it says
+        whether the abyssite turned up a tier, or how many kills it has taken
+        so far. A faint light (one alive, 300y+ away) is called scouting, not
+        "the abyssite points"; 6 scouting walks with no beam -> the next zone.
 ]]
 
 

@@ -13587,6 +13587,19 @@ function N.vw_fight(V, mob)
             N.vw_say(V, string.format('%s killed (%d Voidwalker%s this farm).', nm, V.others, V.others == 1 and '' or 's'))
         end
         coroutine.sleep(4)   -- a new key item comes after the kill
+        -- v7.88 (Mark, 12-28: "it just killed Quagmire, but did the clear abyssite
+        -- turn into colorful?"): say what the abyssite is now
+        local g = V.target.g
+        local up = nil
+        for tr = 4, 2, -1 do if has_ki(N.vw_ki(g, tr)) and not (V.kis and V.kis[tr]) then up = tr; break end end
+        V.kis = {}
+        for tr = 1, 4 do V.kis[tr] = has_ki(N.vw_ki(g, tr)) end
+        if up then N.vw_say(V, string.format('the abyssite turned %s -- tier %d from now on.', N.vw_kiname(g, up), up))
+        elseif V.hunt and V.hunt < V.target.tier then
+            V.tries = (V.tries or 0) + 1
+            N.vw_say(V, string.format('the abyssite is still %s (%d kill%s of tier %d so far) -- hunting another.', N.vw_kiname(g, V.hunt),
+                V.tries, V.tries == 1 and '' or 's', V.hunt))
+        end
     end
     return dead
 end
@@ -13668,10 +13681,18 @@ function N.vw_loop(V)
                         if m and m.x then
                             local dx, dy, step
                             if r.kind == 'beam' then
+                                V.wander = 0   -- v7.88
                                 dx, dy = r.dx, r.dy
                                 step = r.d and math.max(4, math.min(r.d > 40 and r.d - 15 or r.d, 120)) or 50
                             else   -- light but too far for a beam: wander (a new way each time)
                                 V.wander = (V.wander or 0) + 1
+                                -- v7.88: 6 scouting walks and no beam: the next zone, back here later
+                                if V.wander > 6 and #V.zones > 1 then
+                                    V.wander = 0
+                                    V.zi = V.zi % #V.zones + 1
+                                    N.vw_say(V, string.format('no beam after 6 scouting walks in %s -- trying %s.', zname(z), zname(V.zones[V.zi])))
+                                    m = nil
+                                end
                                 local a = math.rad((V.wander * 100) % 360)
                                 dx, dy, step = math.cos(a), math.sin(a), 120
                             end
@@ -13679,12 +13700,17 @@ function N.vw_loop(V)
                                 V.close = (V.close or 0) + 1   -- right on it: rest again
                                 if V.close > 3 then step = 6; V.close = 0 else step = nil end
                             end
-                            if step then
+                            if step and m then
                                 local tx, ty = m.x + dx * step, m.y + dy * step
                                 V.phase = string.format('heading %s %dy (%s)', r.kind == 'beam' and 'that way' or 'out', math.floor(step + 0.5),
                                     r.d and (r.d .. 'y to it') or 'no distance')
-                                N.vw_say(V, string.format('the abyssite points %s%s -- walking %dy.', N.vw_dirtxt(dx, dy),
-                                    r.d and (' (' .. r.d .. 'y)') or '', math.floor(step + 0.5)))
+                                if r.kind == 'beam' then
+                                    N.vw_say(V, string.format('the abyssite points %s%s -- walking %dy.', N.vw_dirtxt(dx, dy),
+                                        r.d and (' (' .. r.d .. 'y)') or '', math.floor(step + 0.5)))
+                                else   -- v7.88: a faint light gives no way -- this is AA scouting
+                                    N.vw_say(V, string.format('faint light (one is alive, 300y+ away) -- scouting %s %dy (%d of 6).',
+                                        N.vw_dirtxt(dx, dy), math.floor(step + 0.5), V.wander))
+                                end
                                 N.mw_nm_start('the abyssite\'s beam', z, tx, ty, V.ctx)
                                 local t0 = os.clock()
                                 coroutine.sleep(1)
@@ -13713,6 +13739,8 @@ function N.vw_start(ctx, T, reply)
     end
     local V = {on = true, target = T, ctx = ctx, reply = reply, kills = 0, others = 0, zi = 1, msgs = {}, zones = T.g.zones}
     for i, z in ipairs(V.zones) do if z == zone_id() then V.zi = i end end
+    V.kis = {}   -- v7.88: the abyssites held at the start (a new one after a kill = turned up)
+    for tr = 1, 4 do V.kis[tr] = has_ki(N.vw_ki(T.g, tr)) end
     N.VW = V
     local have = nil
     for tr = T.tier, 1, -1 do if has_ki(N.vw_ki(T.g, tr)) then have = tr; break end end
