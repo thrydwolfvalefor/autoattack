@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.75'
+_addon.version  = '7.76'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17555,6 +17555,17 @@ v7.75 - Walk to a warp NPC kept going (Mark, 12-28: "it took me to Sandy, but
         Atmacite Refiner", then "is 49y away" and stopped. The distance to the
         NPC is now worked out from where you and it stand, and a warp NPC still
         too far when AA gets there means walking on to it, not stopping.
+v7.76 - Warps that land outside the zone they're named for, and second zone lines
+        (Mark, 12-28: "it took me to Souramouge Champaign, outside the 2nd
+        entrance to Garliage Citadel, and then it tried to use the warp
+        ring?"). The Voidwatch "Garlaige Citadel" warp lands in Sauromugue
+        Champaign at the J-10 entrance; AA planned it as landing inside, so
+        there it warped out (Instant Warp) to take the same warp again. Now:
+        * a warp that lands in another zone is learned (landz:) and planned
+          as that, plus the walk in; shipped: the Voidwatch dungeon warps
+          (Crawlers' Nest, Garlaige Citadel, Eldieme Necropolis, ...)
+        * AA's zone data has one zone line per pair of zones; a zone line you
+          walk through is learned (doors:) and each trip uses the nearest one
 ]]
 
 

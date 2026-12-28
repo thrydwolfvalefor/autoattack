@@ -246,6 +246,85 @@ do
         SPOTS = t.spots or {}   -- v5.12: [zone] = {{map, x, y}} warp NPCs the warp data has no spot for
     end
 end
+-- v7.76 (Mark, 12-28: "it took me to Souramouge Champaign, outside the 2nd
+-- entrance to Garliage Citadel, and then it tried to use the warp ring?"):
+-- (1) nav_zones keeps ONE door per pair of zones (Sauromugue -> Garlaige: the
+-- G-11 one; the J-10 one was missing). A zone line you walk through is learned
+-- ("doors:<a>><b>" = "x,y;x,y", where you stood just before, and where you came
+-- out as the way back) and every trip uses the door nearest to you.
+-- (2) A warp named for a zone can land OUTSIDE it (Voidwatch "Garlaige
+-- Citadel" -> Sauromugue Champaign J-10): learned as "landz:<warp>:<zone>" =
+-- "<zone it landed in>,x,y" and planned as that, plus the walk in -- AA had
+-- thought it was already there and warped back out to try again.
+N.door_base = {}
+function N.door_list(a, b)
+    local k = tostring(a) .. '>' .. tostring(b)
+    local out = {}
+    local base = N.door_base[k] or DOORS[k]
+    if base then out[#out + 1] = base end
+    local L = N.learned and N.learned['doors:' .. k]
+    if type(L) == 'string' then
+        for x, y in L:gmatch('(%-?[%d.]+),(%-?[%d.]+)') do out[#out + 1] = {tonumber(x), tonumber(y)} end
+    end
+    return out
+end
+function N.door_near(a, b, x, y)
+    local best, bd
+    for _, d in ipairs(N.door_list(a, b)) do
+        local dd = (x and y) and math.sqrt((d[1] - x) ^ 2 + (d[2] - y) ^ 2) or 0
+        if not bd or dd < bd then best, bd = d, dd end
+    end
+    return best
+end
+function N.door_learn(a, b, x, y)
+    if not (N.learned and x and y) then return end
+    local k = tostring(a) .. '>' .. tostring(b)
+    for _, d in ipairs(N.door_list(a, b)) do
+        if math.sqrt((d[1] - x) ^ 2 + (d[2] - y) ^ 2) < 40 then return end   -- known
+    end
+    local L = N.learned['doors:' .. k]
+    L = (type(L) == 'string' and L ~= '') and (L .. ';') or ''
+    N.learned['doors:' .. k] = L .. string.format('%d,%d', math.floor(x + 0.5), math.floor(y + 0.5))
+    pcall(save_learned)
+    dbg(string.format('learned: another way from %s into %s at (%d, %d)', zname(a), zname(b), math.floor(x + 0.5), math.floor(y + 0.5)))
+end
+-- before a plan: each door out of this zone = the one nearest to you
+function N.door_pick()
+    if not N.learned then return end
+    local here = zone_id()
+    local m = windower.ffxi.get_mob_by_target('me')
+    if not (m and tonumber(m.x)) then return end
+    for k in pairs(N.learned) do
+        local a, b
+        if type(k) == 'string' then a, b = k:match('^doors:(%d+)>(%d+)$') end
+        if a then
+            local key = a .. '>' .. b
+            if N.door_base[key] == nil then N.door_base[key] = DOORS[key] or false end
+            if tonumber(a) == here then
+                DOORS[key] = N.door_near(tonumber(a), tonumber(b), m.x, m.y)
+            elseif N.door_base[key] then
+                DOORS[key] = N.door_base[key]
+            end
+        end
+    end
+end
+-- 'landz:<map>:<zone>' -> zone it really lands in, x, y. Shipped: the Voidwatch
+-- dungeon warps land just outside the entrance (bg-wiki "Voidwatch Warp")
+N.LANDZ_SEED = {['voidwatch:193'] = 102, ['voidwatch:190'] = 101, ['voidwatch:191'] = 107, ['voidwatch:198'] = 117,
+    ['voidwatch:195'] = 105, ['voidwatch:197'] = 110, ['voidwatch:200'] = 120, ['voidwatch:205'] = 124,
+    ['voidwatch:159'] = 124, ['voidwatch:208'] = 125, ['voidwatch:175'] = 84, ['voidwatch:171'] = 91, ['voidwatch:164'] = 98}
+function N.landz(mkey, z)
+    if not (mkey and z) then return nil end
+    local v = N.learned and N.learned['landz:' .. mkey .. ':' .. tostring(z)]
+    if type(v) == 'string' then
+        local lz, x, y = v:match('^(%d+),(%-?[%d.]+),(%-?[%d.]+)$')
+        if lz then return tonumber(lz), tonumber(x), tonumber(y) end
+    end
+    local sz = N.LANDZ_SEED[mkey .. ':' .. tostring(z)]
+    if sz then   -- only next to it
+        for _, n in ipairs(ADJ[sz] or {}) do if n == z then return sz end end
+    end
+end
 -- v5.12: compass direction from (x1, y1) to (x2, y2) (+y = north)
 local function compass(x1, y1, x2, y2)
     local a = math.deg(math.atan2(x2 - x1, y2 - y1)) % 360
@@ -955,6 +1034,13 @@ local function options_for(T, devs, here, spd, extra, hops, via, tgt)
     local function add(o)
         o.time = (o.time or 0) + (extra or 0)
         o.hops, o.via, o.to = hops or 0, via, T
+        -- v7.76: this warp lands outside T: + the walk in from where it lands
+        local LZ, LX, LY = N.landz(o.map, o.entry and o.entry.zone_id)
+        if LZ and LZ ~= T then
+            local dr = LX and N.door_near(LZ, T, LX, LY)
+            o.time = o.time + zs + ((dr and math.sqrt((dr[1] - LX) ^ 2 + (dr[2] - LY) ^ 2)) or (LX and 300) or 40) / spd
+            o.landz = LZ
+        end
         -- an NPC / spot: walk from where the warp lands (when the warp data has it)
         local lx, ly = land_spot(o.map, o.entry)   -- v5.39
         if tgt and lx then
@@ -1221,6 +1307,7 @@ end
 -- Point is faster). Used for a search with one place, and for its code.
 local function route(T, lm, devs, tgt, full)
     local here = zone_id()
+    N.door_pick()   -- v7.76
     local lm_direct = false
     -- v5.46: inside your Mog House every trip starts by leaving it through the
     -- door ("area you entered from"); where you come out a Home Point /
@@ -3102,6 +3189,14 @@ end)
 local next_tick, next_scan = 0, 0
 windower.register_event('prerender', function()
     if N.trail_tick then N.trail_tick() end   -- v7.31: the way you came (unstick)
+    do   -- v7.76: where you were last (the zone line you walk through)
+        local mp = windower.ffxi.get_mob_by_target('me')
+        if mp and tonumber(mp.x) then
+            local lp = N.last_pos or {}
+            lp.z, lp.x, lp.y, lp.t = zone_id(), mp.x, mp.y, os.clock()
+            N.last_pos = lp
+        end
+    end
     if N.rows_layout and N.gui then N.rows_layout() end   -- v5.31
     local bw = N.buy_watch   -- v5.32: the key item showed up after a menu choice: that choice buys it
     if bw then
@@ -3389,6 +3484,33 @@ windower.register_event('zone change', function(new_id, old_id)
     end
     next_scan = os.clock() + 20   -- NPC spots: once the new zone has loaded
     local pd = N.pending
+    -- v7.76: walked through a zone line (no warp / NPC / item of yours): learn it
+    local lp = N.last_pos
+    if not pd and not (ch and os.clock() - ch.t < 30) and lp and lp.z == old_id and os.clock() - lp.t < 5
+       and not (N.self_warp_t and os.clock() - N.self_warp_t < 20) then
+        local linked = false
+        for _, n in ipairs(ADJ[old_id] or {}) do if n == new_id then linked = true end end
+        if linked then
+            N.door_learn(old_id, new_id, lp.x, lp.y)
+            coroutine.schedule(function()
+                local m = windower.ffxi.get_mob_by_target('me')
+                if m and tonumber(m.x) and zone_id() == new_id then N.door_learn(new_id, old_id, m.x, m.y) end
+            end, 6)
+        end
+    end
+    -- v7.76: a warp that landed in another zone than its name (Voidwatch
+    -- "Garlaige Citadel" -> Sauromugue Champaign): learned, planned as that
+    if pd and pd.c and pd.c.type and pd.to and new_id ~= pd.to and new_id ~= pd.from then
+        local mk, to = pd.c.type, pd.to
+        coroutine.schedule(function()
+            local m = windower.ffxi.get_mob_by_target('me')
+            if m and tonumber(m.x) and zone_id() == new_id and N.learned then
+                N.learned['landz:' .. mk .. ':' .. to] = string.format('%d,%d,%d', new_id, math.floor(m.x + 0.5), math.floor(m.y + 0.5))
+                save_learned()
+                dbg('learned: the ' .. mk .. ' warp to ' .. zname(to) .. ' lands in ' .. zname(new_id) .. ' ' .. N.learned['landz:' .. mk .. ':' .. to])
+            end
+        end, 6)
+    end
     N.pending, N.cur = nil, nil
     -- v6.82: a warp whose landing spot AA doesn't know (Unity ...): remember
     -- where it put you, so the next trip can tell how far that is from the goal
