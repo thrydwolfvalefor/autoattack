@@ -84,6 +84,7 @@ local D = {
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
     redproc       = true,   -- v7.42: red proc Abyssea NMs that drop key items (aa redproc)
     redproc_trusts = true,  -- v7.43: in Abyssea call only Trusts that do no damage (true: Monberaux, Apururu (UC), Cornelia ...; or your own list; false: your usual group)
+    drops_min_kills = 25,   -- v7.53: a tracked drop rate (ffxidb) counts from this many tracked kills; fewer: the server's grade, the rate shown beside it
     drops_gap     = 4,      -- v7.47: aa drops crawl: seconds between ffxidb pages
     farm_ph_slot  = true,   -- v7.38: an NM's placeholders that are never up together = one placeholder that pops at either spot: wait where both spots are in sight
     farm_learn_ph = false,  -- v7.37: a mob standing on an NM's spawn spot is NOT added as a placeholder (true: it is, as before)
@@ -7620,15 +7621,27 @@ function N.pops_read()
     for _, w in ipairs(web) do
         local k = w.name .. '|' .. tostring(w.zone)
         local d = at[k]
+        -- v7.53 (Mark, 12-27: "Yes please" -- tracked rates from a handful of kills
+        -- aren't trusted): from nav.drops_min_kills (25) tracked kills the rate takes
+        -- over; fewer: the server's grade stays, the tracked rate is shown beside it
+        local kills = tonumber(w.web) or 0
+        local enough = kills >= (tonumber(opt('drops_min_kills')) or 25)
+        for _, it in ipairs(w.items) do it.kills = kills end
         if d then
             local pos = {}
             for i, it in ipairs(d.items) do pos[it.id] = i end
-            for _, it in ipairs(w.items) do if pos[it.id] then d.items[pos[it.id]].ch = it.ch else d.items[#d.items + 1] = it end end
+            for _, it in ipairs(w.items) do
+                local o = pos[it.id] and d.items[pos[it.id]]
+                if o then
+                    o.kills = kills
+                    if enough then o.ch = it.ch else o.tr = tonumber(it.ch) end
+                else d.items[#d.items + 1] = it end
+            end
             d.web = w.web
         else P.drop[#P.drop + 1] = w; at[k] = w end
     end
     for _, d in ipairs(P.drop) do
-        for _, it in ipairs(d.items) do local l = P.by_item[it.id] or {}; l[#l + 1] = {d = d, ch = it.ch}; P.by_item[it.id] = l end
+        for _, it in ipairs(d.items) do local l = P.by_item[it.id] or {}; l[#l + 1] = {d = d, ch = it.ch, tr = it.tr, kills = it.kills}; P.by_item[it.id] = l end
         for _, k in ipairs(d.kis) do local l = P.by_ki[k] or {}; l[#l + 1] = {d = d}; P.by_ki[k] = l end
     end
     return P
@@ -7726,7 +7739,7 @@ function N.pops_plan(P, q, items, kis, only)   -- v7.47: only = the source picke
         if not quiet then add(depth, string.format('%s (%s)', N.pops_pretty(P.iname[i]), have_item(i))) end
         local src = {}
         for _, s in ipairs(P.by_item[i] or {}) do src[#src + 1] = s end
-        table.sort(src, function(a, b) return N.pop_pct(a.ch) > N.pop_pct(b.ch) end)   -- v7.47: tracked % or the grade's ~%
+        table.sort(src, function(a, b) return N.pop_pct(a.ch, a.kills) > N.pop_pct(b.ch, b.kills) end)   -- v7.47: tracked % or the grade's ~%
         if only and depth == 0 then
             local keep = {}
             for _, s in ipairs(src) do if N.pops_norm(s.d.name) == only then keep[#keep + 1] = s end end
@@ -7738,7 +7751,7 @@ function N.pops_plan(P, q, items, kis, only)   -- v7.47: only = the source picke
             if not shown[s.d.name] and #shown < 3 then
                 shown[s.d.name] = true
                 shown[#shown + 1] = true
-                add(depth + 1, string.format('<- %s%s drops it (%s)', N.pops_pretty(s.d.name), s.d.nm and ' (NM)' or '', N.pop_rate_txt(s.ch)))
+                add(depth + 1, string.format('<- %s%s drops it (%s)', N.pops_pretty(s.d.name), s.d.nm and ' (NM)' or '', N.pop_rate_txt(s.ch, s.tr, s.kills)))
                 if s.d.nm then nm_step(s.d.name, s.d.zone, depth + 2)
                 else
                     order[#order + 1] = string.format('kill %s (%s) for %s', N.pops_pretty(s.d.name), zname(s.d.zone), N.pops_pretty(P.iname[i]))
@@ -8635,7 +8648,7 @@ function N.pops_subset(P, kind, id)
         end
     end
     for _, d in ipairs(S.drop) do
-        for _, it in ipairs(d.items) do local l = S.by_item[it.id] or {}; l[#l + 1] = {d = d, ch = it.ch}; S.by_item[it.id] = l end
+        for _, it in ipairs(d.items) do local l = S.by_item[it.id] or {}; l[#l + 1] = {d = d, ch = it.ch, tr = it.tr, kills = it.kills}; S.by_item[it.id] = l end
         for _, k in ipairs(d.kis) do local l = S.by_ki[k] or {}; l[#l + 1] = {d = d}; S.by_ki[k] = l end
     end
     return S
@@ -8677,7 +8690,7 @@ function N.pf_start(ctx, words, reply)
             if not s then reply(string.format('%s: no source "%s" for %s -- aa farm %s shows the list.', my_name(), from, N.pops_pretty(P.iname[id]), q)); return true end
             only = N.pops_norm(s.d.name)
             lines, order, steps = N.pops_plan(P, q, items, kis, only)
-            reply(string.format('%s: farming %s from %s (%s, %s).', my_name(), N.pops_pretty(P.iname[id]), N.pops_pretty(s.d.name), zname(s.d.zone), N.pop_rate_txt(s.ch)))
+            reply(string.format('%s: farming %s from %s (%s, %s).', my_name(), N.pops_pretty(P.iname[id]), N.pops_pretty(s.d.name), zname(s.d.zone), N.pop_rate_txt(s.ch, s.tr, s.kills)))
         end
     end
     if N.PF.on then reply(my_name() .. ': pop farm ' .. N.PF.label .. ' is already running (aa farm stop).'); return true end
@@ -8725,12 +8738,26 @@ N.DW_BASE = 'https://ffxidb.com/zones/'
 -- the server's drop grades as rough percents (LandSandBoat: per 1000)
 N.POP_PCT = {A = 100, VC = 24, C = 15, U = 10, R = 5, VR = 1, SR = 0.5, UR = 0.1}
 N.POP_CHN = {A = 'always', VC = 'very common', C = 'common', U = 'uncommon', R = 'rare', VR = 'very rare', SR = 'super rare', UR = 'ultra rare'}
-function N.pop_pct(ch) return tonumber(ch) or N.POP_PCT[ch] or 0 end
-function N.pop_rate_txt(ch)
+-- v7.53: a tracked rate from fewer than nav.drops_min_kills kills is weighed down for sorting
+function N.pop_pct(ch, kills)
     local v = tonumber(ch)
-    if v then return string.format('%s%% (tracked)', (v >= 10 or v == math.floor(v)) and string.format('%.0f', v) or string.format('%.1f', v)) end
+    if not v then return N.POP_PCT[ch] or 0 end
+    local m = tonumber(opt('drops_min_kills')) or 25
+    if kills and kills < m then return v * kills / m end
+    return v
+end
+function N.pop_rate_txt(ch, tr, kills)   -- v7.53: + the tracked kills / a tracked rate from too few
+    local function pc(v) return (v >= 10 or v == math.floor(v)) and string.format('%.0f', v) or string.format('%.1f', v) end
+    local v = tonumber(ch)
+    local m = tonumber(opt('drops_min_kills')) or 25
+    if v then
+        if kills and kills > 0 then return string.format('%s%% (%d kill%s%s)', pc(v), kills, kills == 1 and '' or 's', kills < m and ', few' or '') end
+        return pc(v) .. '% (tracked)'
+    end
     local p = N.POP_PCT[ch]
-    return string.format('%s%s', N.POP_CHN[ch] or tostring(ch), p and string.format(' (~%s%%)', p >= 1 and string.format('%.0f', p) or tostring(p)) or '')
+    local s = string.format('%s%s', N.POP_CHN[ch] or tostring(ch), p and string.format(' ~%s%%', p >= 1 and string.format('%.0f', p) or tostring(p)) or '')
+    if tr and kills then s = s .. string.format(' (%s%% in %d)', pc(tr), kills) end
+    return s
 end
 -- v7.50 (Mark, 12-27: "could not read ffxidb (HTTP 301)"): ffxidb answers with a
 -- redirect, which LuaSec doesn't follow -- AA follows it (up to 5 hops, http or
@@ -9022,14 +9049,14 @@ function N.pf_sources(P, id)
     local src, seen = {}, {}
     for _, s in ipairs(P.by_item[id] or {}) do
         local k = s.d.name .. '|' .. tostring(s.d.zone)
-        if not seen[k] or N.pop_pct(s.ch) > N.pop_pct(seen[k].ch) then
+        if not seen[k] or N.pop_pct(s.ch, s.kills) > seen[k].pct then
             if seen[k] then for i, x in ipairs(src) do if x == seen[k] then table.remove(src, i); break end end end
             local how = 'any one (no wait)'
             if s.d.nm then
                 how = 'spawns on its own'
                 for _, n in ipairs(P.nm) do if n.name == s.d.name and n.zone == s.d.zone then how = '??? pop'; break end end
             end
-            local e = {d = s.d, ch = s.ch, pct = N.pop_pct(s.ch), how = how}
+            local e = {d = s.d, ch = s.ch, tr = s.tr, kills = s.kills, pct = N.pop_pct(s.ch, s.kills), how = how}
             seen[k] = e
             src[#src + 1] = e
         end
@@ -9042,8 +9069,8 @@ function N.pf_choose(src, label, pick, reply)
     reply(string.format('%s: %d mobs / NMs drop %s -- pick one (click it, or aa farm %s from <#>):', my_name(), #src, label, label:lower()))
     local rows = {title = string.format(' aa farm %s -- who drops it (click one)        [X] close ', label)}
     for k, s in ipairs(src) do
-        local line = string.format(' %2d  %-26s %-20s %-18s %-18s ', k, N.pops_pretty(s.d.name):sub(1, 26), zname(s.d.zone):sub(1, 20),
-            N.pop_rate_txt(s.ch), (s.d.nm and 'NM, ' or '') .. s.how)
+        local line = string.format(' %2d  %-26s %-20s %-26s %-18s ', k, N.pops_pretty(s.d.name):sub(1, 26), zname(s.d.zone):sub(1, 20),
+            N.pop_rate_txt(s.ch, s.tr, s.kills), (s.d.nm and 'NM, ' or '') .. s.how)
         if k <= 15 then reply(line) elseif k == 16 then reply(string.format('  ... %d more in the window (mouse wheel for pages).', #src - 15)) end   -- v7.49
         rows[#rows + 1] = {text = line, trade = function() pick(k) end}
     end

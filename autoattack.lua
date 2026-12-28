@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.52'
+_addon.version  = '7.53'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17367,6 +17367,13 @@ v7.52 - aa drops crawl and aa farm <item> run (Mark, 12-27 20:18: "drops crawl
         were started inside pcall and they sleep between steps -- Windower's
         Lua can't do that. They run bare now; only each web read is guarded.
         (aa farm <pop item> had the same fault and stopped at its first wait.)
+v7.53 - Tracked drop rates need enough kills (Mark, 12-27: "Yes please" to
+        not trusting ffxidb rates from a handful of kills -- Dreyruk 100% from
+        1 kill). From nav.drops_min_kills (25) tracked kills the rate takes
+        over; fewer: the server's grade stays, the tracked rate is shown
+        beside it ("rare ~5% (7.5% in 10)"); a mob only ffxidb knows keeps its
+        rate, marked "few" and weighed down in the pick-list order. Tracked
+        rates show their kill count ("32% (2459 kills)").
 ]]
 
 
