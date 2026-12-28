@@ -9260,4 +9260,5 @@ K	1529	warped_chariot_plate
 K	1530	venomous_hydra_fang
 K	1531	vacant_bugard_eye
 K	1532	variegated_uragnite_shell
+W	Bugbear_Strongman	11	1	15369:32,1624:7.5,14334:16.2	2459
 ]==]

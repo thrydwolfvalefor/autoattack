@@ -8695,10 +8695,9 @@ function N.pf_start(ctx, words, reply)
     N.PF = PF
     reply(string.format('%s: pop farm %s -- %s; step by step, the plan worked out again after each (aa farm stop ends it).', my_name(), label,
         want and string.format('until you have %d (every bag; %d now)', want, N.pf_have(PF)) or (kind == 'ki' and 'until you have the key item' or 'no count: keeps going')))
-    coroutine.schedule(function()
-        local ok, err = pcall(N.pf_loop, PF)
-        if not ok then dbg('pop farm error: ' .. tostring(err)); if PF.on then N.pf_stop('error: ' .. tostring(err)) end end
-    end, 0)
+    -- v7.52: not inside pcall -- the loop sleeps, and Windower's Lua can't yield across pcall
+    -- ("attempt to yield across metamethod/C-call boundary", Mark 12-27 20:18)
+    coroutine.schedule(function() N.pf_loop(PF) end, 0)
     return true
 end
 -- ===========================================================================
@@ -8905,7 +8904,8 @@ function N.dw_loop(W)
         local z = Q.zones[zi]
         local want = Q.want[z]
         while N.dw_busy() and N.DW == W and W.on do coroutine.sleep(5) end
-        local list, e = N.dw_zone(z)
+        local zok, list, e = pcall(N.dw_zone, z)   -- v7.52: the web read alone is guarded
+        if not zok then list, e = nil, list end
         W.pages = W.pages + 1
         coroutine.sleep(gap)
         if not list then
@@ -8921,7 +8921,8 @@ function N.dw_loop(W)
             for _, m in ipairs(names) do
                 if not (N.DW == W and W.on) then N.dw_save(); return end
                 while N.dw_busy() and N.DW == W and W.on do coroutine.sleep(5) end
-                local r = N.dw_mob(z, m.slug)
+                local mok, r = pcall(N.dw_mob, z, m.slug)   -- v7.52
+                if not mok then dbg('drops: ' .. m.name .. ': ' .. tostring(r)); r = nil end
                 W.pages = W.pages + 1
                 if r and #r.items > 0 then N.dw_add(m.name, z, m.nm, r); W.got = W.got + 1
                 elseif r then W.none = W.none + 1
@@ -8963,10 +8964,7 @@ function aa_drops_command(ctx, words, reply)
         for _, z in ipairs(q.zones) do for _ in pairs(q.want[z]) do n = n + 1 end end
         reply(string.format('%s: drops crawl (%s) -- %d mob%s in %d zone%s to look up on ffxidb.com, one page every %ds while you are not fighting (aa drops stop).',
             my_name(), mode, n, n == 1 and '' or 's', #q.zones, #q.zones == 1 and '' or 's', tonumber(opt('drops_gap')) or 4))
-        coroutine.schedule(function()
-            local ok, err = pcall(N.dw_loop, W)
-            if not ok then W.on = false; N.dw_save(); reply(my_name() .. ': drops crawl error: ' .. tostring(err)) end
-        end, 0)
+        coroutine.schedule(function() N.dw_loop(W) end, 0)   -- v7.52: no pcall round a loop that sleeps
         return
     end
     if a == 'raw' then

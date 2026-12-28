@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.51'
+_addon.version  = '7.52'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17362,6 +17362,11 @@ v7.51 - aa drops reads ffxidb's page right (Mark's aa drops raw 51 ameretat:
         (0.12%) and the name was empty (text after the item icon); now: the
         drops table only, the name after the icon, the Average column, the
         count and "out of N" kills. Zone page links with tags inside read too.
+v7.52 - aa drops crawl and aa farm <item> run (Mark, 12-27 20:18: "drops crawl
+        error: attempt to yield across metamethod/C-call boundary"). Both loops
+        were started inside pcall and they sleep between steps -- Windower's
+        Lua can't do that. They run bare now; only each web read is guarded.
+        (aa farm <pop item> had the same fault and stopped at its first wait.)
 ]]
 
 
