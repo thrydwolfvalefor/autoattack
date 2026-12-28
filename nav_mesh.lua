@@ -245,7 +245,7 @@ local function onto(nav, g, x, y, z)
 end
 -- mesh path a -> b (both {x, y, z}; b.z may be a guess): points after a,
 -- ending at b, smoothed to as few straight legs as the mesh allows.
-local function path(nav, g, a, b)
+local function path1(nav, g, a, b)
     local s = nav.start(g, a, pause)
     -- v7.14: only a floor at your height counts (Oldton 06:18: the only mesh
     -- above the spot you stood on was a ceiling 43y up, so every way was "no
@@ -256,7 +256,7 @@ local function path(nav, g, a, b)
     if not sp then   -- v7.09: start from the nearest covered spot
         local x, y, z = onto(nav, g, a.x, a.y, a.z ~= 0 and a.z or nil)
         if x then
-            local rest, why = path(nav, g, {x = x, y = y, z = z}, b)
+            local rest, why = path1(nav, g, {x = x, y = y, z = z}, b)
             if not rest then return nil, why end
             table.insert(rest, 1, {x = x, y = y, z = z})
             return rest
@@ -265,7 +265,7 @@ local function path(nav, g, a, b)
     if not gp then   -- v7.09: end at the nearest covered spot, then straight on to b
         local x, y, z = onto(nav, g, b.x, b.y, b.z)
         if x and sp then
-            local rest, why = path(nav, g, a, {x = x, y = y, z = z})
+            local rest, why = path1(nav, g, a, {x = x, y = y, z = z})
             if not rest then return nil, why end
             rest[#rest + 1] = {x = b.x, y = b.y, z = z}
             return rest
@@ -316,6 +316,225 @@ local function path(nav, g, a, b)
         prev = P
     end
     return out
+end
+-- v7.56 (Mark, 12-27: "//aa nav ashrad ... isn't finding a mesh to walk through
+-- the environment" -- Bastok Markets, Home Point #4 -> Bashraf). Two causes:
+--   * the mesh of some zones is in pieces: the top step of every stair up to
+--     the fountain plaza is missing (1.5y gap, 1y rise), so no way joined them.
+--     Now, when there is no way, the pieces are joined where their edges are a
+--     step apart (M.gap across, M.rise up / down) and the way crosses there.
+--   * an NPC's height isn't known and the floor nearest to YOUR height was taken
+--     (the wrong level). Now the levels at the spot that you can get to count.
+M.gap, M.rise = 1.8, 1.1
+local function u16(s, i) local a, b = s:byte(i, i + 1); return a + b * 256 end
+local function region(nav, g, id, z)
+    return (next(nav.region_set(g, {id = id, z = z or 0}, pause)))
+end
+-- the places to step from one piece of the mesh to another: list of
+-- {r1, x1, y1, z1, r2, x2, y2, z2}; worked out once per loaded mesh
+local function steps(nav, g)
+    if g.aa_steps then return g.aa_steps end
+    local d, reg, big = g.data, {}, nil
+    for i = 0, g.count - 1 do
+        reg[i] = region(nav, g, i, g.cz[i])
+        if i % 64 == 0 then pause() end
+    end
+    for r, n in pairs(g.sizes) do if not big or n > g.sizes[big] then big = r end end
+    -- open edges, a point every yalm (moved a little into its polygon)
+    local function edges(want, fn)
+        for i = 0, g.count - 1 do
+            if (reg[i] == big) == want then
+                local p = g.offset[i]
+                local n = d:byte(p)
+                for k = 0, n - 1 do
+                    if u16(d, p + 1 + 2 * (n + k)) == 65535 then
+                        local a, b = u16(d, p + 1 + 2 * k), u16(d, p + 1 + 2 * ((k + 1) % n))
+                        local ax, ay, az, bx, by, bz = g.x[a], g.y[a], g.z[a], g.x[b], g.y[b], g.z[b]
+                        local m = math.max(1, math.ceil(math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)))
+                        for s = 0, m do
+                            local f = s / m
+                            fn(i, ax + f * (bx - ax), ay + f * (by - ay), az + f * (bz - az))
+                        end
+                    end
+                end
+            end
+            if i % 16 == 0 then pause() end
+        end
+    end
+    local X, Y, Z, I, cell, n = {}, {}, {}, {}, {}, 0
+    local function key(x, y) return math.floor(x / 2) * 65536 + math.floor(y / 2) end
+    local best = {}
+    local function look(i, x, y, z)
+        for u = -1, 1 do for v = -1, 1 do
+            for _, q in ipairs(cell[key(x + 2 * u, y + 2 * v)] or {}) do
+                local dz = math.abs(Z[q] - z)
+                if reg[I[q]] ~= reg[i] and dz <= M.rise then
+                    local dd = math.sqrt((X[q] - x) ^ 2 + (Y[q] - y) ^ 2)
+                    if dd <= M.gap then
+                        local r1, r2 = math.min(reg[i], reg[I[q]]), math.max(reg[i], reg[I[q]])
+                        local k = r1 .. ':' .. r2 .. ':' .. math.floor(x / 6) .. ':' .. math.floor(y / 6)
+                        local c = dd + dz
+                        if not best[k] or c < best[k].c then
+                            best[k] = {c = c, i = i, x = x, y = y, z = z, j = I[q], x2 = X[q], y2 = Y[q], z2 = Z[q]}
+                        end
+                    end
+                end
+            end
+        end end
+    end
+    edges(false, function(i, x, y, z)
+        look(i, x, y, z)
+        n = n + 1
+        X[n], Y[n], Z[n], I[n] = x, y, z, i
+        local k = key(x, y)
+        local c = cell[k]
+        if not c then c = {}; cell[k] = c end
+        c[#c + 1] = n
+    end)
+    if n > 0 then edges(true, look) end
+    local out = {}
+    local function inward(i, x, y)   -- 0.3y into its polygon, off the very edge
+        local dx, dy = g.cx[i] - x, g.cy[i] - y
+        local l = math.max(0.001, math.sqrt(dx * dx + dy * dy))
+        local f = math.min(1, 0.3 / l)
+        return x + dx * f, y + dy * f
+    end
+    for _, b in pairs(best) do
+        local x1, y1 = inward(b.i, b.x, b.y)
+        local x2, y2 = inward(b.j, b.x2, b.y2)
+        out[#out + 1] = {reg[b.i], x1, y1, b.z, reg[b.j], x2, y2, b.z2}
+    end
+    table.sort(out, function(p, q) if p[2] ~= q[2] then return p[2] < q[2] end return p[3] < q[3] end)
+    g.aa_steps = out
+    return out
+end
+-- shortest chain of steps from a (region ra) to any goal {x, y, z, r}: goal, {step points}
+local function chain(st, a, ra, goals)
+    local N = {}   -- one node per side you come out on
+    for _, s in ipairs(st) do
+        N[#N + 1] = {r0 = s[1], x0 = s[2], y0 = s[3], z0 = s[4], r = s[5], x = s[6], y = s[7], z = s[8]}
+        N[#N + 1] = {r0 = s[5], x0 = s[6], y0 = s[7], z0 = s[8], r = s[1], x = s[2], y = s[3], z = s[4]}
+    end
+    local cur, bestg, bestc = {r = ra, x = a.x, y = a.y, c = 0}, nil, math.huge
+    while cur and cur.c < bestc do
+        cur.done = true
+        for _, q in ipairs(goals) do
+            if q.r == cur.r then
+                local c = cur.c + math.sqrt((q.x - cur.x) ^ 2 + (q.y - cur.y) ^ 2) + (q.off or 0) * 3
+                if c < bestc then bestg, bestc, q.from = q, c, cur end
+            end
+        end
+        local nx
+        for _, v in ipairs(N) do
+            if not v.done then
+                if v.r0 == cur.r then
+                    local c = cur.c + math.sqrt((v.x0 - cur.x) ^ 2 + (v.y0 - cur.y) ^ 2) + 5
+                    if c < (v.c or math.huge) then v.c, v.prev = c, cur end
+                end
+                if v.c and (not nx or v.c < nx.c) then nx = v end
+            end
+        end
+        cur = nx
+        pause()
+    end
+    if not bestg then return nil end
+    local list, v = {}, bestg.from
+    while v.prev do table.insert(list, 1, v); v = v.prev end
+    return bestg, list
+end
+-- every level of the mesh at / within r0..r1 of b (b.z known: only that level)
+local function levels(nav, g, b, zref, r0, r1)
+    if not g.aa_zmin then
+        local lo, hi = math.huge, -math.huge
+        for _, z in pairs(g.z) do if z < lo then lo = z end; if z > hi then hi = z end end
+        g.aa_zmin, g.aa_zmax = lo, hi
+    end
+    local lo, hi = math.max(g.aa_zmin, zref - 40), math.min(g.aa_zmax, zref + 40)
+    if b.z then lo, hi = b.z - 1.2, b.z + 1.2 end
+    local out = {}
+    for r = r0, r1 do
+        for k = 0, (r == 0) and 0 or 11 do
+            local th = k * math.pi / 6
+            local x, y = b.x + r * math.cos(th), b.y + r * math.sin(th)
+            local any = nav.probe(g, {x = x, y = y, z = zref}, pause)
+            if any.nearest then
+                local seen, z = {}, lo
+                while z <= hi + 2.4 do
+                    local h = nav.probe(g, {x = x, y = y, z = z}, pause)
+                    for id, hz in pairs(h.options) do
+                        if not seen[id] and (not b.z or math.abs(hz - b.z) < 4) then
+                            seen[id] = true
+                            out[#out + 1] = {x = x, y = y, z = hz, off = r, r = region(nav, g, id, hz)}
+                        end
+                    end
+                    z = z + 2.4
+                end
+            end
+            pause()
+        end
+    end
+    return out
+end
+local function path(nav, g, a, b)
+    local why
+    if b.z then   -- height known: straight as before; joined pieces only when there's no way
+        local w
+        w, why = path1(nav, g, a, b)
+        if w then return w end
+    end
+    local s = nav.start(g, a, pause)
+    local A, id, z = a, s.id, s.z
+    if not id and s.nearest and math.abs(s.z - (a.z or s.z)) < 4 then id = s.nearest end
+    if not id then
+        local x, y, oz = onto(nav, g, a.x, a.y, a.z ~= 0 and a.z or nil)
+        if not x then return nil, why or 'off the mesh' end
+        A = {x = x, y = y, z = oz}
+        id, z = nav.probe(g, A, pause).nearest, oz
+    end
+    local ra = region(nav, g, id, z)
+    local zref = a.z or 0
+    for _, ring in ipairs({{0, 0}, {1, 3}, {4, 8}}) do   -- the spot itself, then close by
+        local L = levels(nav, g, b, zref, ring[1], ring[2])
+        if #L > 0 then
+            if not b.z then   -- a level on your own piece: the nearest to your height
+                local same = nil
+                for _, q in ipairs(L) do
+                    q.d = q.off * 3 + math.abs(q.z - zref)
+                    if q.r == ra and (not same or q.d < same.d) then same = q end
+                end
+                if same then
+                    local w, e = path1(nav, g, a, {x = same.x, y = same.y, z = same.z})
+                    if w then
+                        if same.off > 0 then w[#w + 1] = {x = b.x, y = b.y, z = same.z} end
+                        return w
+                    end
+                    why = e
+                end
+            end
+            local q, list = chain(steps(nav, g), A, ra, L)
+            if q then
+                local out, from, ok = {}, a, true
+                local function leg(p)
+                    local w, e = path1(nav, g, from, p)
+                    if not w then why, ok = e, false; return end
+                    for _, v in ipairs(w) do out[#out + 1] = v end
+                end
+                for _, v in ipairs(list) do
+                    if ok then leg({x = v.x0, y = v.y0, z = v.z0}) end
+                    if ok then
+                        out[#out + 1] = {x = v.x, y = v.y, z = v.z, step = true}
+                        from = {x = v.x, y = v.y, z = v.z}
+                    end
+                end
+                if ok then leg({x = q.x, y = q.y, z = q.z}) end
+                if ok then
+                    if q.off > 0 then out[#out + 1] = {x = b.x, y = b.y, z = q.z} end
+                    return out
+                end
+            end
+        end
+    end
+    return nil, why or 'no way through'
 end
 M.path_in = path
 

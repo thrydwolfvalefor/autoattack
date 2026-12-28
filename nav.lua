@@ -1852,6 +1852,47 @@ local function search_with(q, hit)
     end
     return rows
 end
+-- v7.56 (Mark, 12-27: "//aa nav ashrad" took him to Bashraf in Bastok Markets --
+-- "ashr" is in it -- instead of Asrahd): is q the name (or, one word typed, one
+-- of its words) with letters swapped, missing, extra or wrong? The first letter
+-- must be right. lim 1: the same letters in another order, or one slip; 2: two.
+function N.near_name(q, name, lim)
+    local function near(a, b)
+        local la, lb = #a, #b
+        if a:byte(1) ~= b:byte(1) or math.abs(la - lb) > lim then return false end
+        if la == lb then
+            local c = {}
+            for i = 1, la do
+                local x, y = a:byte(i), b:byte(i)
+                c[x] = (c[x] or 0) + 1
+                c[y] = (c[y] or 0) - 1
+            end
+            local same = true
+            for _, v in pairs(c) do if v ~= 0 then same = false; break end end
+            if same then return true end
+        end
+        if lim > 1 and la < 6 then return false end
+        local p2, p1 = nil, {}   -- letters to change (a swap of two neighbours = 1)
+        for j = 0, lb do p1[j] = j end
+        for i = 1, la do
+            local r, low = {[0] = i}, i
+            for j = 1, lb do
+                local v = math.min(p1[j] + 1, r[j - 1] + 1, p1[j - 1] + (a:byte(i) == b:byte(j) and 0 or 1))
+                if i > 1 and j > 1 and a:byte(i) == b:byte(j - 1) and a:byte(i - 1) == b:byte(j) then v = math.min(v, p2[j - 2] + 1) end
+                r[j] = v
+                if v < low then low = v end
+            end
+            if low > lim then return false end
+            p2, p1 = p1, r
+        end
+        return p1[lb] <= lim
+    end
+    if near(q, name) then return true end
+    if not q:find(' ') and select(2, name:gsub('%s+', ' ')) < 4 then   -- not the long descriptions
+        for w in name:gmatch("[%a'%-]+") do if #w >= 4 and near(q, w) then return true end end
+    end
+    return false
+end
 -- v5.12: the name as typed; nothing found -> every word's first 4 letters
 -- (a typo later in a word: "ghebi damonohe" finds Ghebi Damomohe)
 local function search(q)
@@ -1859,6 +1900,12 @@ local function search(q)
     if q == '' then return {} end
     local rows = search_with(q, function(name) return name:lower():find(q, 1, true) ~= nil end)
     if #rows > 0 then return rows end
+    if #q >= 5 then   -- v7.56: a slip in the spelling ("ashrad" -> Asrahd, not Bashraf)
+        for lim = 1, 2 do
+            rows = search_with(q, function(name) return N.near_name(q, name:lower(), lim) end)
+            if #rows > 0 then return rows end
+        end
+    end
     local parts = {}
     for w in q:gmatch('%S+') do parts[#parts + 1] = w:sub(1, 4) end
     return search_with(q, function(name)

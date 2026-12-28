@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.55'
+_addon.version  = '7.56'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17387,6 +17387,18 @@ v7.55 - All meshes download after aa update (Mark, 12-27: "i want ALL the
         every zone's walk mesh in the background: 30 s after loading, one a
         second, paused while you fight or zone, progress every 25 (about 174
         MB, a few minutes). nav.mesh_auto = false: only when a zone needs one.
+v7.56 - Mesh ways across missing stair steps; misspelled names (Mark, 12-27:
+        "'//aa nav ashrad' ... isn't finding a mesh to walk through the
+        environment").
+        * Some zone meshes are in pieces (Bastok Markets: the top step of
+          each stair to the fountain plaza is missing), so there was "no way
+          found on the mesh". With no way, AA now joins pieces whose edges
+          are a step apart (1.8y across, 1.1y up / down) and walks across.
+        * An NPC's height isn't known: AA took the level nearest to yours,
+          even one you can't get to. Now a level you can reach.
+        * "ashrad" went to Bashraf ("ashr" is in it). A name with nothing
+          found is tried with letters swapped / missing / extra first
+          (Asrahd), then by each word's first 4 letters as before.
 ]]
 
 
