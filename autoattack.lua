@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.64'
+_addon.version  = '7.65'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17469,6 +17469,12 @@ v7.64 - Fill in the mesh by walking it (Mark, 12-27: "is there a command
         with AA in the learned nav data). Where the mesh has no way between two
         places, a walk passing near both carries it: mesh to the walk, along
         it, then on to the goal. aa nav mesh walks | aa nav mesh forget <n|all>.
+v7.65 - Recorded mesh walks are a net (Mark, 12-27: "ran all around the upper
+        jueno Chocobo stable and the ramp down to it"). Every walk point is
+        joined to the next and to any point of any walk within 3y (same
+        height); AA takes the shortest way through them -- v7.64 followed the
+        walk in the order it was walked, loops and all (Upper Jeuno: Home
+        Point #3 -> Mapitoto went round the whole stable).
 ]]
 
 

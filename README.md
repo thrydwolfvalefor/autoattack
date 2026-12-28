@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **7.64** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **7.65** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v7.65:** Recorded mesh walks are joined into one net and AA takes the shortest way through them (not the walk's own loops).
 * **v7.64:** `aa nav mesh rec` / `aa nav mesh stop`: walk a way the mesh is missing and AA uses (and ships) it; `aa nav mesh walks`, `aa nav mesh forget <n|all>`.
 * **v7.63:** A goal on a part of the mesh you can't reach: AA walks the mesh to the nearest spot you can reach (within 20y), then straight on -- not straight from where you stand.
 * **v7.62:** `aa nav`: walking into the next zone now counts the zoning and the walk on the far side, so a Home Point next to you wins when it's quicker.
