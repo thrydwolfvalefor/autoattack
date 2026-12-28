@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.79'
+_addon.version  = '7.80'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17592,6 +17592,13 @@ v7.79 - No pacing on a one-spot camp (Mark, 12-28: "shadow is running back and
         (Hovering Hotpot: the NM and its placeholders share one spot) isn't
         walked back and forth any more: AA stands on the spot and waits,
         walking back only when it is 4y+ off it.
+v7.80 - Far from a book / Home Point: warp item first (Mark, 12-28: "'//aa nav
+        splintered' ... should use the warp scroll because I am not near a
+        book/HP"). v5.41 put Warp Ring / Instant Warp / Warp below any Home
+        Point or Survival Guide in the zone, however far (Garlaige Citadel's
+        Survival Guide 663y away won). Now only one within nav.book_near
+        (100y) does; farther, the fastest way is on top, so a single match
+        starts the warp right away.
 ]]
 
 

@@ -1632,7 +1632,12 @@ local function route(T, lm, devs, tgt, full)
     -- not the top option, when there are HPs or Books that a player can access")
     local book_here = false
     for _, dv in ipairs(devs or {}) do
-        if dv.kind == 'warp' and (dv.map == 'homepoints' or dv.map == 'survivalguides') then book_here = true end
+        -- v7.80 (Mark, 12-28: "'//aa nav splintered' ... should use the warp scroll
+        -- because I am not near a book/HP"): only a Home Point / Survival Guide
+        -- within nav.book_near (100y) puts the home warps below it -- Garlaige's
+        -- Survival Guide 663y away had beaten Warp Ring / Instant Warp
+        if dv.kind == 'warp' and (dv.map == 'homepoints' or dv.map == 'survivalguides')
+           and (tonumber(dv.dist) or 0) <= (tonumber(opt('book_near')) or 100) then book_here = true end
     end
     if book_here then
         local a, b, c = {}, {}, {}   -- usable ways, home warps, locked ones

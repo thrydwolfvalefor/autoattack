@@ -9651,6 +9651,7 @@ W	Orcish_Trooper	25	0	1661:13.1	1033
 W	Orctrap	2	0	1617:19.6,15291:6.1,17792:12.2	1014
 W	Overgrown_Rose	25	0	920:45.4	553
 W	Padfoot	24	0	14676:19.8,505:70.1,531:70,14782:12.3	1305
+W	Pascerpot	217	1	3191:62.4,3206:47.4,3202:48.2,3196:49.2,11646:16.2	13457
 W	Phasma	5	0	825:35.4,4788:21.5	65
 W	Pit_Antlion	7	0	1649:66.7,1616:33.3	9
 W	Poison_Funguar	2	0	4373:14.4,4374:29.3	229
@@ -9750,6 +9751,7 @@ W	Tyrannotaur	5	0	1620:19.6,1621:8.5	1020
 W	Uleguerand_Tiger	5	0	884:27.9,1725:7.3,861:15	47882
 W	Upyri	25	0	14443:103.2,14783:7.1,15338:44.7,15197:42.6	340
 W	Uragnite	3	0	888:29.7,1618:5.9	555
+W	Usurper	45	1	11511:98.3,16380:79.7,15428:38.4,1257:2.9,3223:60.5,3224:8.2,1258:2.3,1262:0.9,2490:1.3,1469:0.6,1312:2.1,739:2.1,1260:2.7,1841:1.3,1256:3,1255:0.9,2824:1.1,836:1.5,1261:0.6,1259:0.9,4486:0.8,2359:0.4,2534:0.2,729:0.9,685:0.2,646:0.6	526
 W	Vampire_Bat	24	0	891:50,922:37.5,924:12.5	8
 W	Vampire_Bat	25	0	891:21.7,924:17.4,922:17.4	23
 W	Vampire_Bat	27	0	922:25,891:13.9,924:10.2,930:1.9	108
@@ -9816,13 +9818,21 @@ I	1997	square_of_sailcloth
 I	2359	star_sapphire
 I	2534	jacaranda_log
 I	2843	square_of_lineadach
+I	3191	tantra_seal:_feet
+I	3196	creed_seal:_feet
+I	3202	iga_seal:_feet
+I	3206	navarch's_seal:_feet
 I	4145	elixir
+I	11511	hako_hachimaki
 I	11560	pedant_cape
 I	11639	blason_ring
+I	11646	sirona's_ring
 I	12360	tatami_shield
 I	13145	uggalepih_pendant
 I	14676	assailant's_ring
 I	14782	astral_earring
 I	15054	beacon_cuffs
+I	15428	ocelot_trousers
+I	16380	entois_trousers
 I	18829	blustery_dagger
 ]==]
