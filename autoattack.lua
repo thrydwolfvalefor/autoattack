@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.42'
+_addon.version  = '7.43'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -2738,6 +2738,9 @@ function call_trusts()
         group_name = trust_config.trust_group or 'hastecap'
     end
     local trust_list = trust_config[group_name]
+    -- v7.43: red proc in Abyssea -- only Trusts that do no damage (nav.lua, nav.redproc_trusts)
+    local _ov = aa_trust_list_override and aa_trust_list_override()
+    if _ov and #_ov > 0 then trust_list, group_name = _ov, 'red proc (no damage)' end
     if not trust_list or #trust_list == 0 then
         info_msg('TRUSTS: No trust list found for group: ' .. group_name)
         return
@@ -17262,6 +17265,30 @@ v7.42 - Red proc, stage 2 (Mark, 12-27: "which mobs need to be red proced ...
         * aa redproc: the plan for your job (weapon per WS, or what's missing
           / in which bag to move it from); aa redproc on / off; aa redproc now
           (this target, anywhere). nav.redproc = false: off.
+v7.43 - Red proc fixes; pop farm, stage 3 (Mark, 12-27: "Trusts for Red
+        Procing need to NOT do dmg" / "It needs to equip the weapon before
+        battle, or before a hit" / "please do each one once, then go back and
+        do each one a second time" / "//aa redproc should list red proc stuff
+        for MAIN and sub job" / "continue with stage 3").
+        * Red proc: the low-level weapon goes on when AA targets the NM (before
+          the pull / first swing) and the sub slot is emptied; a pop farm puts
+          it on before it pops the NM. Order: every WS once, then each again.
+          Main and sub job: a WS counts when either job has it and your skill
+          reaches its level. aa redproc lists them, names the best subs for
+          your main job, and the Trusts used.
+        * In Abyssea AA calls only Trusts that do no damage (Monberaux,
+          Apururu (UC), Cornelia, Yoran-Oran (UC), Kupofried, Kuyin Hathdenna,
+          Moogle, Star Sibyl, Sakura; nav.redproc_trusts = a list / false).
+          aa redproc trusts: swap to them now (damage Trusts sent home).
+        * aa farm <pop item | key item> [N] walks the plan step by step,
+          working it out again after each: kill <mob> for <item> (aa farm
+          <mob> until one more drops), kill an NM that spawns on its own, pop
+          an NM at its ??? (trip + mesh walk, pop items moved to your
+          inventory, trade / key items + yes, AA fights it, waits for drops).
+          No N: forever; N: until you have N across every bag; a key item:
+          until you have it. Pop items only in safe / storage / locker / safe 2:
+          big warnings and no start unless you're in the Mog House / Garden,
+          where AA moves them to your inventory. aa farm (status), aa farm stop.
 ]]
 
 

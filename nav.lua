@@ -83,6 +83,7 @@ local D = {
     walk_to       = true,   -- v7.08: aa nav walks you from the landing to the NPC / NM / next zone line (false: AA points the way)
     path_ahead    = 0,      -- v7.15 / v7.17: yalms mesh walkers steer ahead along the way (0 = at the next corner)
     redproc       = true,   -- v7.42: red proc Abyssea NMs that drop key items (aa redproc)
+    redproc_trusts = true,  -- v7.43: in Abyssea call only Trusts that do no damage (true: Monberaux, Apururu (UC), Cornelia ...; or your own list; false: your usual group)
     farm_ph_slot  = true,   -- v7.38: an NM's placeholders that are never up together = one placeholder that pops at either spot: wait where both spots are in sight
     farm_learn_ph = false,  -- v7.37: a mob standing on an NM's spawn spot is NOT added as a placeholder (true: it is, as before)
     farm_keep_mesh = true,  -- v7.35: the PlayerNav mesh stays loaded while aa farm runs (no reload every few minutes); dropped if AA grows
@@ -7637,7 +7638,7 @@ function N.pops_plan(P, q, items, kis)
         for i, k in pairs(P.iname) do if N.pops_norm(k):find(nqs, 1, true) then kind, id = 'item', i; break end end
     end
     if not kind then return nil end
-    local lines, order, seen = {}, {}, {}
+    local lines, order, seen, steps = {}, {}, {}, {}   -- v7.43: steps = the order as data (the pop farm walks it)
     local function add(depth, s) lines[#lines + 1] = string.rep('  ', depth) .. s end
     local RANK = {A = 1, VC = 2, C = 3, U = 4, R = 5, VR = 6, SR = 7, UR = 8}
     local CHN = {A = 'always', VC = 'very common', C = 'common', U = 'uncommon', R = 'rare', VR = 'very rare', SR = 'super rare', UR = 'ultra rare'}
@@ -7659,6 +7660,7 @@ function N.pops_plan(P, q, items, kis)
         if not pop then
             add(depth, string.format('%s (%s): not popped -- it spawns on its own (aa farm %s camps it).', N.pops_pretty(name), zname(zone or 0), N.pops_pretty(name)))
             order[#order + 1] = 'kill ' .. N.pops_pretty(name) .. ' (spawns on its own)'
+            steps[#steps + 1] = {k = 'camp', mob = name, zone = zone}
             return
         end
         local where = pop.pos[1] and string.format('??? at (%d, %d, %d)%s', pop.pos[1].x, pop.pos[1].y, pop.pos[1].z,
@@ -7682,6 +7684,7 @@ function N.pops_plan(P, q, items, kis)
             if not e then item_step(i, depth + 2, true) end
         end
         order[#order + 1] = string.format('pop %s at its ??? (%s)', N.pops_pretty(name), zname(pop.zone))
+        steps[#steps + 1] = {k = 'pop', nm = name, zone = pop.zone, pop = pop}
     end
     item_step = function(i, depth, quiet)
         local key = 'item:' .. i
@@ -7699,7 +7702,10 @@ function N.pops_plan(P, q, items, kis)
                 shown[#shown + 1] = true
                 add(depth + 1, string.format('<- %s%s drops it (%s)', N.pops_pretty(s.d.name), s.d.nm and ' (NM)' or '', CHN[s.ch] or s.ch))
                 if s.d.nm then nm_step(s.d.name, s.d.zone, depth + 2)
-                else order[#order + 1] = string.format('kill %s (%s) for %s', N.pops_pretty(s.d.name), zname(s.d.zone), N.pops_pretty(P.iname[i])) end
+                else
+                    order[#order + 1] = string.format('kill %s (%s) for %s', N.pops_pretty(s.d.name), zname(s.d.zone), N.pops_pretty(P.iname[i]))
+                    steps[#steps + 1] = {k = 'kill', mob = s.d.name, zone = s.d.zone, item = i}
+                end
             end
         end
     end
@@ -7708,7 +7714,7 @@ function N.pops_plan(P, q, items, kis)
         add(0, string.format('key item %s: %s', N.pops_pretty(P.kname[id]), kis[id] and 'HAVE' or 'MISSING'))
         for _, s in ipairs(P.by_ki[id] or {}) do add(1, '<- ' .. N.pops_pretty(s.d.name) .. ' drops it (20%, red proc: always)'); nm_step(s.d.name, s.d.zone, 2) end
     else nm_step(nmname, nil, 0) end
-    return lines, order
+    return lines, order, steps, kind, id
 end
 function aa_pops_command(ctx, words, reply)
     local q = table.concat(words or {}, ' '):gsub('^%s+', ''):gsub('%s+$', '')
@@ -7742,6 +7748,23 @@ end
 --   same. aa redproc (what you'd use on this job), aa redproc on / off,
 --   aa redproc now (on this target, anywhere). nav.redproc = false: off.
 -- ===========================================================================
+-- ===========================================================================
+-- v7.43 (Mark, 12-27: "Trusts for Red Procing need to NOT do dmg, so Monbureau,
+-- Apruru, Cornellia, or other trusts that don't do dmg" / "It needs to equip
+-- the weapon before battle, or before a hit, because if we hit the NMs with
+-- non-lvl 1 weapons they will take too much dmg and possibly die before I can
+-- red proc" / "please do each one once, then go back and do each one a second
+-- time" / "//aa redproc should list red proc stuff for MAIN and sub job"):
+--   * the low-level weapon goes on the moment AA targets the NM (before the
+--     pull or the first swing) and the sub slot is emptied (no off-hand hits);
+--     a pop farm puts it on before it pops the NM
+--   * order: every weapon skill once, then every one a second time
+--   * main AND sub job: a WS counts when either job has it and your skill in
+--     its weapon is at its level (the weapon itself is one your main job can
+--     equip); aa redproc names the sub jobs that give the most
+--   * in Abyssea AA calls only Trusts that do no damage (nav.redproc_trusts:
+--     true = the list below, a list of your own, false = your usual group)
+-- ===========================================================================
 N.RP_JOB = {war = 1, mnk = 2, whm = 3, blm = 4, rdm = 5, thf = 6, pld = 7, drk = 8, bst = 9, brd = 10, rng = 11, sam = 12,
     nin = 13, drg = 14, smn = 15, blu = 16, cor = 17, pup = 18, dnc = 19, sch = 20, geo = 21, run = 22}
 N.RP_SKILL = {dagger = 2, sword = 3, great_sword = 4, axe = 5, great_axe = 6, scythe = 7, polearm = 8, katana = 9,
@@ -7752,13 +7775,58 @@ N.RP_WSNAME = {seraph_blade = 'Seraph Blade', seraph_strike = 'Seraph Strike', t
 N.RP_BAGS = {[0] = 'inventory', [8] = 'wardrobe', [10] = 'wardrobe2', [11] = 'wardrobe3', [12] = 'wardrobe4', [13] = 'wardrobe5',
     [14] = 'wardrobe6', [15] = 'wardrobe7', [16] = 'wardrobe8'}
 N.ABYSSEA_ZONES = {[15] = true, [45] = true, [132] = true, [215] = true, [216] = true, [217] = true, [218] = true, [253] = true, [254] = true, [255] = true}
--- your weapons for each red proc WS (main job): {ws, name, skill, weapon = {id, bag, slot, name, lv, dmg} | nil, why}
-function N.rp_plan(P)
+-- Trusts that do no damage (healers / support that stay back, and the ones that only buff)
+N.RP_TRUST_DEF = {'Monberaux', 'Apururu (UC)', 'Cornelia', 'Yoran-Oran (UC)', 'Kupofried', 'Kuyin Hathdenna', 'Moogle', 'Star Sibyl', 'Sakura'}
+-- the 13 red proc weapon skills (kept; the rest of the pop list is dropped after reading)
+function N.rp_red()
+    if not N.RP_RED then
+        local P = N.pops_read()
+        if not P then return {} end
+        N.RP_RED = P.red
+    end
+    return N.RP_RED
+end
+-- the Abyssea NMs here that drop key items (normalized names), built once per zone
+function N.rp_worth_set()
+    local z = zone_id()
+    local W = N.RP_WSET
+    if W and W.zone == z then return W.set end
+    W = {zone = z, set = {}}
+    if N.ABYSSEA_ZONES[z] then
+        local P = N.pops_read()
+        for _, d in ipairs(P and P.drop or {}) do
+            if d.zone == z and #d.kis > 0 then W.set[N.pops_norm(d.name)] = true end
+        end
+        if not N.RP_RED and P then N.RP_RED = P.red end
+    end
+    N.RP_WSET = W
+    return W.set
+end
+function N.rp_worth(t)
+    if not (t and t.name) then return false end
+    return N.rp_worth_set()[N.pops_norm(t.name)] == true
+end
+-- the WS for a job pair: ok (main or sub has it, skill reached), by ('WAR' / 'THF sub'), why
+function N.rp_ws_ok(r, job, sub, skills)
+    local jobs = ',' .. tostring(r.jobs) .. ','
+    local bym = jobs:find(',' .. job .. ',', 1, true)
+    local bys = sub ~= '' and jobs:find(',' .. sub .. ',', 1, true)
+    if not bym and not bys then
+        return false, nil, string.format('not a %s/%s weapon skill (%s)', job:upper(), sub:upper(), tostring(r.jobs):upper():gsub(',', ' '))
+    end
+    local have = tonumber(skills and skills[r.skill])
+    if have and r.level and have < r.level then
+        return false, nil, string.format('%s skill %d, needs %d', N.pops_pretty(r.skill), have, r.level)
+    end
+    return true, bym and job:upper() or (sub:upper() .. ' sub')
+end
+-- your weapons for each red proc WS: {ws, name, skill, by, weapon = {id, bag, slot, name, lv, dmg} | nil, why}
+function N.rp_plan()
     local p = windower.ffxi.get_player()
     if not p then return {} end
     local job = tostring(p.main_job or ''):lower()
+    local sub = tostring(p.sub_job or ''):lower()
     local lv = tonumber(p.main_job_level) or 99
-    -- the weapons in the bags you can equip from, and in the others (to move)
     local best, elsewhere = {}, {}
     local all = windower.ffxi.get_items() or {}
     for bag, b in pairs(all) do
@@ -7785,32 +7853,46 @@ function N.rp_plan(P)
         end
     end
     local out = {}
-    for _, r in ipairs(P and P.red or {}) do
-        local e = {ws = r.ws, name = N.RP_WSNAME[r.ws] or N.pops_pretty(r.ws), skill = r.skill}
-        local jobs = ',' .. tostring(r.jobs) .. ','
-        if not jobs:find(',' .. job .. ',', 1, true) then e.why = job:upper() .. " can't use it"
+    for _, r in ipairs(N.rp_red()) do
+        local e = {ws = r.ws, name = N.RP_WSNAME[r.ws] or N.pops_pretty(r.ws), skill = r.skill, level = r.level}
+        local ok, by, why = N.rp_ws_ok(r, job, sub, p.skills)
+        e.by = by
+        if not ok then e.why = why
         else
             local sk = N.RP_SKILL[r.skill]
             e.weapon = sk and best[sk]
             if not e.weapon then
                 local o = sk and elsewhere[sk]
                 e.why = o and string.format('%s is in your %s (move it to inventory / a wardrobe)', o.name, o.bagname)
-                    or string.format('no %s you can equip -- any low-level one does', N.pops_pretty(r.skill))
+                    or string.format('no %s %s can equip -- any low-level one does', N.pops_pretty(r.skill), job:upper())
             end
         end
         out[#out + 1] = e
     end
     return out
 end
--- the target is worth a red proc: an Abyssea NM that drops key items
-function N.rp_worth(t, P)
-    if not (t and t.name) then return false end
-    if not N.ABYSSEA_ZONES[zone_id()] then return false end
-    local nq = N.pops_norm(t.name)
-    for _, d in ipairs(P and P.drop or {}) do
-        if d.zone == zone_id() and #d.kis > 0 and N.pops_norm(d.name) == nq then return true end
+-- the sub jobs that give your main job the most red proc WS (skill you have now)
+function N.rp_subs()
+    local p = windower.ffxi.get_player()
+    if not p then return nil end
+    local job = tostring(p.main_job or ''):lower()
+    local cnt, top = {}, 0
+    for sj in pairs(N.RP_JOB) do
+        if sj ~= job then
+            local n = 0
+            for _, r in ipairs(N.rp_red()) do
+                local jobs = ',' .. tostring(r.jobs) .. ','
+                local have = tonumber(p.skills and p.skills[r.skill]) or 0
+                if (jobs:find(',' .. job .. ',', 1, true) or jobs:find(',' .. sj .. ',', 1, true)) and have >= (r.level or 0) and have > 0 then n = n + 1 end
+            end
+            cnt[sj] = n
+            if n > top then top = n end
+        end
     end
-    return false
+    local list = {}
+    for sj, n in pairs(cnt) do if n == top then list[#list + 1] = sj:upper() end end
+    table.sort(list, function(a, b) if a == 'THF' then return true elseif b == 'THF' then return false end return a < b end)
+    return list, top, #N.rp_red()
 end
 function N.rp_equip(slot, w)   -- slot 0 main, 1 sub, 2 range, 3 ammo
     if w then windower.ffxi.set_equip(w.slot, slot, w.bag) else windower.ffxi.set_equip(0, slot, 0) end
@@ -7825,10 +7907,47 @@ function N.rp_restore(R, why)
     if R.gs_off then windower.send_command('gs enable main sub range ammo') end
     if why then dbg('redproc: ' .. why .. ' -- your weapons back on.') end
 end
+function N.rp_say(R, msg)
+    dbg(msg)
+    if R and R.reply then R.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
+end
+-- start a red proc on <mob> (id may be nil: an NM about to be popped, bound by name when it shows):
+-- the first low-level weapon goes on now, the sub slot is emptied
+function N.rp_begin(mobid, mname)
+    local p = windower.ffxi.get_player()
+    if not p then return nil end
+    local plan = N.rp_plan()
+    local tries = {}
+    for pass = 1, 2 do   -- v7.43: one pass over them all, then a second
+        for _, e in ipairs(plan) do if e.weapon then tries[#tries + 1] = e end end
+    end
+    if #tries == 0 then
+        tell_ctx(N.RP_CTX, string.format('%s: %s drops key items -- no red proc weapon for %s/%s in your inventory / wardrobes (aa redproc).',
+            my_name(), tostring(mname), tostring(p.main_job), tostring(p.sub_job)))
+        return nil
+    end
+    if N.RP and not N.RP.restored then N.rp_restore(N.RP, 'new red proc') end
+    local eq = (windower.ffxi.get_items() or {}).equipment or {}
+    local R = {mob = mobid, mname = mname, tries = tries, k = 1, orig = {}, reply = N.RP_REPLY, t0 = os.clock()}
+    for slot, key in pairs({[0] = 'main', [1] = 'sub', [2] = 'range', [3] = 'ammo'}) do
+        R.orig[slot] = {slot = eq[key], bag = eq[key .. '_bag']}
+    end
+    N.RP = R
+    R.gs_off = true
+    windower.send_command('gs disable main sub range ammo')
+    N.rp_equip(0, tries[1].weapon)
+    coroutine.schedule(function() if N.RP == R and not R.restored then N.rp_equip(1, nil) end end, 0.6)
+    R.eq_t = os.clock() + 1.5
+    local names = {}
+    for k = 1, #tries / 2 do names[#names + 1] = tries[k].name end
+    N.rp_say(R, string.format('%s: red proc on %s -- %s on before the fight; then %s (each once, then a second time), then main weapons.',
+        my_name(), tostring(mname), tries[1].weapon.name, table.concat(names, ', ')))
+    return R
+end
 -- the NM staggered (red): from the action event
 function N.rp_action(act)
     local R = N.RP
-    if not (R and act and act.actor_id == R.mob) then return end
+    if not (R and R.mob and act and act.actor_id == R.mob) then return end
     for _, tg in ipairs(act.targets or {}) do
         for _, a in ipairs(tg.actions or {}) do
             local an = tonumber(a.animation)
@@ -7836,83 +7955,82 @@ function N.rp_action(act)
                 local col = ({[1806] = 'red', [1807] = 'yellow', [1808] = 'blue', [1946] = 'white'})[an]
                 if col == 'red' then
                     R.procd, R.done = true, true
-                    local msg = string.format('%s: RED PROC on %s with %s (try %d) -- key item drop chance up; main weapons back on.',
-                        my_name(), tostring(R.mname), tostring(R.last_ws), R.k or 0)
-                    dbg(msg)
-                    if R.reply then R.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
+                    N.rp_say(R, string.format('%s: RED PROC on %s with %s (try %d) -- key item drop chance up; main weapons back on.',
+                        my_name(), tostring(R.mname), tostring(R.last_ws), R.k or 0))
                 else dbg(string.format('redproc: %s staggered (%s).', tostring(R.mname), col)) end
             end
         end
     end
 end
 windower.register_event('action', function(act) if N.RP then pcall(N.rp_action, act) end end)
+-- v7.43: AA targets an NM worth a red proc -> the low-level weapon goes on before the pull / first swing
+function N.rp_target(idx)
+    if (opt('redproc') == false or N.RP_OFF) and not N.RP_FORCE then return end
+    local p = windower.ffxi.get_player()
+    if not p or p.status == 1 then return end
+    local t = idx and idx > 0 and windower.ffxi.get_mob_by_index(idx) or nil
+    local R = N.RP
+    if R and not R.restored and t and R.mob and t.id ~= R.mob then N.rp_restore(R, 'new target'); N.RP = nil end
+    if not (t and t.id and t.spawn_type == 16 and (t.hpp or 0) > 0) then return end
+    R = N.RP
+    if R and not R.restored and (R.mob == t.id or (not R.mob and R.mname == t.name)) then R.mob = t.id; return end
+    N.RP_SEEN = N.RP_SEEN or {}
+    if N.RP_SEEN[t.id] then return end
+    if not (N.RP_FORCE == t.id or N.rp_worth(t)) then return end
+    N.RP_SEEN[t.id] = true
+    N.rp_begin(t.id, t.name)
+end
+windower.register_event('target change', function(idx) pcall(N.rp_target, idx) end)
+-- v7.43: weapons back once the fight is over (or none came within 90 s); the pop list cache dropped
+function N.rp_watch()
+    local R = N.RP
+    if not R or R.restored then return end
+    local p = windower.ffxi.get_player()
+    if p and p.status == 1 then R.fought = true; return end
+    local m = R.mob and windower.ffxi.get_mob_by_id(R.mob)
+    if R.fought then N.rp_restore(R, 'fight over'); N.RP_FORCE = nil
+    elseif m and (m.hpp or 0) <= 0 then N.rp_restore(R, tostring(R.mname) .. ' is dead')
+    elseif os.clock() - (R.t0 or 0) > 90 then N.rp_restore(R, 'no fight with ' .. tostring(R.mname) .. ' in 90 s') end
+end
+windower.register_event('time change', function() if N.RP then pcall(N.rp_watch) end end)
 -- called from AA's combat tick: true = red proc running (AA does nothing else)
 function aa_redproc_tick()
     if (opt('redproc') == false or N.RP_OFF) and not N.RP_FORCE then return false end
     local p = windower.ffxi.get_player()
     local t = windower.ffxi.get_mob_by_target('t')
     if not (p and t and p.status == 1 and (t.hpp or 0) > 0) then
-        if N.RP and not N.RP.restored then N.rp_restore(N.RP, 'target gone') end
+        if N.RP and not N.RP.restored and (not p or p.status ~= 1) then N.rp_restore(N.RP, 'target gone') end
         return false
     end
     local R = N.RP
+    if R and not R.mob and R.mname == t.name then R.mob = t.id end
     if R and R.mob ~= t.id then
         if not R.restored then N.rp_restore(R, 'new target') end
         R = nil
         N.RP = nil
     end
     if not R then
-        if N.RP_SEEN and N.RP_SEEN[t.id] then return false end
-        local P = N.pops_read()
-        if not (N.RP_FORCE == t.id or N.rp_worth(t, P)) then
-            N.RP_SEEN = N.RP_SEEN or {}
-            N.RP_SEEN[t.id] = true
-            return false
-        end
         N.RP_SEEN = N.RP_SEEN or {}
+        if N.RP_SEEN[t.id] then return false end
         N.RP_SEEN[t.id] = true
-        local tries = {}
-        for _, e in ipairs(N.rp_plan(P)) do
-            if e.weapon then tries[#tries + 1] = e; tries[#tries + 1] = e end   -- each twice
-        end
-        if #tries == 0 then
-            tell_ctx(N.RP_CTX, string.format('%s: %s drops key items -- no red proc weapon for %s in your inventory / wardrobes (aa redproc).', my_name(), t.name, tostring(p.main_job)))
-            return false
-        end
-        local eq = (windower.ffxi.get_items() or {}).equipment or {}
-        R = {mob = t.id, mname = t.name, tries = tries, k = 0, orig = {}, reply = N.RP_REPLY}
-        for slot, key in pairs({[0] = 'main', [1] = 'sub', [2] = 'range', [3] = 'ammo'}) do
-            R.orig[slot] = {slot = eq[key], bag = eq[key .. '_bag']}
-        end
-        N.RP = R
-        R.gs_off = true
-        windower.send_command('gs disable main sub range ammo')
-        local names = {}
-        for k = 1, #tries, 2 do names[#names + 1] = tries[k].name end
-        local msg = string.format('%s: red proc on %s -- %s (each twice), then main weapons.', my_name(), t.name, table.concat(names, ', '))
-        dbg(msg)
-        if R.reply then R.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
+        if not (N.RP_FORCE == t.id or N.rp_worth(t)) then return false end
+        R = N.rp_begin(t.id, t.name)
+        if not R then return false end
     end
-    if R.done then
+    if R.done or R.restored then
         if not R.restored then N.rp_restore(R, R.procd and 'red proc done' or 'no red proc took'); N.RP_FORCE = nil end
         return false
     end
     local now = os.clock()
     if R.fired_t and now - R.fired_t < 4 then return true end   -- watching for the stagger
+    if R.fired_t then R.k, R.fired_t = R.k + 1, nil end
     local e = R.tries[R.k]
-    if not e or R.fired_t then
-        R.k = R.k + 1
-        R.fired_t = nil
-        e = R.tries[R.k]
-        if not e then
-            R.done = true
-            local msg = string.format('%s: no red proc on %s after %d tries -- main weapons back on.', my_name(), tostring(R.mname), #R.tries)
-            dbg(msg)
-            if R.reply then R.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
-            N.rp_restore(R)
-            N.RP_FORCE = nil
-            return false
-        end
+    if not e then
+        R.done = true
+        N.rp_say(R, string.format('%s: no red proc on %s after %d tries (every WS twice) -- main weapons back on.', my_name(), tostring(R.mname), #R.tries))
+        N.rp_restore(R)
+        N.RP_FORCE = nil
+        return false
     end
     local eqp = (windower.ffxi.get_items() or {}).equipment or {}
     if eqp.main ~= e.weapon.slot or eqp.main_bag ~= e.weapon.bag then
@@ -7922,16 +8040,54 @@ function aa_redproc_tick()
         end
         return true
     end
+    if (eqp.sub or 0) > 0 and now >= (R.sub_t or 0) then R.sub_t = now + 2; N.rp_equip(1, nil) end   -- no off-hand hits
     if (p.vitals and p.vitals.tp or 0) < 1000 then return true end
     R.last_ws, R.fired_t = e.name, now
     windower.send_command('input /ws "' .. e.name .. '" <t>')
     dbg(string.format('redproc: %s with %s on %s (try %d of %d).', e.name, e.weapon.name, tostring(R.mname), R.k, #R.tries))
     return true
 end
--- aa redproc [on | off | now]
+-- v7.43: in Abyssea (red proc on) AA calls only Trusts that do no damage (autoattack.lua call_trusts)
+function aa_trust_list_override()
+    if opt('redproc') == false or N.RP_OFF then return nil end
+    local o = opt('redproc_trusts')
+    if o == false then return nil end
+    if not (N.ABYSSEA_ZONES[zone_id()] or N.RP_TRUSTS) then return nil end
+    local names = type(o) == 'table' and o or N.RP_TRUST_DEF
+    local out = {}
+    for _, c in ipairs(names) do out[#out + 1] = {cast = c, mob = (tostring(c):gsub('%s*%b()', ''))} end
+    return out
+end
+-- the Trusts in the party now that would do damage (not on the no-damage list)
+function N.rp_bad_trusts()
+    local L = aa_trust_list_override()
+    if not L then return {} end
+    local ok = {}
+    for _, e in ipairs(L) do ok[e.mob:lower():gsub('[%s%p]', '')] = true end
+    local bad = {}
+    local pty = windower.ffxi.get_party() or {}
+    for i = 1, 5 do
+        local m = pty['p' .. i]
+        if type(m) == 'table' and m.name and m.mob and (m.mob.is_npc or (m.mob.id or 0) >= 0x1000000) then
+            if not ok[m.name:lower():gsub('[%s%p]', '')] then bad[#bad + 1] = m.name end
+        end
+    end
+    return bad
+end
+-- send the damage Trusts home and call the no-damage ones (in a coroutine)
+function N.rp_trust_swap(ctx)
+    local bad = N.rp_bad_trusts()
+    if #bad == 0 then return false end
+    tell_ctx(ctx, string.format('%s: red proc -- sending home Trusts that do damage (%s), calling the no-damage ones.', my_name(), table.concat(bad, ', ')))
+    windower.send_command('input /retr all')
+    coroutine.sleep(4)
+    N.trust_gate(ctx)
+    return true
+end
+-- aa redproc [on | off | now | trusts]
 function aa_redproc_command(ctx, words, reply)
     local a = tostring(words[1] or ''):lower()
-    if a == 'off' then N.RP_OFF = true; N.CFG_RP = false; if N.RP then N.rp_restore(N.RP, 'aa redproc off'); N.RP.done = true end
+    if a == 'off' then N.RP_OFF = true; if N.RP then N.rp_restore(N.RP, 'aa redproc off'); N.RP.done = true end
         return reply(my_name() .. ': red proc off (until aa redproc on / a reload; nav.redproc in the config to keep it).') end
     if a == 'on' then N.RP_OFF = nil; return reply(my_name() .. ': red proc on (Abyssea NMs that drop key items).') end
     if a == 'now' then
@@ -7939,16 +8095,422 @@ function aa_redproc_command(ctx, words, reply)
         if not t then return reply(my_name() .. ': no target.') end
         N.RP_FORCE, N.RP_REPLY, N.RP_CTX = t.id, reply, ctx
         if N.RP_SEEN then N.RP_SEEN[t.id] = nil end
-        return reply(my_name() .. ': red proc on ' .. tostring(t.name) .. ' once you are fighting it.')
+        local p = windower.ffxi.get_player()
+        if p and p.status ~= 1 then N.RP_SEEN = N.RP_SEEN or {}; N.RP_SEEN[t.id] = true; N.rp_begin(t.id, t.name) end
+        return reply(my_name() .. ': red proc on ' .. tostring(t.name) .. ' -- low-level weapon on now, the WS once you are fighting it.')
+    end
+    if a == 'trusts' or a == 'trust' then
+        N.RP_TRUSTS = true
+        coroutine.schedule(function()
+            if not N.rp_trust_swap(ctx) then N.trust_gate(ctx) end
+        end, 0)
+        return reply(my_name() .. ': no-damage Trusts for red proc (here too, until a reload): ' .. table.concat(N.RP_TRUST_DEF, ', ') .. '.')
     end
     N.RP_REPLY, N.RP_CTX = reply, ctx
-    local P = N.pops_read()
     local p = windower.ffxi.get_player() or {}
-    reply(string.format('%s: red proc weapon skills for %s (lowest damage weapon in your inventory / wardrobes):', my_name(), tostring(p.main_job)))
-    for _, e in ipairs(N.rp_plan(P)) do
-        reply(string.format('  %s (%s): %s', e.name, N.pops_pretty(e.skill),
+    reply(string.format('%s: red proc weapon skills for %s/%s (main or sub job has it, your skill reaches it; lowest damage weapon in your inventory / wardrobes):',
+        my_name(), tostring(p.main_job), tostring(p.sub_job)))
+    local n = 0
+    for _, e in ipairs(N.rp_plan()) do
+        if e.weapon then n = n + 1 end
+        reply(string.format('  %s (%s %d)%s: %s', e.name, N.pops_pretty(e.skill), e.level or 0, e.by and (' [' .. e.by .. ']') or '',
             e.weapon and string.format('%s (lv %d, dmg %s, %s)', e.weapon.name, e.weapon.lv, tostring(e.weapon.dmg), e.weapon.bagname) or e.why))
     end
+    local subs, top, all = N.rp_subs()
+    reply(string.format('%s: %d ready now (each once, then a second time).%s', my_name(), n,
+        subs and #subs > 0 and string.format(' Most red WS for %s: /%s (%d of %d with the skill you have)%s.', tostring(p.main_job),
+            table.concat(subs, ', /'), top, all, subs[1] == 'THF' and ' -- THF also gives Treasure Hunter' or '') or ''))
+    local L = aa_trust_list_override()
+    reply(my_name() .. ': Trusts in Abyssea: ' .. (L and ('no-damage list -- ' .. table.concat(N.RP_TRUST_DEF, ', ')) or
+        (N.ABYSSEA_ZONES[zone_id()] and 'your usual group (nav.redproc_trusts = false)' or 'your usual group outside Abyssea; the no-damage list inside')) ..
+        ' (aa redproc trusts: swap to them now).')
+end
+-- ===========================================================================
+-- v7.43 -- pop farm, stage 3 (Mark, 12-27: "//aa farm Glavoid Shells 50 ...
+-- travel / mesh walk to the camps and ??? spots, kill for the drops, trade the
+-- items or use the key items at the ???" / "if the pop items are in the Mog
+-- House storage ... big warnings, and the route doesn't start unless the
+-- player is already in the Mog House or Garden; then AA moves them to the
+-- inventory" / "without a number it keeps going forever; with a number it
+-- stops when you have that many across all inventories"):
+--   aa farm <pop item | key item> [N] walks the plan (aa pops) one step at a
+--   time and works it out again after every step (what you have changes):
+--     kill <mob> for <item>  -> aa farm <mob> until one more drops
+--     kill <NM> (spawns on its own) -> aa farm <NM> once
+--     pop <NM> at its ???    -> gets there (trip, PlayerNav mesh, Sneak /
+--        Invisible as needed), the pop items into your inventory, trades them
+--        (or clicks it with the key items and answers yes), AA fights the NM
+--        (red proc in Abyssea: low-level weapon on before the pop, no-damage
+--        Trusts), waits for its drops, then the next step
+--   Pop items only in your safe / storage / locker / safe 2: warnings, and it
+--   doesn't start unless you're in your Mog House / Mog Garden -- then AA
+--   moves them to your inventory. Satchel / sack / case / wardrobes: moved
+--   to your inventory when needed, anywhere. aa farm (status), aa farm stop.
+-- ===========================================================================
+N.PF = N.PF or {}
+N.PF_BAG = {inventory = 0, safe = 1, storage = 2, locker = 4, satchel = 5, sack = 6, case = 7, wardrobe = 8, safe2 = 9,
+    wardrobe2 = 10, wardrobe3 = 11, wardrobe4 = 12, wardrobe5 = 13, wardrobe6 = 14, wardrobe7 = 15, wardrobe8 = 16}
+N.PF_MH = {safe = true, storage = true, locker = true, safe2 = true}
+-- where an item is: {total, carried (not Mog House bags), mh = {bag = n}, stacks = {{bag, bid, slot, count}}}
+function N.pf_where(id)
+    local r = {n = 0, carried = 0, mh = {}, stacks = {}}
+    for bag, b in pairs(windower.ffxi.get_items() or {}) do
+        if type(b) == 'table' and N.PF_BAG[bag] then
+            for i = 1, (tonumber(b.max) or 80) do
+                local x = b[i]
+                if type(x) == 'table' and x.id == id and (x.count or 0) > 0 then
+                    r.n = r.n + x.count
+                    if N.PF_MH[bag] then r.mh[bag] = (r.mh[bag] or 0) + x.count else r.carried = r.carried + x.count end
+                    r.stacks[#r.stacks + 1] = {bag = bag, bid = N.PF_BAG[bag], slot = i, count = x.count, status = x.status or 0}
+                end
+            end
+        end
+    end
+    return r
+end
+function N.pf_free()
+    local inv = (windower.ffxi.get_items() or {}).inventory
+    if not inv then return 0 end
+    local used = 0
+    for i = 1, (tonumber(inv.max) or 80) do if type(inv[i]) == 'table' and (inv[i].id or 0) > 0 then used = used + 1 end end
+    return (tonumber(inv.max) or 80) - used
+end
+-- <n> of <id> into the inventory (Mog House bags only while you're in it); true when they're there
+function N.pf_fetch(id, n)
+    local w = N.pf_where(id)
+    local inv = 0
+    for _, s in ipairs(w.stacks) do if s.bag == 'inventory' then inv = inv + s.count end end
+    if inv >= n then return true end
+    local mh_ok = in_mog_house()
+    for _, s in ipairs(w.stacks) do
+        if inv >= n then break end
+        if s.bag ~= 'inventory' and s.status == 0 and (mh_ok or not N.PF_MH[s.bag]) then
+            if N.pf_free() < 1 then return false, 'your inventory is full' end
+            local take = math.min(s.count, n - inv)
+            windower.ffxi.get_item(s.bid, s.slot, take)
+            inv = inv + take
+            coroutine.sleep(1.2)
+        end
+    end
+    w = N.pf_where(id)
+    inv = 0
+    for _, s in ipairs(w.stacks) do if s.bag == 'inventory' then inv = inv + s.count end end
+    return inv >= n, inv < n and 'not enough carried' or nil
+end
+-- the pop items of the plan that are only in Mog House bags: {{name, where}}
+function N.pf_mh_items(P, steps)
+    local out, seen = {}, {}
+    for _, st in ipairs(steps or {}) do
+        if st.k == 'pop' then
+            for _, i in ipairs(st.pop.items) do
+                if not seen[i] then
+                    seen[i] = true
+                    local w = N.pf_where(i)
+                    if w.carried == 0 and next(w.mh) then
+                        local bags = {}
+                        for b, c in pairs(w.mh) do bags[#bags + 1] = b .. ' ' .. c end
+                        table.sort(bags)
+                        out[#out + 1] = {id = i, name = N.pops_pretty(P.iname[i] or tostring(i)), where = table.concat(bags, ', ')}
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+function N.pf_warn(PF, list)
+    for k = 1, 2 do
+        windower.add_to_chat(167, '[AA] =============================================================')
+        windower.add_to_chat(167, '[AA] !!! POP ITEMS IN YOUR MOG HOUSE STORAGE -- NOT CARRIED !!!')
+    end
+    for _, e in ipairs(list) do windower.add_to_chat(167, string.format('[AA] !!!   %s -- in your %s', e.name, e.where)) end
+    windower.add_to_chat(167, '[AA] !!! Go to your Mog House / Mog Garden and aa farm again -- AA moves them to your inventory there.')
+    windower.add_to_chat(167, '[AA] =============================================================')
+    if PF.reply and PF.ctx and not PF.ctx.self then
+        local names = {}
+        for _, e in ipairs(list) do names[#names + 1] = e.name .. ' (' .. e.where .. ')' end
+        PF.reply(string.format('%s: WARNING -- pop items only in Mog House storage: %s. Not starting -- in the Mog House / Garden AA moves them.', my_name(), table.concat(names, '; ')))
+    end
+end
+function N.pf_say(PF, msg)
+    PF.phase = msg
+    if PF.reply then PF.reply(my_name() .. ': ' .. msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
+end
+function N.pf_stop(why)
+    local PF = N.PF
+    if not PF.on then return false end
+    PF.on = false
+    if N.RF.on and PF.rf then N.rf_stop(why or 'pop farm stopped') end
+    N.pf_say(PF, string.format('pop farm %s stopped (%s) -- %d step%s, %d NM%s popped, have %d%s.', PF.label, why or 'aa farm stop',
+        PF.steps or 0, (PF.steps or 0) == 1 and '' or 's', PF.pops or 0, (PF.pops or 0) == 1 and '' or 's', PF.have or 0,
+        PF.want and (' of ' .. PF.want) or ''))
+    return true
+end
+function N.pf_have(PF)
+    local items, kis = N.pops_have()
+    if PF.kind == 'ki' then return kis[PF.id] and 1 or 0, items, kis end
+    if PF.kind == 'item' then return items[PF.id] and items[PF.id].n or 0, items, kis end
+    return PF.kills or 0, items, kis
+end
+-- the live mob called <name> near you (alive)
+function N.pf_mob(name, maxd)
+    local ln = N.pops_norm(name)
+    local me = windower.ffxi.get_mob_by_target('me')
+    local best, bd
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and x.name and (x.hpp or 0) > 0 and x.x and N.pops_norm(x.name) == ln then
+            local d = me and me.x and math.sqrt((x.x - me.x) ^ 2 + (x.y - me.y) ^ 2) or 0
+            if d <= (maxd or 50) and (not bd or d < bd) then best, bd = x, d end
+        end
+    end
+    return best, bd
+end
+-- one route farm (kill / camp step): start it, wait for <until_fn> or the farm to end
+function N.pf_farm(PF, start, until_fn)
+    if N.RF.on then N.rf_stop('pop farm: next step') end
+    if not start() then return false, 'not in the mob lists' end
+    local F = N.RF
+    if not F.on then return false, 'the farm did not start' end
+    PF.rf = true
+    while PF.on and N.RF == F and F.on do
+        coroutine.sleep(2)
+        if until_fn and until_fn() then N.rf_stop('pop farm: got it'); break end
+    end
+    PF.rf = nil
+    return PF.on
+end
+-- trade item stacks (inventory slots) to <mob>: the 0x036 trade packet
+function N.pf_trade(mob, stacks)
+    local q, ix = {}, {}
+    for i = 1, 9 do q[i], ix[i] = 0, 0 end
+    for i, st in ipairs(stacks) do q[i], ix[i] = st.count, st.slot end
+    local pk = ('C4I11C10HI'):pack(0x36, 0x20, 0, 0, mob.id,
+        q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], 0,
+        ix[1], ix[2], ix[3], ix[4], ix[5], ix[6], ix[7], ix[8], ix[9], 0,
+        mob.index, #stacks)
+    windower.packets.inject_outgoing(0x36, pk)
+end
+-- click <mob> and answer its menu with option 1 (the ???: "use the key items -- yes")
+function N.pf_click_yes(mob)
+    local w = {npc = mob.id, steps = {{menu = 0, opt = 1}}, t = os.clock()}
+    N.RT.wait_menu = w
+    set_target(mob.index)
+    coroutine.sleep(0.3)
+    packets.inject(packets.new('outgoing', 0x01A, {
+        ['Target'] = mob.id, ['Target Index'] = mob.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
+    local t0 = os.clock()
+    while os.clock() - t0 < 3 and not w.got do coroutine.sleep(0.1) end
+    N.RT.wait_menu = nil
+    if not w.got then return false end
+    coroutine.sleep(0.6)
+    local pk = packets.new('outgoing', 0x05B)
+    pk['Target'] = w.got.npc
+    pk['Option Index'] = 1
+    pk['_unknown1'] = 0
+    pk['Target Index'] = w.got.idx
+    pk['Automated Message'] = false
+    pk['_unknown2'] = 0
+    pk['Zone'] = zone_id()
+    pk['Menu ID'] = w.got.menu
+    packets.inject(pk)
+    return true
+end
+-- the pop step: get to the ???, pop it, fight it, wait for the drops
+function N.pf_pop(PF, st)
+    local pop = st.pop
+    local nm = N.pops_pretty(st.nm)
+    local pos = pop.pos[1]
+    if not pos then return false, 'its ??? spot is not known' end
+    -- the ??? nearest... the listed spot (several ??? IDs: the one nearest when there)
+    if N.RF.on then N.rf_stop('pop farm: next step') end
+    local vname = 'pop:' .. st.nm
+    N.RT_VIRT[vname] = {by = 'aa_pops', legs = {{zone = pop.zone, pts = string.format('%d,%d;%d,%d', pos.x, pos.y, pos.x + 3, pos.y)}}}
+    N.rf_start(PF.ctx, vname, {vname, nm}, PF.reply)
+    local F = N.RF
+    if not (F.on and F.name == vname) then return false, 'could not start the walk there' end
+    PF.rf = true
+    N.pf_say(PF, string.format('step %d: pop %s at its ??? in %s (%d, %d).', (PF.steps or 0) + 1, nm, zname(pop.zone), pos.x, pos.y))
+    local t0 = os.clock()
+    local up = nil
+    while PF.on and F.on do   -- getting there
+        coroutine.sleep(1)
+        local m = windower.ffxi.get_mob_by_target('me')
+        local p = windower.ffxi.get_player()
+        if zone_id() == pop.zone and m and m.x then
+            up = N.pf_mob(nm, 40)
+            if up then break end   -- already up (ours or someone's)
+            if p and (p.status == 0 or p.status == 5 or p.status == 85) and math.sqrt((m.x - pos.x) ^ 2 + (m.y - pos.y) ^ 2) <= 4.5 then break end
+        end
+        if os.clock() - t0 > 2400 then PF.rf = nil; N.rf_stop('pop farm: 40 min and not at the ???'); return false, 'could not get to the ???' end
+    end
+    if not (PF.on and F.on) then PF.rf = nil; return false, 'stopped on the way' end
+    local abyssea = N.ABYSSEA_ZONES[zone_id()]
+    if not up then
+        F.pause = os.clock() + 20
+        windower.ffxi.run(false)
+        coroutine.sleep(0.5)
+        if abyssea and opt('redproc') ~= false and not N.RP_OFF then
+            N.rp_trust_swap(PF.ctx)
+            F.pause = os.clock() + 20
+            if N.rp_worth({name = st.nm}) or N.rp_worth({name = nm}) then
+                N.RP_REPLY, N.RP_CTX = PF.reply, PF.ctx
+                N.rp_begin(nil, nm)   -- the low-level weapon on before it pops
+                coroutine.sleep(2)
+            end
+        end
+        local qm, qd
+        local me = windower.ffxi.get_mob_by_target('me')
+        for _, id in ipairs(pop.qm) do
+            local q = windower.ffxi.get_mob_by_id(id)
+            if q and q.x and me and me.x then
+                local d = math.sqrt((q.x - me.x) ^ 2 + (q.y - me.y) ^ 2)
+                if not qd or d < qd then qm, qd = q, d end
+            end
+        end
+        if not qm then
+            for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+                if x.name == '???' and x.x and me and me.x then
+                    local d = math.sqrt((x.x - me.x) ^ 2 + (x.y - me.y) ^ 2)
+                    if d <= 8 and (not qd or d < qd) then qm, qd = x, d end
+                end
+            end
+        end
+        if not qm then PF.rf = nil; N.rf_stop('pop farm: no ???'); return false, 'no ??? within reach here' end
+        if N.mounted and N.mounted() then N.dismount_wait() end
+        windower.ffxi.turn(-math.atan2(qm.y - me.y, qm.x - me.x))
+        if #pop.items > 0 then
+            local stacks = {}
+            for _, i in ipairs(pop.items) do
+                local ok, why = N.pf_fetch(i, 1)
+                if not ok then PF.rf = nil; N.rf_stop('pop farm: pop item'); return false, string.format('%s: %s', N.pops_pretty(PF.P.iname[i] or tostring(i)), why or 'missing') end
+            end
+            for _, i in ipairs(pop.items) do
+                for _, s in ipairs(N.pf_where(i).stacks) do
+                    if s.bag == 'inventory' then stacks[#stacks + 1] = {slot = s.slot, count = 1}; break end
+                end
+            end
+            set_target(qm.index)
+            coroutine.sleep(0.3)
+            N.pf_trade(qm, stacks)
+            dbg(string.format('pop farm: traded %d item%s to the ??? (%d) for %s.', #stacks, #stacks == 1 and '' or 's', qm.id, nm))
+        else
+            if not N.pf_click_yes(qm) then PF.rf = nil; N.rf_stop('pop farm: the ??? did not answer'); return false, 'the ??? did not answer the click' end
+            dbg(string.format('pop farm: used the key items at the ??? (%d) for %s.', qm.id, nm))
+        end
+        local t1 = os.clock()
+        while PF.on and os.clock() - t1 < 12 and not up do coroutine.sleep(0.5); up = N.pf_mob(nm, 30) end
+        if not up then
+            PF.rf = nil
+            N.rf_stop('pop farm: no pop')
+            if N.RP and not N.RP.restored and not N.RP.mob then N.rp_restore(N.RP, nm .. ' did not pop') end
+            return false, nm .. ' did not pop (items / key items not taken?)'
+        end
+        PF.pops = (PF.pops or 0) + 1
+        N.pf_say(PF, string.format('%s popped -- fighting it.', nm))
+        if N.RP and not N.RP.restored and not N.RP.mob then N.RP.mob = up.id end
+    end
+    -- fighting it (AA pulls it by name: the farm's whitelist); its drops after
+    local id, seen_t = up.id, os.clock()
+    while PF.on and F.on do
+        F.pause = os.clock() + 3
+        coroutine.sleep(1)
+        local x = windower.ffxi.get_mob_by_id(id)
+        if not x or (x.hpp or 0) <= 0 or not x.valid_target then
+            if x and (x.hpp or 0) > 0 and os.clock() - seen_t < 30 then   -- out of sight for a moment
+            else break end
+        else seen_t = os.clock() end
+        if os.clock() - t0 > 3600 then break end
+    end
+    PF.kills = (PF.kills or 0) + 1
+    coroutine.sleep(5)   -- its drops (treasure pool, key items)
+    PF.rf = nil
+    if N.RF == F and F.on then N.rf_stop('pop farm: ' .. nm .. ' done') end
+    return PF.on
+end
+function N.pf_loop(PF)
+    local fails = 0
+    if PF.mh and #PF.mh > 0 then   -- in the Mog House / Garden: every stack of them into the inventory
+        local names = {}
+        for _, e in ipairs(PF.mh) do
+            local ok = N.pf_fetch(e.id, N.pf_where(e.id).n)
+            names[#names + 1] = e.name .. (ok and '' or ' (not all moved -- inventory full?)')
+        end
+        N.pf_say(PF, 'moved from Mog House storage to your inventory: ' .. table.concat(names, ', ') .. '.')
+        PF.mh = nil
+    end
+    while N.PF == PF and PF.on do
+        local have, items, kis = N.pf_have(PF)
+        PF.have = have
+        if PF.want and have >= PF.want then N.pf_stop(string.format('done: you have %d %s', have, PF.label)); break end
+        if PF.kind == 'ki' and have > 0 then N.pf_stop('done: you have the key item ' .. PF.label); break end
+        if PF.last_have and have > PF.last_have then
+            N.pf_say(PF, string.format('%s: %d%s now.', PF.label, have, PF.want and (' of ' .. PF.want) or ''))
+        end
+        PF.last_have = have
+        local _, _, steps = N.pops_plan(PF.P, PF.q, items, kis)
+        local st = steps and steps[1]
+        if not st then N.pf_stop('nothing in the plan to do (aa pops ' .. PF.q .. ')'); break end
+        local mh = N.pf_mh_items(PF.P, {st})
+        if #mh > 0 then
+            if in_mog_house() then
+                for _, e in ipairs(mh) do N.pf_fetch(e.id, 1) end
+            else N.pf_warn(PF, mh); N.pf_stop('pop items in Mog House storage'); break end
+        end
+        local ok, why
+        if st.k == 'kill' then
+            local before = (N.pf_where(st.item).n)
+            N.pf_say(PF, string.format('step %d: kill %s (%s) for %s.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone), N.pops_pretty(PF.P.iname[st.item])))
+            ok, why = N.pf_farm(PF, function() return N.mob_farm(PF.ctx, {N.pops_pretty(st.mob)}, PF.reply) end,
+                function() return N.pf_where(st.item).n > before end)
+        elseif st.k == 'camp' then
+            N.pf_say(PF, string.format('step %d: kill %s (%s) -- it spawns on its own.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone)))
+            ok, why = N.pf_farm(PF, function()
+                return N.nm_farm(PF.ctx, {N.pops_pretty(st.mob), 'once'}, PF.reply) or N.mob_farm(PF.ctx, {N.pops_pretty(st.mob)}, PF.reply)
+            end, nil)
+        else
+            ok, why = N.pf_pop(PF, st)
+        end
+        if not PF.on or N.PF ~= PF then break end
+        PF.steps = (PF.steps or 0) + 1
+        if ok then fails = 0
+        else
+            fails = fails + 1
+            N.pf_say(PF, string.format('step did not work: %s%s', tostring(why or '?'), fails < 3 and ' -- trying again.' or ''))
+            if fails >= 3 then N.pf_stop('3 steps in a row did not work'); break end
+            coroutine.sleep(5)
+        end
+        coroutine.sleep(1)
+    end
+end
+-- aa farm <pop item | key item> [N]: true when it took the command
+function N.pf_start(ctx, words, reply)
+    local ws = {}
+    for _, w in ipairs(words) do ws[#ws + 1] = tostring(w) end
+    local want = tonumber(ws[#ws])
+    if want then ws[#ws] = nil end
+    local q = table.concat(ws, ' ')
+    local P = N.pops_read()
+    if not P then return false end
+    local items, kis = N.pops_have()
+    local lines, order, steps, kind, id = N.pops_plan(P, q, items, kis)
+    if not lines or (kind ~= 'item' and kind ~= 'ki') then return false end
+    if N.PF.on then reply(my_name() .. ': pop farm ' .. N.PF.label .. ' is already running (aa farm stop).'); return true end
+    if N.RF.on then reply(my_name() .. ': farm ' .. N.RF.name .. ' is running -- aa farm stop first.'); return true end
+    local label = N.pops_pretty(kind == 'item' and P.iname[id] or P.kname[id])
+    local PF = {on = true, q = q, want = want, kind = kind, id = id, label = label, P = P, ctx = ctx, reply = reply, t0 = os.clock(), steps = 0}
+    reply(string.format('%s: plan for %s --', my_name(), label))
+    for _, l in ipairs(lines) do reply(l) end
+    local mh = N.pf_mh_items(P, steps)
+    if #mh > 0 and not in_mog_house() then N.pf_warn(PF, mh); return true end
+    PF.mh = mh
+    N.PF = PF
+    reply(string.format('%s: pop farm %s -- %s; step by step, the plan worked out again after each (aa farm stop ends it).', my_name(), label,
+        want and string.format('until you have %d (every bag; %d now)', want, N.pf_have(PF)) or (kind == 'ki' and 'until you have the key item' or 'no count: keeps going')))
+    coroutine.schedule(function()
+        local ok, err = pcall(N.pf_loop, PF)
+        if not ok then dbg('pop farm error: ' .. tostring(err)); if PF.on then N.pf_stop('error: ' .. tostring(err)) end end
+    end, 0)
+    return true
 end
 -- v7.25: the sync folder (nav.sync_dir) -- every PC's learning in one place
 function N.sync_dir()
@@ -10527,6 +11089,7 @@ function N.rf_busy(F)
         if not t or td <= mr then return 'fighting' end   -- engaged but out of melee reach: keep running at it
     elseif p.status ~= 0 and p.status ~= 5 and p.status ~= 85 then return 'status ' .. tostring(p.status) end   -- 5/85 = mounted
     if AA_NAV_REC then return 'recording a route' end
+    if F.pause and os.clock() < F.pause then return 'at the ???' end   -- v7.43: the pop farm popping / fighting its NM
     -- v7.28: AA itself is running at a mob (its mesh way): the farm doesn't steer too
     if mv and mv.active and (mv.burst or os.clock() - (mv.last or 0) < 1.5) then return 'AA running at a mob' end
     if t and td <= mr and (not aa_wl_ok or aa_wl_ok(t)) then
@@ -11109,6 +11672,7 @@ end
 -- v6.94: //aa stop (and tell / party aa stop) ends the farms too -- the same
 -- as aa farm stop. Returns route farm stopped, beads farm stopped.
 function aa_farm_stop(why)
+    if N.pf_stop then N.pf_stop(why or 'aa stop') end   -- v7.43
     local a = N.rf_stop(why or 'aa stop')
     local b = N.fb_stop()
     return a, b
@@ -11162,7 +11726,9 @@ function aa_farm_command(ctx, words, reply)
         return
     end
     if a == 'stop' or a == 'off' then
+        local pf = N.pf_stop and N.pf_stop('aa farm stop')   -- v7.43
         local rf = N.rf_stop('aa farm stop')   -- v6.91
+        rf = rf or pf
         if not N.fb_stop() and not rf then reply(my_name() .. ': farm is not running.') end
         return
     end
@@ -11178,10 +11744,8 @@ function aa_farm_command(ctx, words, reply)
         local hit = false
         for _, k in pairs(P and P.iname or {}) do local nk = N.pops_norm(k); if nk == nq or nk == nqs then hit = true; break end end
         for _, k in pairs(P and P.kname or {}) do local nk = N.pops_norm(k); if nk == nq or nk == nqs then hit = true; break end end
-        if hit then
-            aa_pops_command(ctx, words, reply)
-            return reply(my_name() .. ': aa farm for a pop chain -- the plan above; walking it for you is the next stage being built (aa pops <item> shows it any time).')
-        end
+        if hit and N.pf_start(ctx, words, reply) then return end   -- v7.43: walks the plan
+        if hit then return aa_pops_command(ctx, words, reply) end
     end
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.nm_farm and N.nm_farm(ctx, words, reply) then return end   -- v7.07
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.mob_farm and N.mob_farm(ctx, words, reply) then return end   -- v7.23
@@ -11221,6 +11785,12 @@ function aa_farm_command(ctx, words, reply)
         coroutine.schedule(function() N.fb_guard(F2) end, 0)   -- v6.67
         coroutine.schedule(function() if N.FB == F2 and F2.on then N.ln_start() end end, 1)   -- v6.65
         return
+    end
+    if N.PF.on and a == '' then   -- v7.43
+        local PF = N.PF
+        return reply(string.format('%s: pop farm %s -- %s; have %d%s; %d step%s, %d NM%s popped in %d min.', my_name(), PF.label, tostring(PF.phase or 'starting'),
+            PF.have or 0, PF.want and (' of ' .. PF.want) or '', PF.steps or 0, (PF.steps or 0) == 1 and '' or 's', PF.pops or 0, (PF.pops or 0) == 1 and '' or 's',
+            math.floor((os.clock() - PF.t0) / 60)))
     end
     if N.RF.on and a == '' then   -- v6.91
         local R = N.RF
