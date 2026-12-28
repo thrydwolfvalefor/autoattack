@@ -3486,6 +3486,11 @@ function aa_nav_command(ctx, words, reply)
     if low == '' or low == 'help' then
         return reply('aa nav <name> | <n> | p<n> | party <name> | next | prev | close | cancel | unlocks | routes | forget <name> | pos <x> <y> | rec <name> | pt | rec done | rec cancel | <your route>')
     end
+    if low == 'mesh all' or low == 'mesh get' or low == 'mesh get all' then   -- v7.54: every zone's mesh now
+        local M = N.mesh()
+        if not M or not M.get_all then return reply('nav: mesh is off (nav.mesh = false) or nav_mesh.lua is missing.') end
+        return coroutine.schedule(function() M.get_all(function(t) reply(my_name() .. ': ' .. t) end) end, 0)
+    end
     if low == 'mesh' then return N.mesh_cmd(reply) end   -- v7.02
     local mq = low:match('^mob%s+(.+)$')   -- v7.23: aa nav mob <name>
     if mq then return N.mob_info(mq, reply) end
@@ -9142,11 +9147,16 @@ function N.mesh_cmd(reply)
     local M = N.mesh()
     if not M then return reply('nav: mesh is off (nav.mesh = false) or nav_mesh.lua is missing.') end
     local z = zone_id()
-    local f = M.file(z)
-    if not f then return reply(string.format('nav: no PlayerNav mesh for %s (zone %d) -- routes here walk straight lines as before.', zname(z), z)) end
+    -- v7.54: not on this PC yet: downloaded now (and why not, if it can't be)
+    if not M.has(z) then
+        return reply(string.format('nav: no walk mesh for %s (zone %d)%s -- straight lines here.', zname(z), z, M.err and M.err[z] and (': ' .. M.err[z]) or ''))
+    end
     local me = windower.ffxi.get_mob_by_target('me')
     if not me then return end
-    M.with(z, function(nav, g) return nav.probe(g, {x = me.x, y = me.y, z = me.z}, function() end) end, function(h)   -- v7.08: in the background
+    M.with(z, function(nav, g) return nav.probe(g, {x = me.x, y = me.y, z = me.z}, function() end) end, function(h, why)   -- v7.08: in the background
+        local f = M.file(z)
+        if not f then return reply(string.format('nav: no walk mesh for %s (zone %d): %s -- straight lines here.', zname(z), z, tostring(why or (M.err and M.err[z]) or '?'))) end
+        if not h and why then return reply('nav: mesh for ' .. zname(z) .. ': ' .. tostring(why)) end
         local L = M.last or {}
         reply(string.format('nav: mesh for %s: %s -- you are %s. %s ms (%s); kept %d s after its last use, then dropped.',
             zname(z), f:match('[^/\\]+$') or f, h and (h.id and string.format('on it (floor %.1f)', h.z) or 'off it (no floor here)') or '?',

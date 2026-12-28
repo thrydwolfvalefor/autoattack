@@ -26,6 +26,8 @@ local M = {}
 local PN = windower.addon_path .. '../PlayerNav/'
 local AAM = windower.addon_path .. 'mesh/'
 M.none = {}              -- zones with no mesh on GitHub either (this session)
+M.err = {}               -- v7.54: why a zone's mesh / the reader couldn't be had (said once in chat)
+M.ZONES = '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,200,201,202,203,204,205,206,207,208,209,211,212,213,215,216,217,218,222,223,224,225,226,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,287,288,289,290,291,292,293,294,295,296,297,298,299'   -- v7.54: the zones with a mesh on GitHub (aa nav mesh all)
 M.LIB = {'pnav.lua', 'pnav_detail.lua', 'pnav_codec.lua', 'gate_routes.lua', 'terrain_avoid.lua'}
 local files = nil
 local C = nil            -- the kept mesh: {zone, nav, g, t, kb}
@@ -90,8 +92,12 @@ function M.reader()
     for _, n in ipairs(M.LIB) do
         if not exists(AAM .. n) then
             local body, e = aa_http_get(base_url() .. 'mesh/' .. n)
-            if not body or not loadstring(body) then return nil, 'mesh reader ' .. n .. ': ' .. tostring(e or 'not a Lua file') end
-            if not save(AAM .. n, body) then return nil, 'could not write ' .. AAM .. n end
+            local why = (not body or not loadstring(body)) and ('mesh reader ' .. n .. ': ' .. tostring(e or 'not a Lua file'))
+                or (not save(AAM .. n, body) and ('could not write ' .. AAM .. n))
+            if why then
+                if not M.err.reader then M.err.reader = why; windower.add_to_chat(167, '[AA] mesh: could not get the mesh reader (' .. why .. ') -- walking straight lines.') end
+                return nil, why
+            end
         end
     end
     return AAM .. 'pnav.lua'
@@ -101,10 +107,19 @@ function M.fetch(zone)
     local z = tonumber(zone) or -1
     if M.none[z] or not aa_http_get then return nil, 'no mesh for zone ' .. z end
     local body, e = aa_http_get(base_url() .. 'mesh/data/' .. z .. '.pnav')
-    if not body or #body < 64 then M.none[z] = true; return nil, 'no mesh for zone ' .. z .. ' (' .. tostring(e or 'empty') .. ')' end
-    mkdirs()
+    local why
+    if not body or #body < 64 then why = 'no mesh for zone ' .. z .. ' (' .. tostring(e or 'empty') .. ')' end
     local path = AAM .. 'data/' .. z .. '.pnav'
-    if not save(path, body) then M.none[z] = true; return nil, 'could not write ' .. path end
+    if not why then mkdirs(); if not save(path, body) then why = 'could not write ' .. path end end
+    if why then   -- v7.54: said in chat (was silent: "straight there")
+        M.none[z] = true
+        M.err[z] = why
+        local listed = (',' .. M.ZONES .. ','):find(',' .. z .. ',', 1, true)
+        if listed or not tostring(e):find('404') then
+            windower.add_to_chat(167, string.format('[AA] mesh: could not get the walk mesh for zone %d (%s) -- walking straight lines here.', z, why))
+        end
+        return nil, why
+    end
     M.file(z)
     files[z] = path
     windower.add_to_chat(207, string.format('[AA] mesh: downloaded the walk mesh for zone %d (%d KB) -- kept in autoattack/mesh/data.', z, math.floor(#body / 1024)))
@@ -338,5 +353,26 @@ function M.dense(zone, pts, z0, uses, done, sleep)
         end
         return {pts = out, uses = nu, added = added}
     end, done, sleep)
+end
+-- v7.54: download every zone's mesh now (in an AA coroutine; one file a second)
+function M.get_all(say)
+    local todo = {}
+    for id in M.ZONES:gmatch('%d+') do
+        local z = tonumber(id)
+        M.none[z] = nil
+        if not M.file(z) then todo[#todo + 1] = z end
+    end
+    if #todo == 0 then return say('mesh: every zone\'s walk mesh is here already (' .. select(2, M.ZONES:gsub(',', '')) + 1 .. ' zones).') end
+    say(string.format('mesh: downloading %d zone walk meshes (about %d MB) -- one a second; nav works meanwhile.', #todo, math.floor(#todo * 0.6 + 0.5)))
+    local got, bad = 0, 0
+    local rp = M.reader()
+    if not rp then return say('mesh: the reader could not be had -- ' .. tostring(M.err.reader)) end
+    for i, z in ipairs(todo) do
+        local p = M.fetch(z)
+        if p then got = got + 1 else bad = bad + 1 end
+        if i % 25 == 0 then say(string.format('mesh: %d of %d downloaded (%d failed).', i, #todo, bad)) end
+        coroutine.sleep(1)
+    end
+    say(string.format('mesh: done -- %d downloaded, %d failed. They live in autoattack/mesh/data.', got, bad))
 end
 return M

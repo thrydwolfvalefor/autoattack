@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.53'
+_addon.version  = '7.54'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17374,6 +17374,13 @@ v7.53 - Tracked drop rates need enough kills (Mark, 12-27: "Yes please" to
         beside it ("rare ~5% (7.5% in 10)"); a mob only ffxidb knows keeps its
         rate, marked "few" and weighed down in the pick-list order. Tracked
         rates show their kill count ("32% (2459 kills)").
+v7.54 - Meshes: say why one can't be had; aa nav mesh all (Mark, 12-27: "it
+        didn't take long to do //aa update, on another PC, and its not mesh
+        naving, but straight line naving"). The meshes (174 MB) aren't in the
+        update: each zone's is downloaded the first time it's needed. A failed
+        download was silent (just "straight there") -- now it's said in chat
+        with the reason. aa nav mesh: downloads this zone's mesh if needed and
+        reports. aa nav mesh all: every zone's mesh now (one a second).
 ]]
 
 
