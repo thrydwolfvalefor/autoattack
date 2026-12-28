@@ -13915,7 +13915,7 @@ function N.vw_loop(V)
                             end
                             if r.d and r.d <= 4 and not avoid then
                                 V.close = (V.close or 0) + 1   -- right on it: rest again
-                                if V.close > 3 then step = 3; V.close = 0 else step = nil end
+                                if V.close > 2 then step = math.max(r.d, 2); V.close = 0 else step = nil end   -- v7.95: then run to it
                             end
                             if step and m then
                                 local tx, ty = m.x + dx * step, m.y + dy * step
@@ -13929,11 +13929,18 @@ function N.vw_loop(V)
                                     N.vw_say(V, string.format('%s -- to the nearest Voidwalker spawn spot, %s %dy (%d of 8).',
                                         avoid and 'avoiding that one' or 'faint light (one is alive, 300y+ away)', N.vw_dirtxt(dx, dy), math.floor(step + 0.5), V.wander))
                                 end
-                                N.mw_nm_start(spot and 'a Voidwalker spawn spot' or 'the spot the abyssite pointed to', z, tx, ty, V.ctx, nil, stop)
-                                local t0 = os.clock()
-                                coroutine.sleep(1)
-                                while N.VW == V and N.MW and os.clock() - t0 < 90 and not N.vw_attacker() do coroutine.sleep(0.5) end   -- v7.92: stop to fight
-                                if N.MW then windower.ffxi.run(false); N.MW = nil end
+                                if not spot and step < 12 then
+                                    -- v7.95 (Mark, 12-28: "at 5 yalms message... he doesnt move... is
+                                    -- there a better way?"): a few yalms is just run that way -- no mesh
+                                    -- way (it found nothing to walk for so short a hop)
+                                    N.vw_nudge(V, dx, dy, step)
+                                else
+                                    N.mw_nm_start(spot and 'a Voidwalker spawn spot' or 'the spot the abyssite pointed to', z, tx, ty, V.ctx, nil, stop)
+                                    local t0 = os.clock()
+                                    coroutine.sleep(1)
+                                    while N.VW == V and N.MW and os.clock() - t0 < 90 and not N.vw_attacker() do coroutine.sleep(0.5) end   -- v7.92: stop to fight
+                                    if N.MW then windower.ffxi.run(false); N.MW = nil end
+                                end
                                 coroutine.sleep(0.5)
                             end
                         end
@@ -13942,6 +13949,20 @@ function N.vw_loop(V)
             end
         end
     end
+end
+-- v7.95: run straight that way until dist yalms are covered (3 s at most per 10y)
+function N.vw_nudge(V, dx, dy, dist)
+    local m0 = windower.ffxi.get_mob_by_target('me')
+    if not (m0 and m0.x) then return end
+    local x0, y0 = m0.x, m0.y
+    local t0 = os.clock()
+    windower.ffxi.run(dx, dy)
+    while N.VW == V and os.clock() - t0 < 1 + dist * 0.35 do
+        coroutine.sleep(0.1)
+        local m = windower.ffxi.get_mob_by_target('me')
+        if not (m and m.x) or math.sqrt((m.x - x0) ^ 2 + (m.y - y0) ^ 2) >= dist then break end
+    end
+    windower.ffxi.run(false)
 end
 function N.vw_dirtxt(dx, dy)
     local a = math.deg(math.atan2(dx, dy)) % 360

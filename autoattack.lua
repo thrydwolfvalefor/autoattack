@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.94'
+_addon.version  = '7.95'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17713,6 +17713,10 @@ v7.94 - Voidwalker hunting, tuned (Mark, 12-28, on the review):
         * the other one of the target's tier (Capricornus for Yacumama) popping
           is said plainly
         * kills toward the next abyssite are kept across reloads
+v7.95 - Short Voidwalker hops (Mark, 12-28: "at 5 yalms message... he doesnt move...
+        is there a better way?"): a beam under 12y is just run straight that
+        way for that many yalms (no mesh way -- for a hop that short it found
+        nothing to walk); within 4y, two rests, then a run onto it.
 ]]
 
 
