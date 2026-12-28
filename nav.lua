@@ -3811,6 +3811,18 @@ function aa_nav_command(ctx, words, reply)
         local o, label = best_for(q)
         return run_option(o, ctx, label, q)
     end
+    do   -- v7.85: a Voidwalker NM -- to the zone it is hunted in (aa farm <name> hunts it)
+        local vt = N.VW_T and N.VW_T[low]
+        if vt then
+            local z = vt.g.zones[1]
+            for _, zz in ipairs(vt.g.zones) do if zz == zone_id() then z = zz end end
+            reply(string.format('nav: %s is a Voidwalker NM (%s, tier %d, %s Abyssite: no fixed spot) -- to %s; aa farm %s hunts it.',
+                vt.name, vt.g.key, vt.tier, N.vw_kiname(vt.g, vt.tier), zname(z), vt.name))
+            if z == zone_id() then return end
+            local o, label = best_for('#z' .. z)
+            return run_option(o, ctx, label, '#z' .. z)
+        end
+    end
     local rows = search(q)
     if #rows == 0 then
         gui_close()
@@ -13251,16 +13263,47 @@ end
 -- /heal again; a mob that comes up claimed to you is fought (AA pull, only it).
 -- Every abyssite line is logged ("voidwalker:") so the wording can be tightened.
 -- ===========================================================================
-N.VW_KI = {clear = 1253, colorful = 1254}
--- v7.84 (Mark, 12-28: "since this Yacumama is spotted primarily in East Ronfaure &
--- (S), lets focus on the NMs in East Ronfaure & (S) that can drop the colorful
--- abyssite"): East Ronfaure and East Ronfaure [S] only (Jugner Forest dropped)
-N.VW_ZONES = {101, 81}
-N.VW_T = {
-    ['yacumama'] = {name = 'Yacumama', tier = 2},
-    ['quagmire pugil'] = {name = 'Quagmire Pugil', tier = 1},
-    ['sunderclaw'] = {name = 'Sunderclaw', tier = 1},
+N.VW_KI = {clear = 1253, colorful = 1254, blue = 1255, orange = 1256, brown = 1257, yellow = 1258, purple = 1259,
+    black = 1260, grey = 1590}
+-- v7.85 (Mark, 12-28: "lets take all the VoidWalker NMs and their colorful abyssite
+-- counter parts, and add/update them in the DBs ... so that we can use them for
+-- farm / nav commands"): every Voidwalker NM (bg-wiki "Voidwalker NM System"),
+-- by area: the zones it is hunted in (first = first tried), tier 1 (Clear
+-- abyssite), tier 2 (Colorful), tier 3 (the area's colour), tier 4 Yilbegan
+-- (Black, any of them). A tier is hunted with its abyssite; without it, the
+-- tier below is hunted until a kill turns the abyssite up a tier.
+-- v7.84: San d'Oria's in East Ronfaure and East Ronfaure [S] only (Mark: "lets
+-- focus on the NMs in East Ronfaure & (S)")
+N.VW_GROUPS = {
+    {key = "San d'Oria", zones = {101, 81}, t3 = 'blue',
+        {'Quagmire Pugil', 'Sunderclaw'}, {'Yacumama', 'Capricornus'}, {'Krabkatoa'}},
+    {key = 'Bastok', zones = {106, 109, 88, 90}, t3 = 'orange',
+        {'Ground Guzzler', 'Globster'}, {'Shoggoth', 'Lamprey Lord'}, {'Blobdingnag'}},
+    {key = 'Windurst', zones = {115, 119, 95, 97}, t3 = 'brown',
+        {'Rummager Beetle', 'Raker Bee'}, {'Farruca Fly', 'Jyeshtha'}, {'Orcus'}},
+    {key = 'Jeuno', zones = {110, 105, 120, 91, 84, 98}, t3 = 'yellow',
+        {'Aither', 'Deorc', 'Eorthe', 'Puretos', 'Pruina', 'Beorht', 'Thunor', 'Lacus'}, {'Urd', 'Skuld'}, {'Verthandi'}},
+    {key = 'Northlands', zones = {111, 112, 136, 137}, t3 = 'purple',
+        {'Gjenganger', 'Gorehound'}, {'Feuerunke', 'Erebus'}, {'Lord Ruthven'}},
+    {key = 'Crag', zones = {108, 102, 117}, t3 = 'grey',
+        {'Void Hare', 'Prickly Sheep'}, {'Chesma', 'Tammuz'}, {'Dawon'}},
 }
+N.VW_T = {}
+for _, g in ipairs(N.VW_GROUPS) do
+    for tier = 1, 3 do
+        for _, nm in ipairs(g[tier]) do N.VW_T[nm:lower()] = {name = nm, tier = tier, g = g} end
+    end
+end
+N.VW_T['yilbegan'] = {name = 'Yilbegan', tier = 4, g = N.VW_GROUPS[1]}   -- any area: the one you're in (set at start)
+N.VW_ZONES = N.VW_GROUPS[1].zones
+-- the abyssite that finds this tier in this area
+function N.vw_ki(g, tier)
+    if tier == 1 then return N.VW_KI.clear elseif tier == 2 then return N.VW_KI.colorful
+    elseif tier == 3 then return N.VW_KI[g.t3] else return N.VW_KI.black end
+end
+function N.vw_kiname(g, tier)
+    return tier == 1 and 'Clear' or tier == 2 and 'Colorful' or tier == 3 and (g.t3:sub(1, 1):upper() .. g.t3:sub(2)) or 'Black'
+end
 N.VW = nil
 function N.vw_say(V, text)
     V.last_say = os.clock()
@@ -13416,13 +13459,14 @@ end
 function N.vw_loop(V)
     while N.VW == V and V.on do
         local now = os.clock()
-        local colorful, clear = has_ki(N.VW_KI.colorful), has_ki(N.VW_KI.clear)
-        local need = V.target.tier
+        local g, need = V.target.g, V.target.tier
         local hunt = nil
-        if need == 2 and colorful then hunt = 2 elseif clear then hunt = 1 end
+        for tr = need, 1, -1 do   -- v7.85: its own tier, else the one below (to turn the abyssite up)
+            if has_ki(N.vw_ki(g, tr)) then hunt = tr; break end
+        end
         if not hunt then
-            if colorful and need == 1 then
-                N.vw_say(V, 'you hold a Colorful Abyssite, not a Clear one -- ' .. V.target.name .. ' needs the Clear one.')
+            if need > 1 and has_ki(N.VW_KI.colorful) then
+                N.vw_say(V, string.format('%s needs the %s Abyssite -- you hold another kind (a kill of this area\'s tier %d turns it up).', V.target.name, N.vw_kiname(g, need), need - 1))
             else
                 N.vw_say(V, 'no abyssite -- buy a Clear Abyssite (1,000 gil) from Assai Nybaem in Ru\'Lude Gardens (G-10), then aa farm ' .. V.target.name .. ' again. Walking you there.')
                 local o, label = best_for('#n243:-34:-77:Assai Nybaem')
@@ -13430,15 +13474,15 @@ function N.vw_loop(V)
             end
             return N.vw_stop('no abyssite')
         end
-        if V.next_t and now < V.next_t and hunt == 2 then
+        if V.next_t and now < V.next_t and hunt == need and need >= 2 then
             V.phase = string.format('waiting for %s -- back in %s (%d killed)', V.target.name, N.ms(V.next_t - now), V.kills)
             if now - (V.last_say or 0) > 60 then N.vw_say(V, 'farm ' .. V.target.name .. ' -- ' .. V.phase .. '.') end
             coroutine.sleep(5)
         else
             V.hunt = hunt
-            local z = N.VW_ZONES[V.zi]
+            local z = V.zones[V.zi]
             if not N.vw_goto_zone(V, z) then
-                V.zi = V.zi % #N.VW_ZONES + 1
+                V.zi = V.zi % #V.zones + 1
                 coroutine.sleep(2)
             else
                 local p = me()
@@ -13456,13 +13500,13 @@ function N.vw_loop(V)
                         V.none = (V.none or 0) + 1
                         if V.none >= 3 then
                             N.vw_say(V, 'the abyssite says nothing when resting here -- see the log for what the game said; trying the next zone.')
-                            V.none, V.zi = 0, V.zi % #N.VW_ZONES + 1
+                            V.none, V.zi = 0, V.zi % #V.zones + 1
                         end
                     elseif r.kind == 'nolight' then
                         V.empty = (V.empty or 0) + 1
                         N.vw_say(V, string.format('nothing to find in %s right now -- next zone.', zname(z)))
-                        V.zi = V.zi % #N.VW_ZONES + 1
-                        if V.empty >= #N.VW_ZONES then
+                        V.zi = V.zi % #V.zones + 1
+                        if V.empty >= #V.zones then
                             V.empty = 0
                             N.vw_say(V, 'none in any of the zones -- trying again in 2 minutes.')
                             coroutine.sleep(120)
@@ -13513,12 +13557,18 @@ function N.vw_start(ctx, T, reply)
     if N.VW then N.vw_stop('restarted') end
     if N.RF and N.RF.on and N.rf_stop then N.rf_stop('voidwalker farm') end
     if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
-    local V = {on = true, target = T, ctx = ctx, reply = reply, kills = 0, others = 0, zi = 1, msgs = {}}
-    for i, z in ipairs(N.VW_ZONES) do if z == zone_id() then V.zi = i end end
+    if T.tier == 4 then   -- Yilbegan: the area you're in (else San d'Oria's)
+        for _, g in ipairs(N.VW_GROUPS) do for _, z in ipairs(g.zones) do if z == zone_id() then T.g = g end end end
+    end
+    local V = {on = true, target = T, ctx = ctx, reply = reply, kills = 0, others = 0, zi = 1, msgs = {}, zones = T.g.zones}
+    for i, z in ipairs(V.zones) do if z == zone_id() then V.zi = i end end
     N.VW = V
-    reply(string.format('%s: farm %s (Voidwalker, tier %d) -- %s; /heal to read the abyssite, walk where it points, fight what pops (aa farm stop ends it).',
-        my_name(), T.name, T.tier, has_ki(N.VW_KI.colorful) and 'Colorful Abyssite: hunting it' or
-        has_ki(N.VW_KI.clear) and (T.tier == 2 and 'Clear Abyssite: hunting tier 1 until it turns Colorful' or 'Clear Abyssite: hunting it') or 'no abyssite yet'))
+    local have = nil
+    for tr = T.tier, 1, -1 do if has_ki(N.vw_ki(T.g, tr)) then have = tr; break end end
+    reply(string.format('%s: farm %s (Voidwalker, %s, tier %d, %s Abyssite) -- %s; /heal to read the abyssite, walk where it points, fight what pops (aa farm stop ends it).',
+        my_name(), T.name, T.g.key, T.tier, N.vw_kiname(T.g, T.tier),
+        not have and 'no abyssite for it yet' or have == T.tier and ('hunting it in ' .. zname(V.zones[V.zi])) or
+        string.format('%s Abyssite: hunting tier %d until it turns up', N.vw_kiname(T.g, have), have)))
     coroutine.schedule(function() N.vw_loop(V) end, 0)
 end
 function aa_farm_command(ctx, words, reply)

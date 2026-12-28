@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.84'
+_addon.version  = '7.85'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17639,6 +17639,15 @@ v7.84 - Voidwalker farm stays in East Ronfaure and East Ronfaure [S] (Mark,
         12-28: "lets focus on the NMs in East Ronfaure & (S) that can drop the
         colorful abyssite") -- Quagmire Pugil / Sunderclaw there for the
         Colorful Abyssite, then Yacumama; Jugner Forest is left out.
+v7.85 - Every Voidwalker NM (Mark, 12-28: "lets take all the VoidWalker NMs and
+        their colorful abyssite counter parts, and add/update them in the DBs
+        ... so that we can use them for farm / nav commands"). All 6 areas
+        (bg-wiki), tiers 1-3 and Yilbegan (tier 4): aa farm <any of them>
+        hunts it with its abyssite (Clear / Colorful / the area's colour /
+        Black), and without it the tier below until a kill turns the abyssite
+        up; aa nav <any of them> goes to its zone. San d'Oria's stay in East
+        Ronfaure and East Ronfaure [S]. Voidwalkers have no fixed spawn spot,
+        so they live in AA's Voidwalker table, not the NM list's spots.
 ]]
 
 
