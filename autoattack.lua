@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.93'
+_addon.version  = '7.94'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17699,6 +17699,20 @@ v7.93 - Yacumama's hour is kept (Mark, 12-28: "Yacumama has a 1 hour respawn tim
         kill AA saved (also after a reload or a new aa farm); with the
         Colorful Abyssite in hand AA waits it out with no /heal -- a Colorful
         /heal could pop the other tier 2 (Capricornus) and turn it Blue.
+v7.94 - Voidwalker hunting, tuned (Mark, 12-28, on the review):
+        * walks the whole distance the abyssite gives (it stopped ~4y short of
+          a spot already 15y short -- "the walking distance might be short");
+          under 15y: 3y short (it pops within 4y)
+        * a faint light walks to the nearest Voidwalker spawn spot not checked
+          yet -- every spot of all 25 Voidwalker zones ships (server project's
+          voidwalkerpos.lua) -- not a made-up direction; 8 of them, then the
+          next zone
+        * a beam of a tier above the hunt (solidly: Krabkatoa, which breaks
+          the Blue Abyssite) is not followed: its spot is avoided ("AVOID
+          blue") and spawn spots away from it are checked
+        * the other one of the target's tier (Capricornus for Yacumama) popping
+          is said plainly
+        * kills toward the next abyssite are kept across reloads
 ]]
 
 

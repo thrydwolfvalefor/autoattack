@@ -6382,7 +6382,7 @@ end
 -- an NPC, an NM, and the way into the next zone when the trip goes on foot --
 -- is walked to (nav.walk_to = false: AA only points the way, as before).
 -- The way is worked out in the background; a zone line is walked into.
-function N.mw_nm_start(name, zone, x, y, ctx, guide)
+function N.mw_nm_start(name, zone, x, y, ctx, guide, stop_at)   -- v7.94: stop_at (yalms short of the spot)
     if N.RF and N.RF.on and not N.RF.travel then return end   -- the farm does its own walking (not on its trip there)
     if opt('walk_to') == false then return end
     if zone_id() ~= zone or not (x and y) then return end
@@ -6390,9 +6390,9 @@ function N.mw_nm_start(name, zone, x, y, ctx, guide)
     local m = windower.ffxi.get_mob_by_target('me')
     if not (m and m.x) then return end
     local d = math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2)
-    if d < (kind == 'door' and 2 or 6) then return end
+    if d < (stop_at and math.max(stop_at + 0.5, 1.5) or (kind == 'door' and 2 or 6)) then return end
     if N.MW then windower.ffxi.run(false) end
-    local W = {pts = {{x = x, y = y}}, i = 1, ctx = ctx, name = name, zone = zone, kind = kind, best = math.huge, bt = os.clock(), wait = true}
+    local W = {pts = {{x = x, y = y}}, i = 1, ctx = ctx, name = name, zone = zone, kind = kind, best = math.huge, bt = os.clock(), wait = true, stop_at = stop_at}
     N.MW = W
     local what = kind == 'nm' and (name .. "'s spawn spot") or name
     coroutine.schedule(function()
@@ -6472,7 +6472,7 @@ function N.mw_tick(now)
             end
         end
     end
-    local stop_at = W.kind == 'npc' and 4 or W.kind == 'door' and 1.5 or 3
+    local stop_at = W.stop_at or (W.kind == 'npc' and 4 or W.kind == 'door' and 1.5 or 3)
     local q = W.pts[W.i]
     while q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2) < (W.i == #W.pts and stop_at or 1.5) do
         W.i = W.i + 1; q = W.pts[W.i]; W.best, W.bt = math.huge, now
@@ -13469,6 +13469,62 @@ end
 function N.vw_kiname(g, tier)
     return tier == 1 and 'Clear' or tier == 2 and 'Colorful' or tier == 3 and (g.t3:sub(1, 1):upper() .. g.t3:sub(2)) or 'Black'
 end
+-- v7.94 (Mark, 12-28: "lets do that for all ... voidwalker mobs/NMS"): every spot
+-- a Voidwalker can spawn on, per zone (the server project's voidwalkerpos.lua,
+-- x,y): a faint light (one alive, 300y+ away) walks to the nearest spot not
+-- checked yet instead of a made-up direction
+N.VW_POS = {
+    [101] = "374,138;466,140;469,21;381,14;299,-23;313,-98;447,-69;485,-137;495,-251;389,-337;348,-478;546,-401;614,-472;479,430;268,445;379,-112;167,-112;126,-31;86,111;266,252",
+    [81] = "277,210;350,173;450,137;523,72;522,-30;449,38;378,-32;250,-34;243,-136;348,-162;477,-152;510,-199;480,-283;561,-359;598,456;422,-388;355,-412;278,-440;163,-442;233,-310",
+    [104] = "237,67;162,131;132,199;201,-100;155,-4;13,54;-83,73;-183,149;-201,212;-281,162;-297,81;-274,0;-230,-100;-277,-183;-356,-284;311,45;369,151;225,239;281,418;362,434",
+    [82] = "367,434;219,365;133,363;200,243;221,64;151,200;67,284;-91,336;122,24;113,-85;-103,75;-164,140;-202,211;561,-359;-301,150;-359,239;-269,-22;-241,-99;-313,-158;-350,-337",
+    [106] = "-488,468;-624,394;-312,495;-346,342;-286,233;-406,155;-454,37;-385,-40;-68,66;-240,169;-215,256;-36,260;-134,366;-4,401;55,633;231,755;282,898;214,651;-313,-158;126,541;147,439;319,370;245,441;284,618;301,540",
+    [88] = "-488,468;-624,394;-312,495;-346,342;-286,233;-406,155;-454,37;-385,-40;-68,66;-240,169;-215,256;-36,260;-134,366;-4,401;55,633;231,755;282,898;214,651;-313,-158;126,541;147,439;319,370;245,441;284,618;301,540",
+    [109] = "507,553;364,439;322,363;186,382;66,357;-42,388;-117,361;-238,415;73,210;196,160;191,22;287,-2;402,-133;292,-198;195,-261;67,-296;-69,-174;-162,-275;-288,-291",
+    [90] = "507,553;364,439;322,363;186,382;66,357;-42,388;-117,361;-238,415;-194,241;73,210;196,160;191,22;287,-2;402,-133;292,-198;195,-261;67,-296;-69,-174;-162,-275;-288,-291",
+    [115] = "-319,397;-188,396;-162,349;-101,330;17,367;50,480;128,487;221,414;174,369;239,324;224,244;170,222;78,242;41,153;59,16;-7,134;32,215;214,651;57,-95;19,-174;128,-148",
+    [95] = "-319,397;-188,396;-162,349;-101,330;17,367;50,480;128,487;221,414;174,369;239,324;224,244;170,222;78,242;41,153;59,16;-7,134;32,215;214,651;57,-95;19,-174;128,-148",
+    [119] = "-412,362;-190,394;41,501;-44,189;118,155;288,117;298,249;383,161;530,63;611,127;240,0;-36,260;318,-39;396,-87;468,-141;489,293;380,-379;219,-420;56,-370;-143,-312;-173,193;-342,36",
+    [97] = "-412,362;-190,394;41,501;-44,189;118,155;288,117;298,249;383,161;530,63;611,127;240,0;-36,260;318,-39;396,-87;468,-141;489,293;380,-379;219,-420;56,-370;-143,-312;-173,193;-342,36",
+    [105] = "-431,441;-500,288;-397,234;-313,157;-156,395;-114,125;-34,119;-3,-3;-83,-128;-292,-80;121,78;217,134;110,288;161,303;275,-42;159,-60;52,-170;234,-288;110,-283;358,-246",
+    [84] = "-431,441;-500,288;-397,234;-313,157;-156,395;-114,125;-34,119;-3,-3;-83,-128;-292,-80;121,78;217,134;110,288;161,303;275,-42;159,-60;52,-170;234,-288;110,-283;358,-246",
+    [120] = "-38,-227;-26,-154;258,-150;372,-152;510,-246;480,-39;456,56;557,99;478,292;344,322;234,341;230,238;148,279;84,151;5,161;-49,293;-141,260;-221,320;-51,88;-131,0",
+    [98] = "-38,-227;-26,-154;258,-150;372,-152;510,-246;480,-39;456,56;557,99;478,292;344,322;234,341;230,238;148,279;84,151;5,161;-49,293;-141,260;-221,320;-51,88;-131,0",
+    [110] = "-315,-592;-250,-408;-117,-484;-78,-357;-236,-182;-238,-74;-368,-82;-461,-37;-473,-143;-606,-118;-642,-274;-345,263;-277,230;-144,208;-149,337;-76,261;166,190;289,158;348,214;94,-360;276,-297",
+    [91] = "-315,-592;-250,-408;-117,-484;-78,-357;-236,-182;-238,-74;-368,-82;-461,-37;-473,-143;-606,-118;-642,-274;-345,263;-277,230;-144,208;-149,337;-76,261;166,190;289,158;348,214;94,-360;276,-297",
+    [111] = "-123,135;-159,-143;-285,-96;-98,-32;-1,71;56,-60;-12,-153;-276,-302;47,35;215,33;124,151;259,-121;182,-122;47,-178;69,-230;191,-176;63,-296;381,-252;335,-151;299,-62;284,69",
+    [136] = "-123,135;-159,-143;-285,-96;-98,-32;-1,71;56,-60;-12,-153;-276,-302;47,35;215,33;124,151;259,-121;182,-122;47,-178;69,-230;191,-176;63,-296;381,-252;335,-151;299,-62;284,69",
+    [112] = "-356,20;-190,83;-87,2;-60,-73;18,-104;44,-51;83,-58;154,-154;218,-147;288,-86;393,-69;450,73;155,125;162,98;201,-165;285,-88;357,-204;313,-196;235,-200;422,-194",
+    [137] = "-356,20;-190,83;-87,2;-60,-73;18,-104;44,-51;83,-58;154,-154;218,-147;288,-86;393,-69;450,73;155,125;162,98;201,-165;285,-88;357,-204;313,-196;235,-200;422,-194",
+    [102] = "-334,185;188,276;567,-6;195,-508;-135,-146;-480,-202;-690,183;-498,438;-761,590;-75,-63;-71,-293;-175,249;231,284;300,-141;198,-22;613,-413;412,-522;-104,-239;-443,65;-607,600",
+    [108] = "465,591;397,364;322,53;430,-424;-122,-675;-324,-280;-482,-88;-240,-72;-462,243;-214,203;-54,142;188,93;354,417;517,479;392,260;-261,233;-250,439;-34,444;443,234;-254,97",
+    [117] = "121,-69;107,-228;181,-663;110,-461;-280,-559;-204,-303;-75,-163;-229,-55;-239,120;-81,271;-210,346;-363,406;-234,500;-83,395;113,479;256,199;122,198;-16,34;-27,192;-61,348",
+}
+function N.vw_spot(V, z, m)
+    local L = N.VW_POS[z]
+    if not L then return nil end
+    V.checked = V.checked or {}
+    local bad = V.bad and os.clock() - V.bad.t < 180 and V.bad or nil
+    local function pick(skip_checked)
+        local best, bd, bi
+        local i = 0
+        for x, y in L:gmatch('(%-?%d+),(%-?%d+)') do
+            i = i + 1
+            x, y = tonumber(x), tonumber(y)
+            local d = math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2)
+            local key = z .. ':' .. i
+            if d > 15 and not (skip_checked and V.checked[key])
+               and not (bad and math.sqrt((x - bad.x) ^ 2 + (y - bad.y) ^ 2) < 60) and (not bd or d < bd) then
+                best, bd, bi = {x = x, y = y}, d, key
+            end
+        end
+        return best, bd, bi
+    end
+    local s, d, k = pick(true)
+    if not s then V.checked = {}; s, d, k = pick(true) end
+    if s then V.checked[k] = true end
+    return s, d
+end
 N.VW = nil
 function N.vw_say(V, text)
     V.last_say = os.clock()
@@ -13647,6 +13703,13 @@ function N.vw_attacker()
 end
 function N.vw_fight(V, mob, plain)
     V.fighting = true
+    do   -- v7.94 (Mark: "thats fine, sounds good"): the other one of the target's tier popped
+        local vt = N.VW_T[tostring(mob.name):lower()]
+        if not plain and vt and vt.name ~= V.target.name and vt.tier == V.target.tier then
+            N.vw_say(V, string.format('%s popped, not %s -- the same abyssite finds both and it is claimed to you, so it is fought; its kill can turn the %s Abyssite up too.',
+                mob.name, V.target.name, N.vw_kiname(V.target.g, vt.tier)))
+        end
+    end
     N.vw_say(V, plain and string.format('%s is attacking you -- fighting it first.', mob.name) or string.format('%s is up -- fighting it.', mob.name))
     if aa_whitelist_set then pcall(aa_whitelist_set, {mob.name}) end
     send('aa pull')
@@ -13693,9 +13756,16 @@ function N.vw_fight(V, mob, plain)
         for tr = 4, 2, -1 do if has_ki(N.vw_ki(g, tr)) and not (V.kis and V.kis[tr]) then up = tr; break end end
         V.kis = {}
         for tr = 1, 4 do V.kis[tr] = has_ki(N.vw_ki(g, tr)) end
-        if up then N.vw_say(V, string.format('the abyssite turned %s -- tier %d from now on.', N.vw_kiname(g, up), up))
+        local tk = 'vwtries:' .. g.key .. ':' .. tostring(V.hunt or 1)   -- v7.94: kept across reloads
+        if up then
+            N.vw_say(V, string.format('the abyssite turned %s after %d kill%s -- tier %d from now on.', N.vw_kiname(g, up),
+                (tonumber(N.learned[tk]) or 0) + 1, (tonumber(N.learned[tk]) or 0) == 0 and '' or 's', up))
+            N.learned[tk] = nil
+            if N.save_learned then pcall(N.save_learned) end
         elseif V.hunt and V.hunt < V.target.tier then
-            V.tries = (V.tries or 0) + 1
+            V.tries = (tonumber(N.learned[tk]) or 0) + 1
+            N.learned[tk] = V.tries
+            if N.save_learned then pcall(N.save_learned) end
             N.vw_say(V, string.format('the abyssite is still %s (%d kill%s of tier %d so far) -- hunting another.', N.vw_kiname(g, V.hunt),
                 V.tries, V.tries == 1 and '' or 's', V.hunt))
         end
@@ -13800,39 +13870,66 @@ function N.vw_loop(V)
                         V.none, V.empty = 0, 0
                         local m = windower.ffxi.get_mob_by_target('me')
                         if m and m.x then
-                            local dx, dy, step
-                            if r.kind == 'beam' then
+                            local dx, dy, step, spot, stop = nil, nil, nil, nil, 1
+                            -- v7.94 (Mark: "please avoid the blue and focus only on clear and
+                            -- colorful... AVOID blue"): a beam of a tier above the one hunted
+                            -- (solidly = tier 3, Krabkatoa: popping it breaks the Blue) is not
+                            -- followed -- its spot is avoided (60y, 3 min) and spawn spots
+                            -- away from it are checked instead
+                            local avoid = r.kind == 'beam' and r.tier and r.tier > V.hunt and r.tier > V.target.tier
+                            if avoid and m.x then
+                                V.bad = {x = m.x + r.dx * (r.d or 50), y = m.y + r.dy * (r.d or 50), t = os.clock()}
+                                N.vw_say(V, string.format('that beam is tier %d (%s) -- not going there; checking spawn spots away from it.',
+                                    r.tier, r.tier == 3 and 'it would break the ' .. N.vw_kiname(V.target.g, 3) .. ' Abyssite' or 'not hunted'))
+                            end
+                            if r.kind == 'beam' and not avoid then
                                 V.wander = 0   -- v7.88
                                 dx, dy = r.dx, r.dy
-                                step = r.d and math.max(4, math.min(r.d > 40 and r.d - 15 or r.d, 120)) or 50
-                            else   -- light but too far for a beam: wander (a new way each time)
+                                -- v7.94 (Mark: "seems like the walking distance might be short a
+                                -- bit"): the whole distance (it stopped 4y short of a spot already
+                                -- 15y short); under 15y: 3y short -- it pops within 4y
+                                if r.d then
+                                    step = r.d >= 15 and math.min(r.d, 150) or (r.d - 3)
+                                    if step < 1.5 then step = nil end
+                                else step = 50 end
+                            else   -- a faint light (or a beam avoided): the nearest spawn spot not checked yet
                                 V.wander = (V.wander or 0) + 1
-                                -- v7.88: 6 scouting walks and no beam: the next zone, back here later
-                                if V.wander > 6 and #V.zones > 1 then
+                                -- v7.88: 6 scouting walks and no beam: the next zone, back here later (v7.94: 8)
+                                if V.wander > 8 and #V.zones > 1 then
                                     V.wander = 0
                                     V.zi = V.zi % #V.zones + 1
-                                    N.vw_say(V, string.format('no beam after 6 scouting walks in %s -- trying %s.', zname(z), zname(V.zones[V.zi])))
+                                    N.vw_say(V, string.format('no beam after 8 scouting walks in %s -- trying %s.', zname(z), zname(V.zones[V.zi])))
                                     m = nil
                                 end
-                                local a = math.rad((V.wander * 100) % 360)
-                                dx, dy, step = math.cos(a), math.sin(a), 120
+                                if m then
+                                    local sd
+                                    spot, sd = N.vw_spot(V, z, m)
+                                    if spot then
+                                        dx, dy = (spot.x - m.x) / sd, (spot.y - m.y) / sd
+                                        step, stop = sd, 3
+                                    else
+                                        local a = math.rad((V.wander * 100) % 360)
+                                        dx, dy, step = math.cos(a), math.sin(a), 120
+                                    end
+                                end
                             end
-                            if r.d and r.d <= 5 then
+                            if r.d and r.d <= 4 and not avoid then
                                 V.close = (V.close or 0) + 1   -- right on it: rest again
-                                if V.close > 3 then step = 6; V.close = 0 else step = nil end
+                                if V.close > 3 then step = 3; V.close = 0 else step = nil end
                             end
                             if step and m then
                                 local tx, ty = m.x + dx * step, m.y + dy * step
-                                V.phase = string.format('heading %s %dy (%s)', r.kind == 'beam' and 'that way' or 'out', math.floor(step + 0.5),
+                                if spot then tx, ty = spot.x, spot.y end
+                                V.phase = string.format('heading %s %dy (%s)', r.kind == 'beam' and not avoid and 'that way' or 'out', math.floor(step + 0.5),
                                     r.d and (r.d .. 'y to it') or 'no distance')
-                                if r.kind == 'beam' then
+                                if r.kind == 'beam' and not avoid then
                                     N.vw_say(V, string.format('the abyssite points %s%s -- walking %dy.', N.vw_dirtxt(dx, dy),
                                         r.d and (' (' .. r.d .. 'y)') or '', math.floor(step + 0.5)))
-                                else   -- v7.88: a faint light gives no way -- this is AA scouting
-                                    N.vw_say(V, string.format('faint light (one is alive, 300y+ away) -- scouting %s %dy (%d of 6).',
-                                        N.vw_dirtxt(dx, dy), math.floor(step + 0.5), V.wander))
+                                else
+                                    N.vw_say(V, string.format('%s -- to the nearest Voidwalker spawn spot, %s %dy (%d of 8).',
+                                        avoid and 'avoiding that one' or 'faint light (one is alive, 300y+ away)', N.vw_dirtxt(dx, dy), math.floor(step + 0.5), V.wander))
                                 end
-                                N.mw_nm_start('the spot the abyssite pointed to', z, tx, ty, V.ctx)   -- v7.91: was "the abyssite's beam"
+                                N.mw_nm_start(spot and 'a Voidwalker spawn spot' or 'the spot the abyssite pointed to', z, tx, ty, V.ctx, nil, stop)
                                 local t0 = os.clock()
                                 coroutine.sleep(1)
                                 while N.VW == V and N.MW and os.clock() - t0 < 90 and not N.vw_attacker() do coroutine.sleep(0.5) end   -- v7.92: stop to fight
