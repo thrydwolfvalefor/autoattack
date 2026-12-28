@@ -649,6 +649,35 @@ local function path(nav, g, a, b)
             end
         end
     end
+    -- v7.66 (Mark, 12-27: "The navigation up the stairs from the upper jueno mog house
+    -- was not great... running along the stair walls most of the way up"): Upper
+    -- Jeuno's mesh is in many small pieces (stairs, landings); from one of them there
+    -- was "no way through" and AA ran straight up the stairs. Now, YOUR end too:
+    -- the nearest spot within 12y on a piece the goal is on, straight there, then
+    -- the mesh way on.
+    do
+        local G = levels(nav, g, b, zref, 0, 3)
+        local seen = {}
+        for _, q2 in ipairs(G) do
+            if q2.r and q2.r ~= ra and not seen[q2.r] then
+                seen[q2.r] = true
+                local S = levels(nav, g, {x = a.x, y = a.y, z = a.z}, zref, 1, 12)
+                table.sort(S, function(p, q) return p.off < q.off end)
+                local tried = 0
+                for _, q in ipairs(S) do
+                    if q.r == q2.r and tried < 3 then
+                        tried = tried + 1
+                        local w = path1(nav, g, {x = q.x, y = q.y, z = q.z}, {x = q2.x, y = q2.y, z = q2.z})
+                        if w then
+                            table.insert(w, 1, {x = q.x, y = q.y, z = q.z, hop = true})
+                            if q2.off > 0 then w[#w + 1] = {x = b.x, y = b.y, z = q2.z} end
+                            return w
+                        end
+                    end
+                end
+            end
+        end
+    end
     -- v7.63 (Mark, 12-27: "'//aa nav mapito' didnt use 3d mesh walking in upper
     -- jueno, but tried to walk straight and got stuck"): Mapitoto stands on a piece
     -- of the mesh (the stables, 8y below the street) that isn't joined to yours, and

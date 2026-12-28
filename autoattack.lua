@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.65'
+_addon.version  = '7.66'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17475,6 +17475,12 @@ v7.65 - Recorded mesh walks are a net (Mark, 12-27: "ran all around the upper
         height); AA takes the shortest way through them -- v7.64 followed the
         walk in the order it was walked, loops and all (Upper Jeuno: Home
         Point #3 -> Mapitoto went round the whole stable).
+v7.66 - Mesh: starting on a cut-off piece (Mark, 12-27: "The navigation up
+        the stairs from the upper jueno mog house was not great... running
+        along the stair walls most of the way up"). Upper Jeuno's mesh is in
+        many small pieces (stairs, landings); from one of them there was "no
+        way through" and AA ran straight up the stairs. Now the nearest spot
+        within 12y on a piece the goal is on, straight there, then the mesh.
 ]]
 
 
