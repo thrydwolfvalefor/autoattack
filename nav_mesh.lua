@@ -566,6 +566,28 @@ local function path(nav, g, a, b)
             end
         end
     end
+    -- v7.63 (Mark, 12-27: "'//aa nav mapito' didnt use 3d mesh walking in upper
+    -- jueno, but tried to walk straight and got stuck"): Mapitoto stands on a piece
+    -- of the mesh (the stables, 8y below the street) that isn't joined to yours, and
+    -- nothing within 8y of him is on your piece -- "no way through", so AA ran
+    -- straight at him. Now: the nearest spot on your piece within 20y of the goal,
+    -- the way there on the mesh, then straight on the last bit.
+    do
+        local L = levels(nav, g, {x = b.x, y = b.y}, zref, 4, 20)
+        table.sort(L, function(p, q) return p.off < q.off end)
+        local tried = 0
+        for _, q in ipairs(L) do
+            if q.r == ra and tried < 4 then
+                tried = tried + 1
+                local w, e = path1(nav, g, a, {x = q.x, y = q.y, z = q.z})
+                if w then
+                    w[#w + 1] = {x = b.x, y = b.y, z = q.z, near = true}
+                    return w
+                end
+                why = e
+            end
+        end
+    end
     return nil, why or 'no way through'
 end
 M.path_in = path

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.62'
+_addon.version  = '7.63'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17456,6 +17456,12 @@ v7.62 - aa nav: the walk into the next zone counts the zoning and the walk
         the way to the zone line (Ru'Lude: 61y) -- not zoning or the 155y in
         Upper Jeuno to Mapitoto -- so it beat the Home Point next to you
         (Upper Jeuno Home Point #3 is 70y from him). Both are counted now.
+v7.63 - Mesh: a goal on a piece of mesh you can't get to (Mark, 12-27:
+        "'//aa nav mapito' didnt use 3d mesh walking in upper jueno, but tried
+        to walk straight and got stuck"). Mapitoto's spot (the stables) is a
+        piece of the mesh not joined to the street, so there was "no way
+        through" and AA ran straight. Now the way goes on the mesh to the
+        nearest spot on your piece within 20y of the goal, then straight on.
 ]]
 
 
