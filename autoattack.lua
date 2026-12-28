@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.78'
+_addon.version  = '7.79'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17586,6 +17586,12 @@ v7.78 - Home Point kept right (Mark, 12-28: "why did it use Instant Warp instead
         any gate / door / lever you've opened by hand in that zone), AA clicks
         it and answers its menu the way you did by hand. The first time, its
         menu stays on screen for you to answer once; AA learns it.
+v7.79 - No pacing on a one-spot camp (Mark, 12-28: "shadow is running back and
+        forth like 2 yalms... is that necesarry? That activity looks kinda
+        botty"). A farm route whose points are all within 12y of each other
+        (Hovering Hotpot: the NM and its placeholders share one spot) isn't
+        walked back and forth any more: AA stands on the spot and waits,
+        walking back only when it is 4y+ off it.
 ]]
 
 

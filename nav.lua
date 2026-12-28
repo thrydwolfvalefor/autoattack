@@ -6470,6 +6470,25 @@ function N.mw_tick(now)
     windower.ffxi.run(W.ldx, W.ldy)
     W.running = true
 end
+-- v7.79: a farm route that is one spot (all its own points within 12y): that spot
+function N.farm_small(pts)
+    if type(pts) ~= 'table' or #pts == 0 then return nil end
+    if pts.small_k == #pts then return pts.small or nil end
+    local own = {}
+    for _, p in ipairs(pts) do if not p.mesh then own[#own + 1] = p end end
+    local res = nil
+    if #own > 0 then
+        res = own[1]
+        for a = 1, #own do
+            for b = a + 1, #own do
+                if math.sqrt((own[a].x - own[b].x) ^ 2 + (own[a].y - own[b].y) ^ 2) > 12 then res = nil; break end
+            end
+            if not res then break end
+        end
+    end
+    pts.small_k, pts.small = #pts, res or false
+    return res
+end
 function N.nm_wl(F)
     local list = {F.nm.name}
     local ids = {}
@@ -13102,7 +13121,22 @@ function N.rf_loop(F)
                             if F.reply then F.reply(string.format('%s: farm %s -- %s%s.', my_name(), F.name, F.phase, wt)) end
                         end
                     end
-                    if not last_busy and not seeking and not F.rejoin and not F.approach and not F.hold then
+                    -- v7.79 (Mark, 12-28: "shadow is running back and forth like 2 yalms... is
+                    -- that necesarry? That activity looks kinda botty"): a route whose points
+                    -- are all within 12y of each other (one camp spot: Hovering Hotpot) isn't
+                    -- walked -- AA stands on it and waits (walks back when 4y+ off it)
+                    local small = N.farm_small(pts)
+                    if small and not last_busy and not seeking and not F.rejoin and not F.approach and not F.hold then
+                        local sd = math.sqrt((small.x - m.x) ^ 2 + (small.y - m.y) ^ 2)
+                        if sd > 4 then
+                            windower.ffxi.run(small.x - m.x, small.y - m.y)
+                            F.running = true
+                        elseif F.running then
+                            windower.ffxi.run(false); F.running = false
+                        end
+                        prog_t, prog_d = os.clock(), math.huge
+                        F.phase = 'at the camp spot -- waiting for a target'
+                    elseif not last_busy and not seeking and not F.rejoin and not F.approach and not F.hold then
                         local p = pts[i]
                         local dx, dy = p.x - m.x, p.y - m.y
                         local d = math.sqrt(dx * dx + dy * dy)
