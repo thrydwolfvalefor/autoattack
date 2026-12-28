@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.60'
+_addon.version  = '7.61'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17430,6 +17430,26 @@ v7.60 - Mesh ways don't cut over stairs to another level (Mark, 12-27:
         stairs. A straight leg now counts only if the floor along it stays
         within 3y of the height between its ends; the way goes round the
         stairs (Home Point #2 -> Splintery Chest: 13 legs, ground floor).
+v7.61 - NPCs and objects near you are checked against the NPC list (Mark,
+        12-27: "similar to how aa scans mobs near them, can we also have aa
+        scan NPCs and objects, and then validate/verify it in the aa nav
+        database, and add them / update them if they are missing or
+        incorrect? ... keep as much of this as possible in storage").
+        * Every NPC / object within 50y seen twice at the same spot is
+          compared with nav_npcs.lua: same spot (3y), another spot, or not in
+          the list. Saved with its index, exact spot, height and last visit
+          in data/npcs/<zone>.txt (and the sync folder). Things that walk
+          around are marked. aa nav uses these first.
+        * Heights: aa nav walks to an NPC on the right level before he is in
+          view, when AA has seen him before.
+        * Memory: only the zone you are in is loaded (about 0.1 MB), dropped
+          when you leave or enter your Mog House. The old list of every NPC
+          seen (data/nav_npcs_seen.lua) stayed loaded all the time; it is
+          split into the zone files once and kept as .old.
+        * aa nav npcs: what AA has for this zone; aa nav npc <name>: one NPC.
+          nav.npc_learn = false: off.
+        * tools/merge_npcs.py puts what was seen into nav_npcs.lua at release
+          (93 NPCs / objects added this time).
 ]]
 
 

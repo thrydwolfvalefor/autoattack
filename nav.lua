@@ -91,6 +91,7 @@ local D = {
     farm_keep_mesh = true,  -- v7.35: the PlayerNav mesh stays loaded while aa farm runs (no reload every few minutes); dropped if AA grows
     farm_mesh_first = true, -- v7.31: aa farm: a mob behind walls isn't targeted till the farm has walked the mesh way to an open line to it
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
+    npc_learn     = true,   -- v7.61: NPCs and objects near you are checked against the NPC list; new / moved ones are saved in data/npcs (false: no)
     mob_learn     = 'always', -- v7.23 / v7.24 / v7.25: learn mobs into the mob list -- 'always', 'farm' (only while aa farm runs), or false
     sync_dir      = [[C:\Users\thryd\OneDrive\Games\FFXI\mob data sync]],   -- v7.25: every PC's learning goes here too (shared, merged at release)
     stealth_stop_level = 'auto', -- v7.25 / v7.33: no Sneak / Invisible and a mob above what you can fight on the way: aa nav / farm trips stop (unless "force"). 'auto' = by master level (below), or a level (120 = stop at 120+)
@@ -469,8 +470,8 @@ local ENTER_SPOTS = {
     ['escha:126'] = {name = 'Undulating Confluence', x = -205, y = 75, r = 40},
     ['escha:25']  = {name = 'Undulating Confluence', x = -49, y = 572, r = 40},
 }
-local enter_spot   -- defined after the NPC-spot file (needs SEEN)
-local seen_warps   -- v5.33: warp NPC spots AA has seen in a zone (defined with SEEN)
+local enter_spot   -- defined with the NPC spots (N.np_warps)
+local seen_warps   -- v5.33: warp NPC spots AA has seen in a zone (defined with the NPC spots)
 
 -- ---------------------------------------------------------------------------
 -- destination index
@@ -1648,27 +1649,19 @@ end
 
 -- ---------------------------------------------------------------------------
 -- NPCs: nav_npcs.lua (server project data, read only while searching) +
--- data/nav_npcs_seen.lua (every NPC AA has seen in game, with its spot)
+-- data/npcs/<zone>.txt (every NPC / object AA has seen in game, v7.61: N.np_*)
 -- ---------------------------------------------------------------------------
-local SEEN = nil
-local function seen_load()
-    if not SEEN then SEEN = read_table(data_file('nav_npcs_seen.lua')) or {} end
-    return SEEN
-end
 -- v5.33: warp NPCs AA has seen in zone z (Home Point #1 in Xarcabard [S] has
 -- no spot in the warp data; after zoning it may not have loaded yet)
+-- v7.61: from N.np_warps(): only the warp NPCs' spots stay in memory
 seen_warps = function(z)
-    local ok, S = pcall(seen_load)
-    if not (ok and type(S) == 'table') then return {} end
+    local ok, W = pcall(N.np_warps)
+    if not ok then return {} end
     local out = {}
-    local suffix = '\t' .. tostring(z)
-    for k, p in pairs(S) do
-        if type(k) == 'string' and k:sub(-#suffix) == suffix and type(p) == 'table' then
-            local name = k:sub(1, -#suffix - 1)
-            local mkey = map_of_npc(name, 'warp')
-            if mkey and not (mkey == 'abyssea' and vc_not_abyssea(name, z)) and tonumber(p[1]) and tonumber(p[2]) then
-                out[#out + 1] = {map = mkey, x = p[1], y = p[2]}
-            end
+    for name, p in pairs(W[tonumber(z)] or {}) do
+        local mkey = map_of_npc(name, 'warp')
+        if mkey and not (mkey == 'abyssea' and vc_not_abyssea(name, z)) then
+            out[#out + 1] = {map = mkey, x = p[1], y = p[2]}
         end
     end
     return out
@@ -1677,42 +1670,10 @@ end
 enter_spot = function(mkey, z)
     local b = ENTER_SPOTS[mkey .. ':' .. tostring(z)]
     if not b then return nil end
-    local ok, S = pcall(seen_load)
-    local p = ok and type(S) == 'table' and S[b.name .. '\t' .. tostring(z)]
-    if type(p) == 'table' and tonumber(p[1]) and tonumber(p[2]) then
-        return {name = b.name, x = p[1], y = p[2], r = 25}
-    end
+    local ok, W = pcall(N.np_warps)
+    local p = ok and W[tonumber(z)] and W[tonumber(z)][b.name]
+    if p then return {name = b.name, x = p[1], y = p[2], r = 25} end
     return b
-end
-local function seen_save()
-    local f = io.open(data_file('nav_npcs_seen.lua'), 'w')
-    if not f then return end
-    local keys = {}
-    for k in pairs(SEEN) do keys[#keys + 1] = k end
-    table.sort(keys)
-    f:write('-- AutoAttack aa nav: NPCs seen in game ["name\\tzone"] = {x, y} (added by AA as you play)\nreturn {\n')
-    for _, k in ipairs(keys) do f:write(string.format('    [%q] = {%d, %d},\n', k, SEEN[k][1], SEEN[k][2])) end
-    f:write('}\n')
-    f:close()
-end
-local function npc_scan()
-    local z = zone_id()
-    if z == 0 or not me() then return end
-    local S, added = seen_load(), 0
-    local party = {}
-    for _, m in pairs(windower.ffxi.get_party() or {}) do
-        if type(m) == 'table' and m.name then party[m.name] = true end
-    end
-    for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
-        if type(name) == 'string' and name ~= '' and name ~= '???' and not name:find('\t') and not party[name] then
-            local m = windower.ffxi.get_mob_by_index(idx)
-            if m and m.is_npc and m.spawn_type ~= 16 and m.spawn_type ~= 14 and tonumber(m.x) and not (m.x == 0 and m.y == 0) then
-                local k = name .. '\t' .. z
-                if not S[k] then S[k] = {math.floor(m.x + 0.5), math.floor(m.y + 0.5)}; added = added + 1 end
-            end
-        end
-    end
-    if added > 0 then seen_save(); dbg('learned ' .. added .. ' NPC spots in ' .. zname(z)) end
 end
 local function npc_matches(hit, max)
     -- v5.18: an NPC matches by its name or by what it is ("mystery" -> the
@@ -1722,7 +1683,7 @@ local function npc_matches(hit, max)
     if not (ok and type(list) == 'table') then list = {} end
     local rows, desc_of = {}, {}
     for _, line in ipairs(list) do
-        local name, z, x, y, d = line:match('^([^\t]+)\t(%d+)\t(%-?%d+)\t(%-?%d+)\t?(.*)$')
+        local name, z, x, y, d = line:match('^([^\t]+)\t(%d+)\t(%-?%d+)\t(%-?%d+)\t?([^\t]*)')   -- v7.61: a height may follow
         if name then
             if d == '' then d = nil end
             rows[#rows + 1] = {name, tonumber(z), tonumber(x), tonumber(y), d}
@@ -1736,11 +1697,10 @@ local function npc_matches(hit, max)
         have[k] = true
         hits[#hits + 1] = {name = name, zone = z, x = x, y = y, desc = d}
     end
-    for k, v in pairs(seen_load()) do   -- seen in game first (newest spot)
-        local name, z = k:match('^(.-)\t(%d+)$')
-        local d = name and desc_of[name]
-        if name and (hit(name) or (d and hit(d))) then add(name, tonumber(z), v[1], v[2], d) end
-    end
+    pcall(N.np_each, function(r, z)   -- seen in game first (v7.61: read from disk for this search only)
+        local d = desc_of[r.name]
+        if r.name ~= '???' and (hit(r.name) or (d and hit(d))) then add(r.name, z, math.floor(r.x + 0.5), math.floor(r.y + 0.5), d) end
+    end)
     for _, r in ipairs(rows) do
         if hit(r[1]) or (r[5] and hit(r[5])) then add(r[1], r[2], r[3], r[4], r[5]) end
         if #hits >= max then break end
@@ -3099,9 +3059,9 @@ windower.register_event('prerender', function()
     local now = os.clock()
     if now < next_tick then return end
     next_tick = now + ((N.armed and N.armed.walk) and 0.1 or N.MW and 0.2 or 0.5)   -- v7.07: N.MW
-    if now >= next_scan then
-        next_scan = now + 60
-        pcall(npc_scan)
+    if now >= next_scan then   -- v7.61: NPCs and objects near you (a part of the zone's list each time)
+        next_scan = now + 2
+        pcall(N.np_tick, now)
     end
     if N.seek then pcall(seek_tick, now) end
     if N.MW then pcall(N.mw_tick, now) end   -- v7.07: walking to an NM's spawn spot
@@ -3548,6 +3508,9 @@ function aa_nav_command(ctx, words, reply)
         return coroutine.schedule(function() M.get_all(function(t) reply(my_name() .. ': ' .. t) end) end, 0)
     end
     if low == 'mesh' then return N.mesh_cmd(reply) end   -- v7.02
+    if low == 'npcs' then return N.np_info(nil, reply) end   -- v7.61
+    local nq = low:match('^npc%s+(.+)$')
+    if nq then return N.np_info(nq, reply) end
     local mq = low:match('^mob%s+(.+)$')   -- v7.23: aa nav mob <name>
     if mq then return N.mob_info(mq, reply) end
     if low == 'close' then return gui_close() end
@@ -5926,6 +5889,8 @@ function N.npc_z(name, x, y)
             if m and m.valid_target and tonumber(m.x) and tonumber(m.z) and (m.x - x) ^ 2 + (m.y - y) ^ 2 < 64 then return m.z end
         end
     end
+    local ok, h = pcall(N.np_height, name, x, y)   -- v7.61: not in view: as seen before / the list
+    return ok and h or nil
 end
 function N.mesh_dense(pts, uses, why, sleep, done)
     local M = N.mesh()
@@ -7125,6 +7090,292 @@ function N.ml_tick(now)
 end
 windower.register_event('unload', function() pcall(N.ml_save) end)
 windower.register_event('logout', function() pcall(N.ml_save) end)
+-- ===========================================================================
+-- v7.61 (Mark, 12-27: "similar to how aa scans mobs near them, can we also have
+-- aa scan NPCs and objects, and then validate/verify it in the aa nav database,
+-- and add them / update them if they are missing or incorrect? ... keep as much
+-- of this as possible in storage, so we are keeping the memory of the game light")
+--   data/npcs/<zone>.txt, one line per NPC / object (tabs):
+--     index  name  x  y  height  flags  last seen (days)  visits  moves
+--   flags: o = the shipped list (nav_npcs.lua) has it there (3y), m = the list
+--   has it somewhere else, n = not in the list, r = it walks around / moves,
+--   L = from the old data/nav_npcs_seen.lua (no index / height yet).
+--   In memory: only the zone you are in, dropped when you leave; the spots of
+--   warp NPCs (a few dozen). Searches read the files and let go of them.
+--   Every 2 s up to 150 of the zone's NPC indexes are looked at; a new round
+--   starts once you moved 12y (or after a minute). An NPC counts once it was
+--   seen twice at the same spot. Monsters, pets, Trusts, players and the Mog
+--   House are left out. aa nav npcs / aa nav npc <name>: what AA has.
+-- ===========================================================================
+N.NP_SKIP = {['Treasure Casket'] = true, ['Sturdy Pyxis'] = true, ['Riftworn Pyxis'] = true}
+function N.np_dir() return windower.addon_path .. 'data/npcs/' end
+function N.np_parse(line)
+    local i, name, x, y, h, fl, last, k, mv = line:match('^(%d+)\t([^\t]+)\t(%-?[%d%.]+)\t(%-?[%d%.]+)\t(%-?[%d%.]*)\t(%a*)\t(%d+)\t(%d+)\t(%d+)')
+    if not i then return nil end
+    return {i = tonumber(i), name = name, x = tonumber(x), y = tonumber(y), h = tonumber(h), fl = fl, last = tonumber(last), k = tonumber(k), mv = tonumber(mv)}
+end
+function N.np_read(z, fn)
+    local fh = io.open(N.np_dir() .. z .. '.txt', 'r')
+    if not fh then return end
+    for line in fh:lines() do
+        local r = N.np_parse(line)
+        if r then fn(r, z) end
+    end
+    fh:close()
+end
+function N.np_write(z, recs)
+    local dir = N.np_dir()
+    if windower.create_dir and not (windower.dir_exists and windower.dir_exists(dir)) then pcall(windower.create_dir, dir) end
+    table.sort(recs, function(a, b) if a.i ~= b.i then return a.i < b.i end return a.name < b.name end)
+    local out = {}
+    for _, r in ipairs(recs) do
+        out[#out + 1] = string.format('%d\t%s\t%.1f\t%.1f\t%s\t%s\t%d\t%d\t%d', r.i, r.name, r.x, r.y,
+            r.h and string.format('%.1f', r.h) or '', r.fl, r.last, r.k, r.mv)
+    end
+    local text = table.concat(out, '\n') .. '\n'
+    local fh = io.open(dir .. z .. '.txt', 'w')
+    if not fh then return false end
+    fh:write(text); fh:close()
+    pcall(N.sync_write, 'npcs_' .. my_name() .. '_' .. z .. '.txt', text)
+    return true
+end
+-- the old single file -> one file per zone (once)
+function N.np_migrate()
+    if N.NP_MIG then return end
+    N.NP_MIG = true
+    local path = windower.addon_path .. 'data/nav_npcs_seen.lua'
+    local chunk = loadfile(path)
+    if not chunk then return end
+    local ok, S = pcall(chunk)
+    if not (ok and type(S) == 'table') then return end
+    local zones, all = {}, true
+    for k, p in pairs(S) do
+        local name, z = tostring(k):match('^(.-)\t(%d+)$')
+        z = tonumber(z)
+        if name and name ~= '' and type(p) == 'table' and tonumber(p[1]) and tonumber(p[2]) and not N.NP_SKIP[name] then
+            zones[z] = zones[z] or {}
+            table.insert(zones[z], {i = 0, name = name, x = p[1], y = p[2], fl = 'L', last = 0, k = 1, mv = 0})
+        end
+    end
+    for z, recs in pairs(zones) do
+        local have = {}
+        N.np_read(z, function(r) have[r.name] = true; recs[#recs + 1] = r end)
+        for q = #recs, 1, -1 do if recs[q].i == 0 and recs[q].last == 0 and have[recs[q].name] then table.remove(recs, q) end end
+        if not N.np_write(z, recs) then all = false end
+    end
+    if all then os.remove(path .. '.old'); os.rename(path, path .. '.old') end
+end
+-- every saved NPC of every zone: fn(record, zone) -- nothing is kept
+function N.np_each(fn)
+    N.np_migrate()
+    if N.NP and N.NP.dirty then N.np_save() end
+    local list = windower.get_dir and windower.get_dir(N.np_dir())
+    for _, f in pairs(type(list) == 'table' and list or {}) do
+        local z = tonumber(tostring(f):match('^(%d+)%.txt$'))
+        if z then N.np_read(z, fn) end
+    end
+end
+-- {[zone] = {[name] = {x, y}}} of warp NPCs and entrances only (kept: a few dozen)
+function N.np_iswarp(name)
+    if not N.NP_ENT then
+        N.NP_ENT = {}
+        for _, b in pairs(ENTER_SPOTS) do N.NP_ENT[b.name] = true end
+    end
+    return N.NP_ENT[name] or map_of_npc(name, 'warp') ~= nil
+end
+function N.np_warps()
+    if not N.NPW then
+        local W, memo = {}, {}
+        N.np_each(function(r, z)
+            if memo[r.name] == nil then memo[r.name] = N.np_iswarp(r.name) and true or false end
+            if memo[r.name] then W[z] = W[z] or {}; W[z][r.name] = {r.x, r.y} end
+        end)
+        N.NPW = W
+    end
+    return N.NPW
+end
+-- the shipped list's rows for one zone: name -> {{x, y, h}}
+function N.np_list(z)
+    local out = {}
+    local fh = io.open(windower.addon_path .. 'nav_npcs.lua', 'r')
+    if not fh then return out end
+    local key = '\\t' .. z .. '\\t'
+    for line in fh:lines() do
+        if line:find(key, 1, true) then
+            local s = line:match('^"(.*)",?%s*$')
+            if s then
+                s = s:gsub('\\t', '\t'):gsub('\\(.)', '%1')
+                local name, zz, x, y, _, h = s:match('^([^\t]+)\t(%d+)\t(%-?%d+)\t(%-?%d+)\t?([^\t]*)\t?(%-?%d*)')
+                if name and tonumber(zz) == z then
+                    out[name] = out[name] or {}
+                    table.insert(out[name], {tonumber(x), tonumber(y), tonumber(h)})
+                end
+            end
+        end
+    end
+    fh:close()
+    return out
+end
+-- the zone you are in (read from disk when first needed)
+function N.np_zone()
+    local z = zone_id()
+    local Z = N.NP
+    if Z and Z.zone == z then return Z end
+    if Z then N.np_save() end
+    N.np_migrate()
+    Z = {zone = z, by = {}, old = {}, s = {}, t0 = os.clock(), saved = os.clock(), add = 0, fix = 0, ok = 0}
+    N.np_read(z, function(r) if r.i == 0 then Z.old[r.name] = r else Z.by[r.i] = r end end)
+    N.NP = Z
+    return Z
+end
+function N.np_save()
+    local Z = N.NP
+    if not (Z and Z.dirty) then return end
+    Z.dirty, Z.saved = false, os.clock()
+    local recs = {}
+    for _, r in pairs(Z.by) do recs[#recs + 1] = r end
+    for _, r in pairs(Z.old) do recs[#recs + 1] = r end
+    N.np_write(Z.zone, recs)
+end
+function N.np_height(name, x, y)
+    local Z = N.np_zone()
+    for _, r in pairs(Z.by) do
+        if r.name == name and r.h and (r.x - x) ^ 2 + (r.y - y) ^ 2 < 64 then return r.h end
+    end
+    Z.list = Z.list or N.np_list(Z.zone)
+    for _, p in ipairs(Z.list[name] or {}) do
+        if p[3] and (p[1] - x) ^ 2 + (p[2] - y) ^ 2 < 64 then return p[3] end
+    end
+end
+-- seen twice at the same spot: check it against the list and what AA has
+function N.np_commit(Z, m)
+    local today = math.floor(os.time() / 86400)
+    Z.list = Z.list or N.np_list(Z.zone)
+    local x, y, h = m.x, m.y, tonumber(m.z)
+    local best
+    for _, p in ipairs(Z.list[m.name] or {}) do
+        local d = math.sqrt((p[1] - x) ^ 2 + (p[2] - y) ^ 2)
+        if not best or d < best then best = d end
+    end
+    local fl = not best and 'n' or best <= 3 and 'o' or 'm'
+    local r = Z.by[m.index]
+    if r and r.name == m.name then
+        if (r.x - x) ^ 2 + (r.y - y) ^ 2 > 4 or (h and (not r.h or math.abs(r.h - h) > 2)) then
+            r.mv = r.mv + 1
+            r.x, r.y, r.h = x, y, h
+        end
+        r.k, r.last = r.k + 1, today
+        r.fl = fl .. ((r.fl:find('r') or r.mv >= 3) and 'r' or '')
+    else
+        r = {i = m.index, name = m.name, x = x, y = y, h = h, fl = fl, last = today, k = 1, mv = 0}
+        Z.by[m.index] = r
+        if fl == 'n' then
+            Z.add = Z.add + 1
+            dbg(string.format('npcs: not in the list -- %s (%.0f, %.0f).', m.name, x, y))
+        elseif fl == 'm' then
+            Z.fix = Z.fix + 1
+            dbg(string.format('npcs: %s is at (%.0f, %.0f), %.0fy from the list\'s spot.', m.name, x, y, best))
+        else Z.ok = Z.ok + 1 end
+    end
+    Z.old[m.name] = nil
+    if N.NPW and N.np_iswarp(m.name) then
+        N.NPW[Z.zone] = N.NPW[Z.zone] or {}
+        N.NPW[Z.zone][m.name] = {x, y}
+    end
+    Z.dirty = true
+end
+function N.np_tick(now)
+    if opt('npc_learn') == false then return end
+    local z = zone_id()
+    if z == 0 or in_mog_house() then
+        if N.NP then N.np_save(); N.NP = nil end
+        return
+    end
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and tonumber(me.x)) or (me.x == 0 and me.y == 0) then return end
+    local Z = N.np_zone()
+    if now - Z.t0 < 6 then return end   -- just zoned: let them load
+    if Z.dirty and now - Z.saved > 120 then N.np_save() end
+    if not Z.cand then   -- the zone's own indexes (pets, Trusts and players are 1024 and up)
+        local list = windower.ffxi.get_mob_list() or {}
+        Z.cand = {}
+        for i, name in pairs(list) do
+            if type(i) == 'number' and i > 0 and i < 1024 and type(name) == 'string' and name ~= '' and not name:find('[\t\n]') and not N.NP_SKIP[name] then
+                Z.cand[#Z.cand + 1] = i
+            end
+        end
+    end
+    local C = Z.cand
+    if not Z.at then   -- between rounds
+        local moved = not Z.rx or (me.x - Z.rx) ^ 2 + (me.y - Z.ry) ^ 2 > 144
+        if not (moved or now - Z.rt > 60 or (Z.pend and now - Z.rt > 4)) then return end
+        Z.at, Z.rx, Z.ry, Z.rt, Z.pend = #C, me.x, me.y, now, nil
+    end
+    local n = 0
+    while Z.at > 0 and n < 150 do   -- from the end, so finished ones can go out of the list
+        n = n + 1
+        local i = C[Z.at]
+        local m = windower.ffxi.get_mob_by_index(i)
+        local out = false
+        if m and m.spawn_type == 16 then out = true   -- a monster: the mob list's
+        elseif m and m.is_npc and m.valid_target and m.spawn_type ~= 14 and tonumber(m.x) and not (m.x == 0 and m.y == 0)
+               and type(m.name) == 'string' and m.name ~= '' and not m.name:find('[\t\n]') and (tonumber(m.distance) or 9999) < 2500 then
+            local s = Z.s[i]
+            if not s then Z.s[i] = {m.x, m.y}; Z.pend = true
+            elseif (s[1] - m.x) ^ 2 + (s[2] - m.y) ^ 2 > 1 then   -- it walks
+                local r = Z.by[i]
+                if r then
+                    if not r.fl:find('r') then r.fl = r.fl .. 'r'; Z.dirty = true end
+                else
+                    N.np_commit(Z, m)
+                    Z.by[i].fl = Z.by[i].fl .. 'r'
+                end
+                out = true
+            else N.np_commit(Z, m); out = true end
+            if out then Z.s[i] = nil end
+        end
+        if out then C[Z.at] = C[#C]; C[#C] = nil end
+        Z.at = Z.at - 1
+    end
+    if Z.at <= 0 then Z.at = nil end
+end
+function N.np_info(q, reply)
+    if q then
+        local k = 0
+        N.np_each(function(r, z)
+            if r.name:lower():find(q, 1, true) then
+                k = k + 1
+                if k <= 8 then
+                    reply(string.format('%s (%s): X %.0f, Y %.0f%s -- %s%s, seen on %d visit%s%s.', r.name, zname(z), r.x, r.y,
+                        r.h and string.format(', height %.0f', r.h) or '',
+                        r.fl:find('o') and 'same as the list' or r.fl:find('m') and 'the list has another spot' or r.fl:find('n') and 'not in the list' or 'seen earlier, not checked yet',
+                        r.fl:find('r') and ', moves around' or '', r.k, r.k == 1 and '' or 's',
+                        r.last > 0 and os.date(', last on %m-%d', r.last * 86400 + 43200) or ''))
+                end
+            end
+        end)
+        if k == 0 then reply('nav: no NPC or object "' .. q .. '" seen in game yet (aa nav ' .. q .. ' looks in the shipped list too).')
+        elseif k > 8 then reply(string.format('... and %d more.', k - 8)) end
+        return
+    end
+    if N.NP and N.NP.dirty then N.np_save() end
+    local zs, all, here, by = {}, 0, 0, {o = 0, m = 0, n = 0, L = 0, r = 0}
+    local me_z = zone_id()
+    N.np_each(function(r, z)
+        all = all + 1; zs[z] = true
+        if z == me_z then
+            here = here + 1
+            for f in r.fl:gmatch('.') do by[f] = (by[f] or 0) + 1 end
+        end
+    end)
+    local nz = 0
+    for _ in pairs(zs) do nz = nz + 1 end
+    reply(string.format('NPCs / objects seen in %s: %d -- %d as in the list, %d at another spot, %d not in the list, %d not checked yet; %d move around.',
+        zname(me_z), here, by.o, by.m, by.n, by.L, by.r))
+    reply(string.format('In all: %d in %d zones, on disk (data/npcs)%s.', all, nz, opt('npc_learn') == false and ' -- learning is off (nav.npc_learn = false)' or ''))
+end
+windower.register_event('unload', function() pcall(N.np_save) end)
+windower.register_event('logout', function() pcall(N.np_save); N.NP = nil end)
 -- ---- search / info / farm --------------------------------------------------
 -- mobs whose name hit()s, across all zones (read for this search only)
 function N.mob_matches(hit, max)
