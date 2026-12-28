@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.80'
+_addon.version  = '7.81'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17599,6 +17599,9 @@ v7.80 - Far from a book / Home Point: warp item first (Mark, 12-28: "'//aa nav
         Survival Guide 663y away won). Now only one within nav.book_near
         (100y) does; farther, the fastest way is on top, so a single match
         starts the warp right away.
+v7.81 - aa nav with one match goes right away (Mark, 12-28: "if there is only one
+        match/route, then use it right away instead of opening the gui").
+        Several matches still open the list to pick from.
 ]]
 
 

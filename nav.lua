@@ -3813,6 +3813,14 @@ function aa_nav_command(ctx, words, reply)
         gui_close()
         return reply('nav: nothing matches "' .. q .. '".')
     end
+    -- v7.81 (Mark, 12-28: "if there is only one match/route, then use it right away
+    -- instead of opening the gui"): one match -- off by its fastest way now
+    if #rows == 1 and not rows[1].trade and rows[1].opt then
+        gui_close()
+        N.gui_party = false
+        reply(string.format('nav: one match -- %s.', tostring(rows[1].label)))
+        return run_option(rows[1].opt, ctx, rows[1].label, rows[1].code)
+    end
     gui_show(q, rows)
     N.gui_party = false
 end
