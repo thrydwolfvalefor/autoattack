@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.47'
+_addon.version  = '7.48'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17338,6 +17338,13 @@ v7.47 - Drops from the web; pick who to farm (Mark, 12-27: "crawl the
           the rates (tracked %, or the grade's ~%), NM / mob, zone and how it
           comes -- click one, or aa farm <item> [N] from <#> (all = the mixed
           plan). aa pops shows the rates the same way.
+v7.48 - Pop farm keeps only its part of the pop list (Mark, 12-27: "So the
+        full mob DB is pulled into memory, not just the mobs needed for the
+        farm?"). aa farm <item> held the whole parsed pop list (~3.9 MB) while
+        it ran; now only what its plan can reach (the item, who drops it,
+        their ??? pops and those pop items' droppers -- a few KB). The mob
+        list (aa_mobs) was already read for the current zone only, the NM
+        list only for a moment.
 ]]
 
 

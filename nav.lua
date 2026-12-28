@@ -8593,6 +8593,53 @@ function N.pf_loop(PF)
     end
 end
 -- aa farm <pop item | key item> [N]: true when it took the command
+-- v7.48 (Mark, 12-27: "So the full mob DB is pulled into memory, not just the
+-- mobs needed for the farm?"): the pop farm kept the whole parsed pop list
+-- (about 3.9 MB) for as long as it ran. Now it keeps only the part its plan
+-- can reach -- the item / key item, every mob and NM that drops it, their ???
+-- pops, those pop items' / key items' droppers, and so on (a few KB).
+function N.pops_subset(P, kind, id)
+    local S = {nm = {}, drop = {}, red = P.red, iname = {}, kname = {}, by_item = {}, by_ki = {}}
+    local seen_i, seen_k, seen_d, seen_n = {}, {}, {}, {}
+    local qi, qk = {}, {}
+    if kind == 'item' then qi[1] = id else qk[1] = id end
+    local function add_d(d)
+        if seen_d[d] then return end
+        seen_d[d] = true
+        S.drop[#S.drop + 1] = d
+        for _, it in ipairs(d.items) do S.iname[it.id] = P.iname[it.id] end
+        for _, k in ipairs(d.kis) do S.kname[k] = P.kname[k] end
+        if d.nm then
+            for _, n in ipairs(P.nm) do
+                if n.name == d.name and n.zone == d.zone and not seen_n[n] then
+                    seen_n[n] = true
+                    S.nm[#S.nm + 1] = n
+                    for _, i in ipairs(n.items) do qi[#qi + 1] = i end
+                    for _, k in ipairs(n.kis) do qk[#qk + 1] = k end
+                end
+            end
+        end
+    end
+    while #qi > 0 or #qk > 0 do
+        local i = table.remove(qi)
+        if i and not seen_i[i] then
+            seen_i[i] = true
+            S.iname[i] = P.iname[i]
+            for _, s in ipairs(P.by_item[i] or {}) do add_d(s.d) end
+        end
+        local k = table.remove(qk)
+        if k and not seen_k[k] then
+            seen_k[k] = true
+            S.kname[k] = P.kname[k]
+            for _, s in ipairs(P.by_ki[k] or {}) do add_d(s.d) end
+        end
+    end
+    for _, d in ipairs(S.drop) do
+        for _, it in ipairs(d.items) do local l = S.by_item[it.id] or {}; l[#l + 1] = {d = d, ch = it.ch}; S.by_item[it.id] = l end
+        for _, k in ipairs(d.kis) do local l = S.by_ki[k] or {}; l[#l + 1] = {d = d}; S.by_ki[k] = l end
+    end
+    return S
+end
 function N.pf_start(ctx, words, reply)
     local ws = {}
     for _, w in ipairs(words) do ws[#ws + 1] = tostring(w) end
@@ -8642,6 +8689,9 @@ function N.pf_start(ctx, words, reply)
     local mh = N.pf_mh_items(P, steps)
     if #mh > 0 and not in_mog_house() then N.pf_warn(PF, mh); return true end
     PF.mh = mh
+    PF.P = N.pops_subset(P, kind, id)   -- v7.48: only what this plan can reach
+    P = nil
+    collectgarbage('collect')
     N.PF = PF
     reply(string.format('%s: pop farm %s -- %s; step by step, the plan worked out again after each (aa farm stop ends it).', my_name(), label,
         want and string.format('until you have %d (every bag; %d now)', want, N.pf_have(PF)) or (kind == 'ki' and 'until you have the key item' or 'no count: keeps going')))
