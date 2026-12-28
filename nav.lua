@@ -13540,7 +13540,57 @@ function N.vw_popped(V, before)
         end
     end
 end
+-- v7.91 (Mark, 12-28: "try to avoid the /heal near an aggresive mob so that we
+-- don't get aggro"): a live mob within 20y that would aggro you (aggressive in
+-- the zone's mob data, sight / hearing / magic / low HP, and not too low a level
+-- for you -- nav.stealth_gap) -> the nearest such, or nil
+function N.vw_threat()
+    local p = windower.ffxi.get_player()
+    local me_m = windower.ffxi.get_mob_by_target('me')
+    if not (p and me_m and me_m.x and N.mob_zone_read) then return nil end
+    local z = zone_id()
+    local S = N.STZ
+    if not (S and S.zone == z) then S = {zone = z, data = N.mob_zone_read(z)}; N.STZ = S end
+    S.t = os.clock()
+    local lvl = tonumber(p.main_job_level) or 99
+    local gap = tonumber(opt('stealth_gap')) or 10
+    local agg = {}
+    for _, e in ipairs(S.data and S.data.list or {}) do
+        local f = e.flags or ''
+        if f:find('A') and (e.lmax or lvl) + gap >= lvl then agg[e.name:lower()] = true end
+    end
+    local best, bd
+    for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
+        if mb and mb.spawn_type == 16 and mb.x and mb.name and (mb.hpp or 0) > 0 and (mb.claim_id or 0) == 0
+           and agg[mb.name:lower()] then
+            local d = math.sqrt((mb.x - me_m.x) ^ 2 + (mb.y - me_m.y) ^ 2)
+            if d <= 20 and (not bd or d < bd) then best, bd = mb, d end
+        end
+    end
+    return best, bd
+end
 function N.vw_heal(V)
+    do   -- v7.91: not next to a mob that would aggro -- step away first
+        local th, td = N.vw_threat()
+        if th then
+            local m = windower.ffxi.get_mob_by_target('me')
+            if m and m.x then
+                local dx, dy = m.x - th.x, m.y - th.y
+                local n = math.sqrt(dx * dx + dy * dy)
+                if n < 0.1 then dx, dy, n = 1, 0, 1 end
+                local step = 28 - td
+                N.vw_say(V, string.format('%s (aggressive) is %dy away -- stepping %dy off before resting.', th.name, math.floor(td + 0.5), math.floor(step + 0.5)))
+                N.mw_nm_start('a spot away from ' .. th.name, zone_id(), m.x + dx / n * step, m.y + dy / n * step, V.ctx)
+                local t0 = os.clock()
+                coroutine.sleep(1)
+                while N.VW == V and N.MW and os.clock() - t0 < 20 do coroutine.sleep(0.5) end
+                if N.MW then windower.ffxi.run(false); N.MW = nil end
+                V.moved = (V.moved or 0) + 1
+                if V.moved <= 3 then return {kind = 'moved'} end
+            end
+        end
+        V.moved = 0
+    end
     local p = me()
     if not p or p.status ~= 0 then return nil end
     if N.mounted and N.mounted() then N.dismount_wait() end
@@ -13682,6 +13732,8 @@ function N.vw_loop(V)
                     if r and r.pop then
                         N.vw_fight(V, r.pop)
                         V.empty = 0
+                    elseif r and r.kind == 'moved' then   -- v7.91: stepped off an aggressive mob, rest from here
+                        coroutine.sleep(0.5)
                     elseif not r or r.kind == 'none' then
                         V.none = (V.none or 0) + 1
                         if V.none >= 3 then
@@ -13733,7 +13785,7 @@ function N.vw_loop(V)
                                     N.vw_say(V, string.format('faint light (one is alive, 300y+ away) -- scouting %s %dy (%d of 6).',
                                         N.vw_dirtxt(dx, dy), math.floor(step + 0.5), V.wander))
                                 end
-                                N.mw_nm_start('the abyssite\'s beam', z, tx, ty, V.ctx)
+                                N.mw_nm_start('the spot the abyssite pointed to', z, tx, ty, V.ctx)   -- v7.91: was "the abyssite's beam"
                                 local t0 = os.clock()
                                 coroutine.sleep(1)
                                 while N.VW == V and N.MW and os.clock() - t0 < 90 do coroutine.sleep(0.5) end

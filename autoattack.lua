@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.90'
+_addon.version  = '7.91'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17679,6 +17679,12 @@ v7.90 - No Trusts on the way out of a zone (Mark, 12-28: "for aa farm, don't pul
         warp being walked to or used, a zone line being walked to, the farm
         working out its trip (first 8 s) -- and are called once you are in
         the zone you farm (or walk a field to get there).
+v7.91 - Voidwalker farm doesn't rest next to aggressive mobs (Mark, 12-28: "try
+        to avoid the /heal near an aggresive mob so that we don't get
+        aggro"). Before each /heal, a live mob within 20y that would aggro
+        you (aggressive in the zone's mob data and not too low a level for
+        you) makes AA step ~28y away from it first. The walk target is now
+        called "the spot the abyssite pointed to" (was "the abyssite's beam").
 ]]
 
 
