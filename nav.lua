@@ -13252,7 +13252,10 @@ end
 -- Every abyssite line is logged ("voidwalker:") so the wording can be tightened.
 -- ===========================================================================
 N.VW_KI = {clear = 1253, colorful = 1254}
-N.VW_ZONES = {101, 104, 81, 82}   -- East Ronfaure, Jugner Forest, and their [S]
+-- v7.84 (Mark, 12-28: "since this Yacumama is spotted primarily in East Ronfaure &
+-- (S), lets focus on the NMs in East Ronfaure & (S) that can drop the colorful
+-- abyssite"): East Ronfaure and East Ronfaure [S] only (Jugner Forest dropped)
+N.VW_ZONES = {101, 81}
 N.VW_T = {
     ['yacumama'] = {name = 'Yacumama', tier = 2},
     ['quagmire pugil'] = {name = 'Quagmire Pugil', tier = 1},

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.83'
+_addon.version  = '7.84'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17635,6 +17635,10 @@ v7.83 - Voidwalker NMs: aa farm Yacumama (Mark, 12-28: "I don't have the
           the reading to the game's exact wording
         aa farm Quagmire Pugil / Sunderclaw hunt those; aa farm stop / aa stop
         end it.
+v7.84 - Voidwalker farm stays in East Ronfaure and East Ronfaure [S] (Mark,
+        12-28: "lets focus on the NMs in East Ronfaure & (S) that can drop the
+        colorful abyssite") -- Quagmire Pugil / Sunderclaw there for the
+        Colorful Abyssite, then Yacumama; Jugner Forest is left out.
 ]]
 
 
