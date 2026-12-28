@@ -299,11 +299,16 @@ end
 -- there (an Instant Warp used right after) was learned as "the Curio Vendor
 -- Moogle takes you to Tavnazian Safehold" (Asrahd: to Mog Garden) -- neither is
 -- learned, planned or kept now. (Green Thumb Moogle really moves you: not here.)
-N.not_zoner = {['Curio Vendor Moogle'] = true, ['Asrahd'] = true, ['Gate Guard'] = true}
+N.not_zoner = {['Curio Vendor Moogle'] = true, ['Asrahd'] = true, ['Gate Guard'] = true,
+    ['Greeter Moogle'] = true, ['Monberaux'] = true, ['Shemo'] = true, ['Gorpa-Masorpa'] = true, ['Mighty Fist'] = true}   -- v7.74 (Mark: "now its warping via greeter moogle?")
+-- v7.74: a conquest gate guard ("Achantere, T.K.") sells, it never moves you
+function N.is_not_zoner(name)
+    return name and (N.not_zoner[name] or name:find(', [TIW]%.[KMW]%.$')) and true or false
+end
 local function add_route(key, L)
     local z, name, to = tostring(key):match('^npc:(%d+):(.-):(%d+)$')
     if not z or type(L) ~= 'table' then return end
-    if N.not_zoner[name] then return end   -- v7.73
+    if N.is_not_zoner(name) then return end   -- v7.73
     if N.pcs and N.pcs[name] then return end   -- v6.14: a menu your own character opened (Sortie gadget...) is no NPC
     z, to = tonumber(z), tonumber(to)
     for _, tr in ipairs(TR_FROM[z] or {}) do
@@ -659,7 +664,7 @@ local function load_char()
         local gone = 0
         for k in pairs(N.learned) do
             local who = type(k) == 'string' and k:match('^npc:%d+:(.-):%d+')
-            if who and N.not_zoner[who] then N.learned[k] = nil; gone = gone + 1 end
+            if who and N.is_not_zoner(who) then N.learned[k] = nil; gone = gone + 1 end
         end
         if gone > 0 then pcall(save_learned) end
     end
@@ -3288,9 +3293,11 @@ end)
 
 -- v5.33: an item used by you (ring, Instant Warp -- by nav, aa warp or by hand): its reuse timer starts
 windower.register_event('action', function(act)
-    if not (act and act.category == 5) then return end
+    if not (act and (act.category == 5 or act.category == 4)) then return end
     local m = windower.ffxi.get_mob_by_target('me')
     if not (m and act.actor_id == m.id) then return end
+    N.self_warp_t = os.clock()   -- v7.74: an item / spell of yours: a zone change after it isn't an NPC's
+    if act.category ~= 5 then return end
     local it = res.items[act.param]
     if not it then return end
     for _, x in ipairs(ITEMS) do
@@ -3312,7 +3319,10 @@ windower.register_event('zone change', function(new_id, old_id)
     N.choice = nil
     local fixed = ch and FIXED_ONLY[ch.zone .. ':' .. ch.name]   -- v5.24: "return from whence you came" isn't a route
     if ch and fixed and not fixed[new_id] then ch = nil end
-    if ch and N.not_zoner[ch.name] then ch = nil end   -- v7.73: a shop never moved you
+    if ch and N.is_not_zoner(ch.name) then ch = nil end   -- v7.73: a shop never moved you
+    -- v7.74: you used an item (Warp Ring, Instant Warp...) or cast (Warp, Teleport)
+    -- after that talk: that moved you, not the NPC
+    if ch and N.self_warp_t and N.self_warp_t >= ch.t then ch = nil end
     if ch and os.clock() - ch.t < 30 and new_id ~= ch.zone then
         local k = 'npc:' .. ch.zone .. ':' .. ch.name .. ':' .. new_id
         -- v5.32: NPCs that sell a key item: the choice made WITHOUT it (buy and

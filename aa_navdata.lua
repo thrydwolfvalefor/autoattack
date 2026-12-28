@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v7.73 -- built by make_release.py
--- from: GitHub aa_navdata.lua (83 + 0), aa_navdata.lua (81 + 0), nav_learned.lua (109), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v7.74 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (83 + 0), aa_navdata.lua (72 + 0), nav_learned.lua (99), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "7.73",
+version = "7.74",
 learned = {
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
@@ -26,29 +26,19 @@ learned = {
     ["npc:137:Veridical Conflux:182"] = {menu = 44, opt = 99, unk = 0, x = 239, y = -248, tx = -420, ty = -32, seq = "44,999,0,1;44,99,0,0"},
     ["npc:162:Valhallan Rift:278"] = {menu = 121, opt = 2, unk = 0, x = -554, y = 54, tx = 17, ty = 0, seq = "121,1,0,1;121,2,0,0"},
     ["npc:182:Veridical Conflux:137"] = {menu = 1004, opt = 0, unk = 0, x = -420, y = -38, tx = 239, ty = -245},
-    ["npc:231:Achantere, T.K.:256"] = {menu = 32762, opt = 32929, unk = 0, x = -247, y = 41, tx = -85, ty = -31, seq = "32762,32929,0,1;32762,32929,0,0"},
     ["npc:231:Trisvain:130"] = {menu = 892, opt = 0, unk = 16384, x = 28, y = 85, tx = -501, ty = 166},
-    ["npc:232:Greeter Moogle:26"] = {menu = 806, opt = 0, unk = 16384, x = 63, y = -127, tx = -2, ty = 106, seq = "806,25,0,1;806,26,0,1;806,2107,0,1;806,0,16384,0"},
     ["npc:232:Mog Dinghy:280"] = {menu = 808, opt = 1, unk = 0, x = 22, y = -51, tx = -3, ty = -5},
     ["npc:232:Skipper Moogle:280"] = {menu = 809, opt = 0, unk = 16384, x = 26, y = -52, tx = -3, ty = -5},
     ["npc:233:Faurie:231"] = {menu = 506, opt = 0, unk = 0},
     ["npc:236:Mog Dinghy:280"] = {menu = 440, opt = 1, unk = 0, x = 81, y = -174, tx = -3, ty = -5},
     ["npc:236:Skipper Moogle:280"] = {menu = 441, opt = 0, unk = 16384, x = 75, y = -177, tx = -3, ty = -5},
-    ["npc:237:Mighty Fist:50"] = {menu = 566, opt = 0, unk = 0, x = -45, y = -32, tx = -20, ty = -20},
-    ["npc:237:Mighty Fist:94"] = {menu = 566, opt = 0, unk = 0, x = -45, y = -32, tx = -39, ty = 106},
     ["npc:240:Mog Dinghy:280"] = {menu = 896, opt = 1, unk = 0, x = -197, y = 70, tx = -3, ty = -5},
     ["npc:240:Skipper Moogle:280"] = {menu = 897, opt = 0, unk = 16384, x = -194, y = 67, tx = -3, ty = -5},
-    ["npc:244:Monberaux:160"] = {menu = 10238, opt = 0, unk = 0, x = -42, y = -2, tx = -76, ty = 60},
-    ["npc:244:Monberaux:256"] = {menu = 10238, opt = 0, unk = 0, x = -42, y = -2, tx = -85, ty = -31},
-    ["npc:244:Monberaux:276"] = {menu = 10238, opt = 0, unk = 0, x = -42, y = -2, tx = 748, ty = 20},
     ["npc:246:Joachim:102"] = {menu = 328, opt = 0, unk = 0, x = -53, y = -10, tx = -561, ty = 641},
     ["npc:246:Joachim:103"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 365, ty = -120},
     ["npc:246:Joachim:104"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 244, ty = 8},
     ["npc:246:Joachim:106"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = -73, ty = 600},
     ["npc:246:Joachim:107"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 340, ty = -675},
-    ["npc:246:Shemo:256"] = {menu = 353, opt = 0, unk = 0, x = -55, y = 11, tx = -101, ty = -16},
-    ["npc:249:Gorpa-Masorpa:160"] = {menu = 386, opt = 0, unk = 16384, x = -28, y = 53, tx = -75, ty = 60, seq = "386,5,0,1;386,7,0,1;386,5,0,1;386,7,1,1;386,5,1,1;386,0,16384,0"},
-    ["npc:249:Gorpa-Masorpa:256"] = {menu = 386, opt = 0, unk = 16384, x = -28, y = 53, tx = -85, ty = -31, seq = "386,5,0,1;386,1,0,1;386,2,0,1;386,3,0,1;386,0,16384,0"},
     ["npc:254:Conflux Surveyor:257"] = {menu = 2001, opt = 0, unk = 16384, x = -530, y = -778, tx = -50, ty = -95},
     ["npc:256:Dangueubert:280"] = {menu = 546, opt = 1, unk = 0},
     ["npc:257:Cunegonde:280"] = {menu = 575, opt = 1, unk = 0, x = -56, y = -130, tx = -3, ty = -5},

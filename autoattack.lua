@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.73'
+_addon.version  = '7.74'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17540,6 +17540,15 @@ v7.73 - Shops never move you (Mark, 12-28: "//aa nav Hovering Hotpot, its trying
         Asrahd as a way to Mog Garden; both shipped in aa_navdata. The Curio
         Vendor Moogle, Asrahd and Gate Guards are never learned or planned as
         zone moves now, and those entries are dropped at load.
+v7.74 - More wrong "this NPC moves you" entries (Mark, 12-28: "now its warping via
+        greeter moogle?"). Same cause as v7.73: talk to an NPC, then warp
+        yourself within 30 s. Now: a zone change after an item or spell of
+        your own (Warp Ring, Instant Warp, Warp, Teleport) is never learned as
+        the NPC's; the Greeter Moogle, Monberaux, Shemo and the conquest gate
+        guards (", T.K." / ", I.M." / ", W.W.") are never zone moves -- those
+        learned (and shipped) entries are dropped. Also Gorpa-Masorpa and
+        Mighty Fist: each "went" to two zones with the same answers, landing
+        where a Warp Ring / Home Point puts you.
 ]]
 
 
