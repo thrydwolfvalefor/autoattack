@@ -6304,9 +6304,18 @@ end
 -- farm walks to the NM's own spot (where farms saw it, else a listed spot away
 -- from the placeholders), looks, and goes back to the placeholder's spot in time
 -- for it; again every 2 min.
+-- v7.72 (Mark, 12-28: "the stat is '1 hour minimum respawn window.' So when we find
+-- that stat, we don't want to change to spawn timer to 90 or 120 minutes just
+-- because we had a spawn that way... The min is still the min spawn time"): a
+-- lottery NM's pop after its window is open comes whenever its placeholder rolls
+-- it -- that's chance, not its window. The window is nav.farm_nm_window (3600 s)
+-- and a pop timed sooner than that can only lower it (v7.68 took the first pop it
+-- timed: La Velue up 98:06 after a kill made it 98 min).
 function N.nm_win_len(G)
     local k = 'nmwin:' .. tostring(G.zone) .. ':' .. G.name
-    return tonumber(N.learned[k]) or tonumber(opt('farm_nm_window')) or 3600
+    local def = tonumber(opt('farm_nm_window')) or 3600
+    local l = tonumber(N.learned[k])
+    return (l and l < def) and l or def
 end
 function N.nm_win_setup(G, e)
     G.kill_t = tonumber(N.learned['nmkill:' .. tostring(G.zone) .. ':' .. G.name])
@@ -6331,12 +6340,14 @@ function N.nm_win_seen(G)
     local dt = os.time() - G.kill_t
     if dt < 300 or dt > 6 * 3600 then return end
     local k = 'nmwin:' .. tostring(G.zone) .. ':' .. G.name
-    local old = tonumber(N.learned[k])
-    if not old or dt < old then
+    local old = N.nm_win_len(G)   -- v7.72: only a pop sooner than the window there is lowers it
+    if dt < old then
         N.learned[k] = dt
         pcall(save_learned)
         pcall(N.sync_nav_save)
         dbg(string.format('farm: %s up %d:%02d after its last kill -- its window is at most that (kept).', G.name, math.floor(dt / 60), dt % 60))
+    else
+        dbg(string.format('farm: %s up %d:%02d after its last kill -- its window stays %d min (a later pop is the placeholder\'s luck).', G.name, math.floor(dt / 60), dt % 60, math.floor(old / 60)))
     end
 end
 function N.nm_win_open(G)

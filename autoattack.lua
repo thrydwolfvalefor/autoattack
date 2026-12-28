@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.71'
+_addon.version  = '7.72'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17526,6 +17526,13 @@ v7.71 - Window open: wait on the NM's own spot (Mark, 12-28: "spawn time is up
         slot at its time, on its own spot -- so with the window open AA now
         waits on the NM's spot through the placeholder's time (+20 s), then
         goes to kill the placeholder if that came instead.
+v7.72 - An NM's window is its minimum (Mark, 12-28: "the stat is '1 hour minimum
+        respawn window.' ... we don't want to change to spawn timer to 90 or
+        120 minutes just because we had a spawn that way"). v7.68 took the
+        first kill -> pop it timed as the window (La Velue up 98:06 after a
+        kill -> 98 min). Now the window is nav.farm_nm_window (60 min) and a
+        pop timed sooner can only lower it; later pops are the placeholder's
+        luck and leave it.
 ]]
 
 
