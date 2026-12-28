@@ -7575,6 +7575,14 @@ function N.pops_read()
     setfenv(c, {})
     local ok, txt = pcall(c)
     if not ok or type(txt) ~= 'string' then return nil end
+    -- v7.45: lines of your own (an NM, a ??? spot, a drop the server data doesn't have), the
+    -- same format, in data/pops_extra.lua (return [[ ... ]]); read after the list, so they add to it
+    local xc = loadfile(windower.addon_path .. 'data/pops_extra.lua')
+    if xc then
+        setfenv(xc, {})
+        local xok, xt = pcall(xc)
+        if xok and type(xt) == 'string' then txt = txt .. '\n' .. xt end
+    end
     local P = {nm = {}, drop = {}, red = {}, iname = {}, kname = {}, by_item = {}, by_ki = {}}
     local function ids(s) local t = {}; for v in tostring(s or ''):gmatch('%d+') do t[#t + 1] = tonumber(v) end; return t end
     for line in txt:gmatch('[^\n]+') do
@@ -8341,7 +8349,7 @@ function N.pf_pop(PF, st)
     local F = N.RF
     if not (F.on and F.name == vname) then return false, 'could not start the walk there' end
     PF.rf = true
-    N.pf_say(PF, string.format('step %d: pop %s at its ??? in %s (%d, %d).', (PF.steps or 0) + 1, nm, zname(pop.zone), pos.x, pos.y))
+    N.pf_say(PF, string.format('step %d: pop %s at its ??? in %s (%d, %d)%s.', (PF.steps or 0) + 1, nm, zname(pop.zone), pos.x, pos.y, N.pf_wait_txt(PF, st)))
     local t0 = os.clock()
     local up = nil
     while PF.on and F.on do   -- getting there
@@ -8354,6 +8362,11 @@ function N.pf_pop(PF, st)
             if p and (p.status == 0 or p.status == 5 or p.status == 85) and math.sqrt((m.x - pos.x) ^ 2 + (m.y - pos.y) ^ 2) <= 4.5 then break end
         end
         if os.clock() - t0 > 2400 then PF.rf = nil; N.rf_stop('pop farm: 40 min and not at the ???'); return false, 'could not get to the ???' end
+        if st.wait_for and N.pf_due(PF, st.wait_for) and p and p.status ~= 1 then   -- v7.45
+            PF.rf = nil
+            N.rf_stop('pop farm: ' .. N.pops_pretty(st.wait_for.mob) .. ' is due')
+            return true
+        end
     end
     if not (PF.on and F.on) then PF.rf = nil; return false, 'stopped on the way' end
     local abyssea = N.ABYSSEA_ZONES[zone_id()]
@@ -8439,6 +8452,50 @@ function N.pf_pop(PF, st)
     if N.RF == F and F.on then N.rf_stop('pop farm: ' .. nm .. ' done') end
     return PF.on
 end
+-- v7.45 (Mark, 12-27: "if the 15m spawn is killed and didn't get the item,
+-- need to kill another NM or two until timed spawn is up" / "this function is
+-- a general guide for farming any item ... make this extensible and usable for
+-- any farmed item from NMs"): after an NM that spawns on its own is killed,
+-- the farm knows when it's back (its respawn: what AA learned, else the NM
+-- list, else nav.pop_camp_resp, 15 min) and does the other steps meanwhile --
+-- another NM that drops the same thing, a drop, a ??? pop -- and goes back to
+-- camp it ~90 s before it's due (a fight in progress is finished first).
+function N.pf_resp(st)
+    local nm = N.pops_pretty(st.mob)
+    local e = N.nm_find(nm, st.zone) or N.nm_find(nm)
+    local s
+    for id, r in pairs(e and e.resp or {}) do
+        local v = tonumber(N.learned['resp:' .. id]) or tonumber(type(r) == 'table' and r.s or r)
+        if v and v > 0 then s = math.max(s or 0, v) end
+    end
+    return s or tonumber(opt('pop_camp_resp')) or 900
+end
+function N.pf_due(PF, st)   -- true: the NM st waits for is (nearly) back
+    local due = st and PF.due and PF.due[st.mob]
+    return due == nil or os.clock() >= due - 90
+end
+-- the step to do now: an NM that spawns on its own when it's (nearly) up; while it's
+-- respawning, the next other step (unless it's back within 2.5 min: go wait for it)
+function N.pf_wait_txt(PF, st)
+    local w = st.wait_for
+    if not (w and PF.due and PF.due[w.mob]) then return '' end
+    return string.format(' -- while %s respawns (~%d min)', N.pops_pretty(w.mob), math.max(0, math.floor((PF.due[w.mob] - os.clock()) / 60 + 0.5)))
+end
+function N.pf_pick(PF, steps)
+    PF.due = PF.due or {}
+    local wait
+    for _, s in ipairs(steps or {}) do
+        if s.k == 'camp' then
+            if N.pf_due(PF, s) then return s end
+            if not wait or PF.due[s.mob] < PF.due[wait.mob] then wait = s end
+        else
+            if wait and PF.due[wait.mob] - os.clock() < 150 then return wait end
+            s.wait_for = wait
+            return s
+        end
+    end
+    return wait
+end
 function N.pf_loop(PF)
     local fails = 0
     if PF.mh and #PF.mh > 0 then   -- in the Mog House / Garden: every stack of them into the inventory
@@ -8460,7 +8517,7 @@ function N.pf_loop(PF)
         end
         PF.last_have = have
         local _, _, steps = N.pops_plan(PF.P, PF.q, items, kis)
-        local st = steps and steps[1]
+        local st = N.pf_pick(PF, steps)   -- v7.45
         if not st then N.pf_stop('nothing in the plan to do (aa pops ' .. PF.q .. ')'); break end
         local mh = N.pf_mh_items(PF.P, {st})
         if #mh > 0 then
@@ -8471,14 +8528,25 @@ function N.pf_loop(PF)
         local ok, why
         if st.k == 'kill' then
             local before = (N.pf_where(st.item).n)
-            N.pf_say(PF, string.format('step %d: kill %s (%s) for %s.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone), N.pops_pretty(PF.P.iname[st.item])))
+            N.pf_say(PF, string.format('step %d: kill %s (%s) for %s%s.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone), N.pops_pretty(PF.P.iname[st.item]),
+                N.pf_wait_txt(PF, st)))
             ok, why = N.pf_farm(PF, function() return N.mob_farm(PF.ctx, {N.pops_pretty(st.mob)}, PF.reply) end,
-                function() return N.pf_where(st.item).n > before end)
+                function()
+                    if N.pf_where(st.item).n > before then return true end
+                    local p = windower.ffxi.get_player()
+                    return st.wait_for and N.pf_due(PF, st.wait_for) and p and p.status ~= 1   -- v7.45: back to the timed NM
+                end)
         elseif st.k == 'camp' then
             N.pf_say(PF, string.format('step %d: kill %s (%s) -- it spawns on its own.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone)))
             ok, why = N.pf_farm(PF, function()
                 return N.nm_farm(PF.ctx, {N.pops_pretty(st.mob), 'once'}, PF.reply) or N.mob_farm(PF.ctx, {N.pops_pretty(st.mob)}, PF.reply)
             end, nil)
+            if ok then   -- v7.45: killed -- when it's back; the other steps meanwhile
+                PF.due = PF.due or {}
+                local r = N.pf_resp(st)
+                PF.due[st.mob] = os.clock() + r
+                N.pf_say(PF, string.format('%s killed -- back in about %d min; other steps meanwhile.', N.pops_pretty(st.mob), math.floor(r / 60 + 0.5)))
+            end
         else
             ok, why = N.pf_pop(PF, st)
         end

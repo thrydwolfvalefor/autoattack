@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.44'
+_addon.version  = '7.45'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17294,6 +17294,21 @@ v7.44 - Pop plans: NMs that spawn on their own first (Mark, 12-27: "since we
         * aa pops / aa farm <pop item>: the "kill <NM> (spawns on its own)"
           steps come first in the order (the respawn wait is the long part);
           the pop farm starts camping those, then the drops and ??? pops.
+v7.45 - Pop farm: other steps while a timed NM respawns; any NM drop (Mark,
+        12-27: "if the 15m spawn is killed and didn't get the item, need to
+        kill another NM or two until timed spawn is up" / "a general guide for
+        farming any item ... extensible and usable for any farmed item from
+        NMs").
+        * After an NM that spawns on its own is killed (the item / key item
+          not there yet), the farm notes when it's back (learned respawn, else
+          the NM list, else nav.pop_camp_resp = 900 s) and does the next other
+          steps meanwhile -- another NM with the same drop, a drop, a ??? pop
+          -- then goes back to camp it ~90 s before it's due (a fight is
+          finished first; within 2.5 min of it: it just waits there).
+        * Works for any item / key item in the pop list: every NM's drops
+          (3,867 drop lines from the server data, popped and placeholder NMs),
+          pop items and key items. data/pops_extra.lua (a Lua file returning the lines,
+          the same format) adds NMs, ??? spots and drops of your own.
 ]]
 
 
