@@ -2264,12 +2264,39 @@ local function next_action()
     return next_action()
 end
 
+-- v7.75: AA got there but the warp NPC is still out of reach: walk on to it
+-- (once per option), on the mesh when the zone has one
+function N.rearm_walk(o, ctx)
+    if N.armed or o.rearmed then return false end
+    local mob = resolve_dev(o)
+    if not (mob and tonumber(mob.x)) then return false end
+    o.rearmed = true
+    local a = {o = o, ctx = ctx, label = (o.entry and o.entry.label) or dev_name(o), t_end = os.clock() + 90,
+               walk = true, best = math.huge, best_t = os.clock()}
+    N.armed = a
+    tell_ctx(ctx, string.format('%s: %s is farther than it looked -- walking on to it.', my_name(), mob.name))
+    if N.mesh and N.mesh() and N.mesh().has(zone_id()) then
+        a.mesh_wait = true
+        N.mesh_detour({x = mob.x, y = mob.y, z = tonumber(mob.z)}, 'to the ' .. mob.name, nil, function(w)
+            if N.armed ~= a then return end
+            a.mesh_wait = nil
+            a.best, a.best_t = math.huge, os.clock()
+            if w and #w > 0 then a.path, a.pi, a.meshw = w, 1, true end
+        end)
+    end
+    return true
+end
 start_device = function(o, ctx, retries)
     if N.cur then return tell_ctx(ctx, my_name() .. ': a warp is already running.') end
     local mob = windower.ffxi.get_mob_by_index(o.dev.mob.index)
     if not (mob and mob.valid_target and mob.id) then return tell_ctx(ctx, my_name() .. ': the warp NPC is gone.') end
     local d = math.sqrt(mob.distance or 0)
+    local me_m = windower.ffxi.get_mob_by_target('me')   -- v7.75: from where you both stand
+    if me_m and tonumber(me_m.x) and tonumber(mob.x) and not (mob.x == 0 and mob.y == 0) then
+        d = math.sqrt((me_m.x - mob.x) ^ 2 + (me_m.y - mob.y) ^ 2)
+    end
     if d > opt('device_range') then
+        if not retries and N.rearm_walk and N.rearm_walk(o, ctx) then return end   -- v7.75: walk on to it
         return tell_ctx(ctx, my_name() .. string.format(': %s is %dy away.', mob.name, math.floor(d + 0.5)))
     end
     N.gen = N.gen + 1
@@ -3171,7 +3198,19 @@ windower.register_event('prerender', function()
         local mob = resolve_dev(a.o)
         local m = windower.ffxi.get_mob_by_target('me')
         local d, tx, ty
-        if mob then
+        -- v7.75 (Mark, 12-28: "it took me to Sandy, but didn't get navigated to the
+        -- Refiner for the voidwatch warp"): an NPC that has just loaded reads
+        -- distance 0 for a moment -- "at the Atmacite Refiner" 49y short of it,
+        -- then "is 49y away" and the walk was over. The distance is worked out
+        -- from where you and it stand; one not placed yet (0, 0) is waited for.
+        if mob and m and tonumber(m.x) and tonumber(mob.x) and not (mob.x == 0 and mob.y == 0) then
+            tx, ty = mob.x, mob.y
+            d = math.sqrt((m.x - tx) ^ 2 + (m.y - ty) ^ 2)
+        elseif a.o.dev.spot and m and tonumber(m.x) then
+            mob = nil
+            tx, ty = a.o.dev.spot.x, a.o.dev.spot.y
+            d = math.sqrt((m.x - tx) ^ 2 + (m.y - ty) ^ 2)
+        elseif mob then
             d, tx, ty = math.sqrt(mob.distance or 0), mob.x, mob.y
         elseif a.o.dev.spot and m and tonumber(m.x) then
             tx, ty = a.o.dev.spot.x, a.o.dev.spot.y

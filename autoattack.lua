@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.74'
+_addon.version  = '7.75'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17549,6 +17549,12 @@ v7.74 - More wrong "this NPC moves you" entries (Mark, 12-28: "now its warping v
         learned (and shipped) entries are dropped. Also Gorpa-Masorpa and
         Mighty Fist: each "went" to two zones with the same answers, landing
         where a Warp Ring / Home Point puts you.
+v7.75 - Walk to a warp NPC kept going (Mark, 12-28: "it took me to Sandy, but
+        didn't get navigated to the Refiner for the voidwatch warp"). The
+        Atmacite Refiner loaded mid-walk reading distance 0, so AA said "at the
+        Atmacite Refiner", then "is 49y away" and stopped. The distance to the
+        NPC is now worked out from where you and it stand, and a warp NPC still
+        too far when AA gets there means walking on to it, not stopping.
 ]]
 
 
