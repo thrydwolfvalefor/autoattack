@@ -8780,7 +8780,8 @@ function N.dw_zone(z)
     local body, e = N.dw_get(N.DW_BASE .. z .. '/')
     if not body then return nil, e end
     local out = {}
-    for zz, slug, name in body:gmatch('href="[^"]-/zones/(%d+)/([^"/]+)"[^>]*>%s*([^<]-)%s*<') do
+    for zz, slug, inner in body:gmatch('href="[^"]-/zones/(%d+)/([^"/#?]+)"[^>]*>(.-)</a>') do
+        local name = inner:gsub('<[^>]+>', ''):gsub('^%s+', ''):gsub('%s+$', ''):gsub('&#0?39;', "'"):gsub('&amp;', '&')   -- v7.51
         if tonumber(zz) == z and name ~= '' then
             local k = N.pops_norm(name)
             if k ~= '' and not out[k] then out[k] = {slug = slug, name = name} end
@@ -8792,25 +8793,36 @@ end
 function N.dw_mob(z, slug)
     local body, e = N.dw_get(N.DW_BASE .. z .. '/' .. slug)
     if not body then return nil, e end
+    return N.dw_parse(body), nil, body
+end
+-- v7.51: the real ffxidb page (Mark's aa drops raw 51 ameretat): the drops table is
+-- <div id="dropped-by">; a row is
+--   <td><a href="/items/2307" ...><img .../>Vial of Jody's acid</a></td>
+--   <td>1304 <span class="muted">out of 4601</span></td>
+--   <td><span ... title="Confidence interval: &plusmn; 0.12%...">28.3%</span></td>  (Average, then TH0..TH3+)
+-- (v7.47 took the confidence interval for the rate and the empty text before <img> for the name)
+function N.dw_parse(body)
     local r = {items = {}}
+    local a = body:find('id="dropped%-by"')
+    if not a then return r end
+    local b = body:find('</table>', a, true) or #body
+    local sec = body:sub(a, b)
     local seen = {}
-    for row in body:gmatch('<tr.-</tr>') do
+    for row in sec:gmatch('<tr.-</tr>') do
         local id = tonumber(row:match('/items/(%d+)'))
         if id and not seen[id] then
-            local name = row:match('/items/%d+"[^>]*>%s*([^<]-)%s*<')
-            local rate = tonumber((row:match('([%d%.]+)%s*%%')))
-            local cells = {}
-            for c in row:gmatch('<td[^>]*>(.-)</td>') do cells[#cells + 1] = (c:gsub('<[^>]+>', ''):gsub('[,%s]', '')) end
-            local count = nil
-            for _, c in ipairs(cells) do local v = tonumber(c); if v then count = v; break end end
+            local link = row:match('<a[^>]-/items/%d+.-</a>') or ''
+            local name = link:gsub('<[^>]+>', ''):gsub('^%s+', ''):gsub('%s+$', ''):gsub('&#0?39;', "'"):gsub('&amp;', '&')
+            local count, of = row:match('<td>%s*(%d+)%s*<span[^>]*>%s*out of%s*(%d+)')
+            local rate = tonumber((row:match('>%s*([%d%.]+)%%%s*</span>')))
             if rate then
                 seen[id] = true
-                r.items[#r.items + 1] = {id = id, name = name, rate = rate, count = count}
+                r.items[#r.items + 1] = {id = id, name = name ~= '' and name or nil, rate = rate, count = tonumber(count)}
+                if of and (not r.kills or tonumber(of) > r.kills) then r.kills = tonumber(of) end
             end
         end
     end
-    r.kills = tonumber(((body:match('([%d,]+)%s+[Kk]ills') or ''):gsub(',', '')))
-    return r, nil, body
+    return r
 end
 function N.dw_file() return windower.addon_path .. 'data/pops_web.lua' end
 function N.dw_state_file() return windower.addon_path .. 'data/drops_crawl.lua' end

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.50'
+_addon.version  = '7.51'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17357,6 +17357,11 @@ v7.49 - //aa drops works typed; every mob's drops (Mark, 12-27: "//aa drops
 v7.50 - aa drops follows ffxidb's redirect (Mark, 12-27: "could not read
         ffxidb (HTTP 301)"). AA follows redirects itself (up to 5, http or
         https) and uses the new address from then on.
+v7.51 - aa drops reads ffxidb's page right (Mark's aa drops raw 51 ameretat:
+        "3 drops read"). The rate was taken from the confidence interval
+        (0.12%) and the name was empty (text after the item icon); now: the
+        drops table only, the name after the icon, the Average column, the
+        count and "out of N" kills. Zone page links with tags inside read too.
 ]]
 
 
