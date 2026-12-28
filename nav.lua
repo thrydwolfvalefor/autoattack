@@ -287,7 +287,7 @@ function N.door_learn(a, b, x, y)
     local L = N.learned['doors:' .. k]
     L = (type(L) == 'string' and L ~= '') and (L .. ';') or ''
     N.learned['doors:' .. k] = L .. string.format('%d,%d', math.floor(x + 0.5), math.floor(y + 0.5))
-    pcall(save_learned)
+    if N.save_learned then pcall(N.save_learned) end   -- v7.82: save_learned is defined further down (was a nil global)
     dbg(string.format('learned: another way from %s into %s at (%d, %d)', zname(a), zname(b), math.floor(x + 0.5), math.floor(y + 0.5)))
 end
 -- before a plan: each door out of this zone = the one nearest to you
@@ -690,6 +690,7 @@ local function save_learned()
     f:write('}\n')
     f:close()
 end
+N.save_learned = save_learned   -- v7.82: for code above this line (N.door_learn)
 -- v6.36 (Mark, 12-19: "I want the full functionality shipping with AA ...
 -- All of it ships so the other clients don't need to relearn"): what the AA
 -- PCs learned -- NPC menu choices, doors, paths, Escha / Abyssea, the aa buy
@@ -3212,7 +3213,8 @@ local next_tick, next_scan = 0, 0
 windower.register_event('prerender', function()
     if N.trail_tick then N.trail_tick() end   -- v7.31: the way you came (unstick)
     if N.gate_tick then N.gate_tick() end   -- v7.78: a gate in the way
-    do   -- v7.76: where you were last (the zone line you walk through)
+    if os.clock() >= (N.LP_T or 0) then   -- v7.76: where you were last (the zone line you walk through)
+        N.LP_T = os.clock() + 0.2   -- v7.82: 5 times a second, not every frame
         local mp = windower.ffxi.get_mob_by_target('me')
         if mp and tonumber(mp.x) then
             local lp = N.last_pos or {}
@@ -6833,7 +6835,7 @@ function N.rs_setup(F)
         end
         return R
     elseif not F.wl_set then
-        for _, n in ipairs(type(mob_whitelist) == 'table' and mob_whitelist or {}) do
+        for _, n in ipairs((aa_mob_whitelist and aa_mob_whitelist()) or {}) do
             local v = tonumber(n)
             if v and v >= 0x1000000 then ids[v] = true end
         end
@@ -6853,11 +6855,12 @@ function N.rs_setup(F)
         -- v7.21: the NM list carries timed pops too (written by farms here and at release)
         if (r.n or 0) > n then n, ls = r.n, (ls and math.min(ls, r.s or ls)) or r.s end
         R.watch[id] = {s = ls or ((r.s or 0) > 0 and r.s or nil), n = n, conf = ls ~= nil and n >= N.rs_need(),
-                       x = r.x ~= 0 and r.x or nil, y = r.y ~= 0 and r.y or nil}
+                       x = (r.x and r.y and not (r.x == 0 and r.y == 0)) and r.x or nil,   -- v7.82: x and y together
+                       y = (r.x and r.y and not (r.x == 0 and r.y == 0)) and r.y or nil}
         if not R.watch[id].x then   -- v7.32: where a farm saw it (resppos:) when the NM list has no spot
             local xy = {}
             for v in tostring(N.learned['resppos:' .. id] or ''):gmatch('%-?%d+') do xy[#xy + 1] = tonumber(v) end
-            if #xy >= 2 then R.watch[id].x, R.watch[id].y = xy[1], xy[2] else R.watch[id].y = nil end
+            if #xy >= 2 then R.watch[id].x, R.watch[id].y = xy[1], xy[2] else R.watch[id].x, R.watch[id].y = nil, nil end
         end
     end
     return R
@@ -12918,7 +12921,7 @@ function N.rf_loop(F)
                         if not F.st_skip then
                             local skip = {}
                             for _, n in ipairs(F.wl_names or {}) do skip[tostring(n):lower()] = true end
-                            for _, n in ipairs(type(mob_whitelist) == 'table' and mob_whitelist or {}) do skip[tostring(n):lower()] = true end
+                            for _, n in ipairs((aa_mob_whitelist and aa_mob_whitelist()) or {}) do skip[tostring(n):lower()] = true end
                             if F.nm then skip[F.nm.name:lower()] = true end
                             if F.mobf then skip[F.mobf.name:lower()] = true end
                             F.st_skip = skip

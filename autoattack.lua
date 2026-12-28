@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.81'
+_addon.version  = '7.82'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17602,6 +17602,22 @@ v7.80 - Far from a book / Home Point: warp item first (Mark, 12-28: "'//aa nav
 v7.81 - aa nav with one match goes right away (Mark, 12-28: "if there is only one
         match/route, then use it right away instead of opening the gui").
         Several matches still open the list to pick from.
+v7.82 - Code review fixes (Mark, 12-28: "review ALL the code, logic, values,
+        databases in AA ... any issues, errors, possible errors that could
+        cause crashes ... run lighter and leaner, with excellent garbage
+        collection"). Static check of every code file (luacheck) and every
+        data file (all load; the NM list's 2,268 lines parse), the logs since
+        v7.00 (no Lua errors in Windower's console), memory (AA ~10 MB after a
+        collect, POL steady):
+        * zone lines learned by walking (v7.76) were never saved -- the save
+          was called before it was defined (only kept until a reload)
+        * the farm read aa_config.lua's mob_whitelist from a name it can't
+          see (always empty) -- now reads it
+        * a placeholder spot with one coordinate 0 kept x but not y ->
+          "attempt to perform arithmetic on field 'y'" in the respawn tracker
+          (seen at 00:22 / 00:24 today); x and y now go together
+        * where-you-are for zone-line learning: 5 times a second, not every
+          frame (one table less per frame)
 ]]
 
 
@@ -17865,6 +17881,8 @@ end
 -- v5.66: aa pop swaps the PULL whitelist (farm mobs / the NM) while it runs;
 -- nil = back to aa_config.lua's lists (domain_invasion / elemental_farming /
 -- mob_whitelist, the same as at load)
+-- v7.82: aa_config.lua's mob_whitelist for nav.lua (it's local here; nav read a nil global)
+function aa_mob_whitelist() return mob_whitelist end
 function aa_whitelist_set(names)
     for k in pairs(mob_whitelist_set) do mob_whitelist_set[k] = nil end
     if type(names) == 'table' then
