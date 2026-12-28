@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.69'
+_addon.version  = '7.70'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17512,6 +17512,13 @@ v7.69 - Every mesh file checked after an update (Mark, 12-27: "for '//aa
         mesh/index.txt (sizes) too, and any missing or different one is
         downloaded (one a second, paused in fights / zoning). aa nav mesh
         check runs it any time.
+v7.70 - aa update / aa update force always report the mesh check (Mark, 12-27:
+        "it doesn't seem to be downloading them with '//aa update force'").
+        The check after the reload was silent when every file already matched
+        -- it looked like nothing happened. Now after an update it runs 10 s
+        after loading and always says what it found ("all 294 mesh files are
+        here and match GitHub", or what it downloads); "aa update" with
+        nothing new checks the meshes right away.
 ]]
 
 

@@ -13223,17 +13223,37 @@ end
 -- is ran"): after an update (AA reloads) -- and on any load while some are missing --
 -- every zone's walk mesh downloads in the background, 30 s after loading, one a
 -- second, paused while you fight or zone. nav.mesh_auto = false: only when needed.
-coroutine.schedule(function()
-    if opt('mesh') == false or opt('mesh_auto') == false then return end
+-- v7.70 (Mark, 12-27: "it doesn't seem to be downloading them with '//aa update
+-- force'"): after an update (aa_party leaves data/mesh_check.flag) the check runs
+-- 10 s after loading and always says what it found (it was silent when every file
+-- matched, so it looked like nothing happened); aa_mesh_validate(say) for aa_party.
+function aa_mesh_validate(say)
     local M = N.mesh()
-    if not (M and M.missing and M.get_all) then return end
+    if not (M and M.validate) then return say('mesh: the mesh walker (nav_mesh.lua) is missing -- aa update force.') end
+    return M.validate(say)
+end
+N.MESH_FLAG = windower.addon_path .. 'data/mesh_check.flag'
+do
+    local fh = io.open(N.MESH_FLAG, 'r')
+    if fh then fh:close(); N.MESH_AFTER_UPDATE = true end
+end
+coroutine.schedule(function()
+    if not N.MESH_AFTER_UPDATE then coroutine.sleep(20) end   -- 30 s after a plain load, 10 s after an update
+    if N.MESH_AFTER_UPDATE then os.remove(N.MESH_FLAG) end
+    if opt('mesh') == false then return end
+    if opt('mesh_auto') == false and not N.MESH_AFTER_UPDATE then return end
+    local M = N.mesh()
+    if not (M and M.missing and M.get_all) then
+        if N.MESH_AFTER_UPDATE then windower.add_to_chat(167, '[AA] mesh: the mesh walker (nav_mesh.lua) is missing -- aa update force.') end
+        return
+    end
     if M.validate then   -- v7.69: every file checked against GitHub's mesh index (sizes)
-        return M.validate(function(t) windower.add_to_chat(207, '[AA] ' .. t) end, true)
+        return M.validate(function(t) windower.add_to_chat(207, '[AA] ' .. t) end, not N.MESH_AFTER_UPDATE)
     end
     local n = M.missing()
     if n == 0 then return end
     M.get_all(function(t) windower.add_to_chat(207, '[AA] ' .. t) end)
-end, 30)
+end, 10)
 N._test = {search = search, route = route, best_for = best_for, opt_how = opt_how, devices_here = devices_here,
            BY_MAP = function() return BY_MAP end, LANDMARKS = function() return LANDMARKS end,
            record_params = record_params, locked = locked}

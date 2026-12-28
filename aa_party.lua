@@ -2545,7 +2545,12 @@ local function do_update(ctx, force, ref)
                 if sz ~= f.size then fix[#fix + 1] = f end
             end
         end
-        if #fix == 0 then return reply(ctx, me_n .. ': already on v' .. have .. ' (shipped routes / shops / nav data match GitHub).') end
+        if #fix == 0 then
+            reply(ctx, me_n .. ': already on v' .. have .. ' (shipped routes / shops / nav data match GitHub) -- checking the walk meshes now.')
+            -- v7.70: the meshes are checked too, right away (no reload here)
+            if aa_mesh_validate then coroutine.schedule(function() aa_mesh_validate(function(t) reply(ctx, me_n .. ': ' .. t) end) end, 1) end
+            return
+        end
         local names = {}
         for _, f in ipairs(fix) do names[#names + 1] = f.name end
         reply(ctx, me_n .. ': on v' .. have .. ' -- getting the shipped ' .. table.concat(names, ', ') .. ' (missing or not the release copy).')
@@ -2604,7 +2609,9 @@ local function do_update(ctx, force, ref)
             return bad('could not write ' .. g.name .. ' -- old files put back.')
         end
     end
-    reply(ctx, me_n .. ': downloaded v' .. ver .. ' -- reloading... (the walk meshes are checked against GitHub 30 s after it loads)')   -- v7.69
+    -- v7.70: after the reload AA checks every walk mesh file against GitHub and says what it found
+    do local fh = io.open(dir .. 'data/mesh_check.flag', 'w'); if fh then fh:write(tostring(os.time())); fh:close() end end
+    reply(ctx, me_n .. ': downloaded v' .. ver .. ' -- reloading... (then every walk mesh is checked against GitHub and the missing ones downloaded)')   -- v7.69
     say('UPDATE: v' .. have .. ' -> v' .. ver .. ' installed, reloading.')
     reload_now(ctx, have)
 end
