@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.61'
+_addon.version  = '7.62'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17450,6 +17450,12 @@ v7.61 - NPCs and objects near you are checked against the NPC list (Mark,
           nav.npc_learn = false: off.
         * tools/merge_npcs.py puts what was seen into nav_npcs.lua at release
           (93 NPCs / objects added this time).
+v7.62 - aa nav: the walk into the next zone counts the zoning and the walk
+        on the other side (Mark, 12-27: "'//aa nav mapito' didn't use the HP
+        which I was standing right next too"). The walk option counted only
+        the way to the zone line (Ru'Lude: 61y) -- not zoning or the 155y in
+        Upper Jeuno to Mapitoto -- so it beat the Home Point next to you
+        (Upper Jeuno Home Point #3 is 70y from him). Both are counted now.
 ]]
 
 

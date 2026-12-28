@@ -1283,6 +1283,16 @@ local function route(T, lm, devs, tgt, full)
         if m and m.x then
             o.arrive = math.sqrt((m.x - door[1]) ^ 2 + (m.y - door[2]) ^ 2)
             o.time = o.arrive / spd + 5
+            -- v7.62 (Mark, 12-27: "'//aa nav mapito' didn't use the HP which I was
+            -- standing right next too"): the walk next door counted only the way to
+            -- the zone line -- not the zoning nor the walk on the other side to the
+            -- NPC, which every warp way does count. Ru'Lude -> Mapitoto: 61y to the
+            -- line, then 155y in Upper Jeuno, against a Home Point by you and 70y
+            -- from Upper Jeuno's Home Point #3. Now both are counted.
+            o.time = o.time + opt('zone_seconds')
+            local back = DOORS[T .. '>' .. here]   -- where you come out: by the way back
+            if tgt and tgt.x and back then o.time = o.time + math.sqrt((back[1] - tgt.x) ^ 2 + (back[2] - tgt.y) ^ 2) / spd
+            elseif tgt and tgt.x then o.time = o.time + 30 end
         end
         out[#out + 1] = o
     end
