@@ -3666,6 +3666,7 @@ function aa_nav_stop()
     if aa_trade_stop and aa_trade_stop() then busy = true end   -- v5.49
     if N.rt_stop and N.rt_stop() then busy = true end   -- v6.11: a route walk
     if N.fb_stop and N.fb_stop() then busy = true end   -- v6.44: aa farm beads
+    if N.vw_stop and N.vw_stop('aa stop') then busy = true end   -- v7.83: a Voidwalker farm
     if busy then windower.add_to_chat(207, '[AA] nav stopped.') end
     return busy and true or false
 end
@@ -13234,6 +13235,289 @@ function aa_farm_stop(why)
     local b = N.fb_stop()
     return a, b
 end
+-- ===========================================================================
+-- v7.83 VOIDWALKER NMs (Mark, 12-28: "//aa farm Yacumama" -- "I don't have the
+-- Colorful Abyssite yet, so I would need to kill a NM for that ... Can we build
+-- a plan that would work"). bg-wiki "Voidwalker NM System": a Clear Abyssite
+-- (Assai Nybaem, Ru'Lude Gardens G-10, 1,000 gil) finds tier 1 (Quagmire Pugil /
+-- Sunderclaw in East Ronfaure & Jugner Forest); each kill may turn it Colorful,
+-- which finds tier 2 (Yacumama: 60 min). /heal with the key item: "no light" =
+-- none here, a beam = distance + direction when within 300y, /heal within ~5y
+-- of it = it spawns (claimed to you). aa farm Yacumama:
+--   no abyssite      -> walks you to Assai Nybaem (buy it by hand), stops
+--   Clear abyssite   -> hunts tier 1 until it turns Colorful
+--   Colorful         -> hunts Yacumama; after a kill waits its hour, again
+-- The hunt: /heal, read the abyssite's line, stand, walk that way on the mesh,
+-- /heal again; a mob that comes up claimed to you is fought (AA pull, only it).
+-- Every abyssite line is logged ("voidwalker:") so the wording can be tightened.
+-- ===========================================================================
+N.VW_KI = {clear = 1253, colorful = 1254}
+N.VW_ZONES = {101, 104, 81, 82}   -- East Ronfaure, Jugner Forest, and their [S]
+N.VW_T = {
+    ['yacumama'] = {name = 'Yacumama', tier = 2},
+    ['quagmire pugil'] = {name = 'Quagmire Pugil', tier = 1},
+    ['sunderclaw'] = {name = 'Sunderclaw', tier = 1},
+}
+N.VW = nil
+function N.vw_say(V, text)
+    V.last_say = os.clock()
+    if V.reply then V.reply(my_name() .. ': ' .. text) end
+    dbg('voidwalker: ' .. text)
+end
+function N.vw_stop(why)
+    local V = N.VW
+    if not V then return false end
+    V.on = false
+    N.VW = nil
+    if N.MW then windower.ffxi.run(false); N.MW = nil end
+    windower.ffxi.run(false)
+    if V.fighting and aa_whitelist_set then pcall(aa_whitelist_set, nil) end
+    if V.reply then V.reply(string.format('%s: farm %s stopped (%s) -- %d kill%s of it, %d other Voidwalker%s.', my_name(), V.target.name,
+        tostring(why or 'stopped'), V.kills, V.kills == 1 and '' or 's', V.others, V.others == 1 and '' or 's')) end
+    return true
+end
+-- the abyssite's lines while resting
+windower.register_event('incoming text', function(original)
+    local V = N.VW
+    if not V or type(original) ~= 'string' then return end
+    local low = original:lower()
+    if low:find('abyssite', 1, true) or low:find('voidwalker', 1, true) or (V.healing and (low:find('beam', 1, true) or low:find('yalm', 1, true))) then
+        local clean = original:gsub('[%z\1-\31\127-\255]', '')
+        V.msgs[#V.msgs + 1] = {t = os.clock(), text = clean, low = clean:lower()}
+        if #V.msgs > 20 then table.remove(V.msgs, 1) end
+        dbg('voidwalker: game says "' .. clean .. '"')
+    end
+end)
+-- one /heal: what the abyssite said -> {none | nolight | faint | beam (d, dx, dy, tier)}
+N.VW_DIR = {north = {0, 1}, south = {0, -1}, east = {1, 0}, west = {-1, 0}}
+function N.vw_read(lines)
+    local r = {kind = 'none'}
+    for _, m in ipairs(lines) do
+        local l = m.low
+        if l:find('no light', 1, true) then r.kind = 'nolight' end
+        if l:find('light', 1, true) and not l:find('no light', 1, true) and r.kind == 'none' then r.kind = 'faint' end
+        local d = l:match('(%d+)%s*yalm')
+        local dx, dy = 0, 0
+        for w in l:gmatch('%a+') do
+            for key, v in pairs(N.VW_DIR) do
+                local a, b = w:find(key, 1, true)
+                if a then dx, dy = dx + v[1], dy + v[2] end
+            end
+        end
+        if d or dx ~= 0 or dy ~= 0 then
+            if l:find('feebl') then r.tier = 1 elseif l:find('soft') then r.tier = 2
+            elseif l:find('solid') then r.tier = 3 elseif l:find('strong') then r.tier = 4 end
+            if dx ~= 0 or dy ~= 0 then
+                local n = math.sqrt(dx * dx + dy * dy)
+                r.kind, r.dx, r.dy, r.d = 'beam', dx / n, dy / n, tonumber(d) or r.d
+            elseif d then r.d = tonumber(d) end
+        end
+    end
+    return r
+end
+-- a monster that came up claimed to you / with the hunted name, close by
+function N.vw_popped(V, before)
+    local p = windower.ffxi.get_player()
+    for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
+        if type(name) == 'string' and name ~= '' and not before[idx] then
+            local m = windower.ffxi.get_mob_by_index(idx)
+            if m and m.valid_target and (m.hpp or 0) > 0 and m.spawn_type == 16 and math.sqrt(m.distance or 9999) < 25
+               and ((p and m.claim_id == p.id) or N.VW_T[name:lower()] or name == V.target.name) then
+                return m
+            end
+        end
+    end
+end
+function N.vw_heal(V)
+    local p = me()
+    if not p or p.status ~= 0 then return nil end
+    if N.mounted and N.mounted() then N.dismount_wait() end
+    local before = {}
+    for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
+        if type(name) == 'string' and name ~= '' then
+            local m = windower.ffxi.get_mob_by_index(idx)
+            if m and m.valid_target and m.spawn_type == 16 then before[idx] = true end
+        end
+    end
+    V.msgs = {}
+    V.healing = true
+    windower.ffxi.run(false)
+    coroutine.sleep(0.5)
+    send('input /heal on')
+    local t0, pop = os.clock(), nil
+    while N.VW == V and os.clock() - t0 < 7 do
+        coroutine.sleep(0.5)
+        pop = N.vw_popped(V, before)
+        if pop then break end
+        if #V.msgs > 0 and os.clock() - V.msgs[#V.msgs].t > 1.5 then break end
+    end
+    V.healing = false
+    local pl = me()
+    if pl and pl.status == 33 then send('input /heal off'); coroutine.sleep(2) end
+    local r = N.vw_read(V.msgs)
+    r.pop = pop or N.vw_popped(V, before)
+    return r
+end
+function N.vw_fight(V, mob)
+    V.fighting = true
+    N.vw_say(V, string.format('%s is up -- fighting it.', mob.name))
+    if aa_whitelist_set then pcall(aa_whitelist_set, {mob.name}) end
+    send('aa pull')
+    local t0 = os.clock()
+    local gone_t = nil
+    while N.VW == V and os.clock() - t0 < 900 do
+        coroutine.sleep(1)
+        local m = windower.ffxi.get_mob_by_id(mob.id)
+        if not m or not m.valid_target or (m.hpp or 0) == 0 then
+            gone_t = gone_t or os.clock()
+            if os.clock() - gone_t > 2 then break end
+        else gone_t = nil end
+    end
+    if N.VW ~= V then return false end
+    N.stop_guard = os.clock()
+    send('aa stop')
+    if aa_whitelist_set then pcall(aa_whitelist_set, nil) end
+    V.fighting = false
+    local m = windower.ffxi.get_mob_by_id(mob.id)
+    local dead = not m or (m.hpp or 0) == 0
+    if dead then
+        local nm = mob.name
+        if nm == V.target.name then
+            V.kills = V.kills + 1
+            local k = 'vwkill:' .. nm
+            local n = tonumber(tostring(N.learned[k] or ''):match('^(%d+)')) or 0
+            N.learned[k] = string.format('%d,%d', n + 1, os.time())
+            if N.save_learned then pcall(N.save_learned) end
+            V.next_t = os.clock() + 3600
+            N.vw_say(V, string.format('%s killed (%d this farm, %d in all) -- it is back in 60:00.', nm, V.kills, n + 1))
+        else
+            V.others = V.others + 1
+            N.vw_say(V, string.format('%s killed (%d Voidwalker%s this farm).', nm, V.others, V.others == 1 and '' or 's'))
+        end
+        coroutine.sleep(4)   -- a new key item comes after the kill
+    end
+    return dead
+end
+function N.vw_goto_zone(V, z)
+    if zone_id() == z then return true end
+    N.vw_say(V, 'going to ' .. zname(z) .. '.')
+    local o, label = best_for('#z' .. z)
+    if not o then N.vw_say(V, 'no way to ' .. zname(z) .. ' found.'); return false end
+    run_option(o, V.ctx, label, '#z' .. z)
+    local t0 = os.clock()
+    while N.VW == V and zone_id() ~= z and os.clock() - t0 < 900 do coroutine.sleep(2) end
+    if zone_id() ~= z then return false end
+    coroutine.sleep(5)
+    return true
+end
+function N.vw_loop(V)
+    while N.VW == V and V.on do
+        local now = os.clock()
+        local colorful, clear = has_ki(N.VW_KI.colorful), has_ki(N.VW_KI.clear)
+        local need = V.target.tier
+        local hunt = nil
+        if need == 2 and colorful then hunt = 2 elseif clear then hunt = 1 end
+        if not hunt then
+            if colorful and need == 1 then
+                N.vw_say(V, 'you hold a Colorful Abyssite, not a Clear one -- ' .. V.target.name .. ' needs the Clear one.')
+            else
+                N.vw_say(V, 'no abyssite -- buy a Clear Abyssite (1,000 gil) from Assai Nybaem in Ru\'Lude Gardens (G-10), then aa farm ' .. V.target.name .. ' again. Walking you there.')
+                local o, label = best_for('#n243:-34:-77:Assai Nybaem')
+                if o then run_option(o, V.ctx, label, '#n243:-34:-77:Assai Nybaem') end
+            end
+            return N.vw_stop('no abyssite')
+        end
+        if V.next_t and now < V.next_t and hunt == 2 then
+            V.phase = string.format('waiting for %s -- back in %s (%d killed)', V.target.name, N.ms(V.next_t - now), V.kills)
+            if now - (V.last_say or 0) > 60 then N.vw_say(V, 'farm ' .. V.target.name .. ' -- ' .. V.phase .. '.') end
+            coroutine.sleep(5)
+        else
+            V.hunt = hunt
+            local z = N.VW_ZONES[V.zi]
+            if not N.vw_goto_zone(V, z) then
+                V.zi = V.zi % #N.VW_ZONES + 1
+                coroutine.sleep(2)
+            else
+                local p = me()
+                if p and p.status == 33 then send('input /heal off'); coroutine.sleep(2)   -- still resting: up
+                elseif p and p.status ~= 0 then   -- fighting / mounted: wait it out
+                    if p.status == 1 then coroutine.sleep(2) else coroutine.sleep(1) end
+                elseif N.MW then coroutine.sleep(1)
+                else
+                    local r = N.vw_heal(V)
+                    if N.VW ~= V then return end
+                    if r and r.pop then
+                        N.vw_fight(V, r.pop)
+                        V.empty = 0
+                    elseif not r or r.kind == 'none' then
+                        V.none = (V.none or 0) + 1
+                        if V.none >= 3 then
+                            N.vw_say(V, 'the abyssite says nothing when resting here -- see the log for what the game said; trying the next zone.')
+                            V.none, V.zi = 0, V.zi % #N.VW_ZONES + 1
+                        end
+                    elseif r.kind == 'nolight' then
+                        V.empty = (V.empty or 0) + 1
+                        N.vw_say(V, string.format('nothing to find in %s right now -- next zone.', zname(z)))
+                        V.zi = V.zi % #N.VW_ZONES + 1
+                        if V.empty >= #N.VW_ZONES then
+                            V.empty = 0
+                            N.vw_say(V, 'none in any of the zones -- trying again in 2 minutes.')
+                            coroutine.sleep(120)
+                        end
+                    else
+                        V.none, V.empty = 0, 0
+                        local m = windower.ffxi.get_mob_by_target('me')
+                        if m and m.x then
+                            local dx, dy, step
+                            if r.kind == 'beam' then
+                                dx, dy = r.dx, r.dy
+                                step = r.d and math.max(4, math.min(r.d > 40 and r.d - 15 or r.d, 120)) or 50
+                            else   -- light but too far for a beam: wander (a new way each time)
+                                V.wander = (V.wander or 0) + 1
+                                local a = math.rad((V.wander * 100) % 360)
+                                dx, dy, step = math.cos(a), math.sin(a), 120
+                            end
+                            if r.d and r.d <= 5 then
+                                V.close = (V.close or 0) + 1   -- right on it: rest again
+                                if V.close > 3 then step = 6; V.close = 0 else step = nil end
+                            end
+                            if step then
+                                local tx, ty = m.x + dx * step, m.y + dy * step
+                                V.phase = string.format('heading %s %dy (%s)', r.kind == 'beam' and 'that way' or 'out', math.floor(step + 0.5),
+                                    r.d and (r.d .. 'y to it') or 'no distance')
+                                N.vw_say(V, string.format('the abyssite points %s%s -- walking %dy.', N.vw_dirtxt(dx, dy),
+                                    r.d and (' (' .. r.d .. 'y)') or '', math.floor(step + 0.5)))
+                                N.mw_nm_start('the abyssite\'s beam', z, tx, ty, V.ctx)
+                                local t0 = os.clock()
+                                coroutine.sleep(1)
+                                while N.VW == V and N.MW and os.clock() - t0 < 90 do coroutine.sleep(0.5) end
+                                if N.MW then windower.ffxi.run(false); N.MW = nil end
+                                coroutine.sleep(0.5)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+function N.vw_dirtxt(dx, dy)
+    local a = math.deg(math.atan2(dx, dy)) % 360
+    local names = {'north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'}
+    return names[math.floor((a + 22.5) / 45) % 8 + 1]
+end
+function N.vw_start(ctx, T, reply)
+    if N.VW then N.vw_stop('restarted') end
+    if N.RF and N.RF.on and N.rf_stop then N.rf_stop('voidwalker farm') end
+    if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
+    local V = {on = true, target = T, ctx = ctx, reply = reply, kills = 0, others = 0, zi = 1, msgs = {}}
+    for i, z in ipairs(N.VW_ZONES) do if z == zone_id() then V.zi = i end end
+    N.VW = V
+    reply(string.format('%s: farm %s (Voidwalker, tier %d) -- %s; /heal to read the abyssite, walk where it points, fight what pops (aa farm stop ends it).',
+        my_name(), T.name, T.tier, has_ki(N.VW_KI.colorful) and 'Colorful Abyssite: hunting it' or
+        has_ki(N.VW_KI.clear) and (T.tier == 2 and 'Clear Abyssite: hunting tier 1 until it turns Colorful' or 'Clear Abyssite: hunting it') or 'no abyssite yet'))
+    coroutine.schedule(function() N.vw_loop(V) end, 0)
+end
 function aa_farm_command(ctx, words, reply)
     -- v7.25: "aa farm <x> stealth" (keep Sneak / Invisible up while farming, as
     -- the mobs there need) and "force" (the trip goes on without them)
@@ -13285,9 +13569,14 @@ function aa_farm_command(ctx, words, reply)
     if a == 'stop' or a == 'off' then
         local pf = N.pf_stop and N.pf_stop('aa farm stop')   -- v7.43
         local rf = N.rf_stop('aa farm stop')   -- v6.91
-        rf = rf or pf
+        local vf = N.vw_stop and N.vw_stop('aa farm stop')   -- v7.83
+        rf = rf or pf or vf
         if not N.fb_stop() and not rf then reply(my_name() .. ': farm is not running.') end
         return
+    end
+    do   -- v7.83: a Voidwalker NM (Yacumama ...)
+        local vt = N.VW_T[table.concat(words, ' '):lower()]
+        if vt then return N.vw_start(ctx, vt, reply) end
     end
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.rt_get(a) then   -- v6.91: aa farm <route>
         return N.rf_start(ctx, a, words, reply)

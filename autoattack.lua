@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.82'
+_addon.version  = '7.83'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17618,6 +17618,23 @@ v7.82 - Code review fixes (Mark, 12-28: "review ALL the code, logic, values,
           (seen at 00:22 / 00:24 today); x and y now go together
         * where-you-are for zone-line learning: 5 times a second, not every
           frame (one table less per frame)
+v7.83 - Voidwalker NMs: aa farm Yacumama (Mark, 12-28: "I don't have the
+        Colorful Abyssite yet, so I would need to kill a NM for that ... Can
+        we build a plan that would work for that: '//aa farm Yacumama'").
+        * no abyssite: walks you to Assai Nybaem (Ru'Lude Gardens G-10) to buy
+          the Clear Abyssite by hand (1,000 gil), and stops
+        * Clear Abyssite: hunts tier 1 (Quagmire Pugil / Sunderclaw) in East
+          Ronfaure, Jugner Forest and their [S] until the abyssite turns
+          Colorful (a chance after each kill)
+        * Colorful Abyssite: hunts Yacumama; after a kill waits its hour
+          (countdown every minute), then again. Kills kept (vwkill:)
+        * the hunt: /heal, read the abyssite's line (distance + direction),
+          stand, walk that way on the mesh, /heal again; "no light" = next
+          zone; what pops claimed to you is fought (AA pull, only it)
+        * every abyssite line is logged ("voidwalker: game says ...") to tune
+          the reading to the game's exact wording
+        aa farm Quagmire Pugil / Sunderclaw hunt those; aa farm stop / aa stop
+        end it.
 ]]
 
 
