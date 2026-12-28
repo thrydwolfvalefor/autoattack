@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.43'
+_addon.version  = '7.44'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17289,6 +17289,11 @@ v7.43 - Red proc fixes; pop farm, stage 3 (Mark, 12-27: "Trusts for Red
           until you have it. Pop items only in safe / storage / locker / safe 2:
           big warnings and no start unless you're in the Mog House / Garden,
           where AA moves them to your inventory. aa farm (status), aa farm stop.
+v7.44 - Pop plans: NMs that spawn on their own first (Mark, 12-27: "since we
+        may have to wait 15m for a repop of those NMs, start with that NM").
+        * aa pops / aa farm <pop item>: the "kill <NM> (spawns on its own)"
+          steps come first in the order (the respawn wait is the long part);
+          the pop farm starts camping those, then the drops and ??? pops.
 ]]
 
 

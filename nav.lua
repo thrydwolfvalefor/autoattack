@@ -7714,6 +7714,18 @@ function N.pops_plan(P, q, items, kis)
         add(0, string.format('key item %s: %s', N.pops_pretty(P.kname[id]), kis[id] and 'HAVE' or 'MISSING'))
         for _, s in ipairs(P.by_ki[id] or {}) do add(1, '<- ' .. N.pops_pretty(s.d.name) .. ' drops it (20%, red proc: always)'); nm_step(s.d.name, s.d.zone, 2) end
     else nm_step(nmname, nil, 0) end
+    -- v7.44 (Mark, 12-27: "since we may have to wait 15m for a repop of those
+    -- NMs, start with that NM"): NMs that spawn on their own go first (their
+    -- respawn wait is the long part); the rest keeps its order
+    if #steps == #order then
+        local o2, s2 = {}, {}
+        for pass = 1, 2 do
+            for k, s in ipairs(steps) do
+                if (s.k == 'camp') == (pass == 1) then o2[#o2 + 1], s2[#s2 + 1] = order[k], s end
+            end
+        end
+        order, steps = o2, s2
+    end
     return lines, order, steps, kind, id
 end
 function aa_pops_command(ctx, words, reply)
