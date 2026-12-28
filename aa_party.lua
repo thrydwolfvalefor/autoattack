@@ -2604,7 +2604,7 @@ local function do_update(ctx, force, ref)
             return bad('could not write ' .. g.name .. ' -- old files put back.')
         end
     end
-    reply(ctx, me_n .. ': downloaded v' .. ver .. ' -- reloading...')
+    reply(ctx, me_n .. ': downloaded v' .. ver .. ' -- reloading... (the walk meshes are checked against GitHub 30 s after it loads)')   -- v7.69
     say('UPDATE: v' .. have .. ' -> v' .. ver .. ' installed, reloading.')
     reload_now(ctx, have)
 end

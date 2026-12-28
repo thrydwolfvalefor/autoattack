@@ -775,4 +775,60 @@ function M.get_all(say)
     M.getting = nil
     say(string.format('mesh: done -- %d downloaded, %d failed. They live in autoattack/mesh/data.', got, bad))
 end
+-- v7.69 (Mark, 12-27: "for '//aa update force' we need to validate all files, and
+-- make sure all are downloaded including meshes"): mesh/index.txt on GitHub lists
+-- every mesh file and the reader with its size. After every load (so after aa
+-- update and aa update force) AA compares them with the files here and downloads
+-- the ones missing or a different size (one a second, not while you fight or
+-- zone). aa nav mesh check runs it now. No index (older GitHub): get_all.
+local function fsize(p)
+    local fh = io.open(p, 'rb')
+    if not fh then return nil end
+    local n = fh:seek('end')
+    fh:close()
+    return n
+end
+function M.validate(say, quiet)
+    if not aa_http_get then return say('mesh: no web access to check the meshes (aa_party.lua).') end
+    if M.getting then return say('mesh: already downloading meshes.') end
+    local idx, e = aa_http_get(base_url() .. 'mesh/index.txt')
+    if not idx then
+        if not quiet then say('mesh: no mesh index on GitHub (' .. tostring(e) .. ') -- fetching the missing ones instead.') end
+        return M.get_all(say)
+    end
+    local todo, total = {}, 0
+    for rel, size in idx:gmatch('([%w_%./%-]+)%s+(%d+)') do
+        total = total + 1
+        if fsize(AAM .. rel) ~= tonumber(size) then todo[#todo + 1] = {rel = rel, size = tonumber(size)} end
+    end
+    if #todo == 0 then
+        if not quiet then say(string.format('mesh: all %d mesh files are here and match GitHub.', total)) end
+        return
+    end
+    M.getting = true
+    mkdirs()
+    say(string.format('mesh: %d of %d mesh files missing or not the GitHub copy -- downloading them (one a second; nav works meanwhile).', #todo, total))
+    local got, bad = 0, 0
+    for i, f in ipairs(todo) do
+        while true do   -- not while you fight or zone
+            local pl = windower.ffxi.get_player()
+            local inf = windower.ffxi.get_info()
+            if pl and pl.status ~= 1 and inf and (inf.zone or 0) > 0 then break end
+            coroutine.sleep(3)
+        end
+        local body, why = aa_http_get(base_url() .. 'mesh/' .. f.rel)
+        if body and #body == f.size and save(AAM .. f.rel, body) then
+            got = got + 1
+            local z = tonumber(f.rel:match('^data/(%d+)%.pnav$'))
+            if z then M.none[z] = nil; M.err[z] = nil; M.file(z); files[z] = AAM .. f.rel end
+        else
+            bad = bad + 1
+            if bad <= 3 then say(string.format('mesh: %s did not download (%s).', f.rel, tostring(why or (body and (#body .. ' bytes, expected ' .. f.size)) or '?'))) end
+        end
+        if i % 25 == 0 then say(string.format('mesh: %d of %d done (%d failed).', i, #todo, bad)) end
+        coroutine.sleep(1)
+    end
+    M.getting = nil
+    say(string.format('mesh: done -- %d downloaded, %d failed.%s', got, bad, bad > 0 and ' aa nav mesh check tries again.' or ''))
+end
 return M

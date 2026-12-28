@@ -3517,6 +3517,11 @@ function aa_nav_command(ctx, words, reply)
     if low:find('^mesh rec') or low == 'mesh stop' or low == 'mesh walks' or low:find('^mesh forget') then   -- v7.64
         return N.mrec_cmd(low, reply)
     end
+    if low == 'mesh check' or low == 'mesh validate' then   -- v7.69: every mesh file against GitHub's index
+        local M = N.mesh()
+        if not M or not M.validate then return reply('nav: mesh is off (nav.mesh = false) or nav_mesh.lua is missing.') end
+        return coroutine.schedule(function() M.validate(function(t) reply(my_name() .. ': ' .. t) end) end, 0)
+    end
     if low == 'mesh all' or low == 'mesh get' or low == 'mesh get all' then   -- v7.54: every zone's mesh now
         local M = N.mesh()
         if not M or not M.get_all then return reply('nav: mesh is off (nav.mesh = false) or nav_mesh.lua is missing.') end
@@ -13222,6 +13227,9 @@ coroutine.schedule(function()
     if opt('mesh') == false or opt('mesh_auto') == false then return end
     local M = N.mesh()
     if not (M and M.missing and M.get_all) then return end
+    if M.validate then   -- v7.69: every file checked against GitHub's mesh index (sizes)
+        return M.validate(function(t) windower.add_to_chat(207, '[AA] ' .. t) end, true)
+    end
     local n = M.missing()
     if n == 0 then return end
     M.get_all(function(t) windower.add_to_chat(207, '[AA] ' .. t) end)

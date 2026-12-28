@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.68'
+_addon.version  = '7.69'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17504,6 +17504,14 @@ v7.68 - aa farm <NM>: the NM's window, and a look at its own spot (Mark, 12-27:
         * Window open: while the placeholder isn't due for a while, the farm
           walks to the NM's own spot, looks, and is back at the placeholder's
           spot in time for it; again every 2 min. Placeholders are still killed.
+v7.69 - Every mesh file checked after an update (Mark, 12-27: "for '//aa
+        update force' we need to validate all files, and make sure all are
+        downloaded including meshes"). aa update / aa update force check every
+        AA file by size from the manifest (as before); now 30 s after the
+        reload every mesh file and the mesh reader are checked against GitHub's
+        mesh/index.txt (sizes) too, and any missing or different one is
+        downloaded (one a second, paused in fights / zoning). aa nav mesh
+        check runs it any time.
 ]]
 
 
