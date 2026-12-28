@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.92'
+_addon.version  = '7.93'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17693,6 +17693,12 @@ v7.92 - The Voidwalker farm fights what attacks you (Mark, 12-28: "//aa farm xxx
         you) within 30y now stops the walk and is fought first, then the hunt
         goes on. (The other aa farm modes run AutoAttack all the time, which
         fights anything attacking you since v5.82.)
+v7.93 - Yacumama's hour is kept (Mark, 12-28: "Yacumama has a 1 hour respawn time.
+        after a colorful abyssite is gained, there is no point in /heal to get
+        a mob pop until the 1 hour timer is up"). The hour counts from the last
+        kill AA saved (also after a reload or a new aa farm); with the
+        Colorful Abyssite in hand AA waits it out with no /heal -- a Colorful
+        /heal could pop the other tier 2 (Capricornus) and turn it Blue.
 ]]
 
 

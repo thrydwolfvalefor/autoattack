@@ -13739,8 +13739,23 @@ function N.vw_loop(V)
             end
             if not hunt then return N.vw_stop('no abyssite') end
         end
-        if V.next_t and now < V.next_t and hunt == need and need >= 2 then
-            V.phase = string.format('waiting for %s -- back in %s (%d killed)', V.target.name, N.ms(V.next_t - now), V.kills)
+        -- v7.93 (Mark, 12-28: "Yacumama has a 1 hour respawn time. after a colorful
+        -- abyssite is gained, there is no point in /heal to get a mob pop until the
+        -- 1 hour timer is up"): the hour counts from the last kill that was kept
+        -- (vwkill:, saved) -- also after a reload / a new aa farm; no /heal till then
+        -- (a Colorful /heal could pop the other tier 2 and turn the abyssite Blue)
+        local left = nil
+        if hunt == need and need >= 2 then
+            local kt = tonumber(tostring(N.learned['vwkill:' .. V.target.name] or ''):match(',(%d+)$'))
+            if kt and os.time() - kt < 3600 then left = 3600 - (os.time() - kt) end
+            if V.next_t and now < V.next_t then left = math.max(left or 0, V.next_t - now) end
+        end
+        if left and left > 0 then
+            if not V.wait_told then
+                V.wait_told = true
+                N.vw_say(V, string.format('%s respawns an hour after its last kill -- no /heal until then (%s); AA waits here.', V.target.name, N.ms(left)))
+            end
+            V.phase = string.format('waiting for %s -- back in %s (%d killed)', V.target.name, N.ms(left), V.kills)
             if now - (V.last_say or 0) > 60 then N.vw_say(V, 'farm ' .. V.target.name .. ' -- ' .. V.phase .. '.') end
             coroutine.sleep(5)
         else
