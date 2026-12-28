@@ -13583,7 +13583,7 @@ function N.vw_heal(V)
                 N.mw_nm_start('a spot away from ' .. th.name, zone_id(), m.x + dx / n * step, m.y + dy / n * step, V.ctx)
                 local t0 = os.clock()
                 coroutine.sleep(1)
-                while N.VW == V and N.MW and os.clock() - t0 < 20 do coroutine.sleep(0.5) end
+                while N.VW == V and N.MW and os.clock() - t0 < 20 and not N.vw_attacker() do coroutine.sleep(0.5) end   -- v7.92: stop to fight
                 if N.MW then windower.ffxi.run(false); N.MW = nil end
                 V.moved = (V.moved or 0) + 1
                 if V.moved <= 3 then return {kind = 'moved'} end
@@ -13620,9 +13620,34 @@ function N.vw_heal(V)
     r.pop = pop or N.vw_popped(V, before)
     return r
 end
-function N.vw_fight(V, mob)
+-- v7.92 (Mark, 12-28: "//aa farm xxxx needs to fight mobs that are attacking the
+-- character ... otherwise they could eventually die"): between Voidwalker fights
+-- AutoAttack is stopped, so an Orcish Grappler that followed you kept hitting
+-- you while AA walked and rested. A mob claimed by you / your party (or
+-- targeting you) within 30y is fought first, wherever the farm is.
+function N.vw_attacker()
+    local p = windower.ffxi.get_player()
+    local me_m = windower.ffxi.get_mob_by_target('me')
+    if not (p and me_m and me_m.x) then return nil end
+    local ids = {[p.id] = true}
+    local pty = windower.ffxi.get_party() or {}
+    for _, k in ipairs({'p1', 'p2', 'p3', 'p4', 'p5'}) do
+        local m = pty[k]
+        if type(m) == 'table' and m.mob and m.mob.id then ids[m.mob.id] = true end
+    end
+    local best, bd
+    for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
+        if mb and mb.spawn_type == 16 and mb.x and (mb.hpp or 0) > 0 and mb.valid_target
+           and (ids[mb.claim_id or 0] or (mb.target_index and mb.target_index == me_m.index)) then
+            local d = math.sqrt((mb.x - me_m.x) ^ 2 + (mb.y - me_m.y) ^ 2)
+            if d <= 30 and (not bd or d < bd) then best, bd = mb, d end
+        end
+    end
+    return best
+end
+function N.vw_fight(V, mob, plain)
     V.fighting = true
-    N.vw_say(V, string.format('%s is up -- fighting it.', mob.name))
+    N.vw_say(V, plain and string.format('%s is attacking you -- fighting it first.', mob.name) or string.format('%s is up -- fighting it.', mob.name))
     if aa_whitelist_set then pcall(aa_whitelist_set, {mob.name}) end
     send('aa pull')
     local t0 = os.clock()
@@ -13642,6 +13667,10 @@ function N.vw_fight(V, mob)
     V.fighting = false
     local m = windower.ffxi.get_mob_by_id(mob.id)
     local dead = not m or (m.hpp or 0) == 0
+    if dead and plain then   -- v7.92: one that attacked you -- not a Voidwalker
+        N.vw_say(V, mob.name .. ' killed -- back to the hunt.')
+        return dead
+    end
     if dead then
         local nm = mob.name
         if nm == V.target.name then
@@ -13726,6 +13755,9 @@ function N.vw_loop(V)
                 elseif p and p.status ~= 0 then   -- fighting / mounted: wait it out
                     if p.status == 1 then coroutine.sleep(2) else coroutine.sleep(1) end
                 elseif N.MW then coroutine.sleep(1)
+                elseif N.vw_attacker() then   -- v7.92: something is on you: fight it first
+                    local a = N.vw_attacker()
+                    if a then N.vw_fight(V, a, not (N.VW_T[tostring(a.name):lower()])) end
                 else
                     local r = N.vw_heal(V)
                     if N.VW ~= V then return end
@@ -13788,7 +13820,7 @@ function N.vw_loop(V)
                                 N.mw_nm_start('the spot the abyssite pointed to', z, tx, ty, V.ctx)   -- v7.91: was "the abyssite's beam"
                                 local t0 = os.clock()
                                 coroutine.sleep(1)
-                                while N.VW == V and N.MW and os.clock() - t0 < 90 do coroutine.sleep(0.5) end
+                                while N.VW == V and N.MW and os.clock() - t0 < 90 and not N.vw_attacker() do coroutine.sleep(0.5) end   -- v7.92: stop to fight
                                 if N.MW then windower.ffxi.run(false); N.MW = nil end
                                 coroutine.sleep(0.5)
                             end

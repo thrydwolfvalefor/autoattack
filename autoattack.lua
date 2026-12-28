@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.91'
+_addon.version  = '7.92'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17685,6 +17685,14 @@ v7.91 - Voidwalker farm doesn't rest next to aggressive mobs (Mark, 12-28: "try
         you (aggressive in the zone's mob data and not too low a level for
         you) makes AA step ~28y away from it first. The walk target is now
         called "the spot the abyssite pointed to" (was "the abyssite's beam").
+v7.92 - The Voidwalker farm fights what attacks you (Mark, 12-28: "//aa farm xxxx
+        needs to fight mobs that are attacking the character ... otherwise
+        they could eventually die"). Between Voidwalker fights AutoAttack was
+        stopped, so an Orcish Grappler that followed kept hitting while AA
+        walked and rested. A mob claimed by you or your party (or targeting
+        you) within 30y now stops the walk and is fought first, then the hunt
+        goes on. (The other aa farm modes run AutoAttack all the time, which
+        fights anything attacking you since v5.82.)
 ]]
 
 
