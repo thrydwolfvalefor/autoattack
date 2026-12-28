@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.54'
+_addon.version  = '7.55'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17381,6 +17381,12 @@ v7.54 - Meshes: say why one can't be had; aa nav mesh all (Mark, 12-27: "it
         download was silent (just "straight there") -- now it's said in chat
         with the reason. aa nav mesh: downloads this zone's mesh if needed and
         reports. aa nav mesh all: every zone's mesh now (one a second).
+v7.55 - All meshes download after aa update (Mark, 12-27: "i want ALL the
+        meshes to download at one time when aa update, is ran"). After the
+        update's reload (and on any load while some are missing) AA downloads
+        every zone's walk mesh in the background: 30 s after loading, one a
+        second, paused while you fight or zone, progress every 25 (about 174
+        MB, a few minutes). nav.mesh_auto = false: only when a zone needs one.
 ]]
 
 

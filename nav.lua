@@ -12639,6 +12639,18 @@ function aa_find_command(ctx, words, reply)
     end, 0)
 end
 
+-- v7.55 (Mark, 12-27: "i want ALL the meshes to download at one time when aa update
+-- is ran"): after an update (AA reloads) -- and on any load while some are missing --
+-- every zone's walk mesh downloads in the background, 30 s after loading, one a
+-- second, paused while you fight or zone. nav.mesh_auto = false: only when needed.
+coroutine.schedule(function()
+    if opt('mesh') == false or opt('mesh_auto') == false then return end
+    local M = N.mesh()
+    if not (M and M.missing and M.get_all) then return end
+    local n = M.missing()
+    if n == 0 then return end
+    M.get_all(function(t) windower.add_to_chat(207, '[AA] ' .. t) end)
+end, 30)
 N._test = {search = search, route = route, best_for = best_for, opt_how = opt_how, devices_here = devices_here,
            BY_MAP = function() return BY_MAP end, LANDMARKS = function() return LANDMARKS end,
            record_params = record_params, locked = locked}

@@ -354,6 +354,12 @@ function M.dense(zone, pts, z0, uses, done, sleep)
         return {pts = out, uses = nu, added = added}
     end, done, sleep)
 end
+-- v7.55: listed zones whose mesh isn't on this PC yet
+function M.missing()
+    local n = 0
+    for id in M.ZONES:gmatch('%d+') do if not M.file(tonumber(id)) then n = n + 1 end end
+    return n
+end
 -- v7.54: download every zone's mesh now (in an AA coroutine; one file a second)
 function M.get_all(say)
     local todo = {}
@@ -363,16 +369,25 @@ function M.get_all(say)
         if not M.file(z) then todo[#todo + 1] = z end
     end
     if #todo == 0 then return say('mesh: every zone\'s walk mesh is here already (' .. select(2, M.ZONES:gsub(',', '')) + 1 .. ' zones).') end
+    if M.getting then return say('mesh: already downloading them.') end
+    M.getting = true
     say(string.format('mesh: downloading %d zone walk meshes (about %d MB) -- one a second; nav works meanwhile.', #todo, math.floor(#todo * 0.6 + 0.5)))
     local got, bad = 0, 0
     local rp = M.reader()
-    if not rp then return say('mesh: the reader could not be had -- ' .. tostring(M.err.reader)) end
+    if not rp then M.getting = nil; return say('mesh: the reader could not be had -- ' .. tostring(M.err.reader)) end
     for i, z in ipairs(todo) do
+        while true do   -- v7.55: not while you fight or zone (a download stalls the game a moment)
+            local pl = windower.ffxi.get_player()
+            local inf = windower.ffxi.get_info()
+            if pl and pl.status ~= 1 and inf and (inf.zone or 0) > 0 then break end
+            coroutine.sleep(3)
+        end
         local p = M.fetch(z)
         if p then got = got + 1 else bad = bad + 1 end
         if i % 25 == 0 then say(string.format('mesh: %d of %d downloaded (%d failed).', i, #todo, bad)) end
         coroutine.sleep(1)
     end
+    M.getting = nil
     say(string.format('mesh: done -- %d downloaded, %d failed. They live in autoattack/mesh/data.', got, bad))
 end
 return M
