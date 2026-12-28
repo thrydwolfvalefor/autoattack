@@ -13248,6 +13248,127 @@ function aa_farm_stop(why)
     return a, b
 end
 -- ===========================================================================
+-- v7.86 KEY ITEMS BOUGHT FROM AN NPC, NO MENU (Mark, 12-28: "can we bypass the
+-- menu for purchasing clear abyssite?"). Buy a key item from an NPC by hand
+-- once: the menu answers you gave are kept ("kibuy:<zone>:<npc>:<key item>",
+-- shipped) -- from then on AA talks to the NPC and sends those answers itself
+-- (nothing is drawn), e.g. aa farm Yacumama buys the Clear Abyssite from Assai
+-- Nybaem when you have none.
+-- ===========================================================================
+N.KB = {}
+function N.kb_kis()
+    local set = {}
+    local kis = windower.ffxi.get_key_items and windower.ffxi.get_key_items()
+    if type(kis) == 'table' then for _, k in pairs(kis) do set[k] = true end end
+    return set
+end
+windower.register_event('outgoing chunk', function(id, data, modified, injected, blocked)
+    if injected or (id ~= 0x01A and id ~= 0x05B) then return end
+    local p = packets.parse('outgoing', data)
+    if id == 0x01A then
+        if p['Category'] ~= 0 then return end
+        local mob = p['Target Index'] and windower.ffxi.get_mob_by_index(p['Target Index'])
+        if not (mob and type(mob.name) == 'string' and mob.name ~= '') or (mob.id or 0) < 0x1000000 or mob.spawn_type == 13 then return end
+        N.KB.cap = {idx = mob.index, name = mob.name, z = zone_id(), seq = {}, kis = N.kb_kis(), t = os.clock()}
+    else
+        local c = N.KB.cap
+        if not (c and p['Target Index'] == c.idx) then return end
+        c.seq[#c.seq + 1] = {menu = p['Menu ID'] or 0, opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0,
+                             auto = p['Automated Message'] and true or false}
+        if not p['Automated Message'] then   -- the menu is done: a new key item = what it bought
+            coroutine.schedule(function()
+                if N.KB.cap ~= c or zone_id() ~= c.z or not N.learned then return end
+                N.KB.cap = nil
+                for k in pairs(N.kb_kis()) do
+                    if not c.kis[k] then
+                        local key = string.format('kibuy:%d:%s:%d', c.z, c.name, k)
+                        N.learned[key] = seq_str(c.seq)
+                        if N.save_learned then pcall(N.save_learned) end
+                        local ki = res.key_items[k]
+                        dbg(string.format('learned: %s from %s = %s', ki and ki.en or tostring(k), c.name, N.learned[key]))
+                        say(string.format('learned how to buy %s from %s -- AA buys it by itself from now on.', ki and ki.en or ('key item ' .. k), c.name))
+                    end
+                end
+            end, 3)
+        end
+    end
+end)
+-- the learned answers for key item kid at npc (zone z)
+function N.kb_get(z, npc, kid)
+    local L = N.learned and N.learned[string.format('kibuy:%d:%s:%d', z, npc, kid)]
+    return type(L) == 'string' and L ~= '' and L or nil
+end
+-- talk to the NPC (within 6y) and send the answers; true when the key item came
+function N.kb_buy(npc, kid, L)
+    local mob = nil
+    for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
+        if name == npc then
+            local m = windower.ffxi.get_mob_by_index(idx)
+            if m and m.valid_target and math.sqrt(m.distance or 9999) <= 6 then mob = m end
+        end
+    end
+    if not mob then return false, npc .. ' is not within 6y' end
+    local steps = seq_parse(L)
+    if #steps == 0 then return false, 'no answers learned' end
+    windower.ffxi.run(false)
+    if N.mounted and N.mounted() then N.dismount_wait() end
+    local w = {npc = mob.id, steps = steps, t = os.clock()}
+    N.RT.wait_menu = w
+    set_target(mob.index)
+    coroutine.sleep(0.2)
+    packets.inject(packets.new('outgoing', 0x01A, {
+        ['Target'] = mob.id, ['Target Index'] = mob.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
+    local t0 = os.clock()
+    while os.clock() - t0 < 3 and not w.got do coroutine.sleep(0.1) end
+    if N.RT.wait_menu == w then N.RT.wait_menu = nil end
+    if not w.got then return false, npc .. ' did not answer' end
+    for i, st in ipairs(steps) do
+        coroutine.sleep(i == 1 and 0.4 or 0.7)
+        local pk = packets.new('outgoing', 0x05B)
+        pk['Target'] = w.got.npc
+        pk['Option Index'] = st.opt
+        pk['_unknown1'] = st.unk or 0
+        pk['Target Index'] = w.got.idx
+        pk['Automated Message'] = st.auto and true or false
+        pk['_unknown2'] = 0
+        pk['Zone'] = zone_id()
+        pk['Menu ID'] = w.got.menu
+        packets.inject(pk)
+    end
+    local t1 = os.clock()
+    while os.clock() - t1 < 5 and not has_ki(kid) do coroutine.sleep(0.3) end
+    return has_ki(kid), has_ki(kid) and 'bought' or 'no key item after the answers'
+end
+-- v7.86: the Voidwalker farm with no abyssite: off to Assai Nybaem and buy the Clear one
+function N.vw_buy_clear(V, L)
+    local g = my_gil()
+    if g and g < 1000 then N.vw_say(V, 'the Clear Abyssite costs 1,000 gil -- you have ' .. g .. '.'); return false end
+    N.vw_say(V, 'no abyssite -- buying a Clear Abyssite from Assai Nybaem (Ru\'Lude Gardens), no menu.')
+    local function near()
+        if zone_id() ~= 243 then return false end
+        for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
+            if name == 'Assai Nybaem' then
+                local m = windower.ffxi.get_mob_by_index(idx)
+                if m and m.valid_target and math.sqrt(m.distance or 9999) <= 6 then return true end
+            end
+        end
+        return false
+    end
+    if not near() then
+        local o, label = best_for('#n243:-34:-77:Assai Nybaem')
+        if not o then N.vw_say(V, 'no way to Assai Nybaem found.'); return false end
+        run_option(o, V.ctx, label, '#n243:-34:-77:Assai Nybaem')
+        local t0 = os.clock()
+        while N.VW == V and os.clock() - t0 < 600 and not (near() and not N.MW) do coroutine.sleep(1) end
+        if N.VW ~= V then return false end
+        if not near() then N.vw_say(V, 'could not get to Assai Nybaem.'); return false end
+        coroutine.sleep(1)
+    end
+    local ok, why = N.kb_buy('Assai Nybaem', N.VW_KI.clear, L)
+    N.vw_say(V, ok and 'Clear Abyssite bought -- on to the hunt.' or ('could not buy the Clear Abyssite: ' .. tostring(why) .. '.'))
+    return ok
+end
+-- ===========================================================================
 -- v7.83 VOIDWALKER NMs (Mark, 12-28: "//aa farm Yacumama" -- "I don't have the
 -- Colorful Abyssite yet, so I would need to kill a NM for that ... Can we build
 -- a plan that would work"). bg-wiki "Voidwalker NM System": a Clear Abyssite
@@ -13468,11 +13589,16 @@ function N.vw_loop(V)
             if need > 1 and has_ki(N.VW_KI.colorful) then
                 N.vw_say(V, string.format('%s needs the %s Abyssite -- you hold another kind (a kill of this area\'s tier %d turns it up).', V.target.name, N.vw_kiname(g, need), need - 1))
             else
-                N.vw_say(V, 'no abyssite -- buy a Clear Abyssite (1,000 gil) from Assai Nybaem in Ru\'Lude Gardens (G-10), then aa farm ' .. V.target.name .. ' again. Walking you there.')
-                local o, label = best_for('#n243:-34:-77:Assai Nybaem')
-                if o then run_option(o, V.ctx, label, '#n243:-34:-77:Assai Nybaem') end
+                -- v7.86: bought by hand once -> AA buys it (no menu)
+                local L = N.kb_get(243, 'Assai Nybaem', N.VW_KI.clear)
+                if L and N.vw_buy_clear(V, L) then hunt = 1
+                elseif N.VW == V then
+                    N.vw_say(V, 'no abyssite -- buy a Clear Abyssite (1,000 gil) from Assai Nybaem in Ru\'Lude Gardens (G-10) by hand once (AA learns it and buys it itself from then on), then aa farm ' .. V.target.name .. ' again. Walking you there.')
+                    local o, label = best_for('#n243:-34:-77:Assai Nybaem')
+                    if o then run_option(o, V.ctx, label, '#n243:-34:-77:Assai Nybaem') end
+                end
             end
-            return N.vw_stop('no abyssite')
+            if not hunt then return N.vw_stop('no abyssite') end
         end
         if V.next_t and now < V.next_t and hunt == need and need >= 2 then
             V.phase = string.format('waiting for %s -- back in %s (%d killed)', V.target.name, N.ms(V.next_t - now), V.kills)

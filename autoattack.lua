@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.85'
+_addon.version  = '7.86'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17648,6 +17648,12 @@ v7.85 - Every Voidwalker NM (Mark, 12-28: "lets take all the VoidWalker NMs and
         up; aa nav <any of them> goes to its zone. San d'Oria's stay in East
         Ronfaure and East Ronfaure [S]. Voidwalkers have no fixed spawn spot,
         so they live in AA's Voidwalker table, not the NM list's spots.
+v7.86 - Key items bought with no menu (Mark, 12-28: "can we bypass the menu for
+        purchasing clear abyssite?"). Buy a key item from an NPC by hand once
+        and AA keeps the menu answers (kibuy:, shipped); from then on it
+        talks to the NPC and sends them itself, nothing drawn. aa farm
+        Yacumama with no abyssite now goes to Assai Nybaem and buys the
+        Clear Abyssite that way, then hunts.
 ]]
 
 
