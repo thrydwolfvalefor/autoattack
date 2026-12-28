@@ -244,6 +244,7 @@ do
         ADJ = t.links or t
         DOORS = t.doors or {}
         SPOTS = t.spots or {}   -- v5.12: [zone] = {{map, x, y}} warp NPCs the warp data has no spot for
+        N.DOORS2 = t.doors2 or {}   -- v7.77: second (third...) zone lines between two zones
     end
 end
 -- v7.76 (Mark, 12-28: "it took me to Souramouge Champaign, outside the 2nd
@@ -262,9 +263,10 @@ function N.door_list(a, b)
     local out = {}
     local base = N.door_base[k] or DOORS[k]
     if base then out[#out + 1] = base end
-    local L = N.learned and N.learned['doors:' .. k]
-    if type(L) == 'string' then
-        for x, y in L:gmatch('(%-?[%d.]+),(%-?[%d.]+)') do out[#out + 1] = {tonumber(x), tonumber(y)} end
+    for _, L in ipairs({N.DOORS2 and N.DOORS2[k], N.learned and N.learned['doors:' .. k]}) do   -- v7.77: + shipped
+        if type(L) == 'string' then
+            for x, y in L:gmatch('(%-?[%d.]+),(%-?[%d.]+)') do out[#out + 1] = {tonumber(x), tonumber(y)} end
+        end
     end
     return out
 end
@@ -294,7 +296,10 @@ function N.door_pick()
     local here = zone_id()
     local m = windower.ffxi.get_mob_by_target('me')
     if not (m and tonumber(m.x)) then return end
-    for k in pairs(N.learned) do
+    local keys = {}
+    for k in pairs(N.DOORS2 or {}) do keys['doors:' .. k] = true end   -- v7.77
+    for k in pairs(N.learned) do keys[k] = true end
+    for k in pairs(keys) do
         local a, b
         if type(k) == 'string' then a, b = k:match('^doors:(%d+)>(%d+)$') end
         if a then

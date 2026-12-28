@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.76'
+_addon.version  = '7.77'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17566,6 +17566,13 @@ v7.76 - Warps that land outside the zone they're named for, and second zone line
           (Crawlers' Nest, Garlaige Citadel, Eldieme Necropolis, ...)
         * AA's zone data has one zone line per pair of zones; a zone line you
           walk through is learned (doors:) and each trip uses the nearest one
+v7.77 - Every zone line ships (Mark, 12-28: "its standing right outside the
+        Garliege Citadel, but didn't walk in the entrace"). nav_zones.lua had
+        one zone line per pair of zones; from the J-10 entrance the only way
+        in it knew was G-11, so it tried Instant Warp instead. The other 318
+        zone lines (135 pairs: Sauromugue J-10 <-> Garlaige I-5 among them)
+        now ship in nav_zones.lua (doors2), from the same zone-line table,
+        and each trip uses the one nearest to you.
 ]]
 
 
