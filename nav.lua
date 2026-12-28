@@ -13317,10 +13317,17 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
         end
     end
 end)
+-- v7.89 (Mark, 12-28: "lets update AA so it can buy a clear abyssite without
+-- menus"): built in, from the server project's Voidwalker script (Assai Nybaem:
+-- event 10120; update option 3 = "buy?" (gil / already held checked), finish
+-- option 1 = buy the Clear Abyssite for 1,000 gil). One bought by hand wins.
+N.KB_SEED = {['kibuy:243:Assai Nybaem:1253'] = '10120,3,0,1;10120,1,0,0'}
 -- the learned answers for key item kid at npc (zone z)
 function N.kb_get(z, npc, kid)
-    local L = N.learned and N.learned[string.format('kibuy:%d:%s:%d', z, npc, kid)]
-    return type(L) == 'string' and L ~= '' and L or nil
+    local k = string.format('kibuy:%d:%s:%d', z, npc, kid)
+    local L = N.learned and N.learned[k]
+    if type(L) == 'string' and L ~= '' then return L end
+    return N.KB_SEED[k]
 end
 -- talk to the NPC (within 6y) and send the answers; true when the key item came
 function N.kb_buy(npc, kid, L)
@@ -13389,7 +13396,8 @@ function N.vw_buy_clear(V, L)
         coroutine.sleep(1)
     end
     local ok, why = N.kb_buy('Assai Nybaem', N.VW_KI.clear, L)
-    N.vw_say(V, ok and 'Clear Abyssite bought -- on to the hunt.' or ('could not buy the Clear Abyssite: ' .. tostring(why) .. '.'))
+    N.vw_say(V, ok and 'Clear Abyssite bought -- on to the hunt.' or ('could not buy the Clear Abyssite: ' .. tostring(why) ..
+        ' -- buy it by hand once (AA learns that way).'))
     return ok
 end
 -- ===========================================================================

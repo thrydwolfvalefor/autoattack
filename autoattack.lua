@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.88'
+_addon.version  = '7.89'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17666,6 +17666,12 @@ v7.88 - Voidwalker farm says more (Mark, 12-28: "it just killed Quagmire, but di
         whether the abyssite turned up a tier, or how many kills it has taken
         so far. A faint light (one alive, 300y+ away) is called scouting, not
         "the abyssite points"; 6 scouting walks with no beam -> the next zone.
+v7.89 - Clear Abyssite bought with no menu from the start (Mark, 12-28: "lets
+        update AA so it can buy a clear abyssite without menus"). Assai
+        Nybaem's menu answers are built in (event 10120: option 3, then 1 --
+        from the server project's Voidwalker script); a purchase made by hand
+        still wins over them. aa farm <Voidwalker NM> with no abyssite goes
+        to him, buys it and carries on hunting.
 ]]
 
 
