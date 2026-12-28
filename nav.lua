@@ -245,6 +245,7 @@ do
         DOORS = t.doors or {}
         SPOTS = t.spots or {}   -- v5.12: [zone] = {{map, x, y}} warp NPCs the warp data has no spot for
         N.DOORS2 = t.doors2 or {}   -- v7.77: second (third...) zone lines between two zones
+        N.DOORROT = t.doorrot or {}   -- v7.87: which way the zone line is from its arrival spot
     end
 end
 -- v7.76 (Mark, 12-28: "it took me to Souramouge Champaign, outside the 2nd
@@ -289,6 +290,23 @@ function N.door_learn(a, b, x, y)
     N.learned['doors:' .. k] = L .. string.format('%d,%d', math.floor(x + 0.5), math.floor(y + 0.5))
     if N.save_learned then pcall(N.save_learned) end   -- v7.82: save_learned is defined further down (was a nil global)
     dbg(string.format('learned: another way from %s into %s at (%d, %d)', zname(a), zname(b), math.floor(x + 0.5), math.floor(y + 0.5)))
+end
+-- v7.87: at a zone line's arrival spot (within 15y): the way to the zone line
+-- (behind the way you face when you arrive there)
+function N.door_back(z, x, y)
+    local best, bd
+    local pre = tostring(z) .. '>'
+    for k, v in pairs(N.DOORROT or {}) do
+        if k:sub(1, #pre) == pre then
+            for dx, dy, r in v:gmatch('(%-?%d+),(%-?%d+),(%d+)') do
+                local d = math.sqrt((tonumber(dx) - x) ^ 2 + (tonumber(dy) - y) ^ 2)
+                if d <= 15 and (not bd or d < bd) then best, bd = tonumber(r), d end
+            end
+        end
+    end
+    if not best then return nil end
+    local a = best / 256 * 2 * math.pi   -- clockwise from east
+    return -math.cos(-a), -math.sin(-a)
 end
 -- before a plan: each door out of this zone = the one nearest to you
 function N.door_pick()
@@ -6463,6 +6481,12 @@ function N.mw_tick(now)
         if W.kind == 'door' then
             W.push = now
             W.pdx, W.pdy = W.ldx or 1, W.ldy or 0
+            -- v7.87 (Mark, 12-28: "took me to King Ronperres tomb, but it can't
+            -- navigate out to East Ronfure"): the spot AA walks to is where you
+            -- arrive coming in; the zone line is behind the way you face there --
+            -- pushed that way (it used to keep the way it was walking: into a wall)
+            local bx, by = N.door_back(W.zone, m.x, m.y)
+            if bx then W.pdx, W.pdy = bx, by end
             windower.ffxi.run(W.pdx, W.pdy)
             W.running = true
             return
@@ -13447,6 +13471,7 @@ end
 windower.register_event('incoming text', function(original)
     local V = N.VW
     if not V or type(original) ~= 'string' then return end
+    if original:find('[AA]', 1, true) then return end   -- v7.87: AA's own lines aren't the game's
     local low = original:lower()
     if low:find('abyssite', 1, true) or low:find('voidwalker', 1, true) or (V.healing and (low:find('beam', 1, true) or low:find('yalm', 1, true))) then
         local clean = original:gsub('[%z\1-\31\127-\255]', '')

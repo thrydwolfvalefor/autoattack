@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.86'
+_addon.version  = '7.87'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17654,6 +17654,13 @@ v7.86 - Key items bought with no menu (Mark, 12-28: "can we bypass the menu for
         talks to the NPC and sends them itself, nothing drawn. aa farm
         Yacumama with no abyssite now goes to Assai Nybaem and buys the
         Clear Abyssite that way, then hunts.
+v7.87 - Out through zone lines (Mark, 12-28: "//aa farm Yacumama, took me to
+        King Ronperres tomb, but it can't navigate out to East Ronfure"). The
+        spot AA walks to for a zone line is where you ARRIVE coming the other
+        way; from there it kept running the way it had been walking -- into a
+        wall. nav_zones.lua now ships the way you face at every arrival spot
+        (doorrot); AA runs the other way, through the zone line. Also: the
+        Voidwalker farm no longer logs AA's own lines as the game's.
 ]]
 
 
