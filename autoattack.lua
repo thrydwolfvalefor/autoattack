@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.66'
+_addon.version  = '7.67'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17481,6 +17481,18 @@ v7.66 - Mesh: starting on a cut-off piece (Mark, 12-27: "The navigation up
         many small pieces (stairs, landings); from one of them there was "no
         way through" and AA ran straight up the stairs. Now the nearest spot
         within 12y on a piece the goal is on, straight there, then the mesh.
+v7.67 - aa farm <NM> learns where the NM itself spawns (Mark, 12-27: "can you
+        validate the data for La Velue? the PH has one spawn location, while
+        the NM has another ... confirm if it learned that location"). It
+        didn't: only placeholder spots were learned. Now each time the farm
+        sees the NM come up, its spot is kept (nmpos:<zone>:<name>, the last
+        5, shipped); the release adds it to the NM list, and aa farm adds a
+        spot 20y+ from the listed ones to its route. La Velue: seen at
+        (-163, -44) on the H-8 hill (the list had (-153, 15)).
+        * An NM kill restarts every placeholder that isn't up from that moment
+          ("PH and NM ... their timers for each would reset if either is
+          killed"): La Velue dead -> Smilodon back 5:08 later, not the old
+          placeholder estimate.
 ]]
 
 

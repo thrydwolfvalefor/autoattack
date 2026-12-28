@@ -6259,6 +6259,35 @@ function N.nm_wl(F)
     if aa_whitelist_set then aa_whitelist_set(list); F.wl_set = true end
     return ids
 end
+-- v7.67 (Mark, 12-27: "can you validate the data for La Velue? the PH has one
+-- spawn location, while the NM has another. We just killed La Velue, can you
+-- confirm if it learned that location and added it to the DB?"): it didn't -- only
+-- the placeholders' spots were learned. Now every time aa farm <NM> sees the NM
+-- itself come up, its spot is kept ("nmpos:<zone>:<name>" in nav_learned, the last
+-- 5, shipped; the release adds it to the NM list's spots), and the farm walks to
+-- it from then on (a spot 20y+ from the listed ones is added to the farm's route).
+function N.nm_pos_note(G, x)
+    local k = 'nmpos:' .. tostring(G.zone) .. ':' .. G.name
+    local list = {}
+    for a, b, c in tostring(N.learned[k] or ''):gmatch('(%-?%d+),(%-?%d+),?(%-?%d*)') do list[#list + 1] = a .. ',' .. b .. ',' .. (c ~= '' and c or '0') end
+    list[#list + 1] = string.format('%d,%d,%d', math.floor(x.x + 0.5), math.floor(x.y + 0.5), math.floor((tonumber(x.z) or 0) + 0.5))
+    while #list > 5 do table.remove(list, 1) end
+    N.learned[k] = table.concat(list, ';')
+    pcall(save_learned)
+    pcall(N.sync_nav_save)
+    local near = false
+    for _, s in ipairs(G.spots or {}) do if (s.x - x.x) ^ 2 + (s.y - x.y) ^ 2 < 400 then near = true end end
+    dbg(string.format('farm: %s seen at (%.0f, %.0f) -- kept as its spot%s.', G.name, x.x, x.y, near and '' or ' (20y+ from the listed spots: added for the next aa farm)'))
+end
+function N.nm_pos_spots(e)
+    local k = 'nmpos:' .. tostring(e.zone) .. ':' .. e.name
+    local sx, sy, n = 0, 0, 0
+    for a, b in tostring(N.learned[k] or ''):gmatch('(%-?%d+),(%-?%d+)') do sx, sy, n = sx + tonumber(a), sy + tonumber(b), n + 1 end
+    if n == 0 then return end
+    local x, y = sx / n, sy / n
+    for _, s in ipairs(e.spots) do if (s.x - x) ^ 2 + (s.y - y) ^ 2 < 400 then return end end
+    e.spots[#e.spots + 1] = {x = math.floor(x + 0.5), y = math.floor(y + 0.5)}
+end
 function N.nm_farm(ctx, words, reply)
     -- v7.29 (Mark, 12-27: "the default is continuous. No 'camp' or 'keep' toggle
     -- should be needed to keep farming"): keeps camping after a kill; "once"
@@ -6286,6 +6315,7 @@ function N.nm_farm(ctx, words, reply)
     end
     local e = list[1]
     if N.RF.on then reply(my_name() .. ': farm ' .. N.RF.name .. ' is already running (aa farm stop).'); return true end
+    pcall(N.nm_pos_spots, e)   -- v7.67: + where farms saw the NM itself
     local pts = {}
     for _, s in ipairs(e.spots) do pts[#pts + 1] = string.format('%d,%d', s.x, s.y) end
     if #e.spots == 1 then pts[2] = string.format('%d,%d', e.spots[1].x + 4, e.spots[1].y) end
@@ -6321,6 +6351,7 @@ function N.nm_tick(F, m)
                         G.seen[x.id], G.dead[x.id] = true, nil
                         if F.reply then F.reply(string.format('%s: %s is up! (%dy away)', my_name(), G.name,
                             math.floor(math.sqrt((x.x - m.x) ^ 2 + (x.y - m.y) ^ 2) + 0.5))) end
+                        pcall(N.nm_pos_note, G, x)   -- v7.67: where the NM itself was seen
                     end
                 elseif G.seen[x.id] and not G.dead[x.id] then
                     G.dead[x.id] = true
@@ -6330,6 +6361,18 @@ function N.nm_tick(F, m)
                     -- v7.46: the NM took the placeholder's slot -- its death starts the slot's
                     -- respawn (Strongman 18:12 east -> 18:26 west, 14:03 later, logs 12-27)
                     if F.rs then F.rs.nm_died = now end
+                    -- v7.67 (Mark, 12-27: "PH and NM ... their timers for each would reset if
+                    -- either is killed"): the NM held the placeholder's slot -- every placeholder
+                    -- that isn't up respawns from this kill (La Velue: Smilodon 5:08 after it)
+                    if F.rs then
+                        for id, w in pairs(F.rs.watch or {}) do
+                            if not (w.up and F.rs.died[id] == nil) then
+                                F.rs.died[id], F.rs.est[id], w.at_t = now, nil, nil
+                                pcall(N.rs_mark, id, false)
+                            end
+                        end
+                        F.hold = nil
+                    end
                     if not G.keep then return true end
                 end
             elseif (x.hpp or 0) > 0 and not G.ph[x.id] then
