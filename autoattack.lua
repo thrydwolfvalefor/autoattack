@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.10'
+_addon.version  = '8.11'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17835,6 +17835,10 @@ v8.10 - Stocked up before heading out (Mark, 12-28: "anytime a //aa nav, //aa
         Curio Vendor Moogle and Instant Reraise III (nav.reraise_keep, 2) at
         Asrahd (Aht Urhgan Whitegate), then goes on (worked out again from
         there). At most once per 10 min; nav.stock_up = false: never.
+v8.11 - Rare / Ex items: one (Mark, 12-28: "Instant warp and Instant Reraise III
+        are EX RARE.. you can only have 1"): Instant Warp (nav.warp_scrolls) and
+        Instant Reraise III (nav.reraise_keep) are kept at 1 -- any Rare item
+        on the stock list is capped at one, whatever the setting says
 ]]
 
 

@@ -108,7 +108,7 @@ local D = {
     pots_low      = 12,     -- v8.09: fewer than this (or Instant Warp under nav.warp_scrolls): the Voidwalker farm stops by a Curio Vendor Moogle before it leaves for the next zone
     restock_trip  = true,   -- v8.09: false: never that side trip
     stock_up      = true,   -- v8.10: leaving a town for the field (aa nav / aa farm): top up the list below first (false: never)
-    reraise_keep  = 2,      -- v8.10: Instant Reraise III (Asrahd, Aht Urhgan Whitegate)
+    reraise_keep  = 1,      -- v8.10: Instant Reraise III (Asrahd, Aht Urhgan Whitegate); v8.11: Rare / Ex -- 1
     food_keep     = 36,     -- v8.10: Red Curry Bun (Curio Vendor Moogle)
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
@@ -4475,6 +4475,13 @@ end
 -- Vendor Moogle is within reach (50y: Port San d'Oria / Bastok / Windurst --
 -- where Home Point / Instant Warp land you) -- at aa farm, and before a farm
 -- trip leaves the zone. Blocks (call it in a coroutine).
+-- v8.11 (Mark, 12-28: "Instant warp and Instant Reraise III are EX RARE.. you can
+-- only have 1"): a Rare item is never wanted more than once
+function N.keep_n(id, want)
+    local it = res.items[id]
+    if it and math.floor((tonumber(it.flags) or 0) / 32768) % 2 == 1 then return math.min(want, 1) end
+    return want
+end
 function N.warp_restock(ctx, reply)
     local npc = 'Curio Vendor Moogle'
     local cat = shop_cat()
@@ -4482,7 +4489,7 @@ function N.warp_restock(ctx, reply)
     local mob, d = shop_mob({[npc] = true})
     if not mob or d > (tonumber(opt('walk_range')) or 50) then return false end
     local did = false
-    local want = tonumber(opt('warp_scrolls')) or 2
+    local want = N.keep_n(4181, tonumber(opt('warp_scrolls')) or 1)
     local have = EV.inv_count(4181)
     if want > 0 and have < want and cat[npc][4181] then
         reply(string.format('%s: %d Instant Warp scroll%s -- buying %d at the %s first.', my_name(), have, have == 1 and '' or 's', want - have, npc))
@@ -4510,7 +4517,7 @@ end
 N.CURIO = {{232, 52, -114}, {236, 82, -241}, {240, 214, 217}}
 function N.restock_need()
     local low = tonumber(opt('pots_low')) or 12
-    return (tonumber(opt('warp_scrolls')) or 2) > EV.inv_count(4181)
+    return (N.keep_n(4181, tonumber(opt('warp_scrolls')) or 1)) > EV.inv_count(4181)
         or (low > 0 and (EV.inv_count(4164) < low or EV.inv_count(4165) < low))
 end
 -- in a coroutine: to the quickest Curio Vendor Moogle and top up (alive(): go on waiting)
@@ -4547,8 +4554,8 @@ N.TOWN = {}
 for _, z in ipairs({26, 48, 50, 53, 80, 87, 94, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246,
                     247, 248, 249, 250, 252, 256, 257, 280, 284}) do N.TOWN[z] = true end
 N.STOCK = {
-    {id = 4181, key = 'warp_scrolls', def = 2},    -- Instant Warp
-    {id = 6697, key = 'reraise_keep', def = 2},    -- Instant Reraise III
+    {id = 4181, key = 'warp_scrolls', def = 1},    -- Instant Warp (Rare / Ex: 1)
+    {id = 6697, key = 'reraise_keep', def = 1},    -- Instant Reraise III (Rare / Ex: 1)
     {id = 4164, key = 'pots_keep', def = 36},      -- Prism Powder
     {id = 4165, key = 'pots_keep', def = 36},      -- Silent Oil
     {id = 5759, key = 'food_keep', def = 36},      -- Red Curry Bun
@@ -4557,7 +4564,7 @@ N.SELLER_AT = {['Curio Vendor Moogle'] = N.CURIO, ['Asrahd'] = {{50, 0, 11}}}
 function N.stock_short()
     local out = {}
     for _, s in ipairs(N.STOCK) do
-        local want = tonumber(opt(s.key)) or s.def
+        local want = N.keep_n(s.id, tonumber(opt(s.key)) or s.def)
         local have = EV.inv_count(s.id)
         if want > 0 and have < want then out[#out + 1] = {id = s.id, want = want} end
     end
@@ -4632,7 +4639,7 @@ function N.stock_up(ctx, reply, short)
 end
 function N.restock_due()
     local keep = tonumber(opt('pots_keep')) or 12
-    return (tonumber(opt('warp_scrolls')) or 2) > EV.inv_count(4181)
+    return (N.keep_n(4181, tonumber(opt('warp_scrolls')) or 1)) > EV.inv_count(4181)
         or (keep > 0 and (EV.inv_count(4164) < keep or EV.inv_count(4165) < keep))
 end
 function aa_buy_command(ctx, words, reply)
