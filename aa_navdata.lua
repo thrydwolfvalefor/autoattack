@@ -1,11 +1,12 @@
--- AutoAttack: learned nav / trade data shipped with v8.33 -- built by make_release.py
--- from: GitHub aa_navdata.lua (109 + 0), aa_navdata.lua (109 + 0), nav_learned.lua (153), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v8.34 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (109 + 0), aa_navdata.lua (109 + 0), nav_learned.lua (138), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "8.33",
+version = "8.34",
 learned = {
+    ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
     ["aggro:102:Tammuz"] = "2026-12-28",
     ["aggro:108:Chesma"] = "2026-12-28",
@@ -30,6 +31,7 @@ learned = {
     ["escha:enter:117"] = 291,
     ["escha:enter:126"] = 288,
     ["escha:enter:25"] = 289,
+    ["land:abyssea:45"] = "-23,-677",
     ["land:voidwatch:4"] = "-398,-417",
     ["landz:homepoints:108"] = "26,-2,106",
     ["landz:homepoints:111"] = "26,-2,106",

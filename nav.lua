@@ -10114,6 +10114,30 @@ function N.aby_stones(PF)
     return now > have
 end
 -- visitant status from the Conflux Surveyor of this Abyssea zone
+-- v8.34: the Conflux Surveyor answered by hand -> its answers learned once visitant status shows
+-- ("npcseq:surveyor:reuse" with no stones, ":stones" with some; the stones are filled in each time)
+windower.register_event('outgoing chunk', function(id, data, modified, injected, blocked)
+    if id ~= 0x05B or injected then return end
+    local p = packets.parse('outgoing', data)
+    local mob = p['Target Index'] and windower.ffxi.get_mob_by_index(p['Target Index'])
+    if not (mob and mob.name == 'Conflux Surveyor') then return end
+    local c = N.SV_CAP
+    if not c or os.clock() - c.t > 60 then c = {seq = {}, t = os.clock(), had = N.st_buff(285)}; N.SV_CAP = c end
+    c.seq[#c.seq + 1] = {menu = p['Menu ID'] or 0, opt = p['Option Index'] or 0, unk = p['_unknown1'] or 0, auto = p['Automated Message'] and true or false}
+    if p['Automated Message'] then return end
+    N.SV_CAP = nil
+    coroutine.schedule(function()
+        local t0 = os.clock()
+        while os.clock() - t0 < 6 and not N.st_buff(285) do coroutine.sleep(0.3) end
+        if not N.st_buff(285) or not N.learned then return end
+        local last = c.seq[#c.seq]
+        local k = 'npcseq:surveyor:' .. ((last.unk or 0) > 0 and 'stones' or 'reuse')
+        N.learned[k] = seq_str(c.seq)
+        if N.save_learned then pcall(N.save_learned) end
+        dbg('learned: Conflux Surveyor (' .. k .. ') = ' .. N.learned[k])
+        say('learned the Conflux Surveyor\'s visitant answers -- AA gets visitant status by itself from now on.')
+    end, 0)
+end)
 N.SURVEYOR = {[15] = {133, -824}, [45] = {1, -682}, [132] = {-470, 786}, [215] = {-147, -176}, [216] = {642, 321},
     [217] = {-316, 684}, [218] = {411, 331}, [253] = {-222, -526}, [254] = {-530, -778}}
 function N.aby_visitant(PF, top)
@@ -10150,13 +10174,33 @@ function N.aby_visitant(PF, top)
         N.aby_loud(PF, 'NO VISITANT STATUS -- no stored time and no traverser stones (Joachim, Port Jeuno)')
         return false
     end
-    N.npc_answer(w, 2, stones, false)
+    -- v8.34: the answers you gave by hand (learned), the stones put in the last one;
+    -- else the server project's (option 2 + stones)
+    local L = N.learned and N.learned['npcseq:surveyor:' .. (stones > 0 and 'stones' or 'reuse')]
+    local steps = type(L) == 'string' and seq_parse(L) or nil
+    if steps and #steps > 0 then
+        for i, st in ipairs(steps) do
+            coroutine.sleep(i == 1 and 0.4 or 0.7)
+            local unk = st.unk
+            if i == #steps and stones > 0 then unk = stones end
+            N.npc_answer(w, st.opt, unk, st.auto)
+        end
+    else
+        N.npc_answer(w, 2, stones, false)
+    end
     N.AB_VIS_END = os.clock() + math.min(7200, cur + stones * per)   -- v8.29
     local t1 = os.clock()
-    while os.clock() - t1 < 4 and not N.st_buff(285) do coroutine.sleep(0.3) end
+    while os.clock() - t1 < 5 and not N.st_buff(285) do coroutine.sleep(0.3) end
+    if not N.st_buff(285) then
+        -- v8.34 (Mark, 12-29: "failed to get visitant status ... let me know if you need me
+        -- to do it with the menu once"): no status -> stop here, LOUD; your answers are learned
+        N.aby_loud(PF, 'NO VISITANT STATUS from the Conflux Surveyor -- please get it from him by hand once (AA learns your answers), then aa farm again')
+        N.pf_stop('no visitant status')
+        return false
+    end
     N.pf_say(PF, string.format('visitant status: %d min%s%s (Atma left as it is).', math.floor(math.min(7200, cur + stones * per) / 60),
         cur > 0 and string.format(' -- %d min reused', math.floor(cur / 60)) or '', stones > 0 and string.format(', %d stone%s used', stones, stones == 1 and '' or 's') or ''))
-    return N.st_buff(285)
+    return true
 end
 -- in this Abyssea zone: a Veridical Conflux closer to (x, y) when that beats running;
 -- one that isn't unlocked but would be faster: VERY LOUD, once per farm

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.33'
+_addon.version  = '8.34'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18014,6 +18014,15 @@ v8.33 - Learned when you take it by hand (Mark, 12-29: "it says that abyssea
         warp NPC (Horst, a Home Point, a Survival Guide ...) yourself and get moved
         -- AA keeps it as unlocked ("unlocked:<map>:<place>"), whatever the menu's
         unlock bits said, and uses it from then on.
+v8.34 - Visitant status: learned from you (Mark, 12-29: "failed to get visitant
+        status... please review, try again, and let me know if you need me to do
+        it with the menu once"): the Surveyor's menu numbers were read (64 min
+        stored), but the answer built from the server project's script gave no
+        status on retail. Now: no status after the answers -> a VERY LOUD message
+        and the farm stops (it walked on before). Get visitant status from the
+        Conflux Surveyor by hand once -- AA learns your answers ("reuse" with no
+        stones, "stones" with some -- the number of stones is filled in each
+        time) and uses them from then on.
 ]]
 
 
