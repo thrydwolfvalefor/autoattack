@@ -11542,7 +11542,10 @@ function N.aby_prep(PF, st)
         local l = N.vis_left()
         -- v8.67: visitant on and its time not known (just reloaded): no 800y trip to the
         -- Surveyor for it (03:17) -- the "wears off in N minutes" lines keep the time now
-        if l == nil or l > 3600 then
+        -- v9.00 (Mark, 12-29 14:42: "why did it try to go to the vertical conflux to jump back to
+        -- camp, when 54 min remained"): after a reload only 60+ min skipped the Surveyor (v8.37);
+        -- the rule since v8.88 is 15 min (nav.aby_vis_min) -- above that, no Surveyor trip
+        if l == nil or l > (tonumber(opt('aby_vis_min')) or 15) * 60 then
             l = l or 3601
             PF.vis_zone, N.AB_VIS_END = zone_id(), os.clock() + l
             N.pf_say(PF, string.format('visitant status: %d min left -- no Conflux Surveyor needed.', math.floor(l / 60)))

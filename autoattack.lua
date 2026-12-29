@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.99'
+_addon.version  = '9.00'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18508,6 +18508,10 @@ v8.99 - Red proc status once the weakness is known (Mark, 12-29: "I would want m
         Dark, trying red proc 4 more times: x/3 Sunburst, x/3 WS2, x/3 WS3"): after the
         Abyssite hint each try says: "weakness dark -- Sunburst now; 2/4 Sunburst, 1/4
         Shadow of Death; 5 more red proc tries, then full damage."
+v9.00 - No Surveyor trip after a reload with time left (Mark, 12-29: "why did it try to
+        go to the vertical conflux to jump back to camp, when 54 min remained"): a
+        reload only skipped the Conflux Surveyor with 60+ min of visitant time left;
+        now with more than nav.aby_vis_min (15 min), as everywhere else.
 ]]
 
 
