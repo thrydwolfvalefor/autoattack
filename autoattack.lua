@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.08'
+_addon.version  = '9.09'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18552,6 +18552,15 @@ v9.08 - The fight with a mob on you isn't stopped by a step ending; restock when
         in; now a step's end sends no aa stop while one is on, and the fight turns AA
         back on if anything stops it. Visitant time low and pots low: out to the Curio
         Vendor Moogle and Joachim, then back in.
+v9.09 - A real unstick, learned (Mark, 12-29: "it got stuck again in abyssea tahrongi,, and
+        never got out... trying different angles,, backing up and trying 20 yalms to the
+        right, or left.. and then saving what works so that the routes just get better and
+        better in the long run"): stuck a second time on a farm's walk, AA backs up 5y,
+        then tries 30 / 60 deg either side and points 8 / 14 / 20y right and left, and
+        from each heads for the goal; past the spot and nearer the goal = it worked. The
+        point that worked is learned (esc:<zone>:<x>,<y>, ships with AA): every mesh way
+        through that spot goes by it from then on. Also: the fight with a mob on you
+        gives up after 45 s with no harm done to it (16:09: the farm stood 15+ min).
 ]]
 
 

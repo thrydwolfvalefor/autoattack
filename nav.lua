@@ -6728,6 +6728,7 @@ function N.mesh_detour(p, why, sleep, done)
         dbg(string.format('mesh: %s -- way to (%.0f, %.0f): %s (%s)', why or 'stuck', p.x, p.y,
             w and (#w .. ' legs') or tostring(e), mesh_note(M)))
         if w then w = N.wedge_widen(w, a) end   -- v8.95: wider round the corners walks wedged at
+        if w then w = N.esc_apply(w, a) end     -- v9.09: by the point that got you past a stuck spot
         return w
     end   -- v7.14: the goal's height when known
     if done then
@@ -15493,9 +15494,14 @@ function N.rf_loop(F)
                                 F.ap_rem = nil
                             end
                         end
-                        if q and (wrongway or os.clock() - F.ap_t > 6) and fin and math.sqrt((fin.x - m.x) ^ 2 + (fin.y - m.y) ^ 2) > 20 and (F.ap_replans or 0) < 5 then
+                        if q and (wrongway or os.clock() - F.ap_t > 6) and fin and math.sqrt((fin.x - m.x) ^ 2 + (fin.y - m.y) ^ 2) > 20 and (F.ap_replans or 0) < 8 then
                             F.ap_replans = (F.ap_replans or 0) + 1
-                            N.go_around(q.x, q.y, F.ap_replans)   -- v8.68: on past it at an angle, not back
+                            if F.ap_replans >= 2 and not wrongway then   -- v9.09: again: the full unstick
+                                if F.reply then F.reply(string.format('%s: farm %s -- stuck again; trying ways round (back, angles, 8-20y right / left).', my_name(), F.name)) end
+                                N.unstick(q, 'farm ' .. tostring(F.name))
+                            else
+                                N.go_around(q.x, q.y, F.ap_replans)   -- v8.68: on past it at an angle, not back
+                            end
                             windower.ffxi.run(false)
                             local w3 = N.mesh_detour({x = fin.x, y = fin.y, z = fin.z}, 'to the route (stuck, again)', true)
                             m = windower.ffxi.get_mob_by_target('me') or m
@@ -15783,6 +15789,10 @@ function N.rf_loop(F)
                                 end
                                 if dir < 0 then i = i + #mw - 1 end
                                 prog_t, prog_d = os.clock(), math.huge
+                            elseif os.clock() - prog_t > 3 and (p.ga or 0) >= 2 and not p.unst then   -- v9.09: the full unstick
+                                p.unst = true
+                                N.unstick(p, 'farm route')
+                                prog_t, prog_d = os.clock(), math.huge
                             elseif os.clock() - prog_t > 3 and (p.ga or 0) < 2 then   -- v8.68: stuck -- round it at an angle
                                 p.ga = (p.ga or 0) + 1
                                 N.go_around(p.x, p.y, p.ga)
@@ -15898,6 +15908,129 @@ function N.wedge_widen(w, from)
     local o = N.corner_out(w, from, function(p) local s = N.wedge_near(p); return s and s.w or 0 end)
     for k = 1, #o do for kk, vv in pairs(w[k]) do if kk ~= 'x' and kk ~= 'y' and o[k][kk] == nil then o[k][kk] = vv end end end
     return o
+end
+-- v9.09 (Mark, 12-29 16:29: "it got stuck again in abyssea tahrongi,, and never got out... can you
+-- develop a more robust function for getting unstuck... trying different angles,, backing up and
+-- trying 20 yalms to the right, or left.. and then saving what works so that the routes just get
+-- better and better in the long run"). N.unstick(goal): from the spot you are stuck at --
+--   0. a way that got you past this spot before (learned esc:<zone>:<x>,<y> = "x,y") first;
+--   1. back 5y along the way you came;
+--   2. probe points: 30 / 60 deg either side (8y), then 8 / 14 / 20y to the right and the left
+--      of the line to the goal, a little back from the spot;
+--   3. from each one: on toward the goal for 5 s -- past the spot (6y+) and 5y nearer the goal
+--      than the spot was = it worked.
+-- What worked is learned (and shipped): every mesh way that passes the spot later goes by that
+-- point first; the spot is noted as a wedge spot too (turns there wider, v8.95)
+function N.walk_to(x, y, tmax, near)
+    local t0, best, bt = os.clock(), math.huge, os.clock()
+    while os.clock() - t0 < (tmax or 6) do
+        local m = windower.ffxi.get_mob_by_target('me')
+        if not (m and m.x) then break end
+        local d = math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2)
+        if d <= (near or 1.5) then windower.ffxi.run(false); return true, m end
+        if d < best - 0.3 then best, bt = d, os.clock() elseif os.clock() - bt > 1.5 then break end
+        windower.ffxi.run(x - m.x, y - m.y)
+        coroutine.sleep(0.1)
+    end
+    windower.ffxi.run(false)
+    return false, windower.ffxi.get_mob_by_target('me')
+end
+function N.esc_spots(z)
+    z = z or zone_id()
+    local C = N.ESC_C
+    if C and C.z == z and C.v == (N.ESC_V or 0) then return C.l end
+    local l, pre = {}, 'esc:' .. z .. ':'
+    for k, v in pairs(N.learned or {}) do
+        if type(k) == 'string' and k:sub(1, #pre) == pre and type(v) == 'string' then
+            local x, y = k:sub(#pre + 1):match('^(%-?%d+),(%-?%d+)$')
+            local px, py = v:match('^(%-?%d+),(%-?%d+)$')
+            if x and px then l[#l + 1] = {x = tonumber(x), y = tonumber(y), px = tonumber(px), py = tonumber(py)} end
+        end
+    end
+    N.ESC_C = {z = z, v = N.ESC_V or 0, l = l}
+    return l
+end
+-- a mesh way passing within 4y of a learned stuck spot goes by its escape point first
+function N.esc_apply(w, from)
+    local L = N.esc_spots()
+    if not (w and #w > 0) or #L == 0 then return w end
+    local out, px, py, used = {}, from and from.x, from and from.y, {}
+    for k = 1, #w do
+        local q = w[k]
+        if px then
+            for i, s in ipairs(L) do
+                if not used[i] then
+                    -- distance from the spot to the segment (px,py)-(q)
+                    local dx, dy = q.x - px, q.y - py
+                    local l2 = dx * dx + dy * dy
+                    local u = l2 > 0 and math.max(0, math.min(1, ((s.x - px) * dx + (s.y - py) * dy) / l2)) or 0
+                    local cx, cy = px + u * dx, py + u * dy
+                    if (s.x - cx) ^ 2 + (s.y - cy) ^ 2 <= 16 then
+                        used[i] = true
+                        out[#out + 1] = {x = s.px, y = s.py, z = q.z, mesh = true, esc = true}
+                    end
+                end
+            end
+        end
+        out[#out + 1] = q
+        px, py = q.x, q.y
+    end
+    return out
+end
+function N.unstick(goal, why)
+    local m0 = windower.ffxi.get_mob_by_target('me')
+    if not (m0 and m0.x and goal and goal.x) or not coroutine.running() then return false end
+    local sx, sy = m0.x, m0.y
+    local d0 = math.sqrt((goal.x - sx) ^ 2 + (goal.y - sy) ^ 2)
+    if d0 < 3 then return false end
+    local ux, uy = (goal.x - sx) / d0, (goal.y - sy) / d0
+    local rx, ry = uy, -ux   -- to the right of the way to the goal
+    local cands = {}
+    for _, s in ipairs(N.esc_spots()) do
+        if (s.x - sx) ^ 2 + (s.y - sy) ^ 2 <= 36 then cands[#cands + 1] = {x = s.px, y = s.py, k = 'kept'} end
+    end
+    local function rot(a, r) local c, s = math.cos(math.rad(a)), math.sin(math.rad(a)); return {x = sx + (ux * c - uy * s) * r, y = sy + (ux * s + uy * c) * r, k = a .. ' deg'} end
+    for _, a in ipairs({30, -30, 60, -60}) do cands[#cands + 1] = rot(a, 8) end
+    for _, d in ipairs({8, 14, 20}) do
+        for _, sgn in ipairs({1, -1}) do
+            cands[#cands + 1] = {x = sx - ux * 3 + rx * d * sgn, y = sy - uy * 3 + ry * d * sgn, k = string.format('%dy %s', d, sgn > 0 and 'right' or 'left')}
+        end
+    end
+    N.wedge_note(sx, sy, why or 'stuck')
+    dbg(string.format('unstick (%s): stuck at (%.0f, %.0f), %.0fy from (%.0f, %.0f) -- trying %d ways.', tostring(why), sx, sy, d0, goal.x, goal.y, #cands))
+    N.TRAIL_PAUSE = true
+    aa_trail_back(5, why or 'unstick')
+    N.TRAIL_PAUSE = true
+    local ok = false
+    for _, c in ipairs(cands) do
+        if not ((N.RF and N.RF.on) or (N.PF and N.PF.on) or N.armed or N.MW) then break end
+        if N.DEFEND then break end
+        N.walk_to(c.x, c.y, 6, 1.5)
+        -- on toward the goal from there
+        local t0 = os.clock()
+        while os.clock() - t0 < 5 do
+            local m = windower.ffxi.get_mob_by_target('me')
+            if not (m and m.x) then break end
+            local past = math.sqrt((m.x - sx) ^ 2 + (m.y - sy) ^ 2)
+            local dg = math.sqrt((goal.x - m.x) ^ 2 + (goal.y - m.y) ^ 2)
+            if past >= 6 and dg <= d0 - 5 then ok = true; break end
+            windower.ffxi.run(goal.x - m.x, goal.y - m.y)
+            coroutine.sleep(0.1)
+        end
+        windower.ffxi.run(false)
+        if ok then
+            dbg(string.format('unstick: out by %s (%.0f, %.0f) -- kept for the next time.', c.k, c.x, c.y))
+            if N.learned then
+                N.learned[string.format('esc:%d:%d,%d', zone_id(), math.floor(sx + 0.5), math.floor(sy + 0.5))] = string.format('%d,%d', math.floor(c.x + 0.5), math.floor(c.y + 0.5))
+                N.ESC_V = (N.ESC_V or 0) + 1
+                pcall(save_learned)
+            end
+            break
+        end
+    end
+    N.TRAIL_PAUSE = nil
+    if not ok then dbg(string.format('unstick (%s): none of the %d ways got past (%.0f, %.0f).', tostring(why), #cands, sx, sy)) end
+    return ok
 end
 function N.rtdet_key(p) return string.format('rtdet:%d:%d,%d', zone_id(), math.floor(p.x / 5 + 0.5) * 5, math.floor(p.y / 5 + 0.5) * 5) end
 function N.rtdet_save(p, w)
@@ -16669,6 +16802,8 @@ function N.pf_defend_tick()
     if aa_auto_on and aa_auto_on() then return end
     local mob = N.vw_attacker()
     if not mob then return end
+    N.DEF_IGN = N.DEF_IGN or {}
+    if (N.DEF_IGN[mob.id] or 0) > now then return end   -- v9.09: one it couldn't fight a moment ago
     N.DEFEND = mob.id
     coroutine.schedule(function()
         local say = function(s) if PF and PF.on then N.pf_say(PF, s) elseif N.RF.reply then N.RF.reply(my_name() .. ': ' .. s) end end
@@ -16684,9 +16819,20 @@ function N.pf_defend_tick()
         local t0, gone = os.clock(), nil
         local function going() return (PF and PF.on and N.PF == PF) or (N.RF and N.RF.on) end
         local again = os.clock()
+        -- v9.09 (16:09-16:25: the farm stood silent 15+ min): no harm done to it in 45 s (out of
+        -- reach, behind walls, not really on you) -> left alone for 2 min and the farm goes on
+        local hp0, hit_t = mob.hpp or 100, os.clock()
+        dbg(string.format('defend: %s (%d) at %d%% -- fighting it first.', tostring(mob.name), mob.id, hp0))
         while going() and os.clock() - t0 < 300 do
             coroutine.sleep(1)
             local m = windower.ffxi.get_mob_by_id(mob.id)
+            if m and (m.hpp or 100) < hp0 then hp0, hit_t = m.hpp, os.clock() end
+            if m and os.clock() - hit_t > 45 then
+                N.DEF_IGN[mob.id] = os.clock() + 120
+                dbg(string.format('defend: %s not hurt in 45 s -- left alone for 2 min, the farm goes on.', tostring(mob.name)))
+                say(string.format('%s: could not get at it in 45 s -- leaving it, going on.', tostring(mob.name)))
+                break
+            end
             -- v9.08: AutoAttack stopped under it (a step's end): on again, on that mob
             if m and m.valid_target and (m.hpp or 0) > 0 and aa_running and not aa_running() and os.clock() - again > 3 then
                 again = os.clock()
