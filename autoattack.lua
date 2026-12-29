@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.16'
+_addon.version  = '8.17'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17871,6 +17871,12 @@ v8.16 - Yacumama in all 4 zones (Mark, 12-28: "make sure that farming for VWNMs
         Yacumama, Capricornus, Krabkatoa) are hunted in East Ronfaure, East
         Ronfaure [S], Jugner Forest and Jugner Forest [S] -- each with its own
         hour (v8.05). The other areas already had all their zones.
+v8.17 - Only the mob that aggroed (Mark, 12-28: "after a mob aggros me while
+        farming, it seems to auto-pull another mob near by that isn't aggro to
+        me"): the Voidwalker farm told AA to fight the attacker by NAME, so when
+        it died AA switched to the next mob of that name in range and Provoked it
+        (Bat Eye, 19:37). Now AA fights that one mob (by its ID); another one
+        that is really on you is still found and fought next.
 ]]
 
 

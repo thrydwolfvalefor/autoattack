@@ -14121,7 +14121,12 @@ function N.vw_fight(V, mob, plain)
         end
     end
     N.vw_say(V, plain and string.format('%s is attacking you -- fighting it first.', mob.name) or string.format('%s is up -- fighting it.', mob.name))
-    if aa_whitelist_set then pcall(aa_whitelist_set, {mob.name}) end
+    -- v8.17 (Mark, 12-28: "after a mob aggros me while farming, it seems to auto-pull
+    -- another mob near by that isn't aggro to me"): the whitelist held the NAME, so
+    -- at the kill AA switched to the next Bat Eye in range and Provoked it (19:37:08).
+    -- Now only that mob (by its ID) -- a second one that is really on you is fought
+    -- next by the farm itself
+    if aa_whitelist_set then pcall(aa_whitelist_set, {mob.id}) end
     send('aa pull')
     local t0 = os.clock()
     local gone_t = nil
