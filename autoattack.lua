@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.95'
+_addon.version  = '8.96'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -420,6 +420,7 @@ end
 local function is_mob_name_blacklisted(mob_name, mob_id)
     if mob_id and mob_blacklist_ids[mob_id] then return true end
     if not mob_name then return false end
+    if aa_nav_spare and aa_nav_spare(mob_name) then return true end   -- v8.96: an NM whose item you hold (a pop farm)
     return mob_blacklist_set[mob_name:lower()] == true
 end
 
@@ -18483,6 +18484,13 @@ v8.95 - Wedge spots kept for good (Mark, 12-29: "anything learned about how to n
         warps / NPCs) is learned (wedge:<zone>:<x>,<y>, 1.5y, 3y if again) and ships
         with AA; every mesh way's turns near a kept spot go that much wider of the
         corner from then on -- after reloads, in new farms, for your other characters.
+v8.96 - NMs not killed before their items are needed (Mark, 12-29: "try VERY hard to
+        avoid killing the NMs before you need the items from them ... That happened
+        about 10 min ago with Minhocao"): at 14:18 the walk to Glavoid's ??? passed
+        Minhocao (its key item held), it aggroed and was killed. In a pop farm, an NM
+        of the plan whose key item / drop you hold is kept clear of: the way goes
+        round it (35y off) on the farm's walks and walks to warps / NPCs; the pull
+        never picks it unless it is on you.
 ]]
 
 

@@ -6898,6 +6898,76 @@ function N.ts_near(list, way, r)
     end
 end
 -- in a coroutine: the way round mob (a spot off to each side of it, the shorter clear one)
+-- v8.96 (Mark, 12-29 14:27: "try VERY hard to avoid killing the NMs before you need the items
+-- from them, as we may have to wait extra time for that. That happened about 10 min ago with
+-- Minhocao"): at 14:18 the walk to Glavoid's ??? passed Minhocao (its key item already held);
+-- it aggroed and was killed -- an hour's wait for the next. Now, in a pop farm, an NM of the
+-- plan whose key item / drop you hold (or that isn't the step on now) is kept clear of: the
+-- way goes round it (35y off), checked every second along the next 60y; never pulled
+function N.pf_spare_names(PF)
+    PF = PF or N.PF
+    if not (PF and PF.on == true and PF.P) then return nil end
+    local now = os.clock()
+    if PF.spare and now - (PF.spare_t or 0) < 15 then return PF.spare end
+    PF.spare_t = now
+    local P = PF.P
+    local _, items, kis = N.pf_have(PF)
+    local out = {}
+    for k, list in pairs(P.by_ki or {}) do
+        if kis[k] then for _, s in ipairs(list) do if s.d and s.d.name then out[N.pops_norm(s.d.name)] = s.d.name end end end
+    end
+    for i, list in pairs(P.by_item or {}) do
+        if items[i] and items[i].n > 0 and i ~= PF.id then
+            for _, s in ipairs(list) do if s.d and s.d.nm and s.d.name then out[N.pops_norm(s.d.name)] = s.d.name end end
+        end
+    end
+    local cur = PF.cur_st
+    if cur then out[N.pops_norm(cur.mob or cur.nm or '')] = nil end
+    PF.spare = out
+    return out
+end
+function aa_nav_spare(name)
+    local S = N.PF and N.PF.on == true and N.pf_spare_names()
+    return S and S[N.pops_norm(name)] ~= nil or false
+end
+function N.pf_spare_near(path, i, m, ahead, r)
+    local S = N.pf_spare_names()
+    if not (S and next(S)) then return nil end
+    local list = {}
+    for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
+        if mb and mb.spawn_type == 16 and mb.name and (mb.hpp or 0) > 0 and mb.valid_target and mb.x
+           and S[N.pops_norm(mb.name)] and (mb.claim_id or 0) == 0 then list[#list + 1] = mb end
+    end
+    if #list == 0 then return nil end
+    return N.ts_near(list, N.ts_way(path, i, m, ahead or 60), r or 35)
+end
+-- a way from where you are to goal that keeps r away from mb (nil: none); in a coroutine
+function N.way_around(m, goal, mb, r)
+    local M = N.mesh and N.mesh()
+    local z = zone_id()
+    if not (M and m and m.x and goal and M.has(z)) then return nil end
+    local dx, dy = goal.x - m.x, goal.y - m.y
+    local dl = math.sqrt(dx * dx + dy * dy)
+    if dl < 1 then return nil end
+    local px, py = -dy / dl, dx / dl
+    local best = nil
+    for _, s in ipairs({1, -1}) do
+        local P = {x = mb.x + px * (r + 8) * s, y = mb.y + py * (r + 8) * s}
+        local w1 = M.detour(z, {x = m.x, y = m.y, z = tonumber(m.z) or 0}, P, nil, true)
+        if w1 and #w1 > 0 then
+            local e = w1[#w1]
+            local w2 = M.detour(z, {x = e.x, y = e.y, z = tonumber(e.z) or tonumber(m.z) or 0}, {x = goal.x, y = goal.y, z = goal.z}, nil, true)
+            if w2 and #w2 > 0 then
+                local all, len, qx, qy = {}, 0, m.x, m.y
+                for _, q in ipairs(w1) do all[#all + 1] = q end
+                for _, q in ipairs(w2) do all[#all + 1] = q end
+                for _, q in ipairs(all) do len = len + math.sqrt((q.x - qx) ^ 2 + (q.y - qy) ^ 2); qx, qy = q.x, q.y end
+                if not N.ts_near({mb}, N.ts_way(all, 1, m, len + 5), r) and (not best or len < best.len) then best = {pts = all, len = len} end
+            end
+        end
+    end
+    return best and best.pts or nil
+end
 function N.ts_around(W, mb, r)
     local M = N.mesh()
     local z = W.zone
@@ -6972,9 +7042,11 @@ function N.mw_tick(now)
     if opt('true_avoid') ~= false and not W.push and now >= (W.ts_next or 0) then
         W.ts_next = now + 1
         local L = N.ts_mobs()
-        if L then
+        local sp = N.pf_spare_near(W.pts, W.i, m, 60, 35)   -- v8.96: an NM whose item you hold
+        if L or sp then
             local r = tonumber(opt('true_avoid_radius')) or 16
-            local mb = N.ts_near(L, N.ts_way(W.pts, W.i, m, 45), r)
+            local mb = L and N.ts_near(L, N.ts_way(W.pts, W.i, m, 45), r)
+            if sp then mb, r = sp, 35 end
             W.ts_seen = W.ts_seen or {}
             if mb and not W.ts_seen[mb.id] and math.sqrt((mb.x - m.x) ^ 2 + (mb.y - m.y) ^ 2) > 6 then
                 W.ts_seen[mb.id] = true
@@ -15176,6 +15248,24 @@ function N.rf_loop(F)
                         -- never seen (an hour at "208y to go, leg 1 of 8"). Only the time a pot took counts
                         if os.clock() - st0 > 0.3 then F.ap_t = (F.ap_t or os.clock()) + (os.clock() - st0) end
                         m = windower.ffxi.get_mob_by_target('me') or m
+                    end
+                    if F.approach and not last_busy and N.PF and N.PF.on == true and os.clock() >= (F.spare_t or 0) then
+                        F.spare_t = os.clock() + 1   -- v8.96: an NM whose item you hold near the way: round it
+                        local mb = N.pf_spare_near(F.approach, F.ap_i, m, 60, 35)
+                        F.spare_seen = F.spare_seen or {}
+                        if mb and not F.spare_seen[mb.id] then
+                            F.spare_seen[mb.id] = true
+                            if F.running then windower.ffxi.run(false); F.running = false end
+                            local goal = F.approach[#F.approach]
+                            local w = N.way_around(m, goal, mb, 35)
+                            m = windower.ffxi.get_mob_by_target('me') or m
+                            if w then
+                                F.approach, F.ap_i, F.ap_t, F.ap_d = w, 1, os.clock(), math.huge
+                                N.pf_say(N.PF, string.format('%s is up near the way -- going round it (you have what it drops; killing it now would mean waiting for it later).', mb.name))
+                            else
+                                N.pf_say(N.PF, string.format('%s is up near the way and there is no way round it -- going on carefully.', mb.name))
+                            end
+                        end
                     end
                     if F.approach and not last_busy then
                         local q = F.approach[F.ap_i]

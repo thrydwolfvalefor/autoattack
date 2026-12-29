@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.95 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +30 new
+-- AutoAttack group skillchain knowledge (master) v8.96 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +8 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.95",
+version = "8.96",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -54,8 +54,8 @@ ws = {
     ["Exenterator"] = {n = 99930, a = 5.340, t = 0},
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
-    ["Freezebite"] = {n = 166, a = 0.880, t = 1798576659},
-    ["Full Break"] = {n = 606456, a = 5.755, t = 1798579307},
+    ["Freezebite"] = {n = 167, a = 0.885, t = 1798579784},
+    ["Full Break"] = {n = 606457, a = 5.747, t = 1798579372},
     ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
@@ -71,7 +71,7 @@ ws = {
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
     ["Sunburst"] = {n = 35, a = 0.604, t = 1798570791},
     ["Ukko's Fury"] = {n = 1152740, a = 14.032, t = 1798273163},
-    ["Upheaval"] = {n = 1007369, a = 19.441, t = 1798579294},
+    ["Upheaval"] = {n = 1007371, a = 19.673, t = 1798579354},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
     ["Vorpal Blade"] = {n = 6, a = 7.685, t = 1798577624},
     ["Wasp Sting"] = {n = 5, a = 3.141, t = 1796235645},
@@ -727,7 +727,7 @@ wsm = {
     ["Full Break@Fetid Ixion"] = {n = 2, a = 1.149, t = 1797491048},
     ["Full Break@Fetid Veela"] = {n = 2, a = 1.230, t = 1796454389},
     ["Full Break@Ghatjot"] = {n = 250, a = 2.620, t = 0},
-    ["Full Break@Glavoid"] = {n = 3, a = 5.918, t = 1798579180},
+    ["Full Break@Glavoid"] = {n = 4, a = 5.166, t = 1798579307},
     ["Full Break@Gyvewrapped Vampyr"] = {n = 1, a = 2.502, t = 1798273401},
     ["Full Break@Hadal Gigas"] = {n = 9, a = 5.931, t = 1796097358},
     ["Full Break@Heliotrope Barrier"] = {n = 5, a = 4.189, t = 1796073975},
@@ -767,6 +767,7 @@ wsm = {
     ["Full Break@Spurned Hexer"] = {n = 246, a = 2.730, t = 0},
     ["Full Break@Teekesselchen"] = {n = 1, a = 4.285, t = 1798536796},
     ["Full Break@Tefenet"] = {n = 4, a = 7.523, t = 1798577097},
+    ["Full Break@Vermes Carnium"] = {n = 1, a = 5.026, t = 1798579372},
     ["Full Break@Yaanei"] = {n = 1, a = 4.576, t = 1798535593},
     ["Full Swing@Hieracosphinx"] = {n = 1, a = 2.347, t = 1798541253},
     ["Full Swing@Nematocera"] = {n = 1, a = 7.512, t = 1798541153},
@@ -945,7 +946,7 @@ wsm = {
     ["Upheaval@Esurient Botulus"] = {n = 32, a = 13.650, t = 0},
     ["Upheaval@Fetid Veela"] = {n = 137, a = 12.360, t = 0},
     ["Upheaval@Garazu-Horeizu"] = {n = 36, a = 11.690, t = 0},
-    ["Upheaval@Glavoid"] = {n = 7, a = 22.066, t = 1798579294},
+    ["Upheaval@Glavoid"] = {n = 9, a = 23.031, t = 1798579354},
     ["Upheaval@Hadal Gigas"] = {n = 2, a = 19.985, t = 1796097301},
     ["Upheaval@Heliotrope Barrier"] = {n = 3, a = 12.205, t = 1796073943},
     ["Upheaval@Hieracosphinx"] = {n = 1, a = 17.775, t = 1798572250},
@@ -1766,8 +1767,8 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Exenterator", 1412},
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
-  {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 34},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4016},
+  {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 35},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4017},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
@@ -1783,7 +1784,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
   {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 35},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7107},
-  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6640},
+  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6642},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Vorpal Blade", 6},
   {"Shadowhammer", "ws", "Shadowhammer", "Wasp Sting", 5},
@@ -2109,7 +2110,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Fetid Ixion", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Fetid Veela", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ghatjot", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Glavoid", 3},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Glavoid", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Gyvewrapped Vampyr", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Hadal Gigas", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Heliotrope Barrier", 5},
@@ -2148,6 +2149,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Spurned Hexer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Teekesselchen", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tefenet", 4},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Vermes Carnium", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Yaanei", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Swing@Hieracosphinx", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Swing@Nematocera", 1},
@@ -2320,7 +2322,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Disdained One", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Esurient Botulus", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Fetid Veela", 3},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Glavoid", 7},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Glavoid", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Hadal Gigas", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Heliotrope Barrier", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Hieracosphinx", 1},
