@@ -10734,6 +10734,12 @@ N.GT = {clicked = {}, busy = false}
 function N.is_opener(name, z)
     if type(name) ~= 'string' or name == '' then return false end
     if name:find('^Banishing Gate') then return true end
+    -- v8.06 (Mark, 12-28: "in Xarcabard S, it didn't open the Iron Bar Gate to get to
+    -- the zone ... please add that to zone connections systems"): a gate / door /
+    -- grate in the way of an AA walk is clicked, learned or not (Castle Zvahl
+    -- Baileys [S]'s Iron Bar Gate stands in front of the way into Xarcabard [S]);
+    -- a menu not learned yet is left for you to answer once
+    if name:find('Gate$') or name:find('Door$') or name:find('Grate$') or name:find('Gate %d+$') or name:find('Door %d+$') then return true end
     return N.learned ~= nil and N.learned['open:' .. tostring(z or zone_id()) .. ':' .. name] ~= nil
 end
 function N.walking_aa()

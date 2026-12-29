@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.05'
+_addon.version  = '8.06'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17784,6 +17784,13 @@ v8.05 - Voidwalker farm (Mark, 12-28):
           nav.farm_rest_full (90%) before the next /heal or walk; an attacker ends it
         * aa farm history -- Voidwalker kills per day (14 days kept), how many
           kills each abyssite upgrade took, and the zone timers running
+v8.06 - Gates on the way to a zone (Mark, 12-28: "in Xarcabard S, it didn't open
+        the Iron Bar Gate to get to the zone ... please add that to zone
+        connections systems"): any gate / door / grate (a name ending in Gate,
+        Door or Grate) within 6y of an AA walk that stands stuck 2 s is clicked,
+        the way v7.78 did only for Banishing Gates and gates you had clicked
+        yourself -- Castle Zvahl Baileys [S]'s Iron Bar Gate in front of the way
+        into Xarcabard [S], and the ones like it in other zones
 ]]
 
 
