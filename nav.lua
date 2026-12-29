@@ -3087,6 +3087,8 @@ local function run_option(o, ctx, label, code, keep_goal)
     -- v8.10: leaving a town for the field -- stocked up first (then this trip, worked out again)
     -- v8.12: the next leg of a trip that passes through a town counts too (Jeuno on the way back out)
     if o and o.to and code and not N.STOCKING and N.stock_gate and N.stock_gate(o, ctx, label, code) then return end
+    -- v8.30: Horst's teleport into Abyssea -- Joachim (next to him) first, for traverser stones
+    if o and code and not N.STOCKING and N.joachim_gate and N.joachim_gate(o, ctx, label, code) then return end
     if code and not keep_goal then N.goal = goal_of(code, label, ctx) end
     -- v6.82: "warp to a city, then its Unity warp": the second warp is the one
     -- that was picked (the plan isn't worked out again from the city)
@@ -9937,6 +9939,51 @@ end
 -- that many stones (30 min each, 60 with Rhapsody; 120 min at most).
 -- ===========================================================================
 N.TRAV = {1271, 1272, 1273, 1274, 1275, 1276}   -- traverser stone key items
+-- v8.30: how many you can hold (3, +1 for each Abyssite of Avarice)
+function N.trav_cap()
+    local n = 3
+    for _, k in ipairs({1388, 1389, 1390}) do if has_ki(k) then n = n + 1 end end
+    return n
+end
+-- v8.30 (Mark, 12-28: "Joachim is right next to Horst, so anytime you are about to
+-- teleport with Horst for Abyssea, talk to joachim first to max out on traverser
+-- stones (unless already maxed)"): in Port Jeuno, an Abyssea warp (Horst) with
+-- fewer stones than you can hold -> Joachim first (no menu), then the trip
+function N.joachim_gate(o, ctx, label, code)
+    if opt('aby_auto') == false or zone_id() ~= 246 then return false end
+    if not (o.kind == 'device' and o.map == 'abyssea' and o.dev and o.dev.kind == 'warp') then return false end
+    if N.trav_held() >= N.trav_cap() or os.clock() - (N.JOA_T or -9999) < 300 then return false end
+    N.JOA_T = os.clock()
+    coroutine.schedule(function()
+        N.STOCKING = true
+        local have = N.trav_held()
+        tell_ctx(ctx, string.format('%s: %d of %d traverser stones -- Joachim first (he is by Horst).', my_name(), have, N.trav_cap()))
+        if not N.near_name('Joachim', 6) then
+            local q = '#n246:-53:-10:Joachim'
+            local oj, lj = best_for(q)
+            if oj then run_option(oj, ctx, lj, q) end
+            local t0 = os.clock()
+            while os.clock() - t0 < 60 and not N.near_name('Joachim', 6) do coroutine.sleep(1) end
+        end
+        local w = N.near_name('Joachim', 6) and N.npc_open('Joachim')
+        if w then
+            local L = N.learned and N.learned['npcseq:246:Joachim']
+            for i, st in ipairs(seq_parse(type(L) == 'string' and L or '328,6,0,0')) do
+                coroutine.sleep(i == 1 and 0.5 or 0.7)
+                N.npc_answer(w, st.opt, st.unk, st.auto)
+            end
+            local t1 = os.clock()
+            while os.clock() - t1 < 4 and N.trav_held() <= have do coroutine.sleep(0.3) end
+        end
+        local now = N.trav_held()
+        tell_ctx(ctx, string.format('%s: traverser stones %d of %d%s -- on to %s.', my_name(), now, N.trav_cap(),
+            now > have and (' (+' .. (now - have) .. ')') or ' (none to claim right now)', tostring(label)))
+        N.STOCKING = nil
+        coroutine.sleep(1)
+        run_option(best_for(code), ctx, label, code)
+    end, 0)
+    return true
+end
 function N.trav_held()
     local n = 0
     for _, k in ipairs(N.TRAV) do if has_ki(k) then n = n + 1 end end
@@ -10027,7 +10074,7 @@ function N.aby_walk_npc(PF, z, x, y, name)
 end
 -- traverser stones: claimed from Joachim when fewer than nav.aby_stones (4)
 function N.aby_stones(PF)
-    local need = tonumber(opt('aby_stones')) or 4
+    local need = math.min(tonumber(opt('aby_stones')) or 99, N.trav_cap())   -- v8.30: as many as you can hold
     local have = N.trav_held()
     if have >= need then return true end
     N.pf_say(PF, string.format('%d traverser stone%s -- claiming more from Joachim (Port Jeuno) first.', have, have == 1 and '' or 's'))

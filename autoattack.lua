@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.29'
+_addon.version  = '8.30'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17987,6 +17987,13 @@ v8.29 - Abyssea time running low (Mark, 12-28: "can we back to the visitant guy 
         under 10 min at any step: the Conflux Surveyor tops it up toward 120 min
         with your stones; with none, out to Joachim for stones and back in (the
         stored time is reused), then the next loop.
+v8.30 - Joachim before Horst (Mark, 12-28: "Joachim is right next to Horst, so
+        anytime you are about to teleport with Horst for Abyssea, talk to joachim
+        first to max out on traverser stones (unless already maxed)"): any trip
+        (aa nav, aa farm) that takes Horst's teleport in Port Jeuno claims
+        traverser stones from Joachim first (no menu) when you hold fewer than
+        you can (3, +1 per Abyssite of Avarice), then goes on. The Abyssea farm's
+        town check now also fills up to that cap.
 ]]
 
 
