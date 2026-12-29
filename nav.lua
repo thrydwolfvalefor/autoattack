@@ -9522,8 +9522,15 @@ function N.rp_restore(R, why)
     if why then dbg('redproc: ' .. why .. ' -- your weapons back on.') end
 end
 -- v8.73: AA (re)loaded with a red proc left half done -- your weapons and armor back
+-- v8.75 (Mark, 12-29 03:48: "when the script is loaded ... the body piece, head piece, and
+-- those things aren't locked out of gear swap"): every load frees the slots a red proc
+-- locks in GearSwap (weapons, head, body, hands, legs, feet), half done or not
 coroutine.schedule(function()
-    if not (N.used and N.used['@rp_on'] == 1) or N.RP then return end
+    if N.RP then return end
+    if not (N.used and N.used['@rp_on'] == 1) then
+        windower.send_command('gs enable main sub range ammo head body hands legs feet')
+        return
+    end
     for slot = 0, 3 do
         local i, b = N.used['@w' .. slot .. 'i'] or 0, N.used['@w' .. slot .. 'b'] or 0
         if i > 0 then windower.ffxi.set_equip(i, slot, b) end

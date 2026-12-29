@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.74'
+_addon.version  = '8.75'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18310,6 +18310,10 @@ v8.74 - A timed NM someone else is fighting (Mark, 12-29: "last time I was near
         claimed by a player outside your party is said in chat -- "Minhocao is
         up but someone else is fighting it (Name, 62% HP) at 03:46 -- other steps
         meanwhile, back to look at about 03:51" -- and the farm moves on.
+v8.75 - Gear never left locked after a reload (Mark, 12-29: "when the script is
+        loaded ... the body piece, head piece, and those things aren't locked out
+        of gear swap"): every time AA loads it frees in GearSwap the slots a red
+        proc locks (weapons, head, body, hands, legs, feet).
 ]]
 
 
