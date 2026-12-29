@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.00'
+_addon.version  = '9.01'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18512,6 +18512,10 @@ v9.00 - No Surveyor trip after a reload with time left (Mark, 12-29: "why did it
         go to the vertical conflux to jump back to camp, when 54 min remained"): a
         reload only skipped the Conflux Surveyor with 60+ min of visitant time left;
         now with more than nav.aby_vis_min (15 min), as everywhere else.
+v9.01 - Weakness WS: 3 tries each in all (Mark, 12-29: "lets cap the total tries with
+        each weakness WS to 3, including the ones done before the weakness was known"):
+        nav.redproc_hint_tries is now the total per matching WS (3), the tries made
+        before the hint count; all done already -> full damage straight away.
 ]]
 
 

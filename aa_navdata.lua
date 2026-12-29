@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.00 -- built by make_release.py
--- from: GitHub aa_navdata.lua (332 + 0), aa_navdata.lua (332 + 0), nav_learned.lua (221), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.01 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (332 + 0), aa_navdata.lua (332 + 0), nav_learned.lua (222), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.00",
+version = "9.01",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -71,15 +71,16 @@ learned = {
     ["nmkill:200:Hovering Hotpot"] = 1798481366,
     ["nmkill:254:Assailer Chariot"] = 1798536335,
     ["nmkill:45:Adze"] = 1798579807,
-    ["nmkill:45:Minhocao"] = 1798577484,
+    ["nmkill:45:Minhocao"] = 1798580855,
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
     ["nmpos:254:Assailer Chariot"] = "586,349,13",
     ["nmpos:45:Adze"] = "-102,429,25;-92,387,24;-92,378,27;-102,386,24;-130,453,27",
-    ["nmpos:45:Minhocao"] = "-22,315,33;56,359,41;37,324,32;39,352,40;154,339,47",
+    ["nmpos:45:Minhocao"] = "56,359,41;37,324,32;39,352,40;154,339,47;163,264,40",
     ["nmpos:84:La Velue"] = "-169,-47,-26;-149,14,-11;-139,-27,-17;-170,14,-12;-177,-39,-31",
     ["nmwin:200:Hovering Hotpot"] = 1253,
     ["nmwin:45:Adze"] = 3070,
+    ["nmwin:45:Minhocao"] = 3248,
     ["nmwin:84:La Velue"] = 5886,
     ["nomount:11"] = 1,
     ["nomount:190"] = 1,
@@ -305,7 +306,7 @@ learned = {
     ["resppos:16961773"] = "12,216",
     ["resppos:16961774"] = "12,229",
     ["resppos:16961776"] = "-12,267",
-    ["resppos:16961777"] = "22,256",
+    ["resppos:16961777"] = "36,282",
     ["resppos:16961778"] = "41,265",
     ["resppos:16961779"] = "-5,277",
     ["resppos:16961780"] = "11,254",
@@ -313,10 +314,10 @@ learned = {
     ["resppos:16961784"] = "201,232",
     ["resppos:16961785"] = "284,257",
     ["resppos:16961786"] = "226,250",
-    ["resppos:16961787"] = "123,213",
+    ["resppos:16961787"] = "158,220",
     ["resppos:16961788"] = "227,260",
-    ["resppos:16961789"] = "159,252",
-    ["resppos:16961790"] = "159,271",
+    ["resppos:16961789"] = "156,240",
+    ["resppos:16961790"] = "160,248",
     ["resppos:16961791"] = "170,279",
     ["resppos:16961792"] = "184,272",
     ["resppos:16961795"] = "242,258",
@@ -330,7 +331,7 @@ learned = {
     ["rpwk:Alectryon"] = "Seraph Strike",
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
     ["rpwk:Ironclad Sunderer"] = "Seraph Blade",
-    ["rpwk:Minhocao"] = "Energy Drain",
+    ["rpwk:Minhocao"] = "Sunburst",
     ["rpwk:Muscaliet"] = "Red Lotus Blade",
     ["rtdet:45:-40,75"] = "-41,58",
     ["rtdet:45:-90,395"] = "-94,379;-90,376;-98,382",

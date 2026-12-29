@@ -9797,6 +9797,10 @@ function N.rp_hint_apply(R)
     for _, e in ipairs(R.tries) do
         if has(e) and not seen[e.name] then seen[e.name] = true; mine[#mine + 1] = e end
     end
+    -- v9.01 (Mark, 12-29 14:48: "lets cap the total tries with each weakness WS to 3, including
+    -- the ones done before the weakness was known"): the tries already made count
+    local done = {}
+    for k = 1, (R.k or 1) - 1 do local e = R.tries[k]; if e then done[e.name] = (done[e.name] or 0) + 1 end end
     local missing = {}
     for _, r in ipairs(N.rp_red()) do
         local el = N.RP_ELEM[r.ws] or r.element
@@ -9811,13 +9815,21 @@ function N.rp_hint_apply(R)
     end
     -- v8.72: Energy Drain last (no damage -- "0 MP drained from the Adze")
     table.sort(mine, function(a, b) return (a.name == 'Energy Drain' and 1 or 0) < (b.name == 'Energy Drain' and 1 or 0) end)
-    local n = tonumber(opt('redproc_hint_tries')) or 4
-    local names = {}
-    for _, e in ipairs(mine) do names[#names + 1] = e.name end
-    for _ = 1, n do for _, e in ipairs(mine) do R.tries[#R.tries + 1] = e end end
-    R.hint_names, R.hint_n, R.hint_cnt = names, n, {}   -- v8.99: for the status line
-    N.rp_say(R, string.format('abyssite hint: %s weapon skills -- only %s from now on (%d more), then full damage%s.', R.hint,
-        table.concat(names, ', '), n * #mine, #missing > 0 and string.format(' (%s: not yours)', table.concat(missing, ' / ')) or ''))
+    local n = tonumber(opt('redproc_hint_tries')) or 3   -- v9.01: 3 in all for each (was 4 more)
+    local names, cnt, more = {}, {}, 0
+    for _, e in ipairs(mine) do names[#names + 1] = e.name; cnt[e.name] = math.min(done[e.name] or 0, n) end
+    for r = 1, n do
+        for _, e in ipairs(mine) do
+            if (done[e.name] or 0) < r then R.tries[#R.tries + 1] = e; more = more + 1 end
+        end
+    end
+    R.hint_names, R.hint_n, R.hint_cnt = names, n, cnt   -- v8.99: for the status line
+    if more == 0 then
+        N.rp_say(R, string.format('abyssite hint: %s weapon skills -- %s tried %d times each already: killing it at full damage.', R.hint, table.concat(names, ', '), n))
+        return
+    end
+    N.rp_say(R, string.format('abyssite hint: %s weapon skills -- only %s from now on (%d more, %d each in all), then full damage%s.', R.hint,
+        table.concat(names, ', '), more, n, #missing > 0 and string.format(' (%s: not yours)', table.concat(missing, ' / ')) or ''))
 end
 -- v8.55 (Assailer Chariot, 12-29 02:24:59 -- the first retail red proc: "Shadowhammer's
 -- attack staggers the fiend!" / "The fiend is frozen in its tracks."): the weapon skill
