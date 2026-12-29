@@ -15331,6 +15331,15 @@ function N.rf_loop(F)
                                         F.ch_x, F.ch_y, F.ch_t = m.x, m.y, os.clock()
                                         if F.ch_n >= 2 then
                                             F.ch_n = 0
+                                            -- v8.94 (Mark, 12-29 14:10: "shadow is running back and forth trying to get
+                                            -- to the efts, which are straight South"): wedged at (345.5, -348.2) 20+
+                                            -- times, the same way each time. The same spot again: the turns go
+                                            -- wider (1.5y, 3y, 4.5y out from the corner)
+                                            if F.wedge and (m.x - F.wedge.x) ^ 2 + (m.y - F.wedge.y) ^ 2 < 9 then
+                                                F.wedge_off = math.min((F.wedge_off or 1.5) + 1.5, 4.5)
+                                                dbg(string.format('farm chase: wedged at (%.1f, %.1f) again -- turns %.1fy wider of the corner now.', m.x, m.y, F.wedge_off))
+                                            end
+                                            F.wedge = {x = m.x, y = m.y}
                                             if aa_trail_back(5, 'farm chase') then F.cpath, F.cpath_t, F.seek_t = nil, 0, os.clock() end
                                             m = windower.ffxi.get_mob_by_target('me') or m
                                             F.ch_x, F.ch_y, F.ch_t = m.x, m.y, os.clock()
@@ -15340,6 +15349,8 @@ function N.rf_loop(F)
                                     if (not P or (P.gx - tx) ^ 2 + (P.gy - ty) ^ 2 > 36) and os.clock() - (F.cpath_t or 0) > 3 then
                                         F.cpath_t = os.clock()
                                         local w = aa_mesh_way(tx, ty, 'farm chase')
+                                        -- v8.94: turns pushed out from the corner (no cutting inside it)
+                                        if w and #w > 1 then w = N.corner_out(w, m, F.wedge_off or 1.5) end
                                         F.cpath = w and {pts = w, i = 1, gx = tx, gy = ty} or nil
                                         P = F.cpath
                                         m = windower.ffxi.get_mob_by_target('me') or m
@@ -15348,8 +15359,9 @@ function N.rf_loop(F)
                                     -- v7.31: the first point (onto the mesh off a wall) within 0.6y
                                     while q and (q.x - m.x) ^ 2 + (q.y - m.y) ^ 2 < (P.i == 1 and 0.36 or 2.25) do P.i = P.i + 1; q = P.pts[P.i]; F.seek_t = os.clock() end
                                     if q then
-                                        local ax, ay = aa_path_ahead(P.pts, P.i, m.x, m.y, 2.5)   -- v7.14: round the bends
-                                        windower.ffxi.run(ax - m.x, ay - m.y)
+                                        -- v8.94: at the point itself -- the 2.5y look-ahead (v7.14) cut the corner
+                                        -- on the inside and wedged you there (Mark: no corner smoothing)
+                                        windower.ffxi.run(q.x - m.x, q.y - m.y)
                                     else windower.ffxi.run(tx - m.x, ty - m.y) end
                                 end
                                 F.running = true
@@ -15408,6 +15420,7 @@ function N.rf_loop(F)
                             if not H.planned then
                                 H.planned = true
                                 H.path, H.pi, H.bd, H.bt = aa_mesh_way(H.x, H.y, 'to the respawn spot'), 1, math.huge, os.clock()
+                                if H.path and #H.path > 1 then H.path = N.corner_out(H.path, m, F.wedge_off or 1.5) end   -- v8.94
                                 -- v7.39: no way there on the mesh: not straight at a wall
                                 if not H.path and H.id == 'slot' then H.there = true end
                             end
@@ -15417,7 +15430,7 @@ function N.rf_loop(F)
                             local qd = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
                             if qd < H.bd - 0.5 then H.bd, H.bt = qd, os.clock() end
                             if os.clock() - H.bt > 6 then H.there = true end   -- can't get closer: wait here
-                            if H.path and H.path[H.pi] then q = {}; q.x, q.y = aa_path_ahead(H.path, H.pi, m.x, m.y, 2.5) end   -- v7.14
+                            -- v8.94: at the point itself, not 2.5y ahead (that cut the corner)
                             windower.ffxi.run(q.x - m.x, q.y - m.y)
                             F.running = true
                             F.phase = string.format("to %s's spawn spot (%.0fy) -- it respawns %s %s", tostring(H.name), hd,

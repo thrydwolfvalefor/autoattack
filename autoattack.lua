@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.93'
+_addon.version  = '8.94'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18472,6 +18472,11 @@ v8.93 - Gear put back after any strip; claim kept; buffs paced (Mark, 12-29: "so
         (Minhocao's Dustvoid at 13:50:03) goes back on. No /attack off (RE-ENGAGE)
         on a mob claimed to you: a step in and a turn instead. In farms, job
         abilities wait for your first melee round and are 5 s apart early on.
+v8.94 - Farm walks don't cut corners (Mark, 12-29: "shadow is running back and forth trying
+        to get to the efts, which are straight South"): wedged at (345.5, -348.2) 20+
+        times. The farm's chase and respawn-spot walks aimed 2.5y ahead along the way
+        (cutting the corner on the inside); now they walk to each point, the turns
+        pushed 1.5y out from the corner, wider (3y, 4.5y) when wedged again there.
 ]]
 
 
