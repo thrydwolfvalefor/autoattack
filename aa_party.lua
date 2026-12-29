@@ -1940,6 +1940,18 @@ end
 -- seconds unnecesarily?"): seconds until the right ring can be used -- from
 -- when AA put it on, else the ring's own activation / reuse times; nil = unknown
 P.ring_on_t = P.ring_on_t or {}
+-- v8.08 (Mark, 12-28: "warp ring being ON already doesn't mean its ready. GearSwap
+-- puts it on after a fight"): every ring put on the right ring -- by GearSwap, by
+-- hand or by AA -- starts its equip delay; the server's equip update (0x050) for
+-- the right ring slot (14) is timed, so "already on" waits what is left of it
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x050 then return end
+    local ok, pk = pcall(packets.parse, 'incoming', data)
+    if not (ok and pk) or pk['Equipment Slot'] ~= 14 or (pk['Inventory Index'] or 0) == 0 then return end
+    local it = windower.ffxi.get_items(pk['Inventory Bag'] or 0, pk['Inventory Index'])
+    local r = it and it.id and it.id > 0 and aa_item(it.id)
+    if r and r.en then P.ring_on_t[r.en] = os.clock() end
+end)
 function P.ring_left(ring)
     local t = P.ring_on_t[ring]
     local delay = tonumber(opt('warp_ring_delay')) or 11

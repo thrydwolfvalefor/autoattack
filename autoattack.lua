@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.07'
+_addon.version  = '8.08'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17801,6 +17801,12 @@ v8.07 - Sneak / Invisible for a level 99 (Mark, 12-28: "player is getting aggro
         At a Curio Vendor Moogle before a trip / farm, Prism Powder and Silent
         Oil are topped up to nav.pots_keep (12) along with the Instant Warp
         scrolls.
+v8.08 - Warp Ring "already on" isn't "ready" (Mark, 12-28: "warp ring being ON
+        already doesn't mean its ready. GearSwap puts it on after a fight"):
+        AA timed only its own /equip -- now every time a ring goes on the right
+        ring (GearSwap's idle set after a fight, by hand, AA) is timed from the
+        server's equip update, and an "already on" Warp Ring waits what is left
+        of its equip delay
 ]]
 
 
