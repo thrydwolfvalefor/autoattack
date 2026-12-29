@@ -9788,6 +9788,16 @@ function aa_redproc_tick()
         N.RP = nil
     end
     if not R then
+        -- v8.76: never on an NM someone outside your party has (03:52 Minhocao, claimed by others)
+        local cid = tonumber(t.claim_id) or 0
+        if cid ~= 0 then
+            local ours = false
+            local pt = windower.ffxi.get_party() or {}
+            for _, k in ipairs({'p0', 'p1', 'p2', 'p3', 'p4', 'p5'}) do
+                if pt[k] and pt[k].mob and pt[k].mob.id == cid then ours = true end
+            end
+            if not ours then return false end
+        end
         N.RP_SEEN = N.RP_SEEN or {}
         if N.RP_SEEN[t.id] then return false end
         N.RP_SEEN[t.id] = true
@@ -14775,14 +14785,33 @@ function N.rf_loop(F)
                         -- a route point 500y off. Now: a side step, the mesh asked again from here, and
                         -- on with the new way (5 times at most)
                         local fin = F.approach and F.approach[#F.approach]
-                        if q and os.clock() - F.ap_t > 6 and fin and math.sqrt((fin.x - m.x) ^ 2 + (fin.y - m.y) ^ 2) > 20 and (F.ap_replans or 0) < 5 then
+                        -- v8.76 (Mark, 12-29 03:52: "the nav for it was messed up some.. it wasnt finding
+                        -- it" -- 03:50:02 "206y to go", 03:50:32 "255y to go", leg 1 of 9 both times): the
+                        -- way still left is measured every 3 s; 15y more than its best (after a fight
+                        -- dragged you off, say) -> a new way from here, as when stuck
+                        local wrongway = false
+                        if q and fin and os.clock() >= (F.ap_chk or 0) then
+                            F.ap_chk = os.clock() + 3
+                            local rem, px, py = 0, m.x, m.y
+                            for k2 = F.ap_i, #F.approach do
+                                local p2 = F.approach[k2]
+                                rem = rem + math.sqrt((p2.x - px) ^ 2 + (p2.y - py) ^ 2); px, py = p2.x, p2.y
+                            end
+                            if not F.ap_rem or rem < F.ap_rem then F.ap_rem = rem
+                            elseif rem > F.ap_rem + 15 then
+                                wrongway = true
+                                dbg(string.format('farm: the way to the route got longer (%dy, was %dy) -- a new way from here.', rem, F.ap_rem))
+                                F.ap_rem = nil
+                            end
+                        end
+                        if q and (wrongway or os.clock() - F.ap_t > 6) and fin and math.sqrt((fin.x - m.x) ^ 2 + (fin.y - m.y) ^ 2) > 20 and (F.ap_replans or 0) < 5 then
                             F.ap_replans = (F.ap_replans or 0) + 1
                             N.go_around(q.x, q.y, F.ap_replans)   -- v8.68: on past it at an angle, not back
                             windower.ffxi.run(false)
                             local w3 = N.mesh_detour({x = fin.x, y = fin.y, z = fin.z}, 'to the route (stuck, again)', true)
                             m = windower.ffxi.get_mob_by_target('me') or m
                             if w3 and #w3 > 0 then
-                                F.approach, F.ap_i, F.ap_t, F.ap_d = w3, 1, os.clock(), math.huge
+                                F.approach, F.ap_i, F.ap_t, F.ap_d, F.ap_rem = w3, 1, os.clock(), math.huge, nil
                                 if F.reply then F.reply(string.format('%s: farm %s -- stuck on the way; a new way round: %d leg%s.', my_name(), F.name, #w3, #w3 == 1 and '' or 's')) end
                             else
                                 F.ap_t, F.ap_d = os.clock(), math.huge

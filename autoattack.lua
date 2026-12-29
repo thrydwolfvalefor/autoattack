@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.75'
+_addon.version  = '8.76'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18314,6 +18314,12 @@ v8.75 - Gear never left locked after a reload (Mark, 12-29: "when the script is
         loaded ... the body piece, head piece, and those things aren't locked out
         of gear swap"): every time AA loads it frees in GearSwap the slots a red
         proc locks (weapons, head, body, hands, legs, feet).
+v8.76 - Walk to a farm spot that got longer (Mark, 12-29: "the nav for it was messed
+        up some.. it wasnt finding it" -- "206y to go", then "255y to go"): the
+        way still left is measured every 3 s; when it is 15y longer than its best
+        (a fight dragged you off, a wrong leg), AA works out a new way from where
+        you are, as when stuck. No red proc on an NM someone outside your party has
+        claimed.
 ]]
 
 
