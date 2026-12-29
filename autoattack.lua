@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.88'
+_addon.version  = '8.89'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18421,6 +18421,12 @@ v8.88 - Visitant time looked after during a step (Mark, 12-29: "visitant status 
         camp step between fights; the Conflux Surveyor is reached by conflux when
         more than 150y off (was on foot, 975y); no stones, or the top-up didn't take:
         out to Joachim for stones, back in, the loop goes on.
+v8.89 - Abyssea lockout time read right (Mark, 12-29: red "waiting 52 minutes and 19
+        seconds", then blue "0 minutes and 50 seconds left"): the game's line comes
+        2-3 times and one copy has colour codes round the number, read as 1 min --
+        the wait was cut to 80 s and AA tried the Maw again. Codes taken out, the
+        wait only grows; the red line once per lockout, the blue countdown once a
+        minute.
 ]]
 
 

@@ -10935,9 +10935,16 @@ end)
 windower.register_event('incoming text', function(original)
     local s = tostring(original or '')
     if not s:find('cannot cope with further strain', 1, true) then return end
-    local m = tonumber(s:match('rest for another (%d+) minute')) or 1
-    N.ABY_REST_END = os.clock() + m * 60 + 20
-    if N.used then N.used['@aby_rest_end'] = os.time() + m * 60 + 20; pcall(save_char) end
+    -- v8.89 (Mark, 12-29 12:44: red "waiting 52 min 19 s", then blue "0 min 50 s left"): the
+    -- line comes 2-3 times and one copy has colour codes round the number -- not read, it
+    -- counted as 1 min and cut the wait to 80 s. Codes taken out; the wait only ever grows
+    local c = s:gsub('[%z\1-\31\127-\255]', ' ')
+    local m = tonumber(c:match('rest for another%s+(%d+)%s*minute'))
+    local e = os.clock() + (m or 1) * 60 + 20
+    if not m and (N.ABY_REST_END or 0) > os.clock() then return end
+    if e <= (N.ABY_REST_END or 0) then return end
+    N.ABY_REST_END = e
+    if N.used then N.used['@aby_rest_end'] = os.time() + (m or 1) * 60 + 20; pcall(save_char) end
 end)
 function N.aby_rest_left()
     local l = (N.ABY_REST_END or 0) - os.clock()
@@ -10955,12 +10962,14 @@ function N.aby_rest_wait(PF)
     if N.cur then release_menu(N.cur); N.cur = nil end
     N.pending, N.goal, N.seek = nil, nil, nil
     windower.ffxi.run(false)
-    N.aby_loud(PF, string.format('Abyssea re-entry lockout ("your body cannot cope with further strain") -- waiting %d min %02d s, then going in', math.floor(l / 60), math.floor(l % 60)))
+    -- v8.89: said loudly once per lockout; then a plain line once a minute
+    local msg = string.format('Abyssea re-entry lockout ("your body cannot cope with further strain") -- waiting %d min %02d s, then going in', math.floor(l / 60), math.floor(l % 60))
+    if os.clock() - (N.ABY_REST_LOUD or -9999) > 1800 then N.ABY_REST_LOUD = os.clock(); N.aby_loud(PF, msg) else N.pf_say(PF, msg .. '.') end
     local hb = os.clock()
     while N.PF == PF and PF.on do
         l = N.aby_rest_left()
         if l <= 0 then break end
-        if os.clock() - hb >= 30 then
+        if os.clock() - hb >= 60 then   -- v8.89: once a minute
             hb = os.clock()
             N.pf_say(PF, string.format('waiting out the Abyssea re-entry lockout: %d min %02d s left.', math.floor(l / 60), math.floor(l % 60)))
         end
