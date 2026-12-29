@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.66'
+_addon.version  = '8.67'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18247,6 +18247,15 @@ v8.66 - Stuck on the way to a farm route (Mark, 12-29: "shadow is stuck on geome
         over and ran straight at a route point hundreds of yalms off. Now AA
         side-steps, asks the mesh for a new way from where you are, and goes on
         with it (5 times at most) -- "stuck on the way; a new way round".
+v8.67 - Invisible off before talking to a warp (Mark, 12-29: "it wasn't able to
+        interact with the vertical conflux 7 all the way, so I did it"): the
+        Invisible from the walk was still on, and nothing answers you while you
+        are invisible. It comes off now before any warp NPC / device is talked
+        to. Also: the visitant time is read from chat ("will wear off in N
+        minutes", "has been set to N minutes") -- also when you got it by hand --
+        and with visitant on but its time unknown (just reloaded) AA no longer
+        walks 800y to the Surveyor for it. A menu left open ("status 4") on
+        the way to a farm route is closed with Escape after 6 s.
 ]]
 
 

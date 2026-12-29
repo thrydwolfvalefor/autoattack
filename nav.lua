@@ -2552,6 +2552,10 @@ start_device = function(o, ctx, retries)
     N.pending = {c = c, ctx = ctx, label = o.entry.label, to = o.to, learn_key = o.learn_key, from = zone_id(), t = os.clock()}
     windower.ffxi.run(false)
     if N.mounted and N.mounted() then N.dismount_wait() end   -- v6.42
+    -- v8.67 (Mark, 12-29 03:18: "it wasn't able to interact with the vertical conflux 7 all
+    -- the way, so I did it"): Invisible from the walk was still on -- nothing can be talked
+    -- to or traded with while invisible. Off before talking to any warp NPC / device
+    if N.no_invis then N.no_invis() end
     set_target(mob.index)
     coroutine.sleep(0.2)
     for try = 1, 3 do
@@ -10560,6 +10564,19 @@ end)
 -- v8.62: every menu packet to / from the Conflux Surveyor, Joachim and Horst (yours and AA's)
 -- goes to the debug log as hex, to find what makes the server take yours and not AA's
 N.SNIFF_NPC = {['Conflux Surveyor'] = true, ['Joachim'] = true, ['Horst'] = true}
+-- v8.67: "Your visitant status will wear off in 119 minutes." / "...has been set to 68
+-- minutes." / "...extended by 51 minutes." -- the end time kept from chat (yours by hand too)
+windower.register_event('incoming text', function(original)
+    local s = tostring(original or '')
+    if not s:find('isitant status', 1, true) then return end
+    local m = tonumber(s:match('wear off in (%d+) minute')) or tonumber(s:match('has been set to (%d+) minute'))
+    if not m then return end
+    N.AB_VIS_END = os.clock() + m * 60
+    if N.used then
+        N.used['@visitant_end'] = os.time() + m * 60
+        if os.clock() - (N.VIS_SAVE_T or -999) > 60 then N.VIS_SAVE_T = os.clock(); pcall(save_char) end
+    end
+end)
 function N.sniff_hex(s) return (tostring(s or ''):gsub('.', function(c) return string.format('%02X', c:byte()) end)) end
 windower.register_event('outgoing chunk', function(id, data, modified, injected)
     if id ~= 0x05B and id ~= 0x05C and id ~= 0x01A and id ~= 0x016 then return end
@@ -10879,7 +10896,10 @@ function N.aby_prep(PF, st)
     -- data/nav_<you>.lua. With more than 60 min on it: no Surveyor trip
     if PF.vis_zone ~= zone_id() and N.st_buff(285) then
         local l = N.vis_left()
-        if l and l > 3600 then
+        -- v8.67: visitant on and its time not known (just reloaded): no 800y trip to the
+        -- Surveyor for it (03:17) -- the "wears off in N minutes" lines keep the time now
+        if l == nil or l > 3600 then
+            l = l or 3601
             PF.vis_zone, N.AB_VIS_END = zone_id(), os.clock() + l
             N.pf_say(PF, string.format('visitant status: %d min left -- no Conflux Surveyor needed.', math.floor(l / 60)))
         end
@@ -14514,6 +14534,15 @@ function N.rf_loop(F)
                     -- v8.52 (Mark, 12-29: "its went to #1 and then is not walking to it"): held
                     -- 10 s on the way to the route -- why, in chat
                     F.busy_t = F.busy_t or os.clock()
+                    -- v8.67 (Mark, 12-29 03:19: "it says it's going to go to conflux 1, but just stands
+                    -- there"): "status 4" = a menu still open (the Conflux Surveyor's: AA's closing answer
+                    -- was ignored) -- after 6 s AA presses Escape, as you would, and releases it
+                    if busy == 'status 4' and os.clock() - F.busy_t > 6 and os.clock() - (F.esc_t or 0) > 5 then
+                        F.esc_t = os.clock()
+                        windower.send_command('setkey escape down; wait 0.15; setkey escape up')
+                        if N.menu_release_last then coroutine.schedule(function() pcall(N.menu_release_last, 'status 4 (menu left open)') end, 1) end
+                        if F.reply then F.reply(my_name() .. ': a menu was still open -- closed it (Escape).') end
+                    end
                     if F.approach and os.clock() - F.busy_t > 10 and F.busy_said ~= busy then
                         F.busy_said = busy
                         if F.reply then F.reply(string.format('%s: farm %s -- not walking yet: %s.', my_name(), F.name, tostring(busy))) end
