@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.86'
+_addon.version  = '8.87'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -876,6 +876,7 @@ local SC_WINDOW = 3  -- seconds the MB window is open
 local current_config = nil 
 local script_name = 'autoattack'
 local auto_attack = false
+function aa_auto_on() return auto_attack end   -- v8.87: nav asks whether AA is fighting
 local cmd_mode = false  -- set to true to log [CMD] lines to chat for troubleshooting
 local ws_blocked_debug = false  -- set to true to show 'WS BLOCKED: needs X TP' messages
 -- v4.62: dev = {...} in aa_config.lua overrides debug_level, DEBUG_LOG_FILE,
@@ -18403,6 +18404,15 @@ v8.86 - Farm route round corners (Mark, 12-29: "its having a lot of trouble navi
         stuck route leg takes the mesh way round first (the angle tries only when
         there is none), its turning points pushed 1.5y out from the corner, and the
         way is kept (learned, ships with AA) and walked from the start next time.
+v8.87 - Fights back in a pop farm; un-sticking asks the mesh again (Mark, 12-29: "im
+        getting attacked by heerocasphonx right now and I am not attacking back" /
+        "also I am stuck on geometry and its not trying to get out of it, walk
+        around it, or try another path"): a mob on you or your party while
+        AutoAttack isn't fighting (claimed, targeting, or seen hitting in the last
+        15 s, within 30y): the farm's walks wait, AA fights that mob, then the farm
+        goes on ("<mob> is attacking you -- fighting it before going on"). A stuck
+        walk now asks the mesh for a new way after every 2 angle tries (4 at most),
+        from where you are, not once only.
 ]]
 
 

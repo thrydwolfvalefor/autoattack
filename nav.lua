@@ -3402,6 +3402,7 @@ windower.register_event('prerender', function()
     if N.trail_tick then N.trail_tick() end   -- v7.31: the way you came (unstick)
     if N.gate_tick then N.gate_tick() end   -- v7.78: a gate in the way
     if N.move_tick then N.move_tick() end   -- v8.18: aa move target on while walking / farming
+    if N.pf_defend_tick then N.pf_defend_tick() end   -- v8.87: fight what attacks you in a pop farm
     if os.clock() >= (N.LP_T or 0) then   -- v7.76: where you were last (the zone line you walk through)
         N.LP_T = os.clock() + 0.2   -- v7.82: 5 times a second, not every frame
         local mp = windower.ffxi.get_mob_by_target('me')
@@ -3562,6 +3563,9 @@ windower.register_event('prerender', function()
                 if a.running then windower.ffxi.run(false); a.running = false end
                 a.best, a.best_t = math.huge, now
             end
+        elseif N.DEFEND or (me() and me().status == 1) then   -- v8.87: fighting what attacked you: wait
+            a.best, a.best_t = math.huge, now
+            if a.running then windower.ffxi.run(false); a.running = false end
         elseif a.mesh_wait then   -- v7.09: the mesh way is being worked out
             a.best_t = now
             if a.running then windower.ffxi.run(false); a.running = false end
@@ -3600,8 +3604,17 @@ windower.register_event('prerender', function()
                     if a.det then a.det = nil; a.best, a.best_t = gd, now end
                     if gd < a.best - 1 then a.best, a.best_t = gd, now end
                     local MM = N.mesh and N.mesh()
-                    if now - a.best_t > 1.5 and not a.mesh_re and MM and MM.has(zone_id()) then
+                    -- v8.87 (Mark, 12-29 12:31: "I am stuck on geometry and its not trying to get out of
+                    -- it, walk around it, or try another path"): the mesh was asked once, then 6 angle
+                    -- tries from the same spot (12:30:12-12:30:39). Now: mesh, 2 angle tries, mesh again
+                    -- from where that left you (4 mesh ways at most), then the rest
+                    if now - a.best_t > 1.5 and MM and MM.has(zone_id())
+                       and (not a.mesh_re or ((a.tries or 0) >= 2 and (a.mesh_n or 1) < 4)) then
                         -- v7.09: stuck -- the way round on the mesh first (in the background)
+                        if a.mesh_re then
+                            a.mesh_n, a.tries = (a.mesh_n or 1) + 1, 0
+                            dbg(string.format('walk: still stuck %dy from %s -- a new mesh way from here (%d of 4)', math.floor(d + 0.5), dev_name(a.o), a.mesh_n))
+                        end
                         a.mesh_re, a.mesh_wait = true, true
                         windower.ffxi.run(false)
                         a.running = false
@@ -6932,7 +6945,7 @@ function N.mw_tick(now)
         N.MW = nil
         return
     end
-    if W.wait or (p.status ~= 0 and p.status ~= 5 and p.status ~= 85) then   -- working out the way / fighting / resting: wait
+    if W.wait or N.DEFEND or (p.status ~= 0 and p.status ~= 5 and p.status ~= 85) then   -- working out the way / fighting / resting: wait (v8.87: + defending)
         if W.running then windower.ffxi.run(false); W.running = false end
         W.bt = now
         return
@@ -16131,7 +16144,7 @@ end
 -- is seen and kept 15 s: that monster is an attacker
 N.VW_HIT = {}
 windower.register_event('action', function(act)
-    if not N.VW or type(act) ~= 'table' or not act.actor_id or not act.targets then return end
+    if not (N.VW or (N.PF and N.PF.on == true)) or type(act) ~= 'table' or not act.actor_id or not act.targets then return end   -- v8.87: + pop farm
     local c = act.category
     if c ~= 1 and c ~= 4 and c ~= 7 and c ~= 8 and c ~= 11 then return end
     if N.VW_HIT[act.actor_id] and os.clock() - N.VW_HIT[act.actor_id] < 5 then return end   -- v8.04: noted just now
@@ -16179,6 +16192,45 @@ function N.vw_attacker()
     end
     for id, tm in pairs(N.VW_HIT) do if os.clock() - tm > 60 then N.VW_HIT[id] = nil end end   -- v7.98: tidy
     return best
+end
+-- v8.87 (Mark, 12-29 12:30: "im getting attacked by heerocasphonx right now and I am not
+-- attacking back"): at 12:26:25 the kill step for Resilient Mane ended as AA pulled the next
+-- Hieracosphinx; the farm went for visitant time with AutoAttack stopped, and the sphinx hit
+-- you all the way. In a pop farm, a mob on you / your party (claimed, targeting, or seen
+-- hitting in the last 15 s, within 30y) while AutoAttack isn't fighting: every walk waits,
+-- AA fights that one mob (by its ID), then the farm goes on
+function N.pf_defend_tick()
+    local PF = N.PF
+    if not (PF and PF.on == true) or N.DEFEND or N.VW or (N.RF and N.RF.on) then return end
+    local now = os.clock()
+    if now < (N.DEF_T or 0) then return end
+    N.DEF_T = now + 1
+    if aa_auto_on and aa_auto_on() then return end
+    local mob = N.vw_attacker()
+    if not mob then return end
+    N.DEFEND = mob.id
+    coroutine.schedule(function()
+        N.pf_say(PF, string.format('%s is attacking you -- fighting it before going on.', tostring(mob.name)))
+        windower.ffxi.run(false)
+        if aa_whitelist_set then pcall(aa_whitelist_set, {mob.id}) end
+        send('aa pull')
+        local t0, gone = os.clock(), nil
+        while N.PF == PF and PF.on and os.clock() - t0 < 300 do
+            coroutine.sleep(1)
+            local m = windower.ffxi.get_mob_by_id(mob.id)
+            if not m or not m.valid_target or (m.hpp or 0) == 0 then
+                gone = gone or os.clock()
+                if os.clock() - gone > 2 then break end
+            else gone = nil end
+        end
+        PF.keep_t = os.clock() + 3
+        N.stop_guard = os.clock()
+        send('aa stop')
+        if aa_whitelist_set then pcall(aa_whitelist_set, nil) end
+        coroutine.sleep(1)
+        N.DEFEND = nil
+        if N.PF == PF and PF.on then N.pf_say(PF, tostring(mob.name) .. ' dealt with -- going on.') end
+    end, 0)
 end
 function N.vw_fight(V, mob, plain)
     V.fighting = true
