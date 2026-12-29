@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.21'
+_addon.version  = '8.22'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17916,6 +17916,13 @@ v8.21 - No Silent Oil for an NM that isn't up (Mark, 12-28: "why did shadow just
         when it is really there. And the aggro learning (v8.13) no longer takes
         Voidwalkers or other NMs that pop on you (Chesma, Tammuz, Feuerunke,
         Erebus were learned) -- those entries are ignored.
+v8.22 - TH mode for the NM that drops what you farm (Mark, 12-28: "will the //aa
+        farm Glavoid Shell, will it switch to TH mode for the 1st hit or two, and
+        then turn TH mode back off?"): aa farm <item> sends gs c th on before it
+        pops the NM that drops the item (GearSwap wears the TH gear until the
+        first hit lands -- Shadowhammer_WAR.lua v1.14) and gs c th off after the
+        fight / when the farm stops. nav.th_mode = false: never. A job file
+        without a TH mode just ignores it.
 ]]
 
 

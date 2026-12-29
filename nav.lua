@@ -9632,6 +9632,7 @@ function N.pf_stop(why)
     local PF = N.PF
     if not PF.on then return false end
     PF.on = false
+    if PF.kind == 'item' and opt('th_mode') ~= false then windower.send_command('gs c th off') end   -- v8.22
     if N.RF.on and PF.rf then N.rf_stop(why or 'pop farm stopped') end
     N.pf_say(PF, string.format('pop farm %s stopped (%s) -- %d step%s, %d NM%s popped, have %d%s.', PF.label, why or 'aa farm stop',
         PF.steps or 0, (PF.steps or 0) == 1 and '' or 's', PF.pops or 0, (PF.pops or 0) == 1 and '' or 's', PF.have or 0,
@@ -9920,7 +9921,17 @@ function N.pf_loop(PF)
                 N.pf_say(PF, string.format('%s killed -- back in about %d min; other steps meanwhile.', N.pops_pretty(st.mob), math.floor(r / 60 + 0.5)))
             end
         else
+            -- v8.22 (Mark, 12-28: "will the //aa farm Glavoid Shell, will it switch to TH
+            -- mode for the 1st hit or two, and then turn TH mode back off?"): farming an
+            -- item, the NM that drops it gets GearSwap's TH mode (gs c th on: TH gear
+            -- until the first hit lands), off again after that fight (nav.th_mode = false: never)
+            local th = false
+            if PF.kind == 'item' and opt('th_mode') ~= false and PF.P and PF.P.by_item then   -- only the NM that drops it (not the key item NMs)
+                for _, s in ipairs(PF.P.by_item[PF.id] or {}) do if s.d and s.d.name == st.nm then th = true end end
+            end
+            if th then windower.send_command('gs c th on') end
             ok, why = N.pf_pop(PF, st)
+            if th then windower.send_command('gs c th off') end
         end
         if not PF.on or N.PF ~= PF then break end
         PF.steps = (PF.steps or 0) + 1
