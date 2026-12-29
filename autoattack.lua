@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.83'
+_addon.version  = '8.84'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -5888,7 +5888,8 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
         -- Jagil at 5.0y counted as melee range (3 + its size) but no melee round
         -- landed for minutes (21:54-22:05) -- AA only faced it and waited.
         -- No contact for 6 s in "melee range": step in to 1.5y inside it.
-        if idle >= 6 and dist > math.max(1.5, mr - 1.5) + 0.3 and (now - (ps.step_in_at or 0)) >= 6 then
+        local _sw = (aa_nav_farm_on and aa_nav_farm_on()) and 2.5 or 6   -- v8.84: in a farm, step in after 2.5 s
+        if idle >= _sw and dist > math.max(1.5, mr - 1.5) + 0.3 and (now - (ps.step_in_at or 0)) >= _sw then
             ps.step_in_at = now
             info_msg('MELEE-STEP-IN: ' .. (t.name or '?') .. ' at ' .. string.format('%.1f', dist) ..
                      'y, no melee round in ' .. string.format('%.0f', idle) .. 's -- stepping in to ' ..
@@ -5950,7 +5951,12 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
             if move_toward_mob(t, PROVOKE_PULL_RANGE - MOVE_STOP_MARGIN, true) then return end
         end
     elseif _mm == 'melee' or _mm == 'target' or _mm == 'custom' then
-        local _stop = (_mm == 'melee' and math.max(1.0, mr - 0.5))
+        -- v8.84 (Mark, 12-29 11:06: "we need to be sure character is moving into the target and
+        -- melee attacking during 'farms' instead of standing back and pulling/waiting"): Canyon
+        -- Efts were run in to 3.7y and hit only from ~2y (11:06: "no contact in 4s", "out of
+        -- range at 2.3y"). In a farm: well inside the reach
+        local _farm = aa_nav_farm_on and aa_nav_farm_on()
+        local _stop = (_mm == 'melee' and (_farm and math.max(1.2, mr * 0.55) or math.max(1.0, mr - 0.5)))
                    or (_mm == 'target' and MOVE_TARGET_STOP)
                    or tonumber(move_to_target) or mr
         if dist > _stop then
@@ -5974,6 +5980,8 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
     -- Dia (mage) method: only the first pull, no projectile re-pulls (v2.86 rule)
     if method == 'dia' and ps.pulls > 0 then return end
     if AA_FARM_ON and _mm == 'melee' then return end   -- v6.68: DI mobs are up already: run in, no pull
+    -- v8.84: in any farm, near it and running in: no standing back waiting for Provoke / a pull
+    if _mm == 'melee' and aa_nav_farm_on and aa_nav_farm_on() and dist <= APPROACH_MAX_DIST then return end
 
     -- v5.72: PROVOKE FAVOR -- inside Provoke range, Provoke on recast: wait for it, no /ra
     if PROVOKE_FAVOR and dist <= PROVOKE_PULL_RANGE and not provoke_pull_ready()
@@ -18376,6 +18384,12 @@ v8.83 - aa farm status (or just aa farm) while a pop farm runs (Mark, 12-29: "is
         key items and pop items gathered (x/y, which are still to get and from whom);
         this run's % done and time in against the average run time (kept per item
         in your data/nav_<you>.lua), about how long to go, and for a count, to all.
+v8.84 - Farms run in and hit (Mark, 12-29: "we need to be sure character is moving into
+        the target and melee attacking during 'farms' instead of standing back and
+        pulling/waiting"): Canyon Efts were run in to 3.7y, hittable only from ~2y,
+        and AA waited "Provoke ready in 13s" next to them. While a farm runs (route,
+        pop, beads, Voidwalker): run in to about half the melee range, no waiting for
+        Provoke / a pull once close, and step in after 2.5 s without a hit (was 6 s).
 ]]
 
 

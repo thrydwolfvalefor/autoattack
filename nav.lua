@@ -12645,6 +12645,10 @@ end
 -- pop-item farm runs, move_to_target is nav.farm_move ('melee': run in and hit
 -- what you fight); the setting you had comes back when it ends. (The route and
 -- beads farms set it themselves, as before.) Changed by hand meanwhile: kept.
+-- v8.84: a farm runs (route / pop / beads / Voidwalker): autoattack.lua runs in and hits
+function aa_nav_farm_on()
+    return (N.RF and N.RF.on) or (N.PF and N.PF.on == true) or (N.FB and N.FB.on) or (N.VW and N.VW.on) or false
+end
 function N.move_tick()
     local now = os.clock()
     if now < (N.MV_T or 0) then return end
