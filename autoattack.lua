@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.43'
+_addon.version  = '8.44'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -9172,6 +9172,7 @@ function use_item_food()
         return false
     end
 	if item_cfg.item_food.enabled == false then return false end
+	if aa_no_food and aa_no_food() then return false end   -- v8.44: no food for Abyssea farms / red procs
 	-- v4.42: same kill hold as rings -- no /item within RING_KILL_HOLD s of a
 	-- kill / casket / dead cursor (10/11 01:03 crash: /item 3s after a kill)
 	if DEAD_MOB_GUARD and (os.clock() - last_kill_clock) < (RING_KILL_HOLD or 5) then return false end
@@ -18087,6 +18088,14 @@ v8.43 - Red proc order (Mark, 12-29: "I prefer to do Dagger Ws (cyclone), 2nd da
         Freezebite, Shadow of Death, Raiden Thrust, Seraph Strike, Sunburst,
         Earth Crusher (then Blade: Ei, Tachi: Jinpu, Tachi: Koki). Change it with
         nav.redproc_order in aa_config.lua -- names, comma separated.
+v8.44 - Red proc review fixes (Adze, 12-29 00:42-00:48):
+        * No food while a red proc is under way or a farm runs in Abyssea (Mark:
+          "we don't want to use FOOD to make us stronger while redproc farming in
+          Abyssea"). nav.abyssea_food = true brings it back.
+        * A red proc WS waits while the NM readies a TP move or casts -- a WS then
+          can't proc. Cyclone (try 18) went off as Adze readied Pandemic Nip.
+        * The pop farm kept going after a step's NM died: the step's own aa stop
+          ended it ("pop farm Glavoid Shell stopped (//aa stop)").
 ]]
 
 

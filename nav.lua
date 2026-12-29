@@ -9412,6 +9412,14 @@ end
 function N.rp_action(act)
     local R = N.RP
     if not (R and R.mob and act and act.actor_id == R.mob) then return end
+    -- v8.44: a WS while the NM readies a TP move or casts can't proc (BG Wiki red proc
+    -- guide: "neither casting nor preparing a TP move") -- held until it is done
+    local cat = tonumber(act.category)
+    if cat == 7 or cat == 8 then
+        if tonumber(act.param) == 28787 then R.busy_t = nil else R.busy_t = os.clock() + 8 end
+    elseif cat == 11 or cat == 4 then
+        R.busy_t = os.clock() + 0.5
+    end
     for _, tg in ipairs(act.targets or {}) do
         for _, a in ipairs(tg.actions or {}) do
             local an = tonumber(a.animation)
@@ -9522,6 +9530,11 @@ function aa_redproc_tick()
     end
     if (eqp.sub or 0) > 0 and now >= (R.sub_t or 0) then R.sub_t = now + 2; N.rp_equip(1, nil) end   -- no off-hand hits
     if (p.vitals and p.vitals.tp or 0) < 1000 then return true end
+    if R.busy_t and now < R.busy_t then   -- v8.44
+        if not R.busy_said then R.busy_said = true; dbg('redproc: ' .. tostring(R.mname) .. ' is readying a move / casting -- WS held.') end
+        return true
+    end
+    R.busy_said = nil
     R.last_ws, R.fired_t = e.name, now
     R.hp0 = t.hpp   -- v8.19
     windower.send_command('input /ws "' .. e.name .. '" <t>')
@@ -9561,6 +9574,15 @@ end
 -- v8.19 (Mark, 12-28: "when trusts are called, they use job config trust set 'farm'
 -- for standard mobs/nms, and job config trust set 'redproc' for mobs/nms that need
 -- to be red proced"): an aa farm running -> 'farm' (autoattack.lua call_trusts)
+-- v8.44 (Mark, 12-29: "we don't want to use FOOD to make us stronger while redproc
+-- farming in Abyssea. This farm should have it excluded"): no food while a red proc
+-- is under way, or a farm runs in Abyssea (nav.abyssea_food = true: food as usual)
+function aa_no_food()
+    if opt('abyssea_food') == true then return false end
+    if N.RP and not N.RP.restored and not N.RP.done then return true end
+    if N.ABYSSEA_ZONES and N.ABYSSEA_ZONES[zone_id()] and ((N.PF and N.PF.on) or (N.RF and N.RF.on)) then return true end
+    return false
+end
 function aa_trust_group_want()
     if (N.VW and N.VW.on) or (N.RF and N.RF.on) or (N.PF and N.PF.on) then return 'farm' end
     return nil
@@ -13929,6 +13951,9 @@ function N.rf_stop(why)
     windower.ffxi.run(false)
     if F.move_was ~= nil then move_to_target = F.move_was; F.move_was = nil end   -- v6.97
     if F.wl_set and aa_whitelist_set then pcall(aa_whitelist_set, nil) end
+    -- v8.44 (12-29 00:48: "farm nm:Adze stopped (Adze is dead)" then "pop farm Glavoid
+    -- Shell stopped (//aa stop)"): the aa stop sent here ended the pop farm around it
+    if N.PF and N.PF.on then N.PF.keep_t = os.clock() + 3 end
     windower.send_command('aa stop')
     if F.reply then F.reply(string.format('%s: farm %s stopped (%s) -- %d mob%s, %d lap%s.', my_name(), F.name, why or 'aa farm stop',
         F.kills or 0, (F.kills or 0) == 1 and '' or 's', F.laps or 0, (F.laps or 0) == 1 and '' or 's')) end
@@ -14353,7 +14378,7 @@ end
 -- v6.94: //aa stop (and tell / party aa stop) ends the farms too -- the same
 -- as aa farm stop. Returns route farm stopped, beads farm stopped.
 function aa_farm_stop(why)
-    if N.pf_stop then N.pf_stop(why or 'aa stop') end   -- v7.43
+    if N.pf_stop and not (N.PF and N.PF.on and (N.PF.keep_t or 0) > os.clock()) then N.pf_stop(why or 'aa stop') end   -- v7.43; v8.44: not the step's own stop
     local a = N.rf_stop(why or 'aa stop')
     local b = N.fb_stop()
     return a, b
