@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.39'
+_addon.version  = '8.40'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18063,6 +18063,13 @@ v8.39 - Errors at the Veridical Conflux; the Surveyor answer (Mark, 12-29: "erro
           yet (the game sends it only when the buff changes) and no saved end
           time (v8.37 saves it at the Surveyor). It is saved now (120 min), so
           the next start or reload skips him.
+v8.40 - The nearest Veridical Conflux, really (Mark, 12-29: "its trying to run 972y
+        to adze instead of using the vertical conflux" / "Does AA know the POS of
+        all the vertical conflux????"): AA knows all 8 per Abyssea (the warp data),
+        but it picked #06 -- ~1000y away -- as the one by you: far NPCs come with a
+        stale distance (0-1y). Warp NPCs are measured from where they stand now,
+        so #01 by the Maw is used. And the Visitant buff's packet timer is
+        ignored when it is nonsense ("574718 min left"); the saved end time is used.
 ]]
 
 

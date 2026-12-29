@@ -953,6 +953,13 @@ local function devices_here()
                             local mob = windower.ffxi.get_mob_by_index(idx)
                             if mob and mob.valid_target and (mob.id or 0) > 0 then
                                 local d = math.sqrt(mob.distance or 0)
+                                -- v8.40 (Mark, 12-29: "its trying to run 972y to adze instead of using
+                                -- the vertical conflux"): a far NPC (Veridical Conflux #06, ~1000y off)
+                                -- comes with a stale distance of 0-1y -- measured from where it stands
+                                local me0 = windower.ffxi.get_mob_by_target('me')
+                                if me0 and tonumber(me0.x) and tonumber(mob.x) and not (mob.x == 0 and mob.y == 0) then
+                                    d = math.sqrt((me0.x - mob.x) ^ 2 + (me0.y - mob.y) ^ 2)
+                                end
                                 if not bd or d < bd then best, bd = mob, d end
                             end
                         end
@@ -1047,7 +1054,9 @@ local function resolve_dev(o)
             if hit then
                 local m = windower.ffxi.get_mob_by_index(idx)
                 if m and m.valid_target and (m.id or 0) > 0 and tonumber(m.x) then
-                    local sd = dv.spot and math.sqrt((m.x - dv.spot.x) ^ 2 + (m.y - dv.spot.y) ^ 2) or math.sqrt(m.distance or 0)
+                    local me1 = windower.ffxi.get_mob_by_target('me')   -- v8.40: from where it stands, not its (stale) distance
+                    local sd = dv.spot and math.sqrt((m.x - dv.spot.x) ^ 2 + (m.y - dv.spot.y) ^ 2)
+                        or (me1 and tonumber(me1.x) and math.sqrt((m.x - me1.x) ^ 2 + (m.y - me1.y) ^ 2)) or math.sqrt(m.distance or 0)
                     if (not dv.spot or sd <= (dv.radius or 20)) and (not bd or sd < bd) then best, bd = m, sd end
                 end
             end
@@ -10182,7 +10191,7 @@ N.SURVEYOR = {[15] = {133, -824}, [45] = {1, -682}, [132] = {-470, 786}, [215] =
 function N.vis_left()
     if not N.st_buff(285) then return 0 end
     local l = aa_buff_left and aa_buff_left(285)
-    if l then return l end
+    if l and l <= 7300 then return l end   -- v8.40: "574718 min left" -- that timer isn't Visitant's real one
     local e = N.used and N.used['@visitant_end']
     if e then return math.max(0, e - os.time()) end
     return nil
