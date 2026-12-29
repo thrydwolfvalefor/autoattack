@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.38'
+_addon.version  = '8.39'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18051,6 +18051,18 @@ v8.38 - No warp to where you stand (Mark, 12-29: "I am back at camp, and its try
         at that location"), so it kept walking the last yalm. A warp NPC's own
         spot is no longer one of its ways; the conflux that lands nearest the
         next step is taken.
+v8.39 - Errors at the Veridical Conflux; the Surveyor answer (Mark, 12-29: "errors in
+        console" -- nav.lua:2863 "attempt to get length of local 'c'" every frame;
+        "it tried to talk to conflux surveyor again even though we had 110+ min"):
+        * a walk to a warp NPC started over ("farther than it looked") kept no
+          trail of points and crashed each frame -- so it stood 1y from Conflux
+          #06 forever. Fixed.
+        * closing the Surveyor's menu (option 0) was learned as the "stones"
+          answer -- not any more, and the right one (3 + stones) is back.
+        * the Surveyor trip at 00:32: after the reload AA had no visitant timer
+          yet (the game sends it only when the buff changes) and no saved end
+          time (v8.37 saves it at the Surveyor). It is saved now (120 min), so
+          the next start or reload skips him.
 ]]
 
 

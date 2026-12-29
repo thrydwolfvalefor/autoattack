@@ -2860,6 +2860,7 @@ local function arm_path(a)
 end
 local function crumb(a, m)
     local c = a.crumbs
+    if not c then return end   -- v8.39: a walk started again (rearm) keeps no crumbs -- nav.lua:2863 errors every frame
     local last = c[#c]
     if not last or math.sqrt((m.x - last.x) ^ 2 + (m.y - last.y) ^ 2) >= 4 then
         c[#c + 1] = {x = math.floor(m.x + 0.5), y = math.floor(m.y + 0.5)}
@@ -10165,6 +10166,9 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
         while os.clock() - t0 < 6 and not N.st_buff(285) do coroutine.sleep(0.3) end
         if not N.st_buff(285) or not N.learned then return end
         local last = c.seq[#c.seq]
+        -- v8.39: only an answer that gave status / time: not closing the menu (option 0)
+        -- and, for "reuse", only when you weren't visitant before
+        if (last.opt or 0) == 0 or ((last.unk or 0) == 0 and c.had) then return end
         local k = 'npcseq:surveyor:' .. ((last.unk or 0) > 0 and 'stones' or 'reuse')
         N.learned[k] = seq_str(c.seq)
         if N.save_learned then pcall(N.save_learned) end
@@ -10228,7 +10232,9 @@ function N.aby_visitant(PF, top)
     local function lopt(k, d)
         local L = N.learned and N.learned['npcseq:surveyor:' .. k]
         local s = type(L) == 'string' and seq_parse(L) or nil
-        return (s and s[#s] and s[#s].opt) or d
+        local o = s and s[#s] and s[#s].opt
+        if not o or o == 0 then return d end   -- v8.39: option 0 = closing the menu (learned by mistake)
+        return o
     end
     local optn = real and lopt('stones', 3) or lopt('reuse', 2)
     coroutine.sleep(2)
