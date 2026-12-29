@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.99'
+_addon.version  = '8.00'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17737,6 +17737,13 @@ v7.99 - Northlands Voidwalkers start in Xarcabard (Mark, 12-28: "xarcabard would
         easiest because its more open, and lower level mobs"): Xarcabard,
         then Xarcabard [S], Beaucedine Glacier [S], Beaucedine Glacier --
         for aa farm Feuerunke / Erebus / Gjenganger / Gorehound / Lord Ruthven.
+v8.00 - Trusts first in the farm zone (Mark, 12-28: "as soon as /aa farm xxxx is
+        ran, and the character is in the right zone, trusts need to be next,
+        before looking for fights or /heal to pop or check on mobs"). The
+        Voidwalker farm calls Trusts as soon as it is in its zone (again a
+        minute later if some are missing), before any /heal or fight; and the
+        "calling Trusts first" step of every farm is no longer held back by
+        the travel hold of v7.90 (the first 8 s after aa farm blocked it).
 ]]
 
 

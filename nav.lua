@@ -6834,6 +6834,7 @@ end
 -- mobs to the zone, and are zoning next"): true while a trip is under way to
 -- another zone -- AutoAttack's own Trust calling waits (aa_nav_travelling)
 function aa_nav_travelling()
+    if AA_TRUST_FORCE and os.clock() < AA_TRUST_FORCE then return false end   -- v8.00: Trusts asked for now
     if AA_TRUST_HOLD and os.clock() < AA_TRUST_HOLD then return true end
     if N.cur or N.pending or N.armed then return true end
     if N.MW and N.MW.kind == 'door' then return true end
@@ -6848,6 +6849,8 @@ function N.trust_gate(ctx)
     if short <= 0 then return end
     windower.ffxi.run(false)
     tell_ctx(ctx, string.format('%s: calling Trusts first (%d to call) -- then on to it.', my_name(), short))
+    AA_TRUST_HOLD = nil
+    AA_TRUST_FORCE = os.clock() + 45   -- v8.00: the travel hold (v7.90) doesn't stop these
     send('aa trusts')
     local t0 = os.clock()
     coroutine.sleep(2)
@@ -13852,6 +13855,10 @@ function N.vw_loop(V)
         if left and left > 0 then
             if not V.wait_told then
                 V.wait_told = true
+                if zone_id() == V.zones[V.zi] and V.trust_zone ~= zone_id() then   -- v8.00: Trusts first
+                    V.trust_zone, V.trust_t = zone_id(), os.clock()
+                    N.trust_gate(V.ctx)
+                end
                 -- v7.96 (Mark, 12-28: "lets have the farm go back to the expected spawn
                 -- location of the NM when the spawn time wait starts"): a Voidwalker
                 -- comes back on one of the zone's spawn spots (any of them) -- AA waits
@@ -13895,6 +13902,13 @@ function N.vw_loop(V)
                 V.zi = V.zi % #V.zones + 1
                 coroutine.sleep(2)
             else
+                -- v8.00 (Mark, 12-28: "as soon as /aa farm xxxx is ran, and the character is in
+                -- the right zone, trusts need to be next, before looking for fights or /heal to
+                -- pop or check on mobs"): once per zone (and again if some are missing)
+                if V.trust_zone ~= zone_id() or (aa_trusts_short and aa_trusts_short() > 0 and os.clock() - (V.trust_t or 0) > 60) then
+                    V.trust_zone, V.trust_t = zone_id(), os.clock()
+                    N.trust_gate(V.ctx)
+                end
                 local p = me()
                 if p and p.status == 33 then send('input /heal off'); coroutine.sleep(2)   -- still resting: up
                 elseif p and p.status ~= 0 then   -- fighting / mounted: wait it out

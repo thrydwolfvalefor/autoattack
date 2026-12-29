@@ -1,4 +1,4 @@
--- AutoAttack group skillchain knowledge (master) v7.99 -- built by make_release.py
+-- AutoAttack group skillchain knowledge (master) v8.00 -- built by make_release.py
 -- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +3 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "7.99",
+version = "8.00",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -59,7 +59,7 @@ ws = {
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 2, a = 0.488, t = 1795947820},
     ["Red Lotus Blade"] = {n = 34, a = 0.810, t = 0},
-    ["Rudra's Storm"] = {n = 1773503, a = 10.980, t = 1798498441},
+    ["Rudra's Storm"] = {n = 1773504, a = 10.904, t = 1798502723},
     ["Savage Blade"] = {n = 37931, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 10, a = 0.851, t = 1796097577},
     ["Seraph Strike"] = {n = 27, a = 0.280, t = 0},
@@ -596,6 +596,7 @@ wsm = {
     ["Evisceration@Barrens Treant"] = {n = 2, a = 2.482, t = 1795932854},
     ["Evisceration@Bonfire"] = {n = 2, a = 5.139, t = 1795924183},
     ["Evisceration@Brulo"] = {n = 14, a = 10.048, t = 1795932321},
+    ["Evisceration@Capricornus"] = {n = 1, a = 2.909, t = 1798502652},
     ["Evisceration@Demisang Deleterious"] = {n = 12, a = 9.140, t = 1797069340},
     ["Evisceration@Desert Puk"] = {n = 4, a = 4.248, t = 1795930703},
     ["Evisceration@Diabolos Diamond"] = {n = 2, a = 5.771, t = 1795414792},
@@ -756,7 +757,7 @@ wsm = {
     ["Rudra's Storm@Sunderclaw"] = {n = 2, a = 6.082, t = 1798489216},
     ["Rudra's Storm@Tablilla"] = {n = 2, a = 16.953, t = 1796081846},
     ["Rudra's Storm@Tethys"] = {n = 26, a = 12.720, t = 0},
-    ["Rudra's Storm@Yacumama"] = {n = 4, a = 12.129, t = 1798498441},
+    ["Rudra's Storm@Yacumama"] = {n = 5, a = 10.984, t = 1798502723},
     ["Savage Blade@Locus Dire Bat"] = {n = 31161, a = 14.040, t = 0},
     ["Seraph Blade@Adamastor"] = {n = 2, a = 0.827, t = 1796096624},
     ["Seraph Blade@Grandgousier"] = {n = 4, a = 0.886, t = 1795949864},
@@ -1654,7 +1655,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 12},
-  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85555},
+  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85556},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 10},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 4},
@@ -1863,6 +1864,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Barrens Treant", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Bonfire", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Brulo", 7},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Capricornus", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Demisang Deleterious", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Desert Puk", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Diabolos Diamond", 2},
@@ -2018,7 +2020,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Smilodon", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Sunderclaw", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Tablilla", 2},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Yacumama", 4},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Yacumama", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Savage Blade@Locus Dire Bat", 1373},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Adamastor", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Grandgousier", 4},
