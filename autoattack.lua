@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.52'
+_addon.version  = '8.53'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18153,6 +18153,13 @@ v8.52 - Abyssea teleports by real walking distance (Mark, 12-29: "#2 conflux app
         * A farm held still for 10 s on its way to the route says why in chat
           ("not walking yet: ..."); "AA running at a mob" holds it only with a
           mob targeted.
+v8.53 - A warp menu left open is closed (Mark, 12-29: "something stuck in the
+        client.. I can't exit through the maw, can't use warp ring" / "cant even
+        shut down.. will have to kill the client"): the Veridical Conflux #07
+        warp at 01:27:58 moved you but never sent its last answer ("complete
+        menu"), so the game kept you in the menu. Warp steps that stop for 6 s
+        now close the menu (cancel + release) and say so; unloading AA closes
+        one left open; aa nav unstick closes the last menu by hand.
 ]]
 
 

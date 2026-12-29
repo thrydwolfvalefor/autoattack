@@ -2410,6 +2410,7 @@ end
 local function next_action()
     local c = N.cur
     if not (c and c.running) then return end
+    c.step_t = os.clock()   -- v8.53: the menu watchdog
     local a = c.queue[c.i]
     if a == nil then
         dbg('all warp steps sent')
@@ -2465,6 +2466,37 @@ local function next_action()
     return next_action()
 end
 
+-- v8.53 (Mark, 12-29 01:33: "something stuck in the client.. I can't exit through the
+-- maw, can't use warp ring" / "cant even shut down.. will have to kill the client"):
+-- the Veridical Conflux #07 warp at 01:27:58 sent "same-zone move request" but never
+-- "complete menu" -- the game still had you in its menu. A warp's steps that stop
+-- for 6 s now end the menu (0x05B cancel + the release), as does unloading AA with
+-- one open; aa unstick ends the last menu AA opened by hand.
+function N.menu_release_last(why)
+    local L = N.LAST_MENU
+    local c = N.cur
+    if c and c.menu then release_menu(c)
+    elseif L then release_menu({menu = L.menu, npc_id = L.npc_id, npc_index = L.npc_index})
+    else release_menu(nil) end
+    if c then
+        c.running = false
+        if N.cur == c then N.cur = nil end
+        if N.pending and N.pending.c == c then N.pending = nil end
+    end
+    dbg('menu released (' .. tostring(why) .. ')')
+end
+windower.register_event('prerender', function()
+    local c = N.cur
+    if not (c and c.running and c.step_t) then return end
+    if os.clock() - c.step_t > 6 then
+        c.step_t = nil
+        N.menu_release_last('warp steps stopped 6 s at step ' .. tostring(c.i))
+        tell_ctx(c.ctx, my_name() .. ': the warp menu stopped half way -- closed it so you can move (' .. tostring(c.label) .. ').')
+    end
+end)
+windower.register_event('unload', function()
+    if N.cur and N.cur.running then pcall(N.menu_release_last, 'unload') end
+end)
 -- v7.75: AA got there but the warp NPC is still out of reach: walk on to it
 -- (once per option), on the mesh when the zone has one
 function N.rearm_walk(o, ctx)
@@ -2551,6 +2583,8 @@ windower.register_event('incoming chunk', function(id, data, modified, injected,
     if c.caught then return end
     c.caught = true
     c.menu, c.npc_id, c.npc_index = p['Menu ID'], p['NPC'], p['NPC Index']
+    N.LAST_MENU = {menu = c.menu, npc_id = c.npc_id, npc_index = c.npc_index, t = os.clock()}   -- v8.53: aa unstick
+    c.step_t = os.clock()
     if c.poked_npc_id ~= p['NPC'] then
         dbg('menu from another NPC (' .. tostring(p['NPC']) .. ') -- stopping')
         coroutine.schedule(function() release_menu(c); fail(c, 'a different NPC answered.') end, 0.5)
@@ -3829,6 +3863,10 @@ end
 -- ctx = {src = 'local' | 'party' | 'tell', sender}; reply(text) answers the sender
 function aa_nav_command(ctx, words, reply)
     if opt('enabled') == false then return reply(my_name() .. ': nav is off (nav.enabled = false).') end
+    if tostring(words and words[1] or ''):lower() == 'unstick' then   -- v8.53: aa nav unstick
+        N.menu_release_last('aa nav unstick')
+        return reply(my_name() .. ': sent the menu close / release -- try moving now (if still stuck: zone or /logout).')
+    end
     -- v7.25: "aa nav <place> force" -- go on without Sneak / Invisible whatever is on the way
     do
         local keep, force = {}, false
