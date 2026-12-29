@@ -14587,8 +14587,33 @@ function N.rf_loop(F)
                                 qd = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
                             end
                         end
+                        -- v8.66 (Mark, 12-29 03:16: "shadow is stuck on geometry"): stuck 6 s on the
+                        -- walk to the route, far from it, the farm walk took over and ran straight at
+                        -- a route point 500y off. Now: a side step, the mesh asked again from here, and
+                        -- on with the new way (5 times at most)
+                        local fin = F.approach and F.approach[#F.approach]
+                        if q and os.clock() - F.ap_t > 6 and fin and math.sqrt((fin.x - m.x) ^ 2 + (fin.y - m.y) ^ 2) > 20 and (F.ap_replans or 0) < 5 then
+                            F.ap_replans = (F.ap_replans or 0) + 1
+                            local dx, dy = q.x - m.x, q.y - m.y
+                            local side = (F.ap_replans % 2 == 0) and 1 or -1
+                            windower.ffxi.run(-dy * side, dx * side)
+                            coroutine.sleep(0.8)
+                            windower.ffxi.run(-dx, -dy)
+                            coroutine.sleep(0.5)
+                            windower.ffxi.run(false)
+                            local w3 = N.mesh_detour({x = fin.x, y = fin.y, z = fin.z}, 'to the route (stuck, again)', true)
+                            m = windower.ffxi.get_mob_by_target('me') or m
+                            if w3 and #w3 > 0 then
+                                F.approach, F.ap_i, F.ap_t, F.ap_d = w3, 1, os.clock(), math.huge
+                                if F.reply then F.reply(string.format('%s: farm %s -- stuck on the way; a new way round: %d leg%s.', my_name(), F.name, #w3, #w3 == 1 and '' or 's')) end
+                            else
+                                F.ap_t, F.ap_d = os.clock(), math.huge
+                            end
+                            q = F.approach[F.ap_i]
+                            qd = q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
+                        end
                         if not q or os.clock() - F.ap_t > 6 then   -- there (or stuck: the farm walk takes over)
-                            F.ap_straight = nil
+                            F.ap_straight, F.ap_replans = nil, nil
                             F.approach, F.stealth = nil, nil
                             i = N.rf_nearest(pts, m)
                             prog_t, prog_d = os.clock(), math.huge

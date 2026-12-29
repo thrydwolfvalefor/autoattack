@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.65'
+_addon.version  = '8.66'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18242,6 +18242,11 @@ v8.65 - Abyssite hint narrows the red proc (Mark, 12-29: "once we get the 'The f
         are used, 4 more times each (nav.redproc_hint_tries), then your main
         weapons; when none of that element is yours (Tachi: Jinpu on WAR/THF),
         straight to full damage.
+v8.66 - Stuck on the way to a farm route (Mark, 12-29: "shadow is stuck on geometry"):
+        stuck 6 s on the walk to the route, far from it, the farm's own walk took
+        over and ran straight at a route point hundreds of yalms off. Now AA
+        side-steps, asks the mesh for a new way from where you are, and goes on
+        with it (5 times at most) -- "stuck on the way; a new way round".
 ]]
 
 
