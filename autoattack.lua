@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.54'
+_addon.version  = '8.55'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18167,6 +18167,13 @@ v8.54 - Visitant status by itself, the retail way (Mark, 12-29: "I had to manual
         the answer); once visitant, AA talks to the Conflux Surveyor again and
         adds the stones with option 3 -- the two answers you gave by hand.
         Option 2 + stones only when there is no stored time.
+v8.55 - First retail red proc, learned from (Assailer Chariot, 12-29 02:24:59:
+        Earth Crusher, try 20 -- "Shadowhammer's attack staggers the fiend!"):
+        * After the NM's TP move or spell a red proc WS now waits 3 s (was 0.5):
+          Earth Crusher 1 s after Discoid did nothing, 3 s after it procced
+          (nav.redproc_after_move).
+        * The WS that procced is kept per NM and tried first next time.
+        * "staggers the fiend" in chat counts as the proc too.
 ]]
 
 

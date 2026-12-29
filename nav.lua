@@ -9431,6 +9431,14 @@ function N.rp_begin(mobid, mname)
     local p = windower.ffxi.get_player()
     if not p then return nil end
     local plan = N.rp_plan()
+    do   -- v8.55: the weapon skill that procced this NM before goes first
+        local wk = N.learned and mname and N.learned['rpwk:' .. tostring(mname)]
+        if wk then
+            for k, e in ipairs(plan) do
+                if e.name == wk and e.weapon then table.remove(plan, k); table.insert(plan, 1, e); break end
+            end
+        end
+    end
     local tries = {}
     for pass = 1, 2 do   -- v7.43: one pass over them all, then a second
         for _, e in ipairs(plan) do if e.weapon then tries[#tries + 1] = e end end
@@ -9473,15 +9481,18 @@ function N.rp_action(act)
     if cat == 7 or cat == 8 then
         if tonumber(act.param) == 28787 then R.busy_t = nil else R.busy_t = os.clock() + 8 end
     elseif cat == 11 or cat == 4 then
-        R.busy_t = os.clock() + 0.5
+        -- v8.55: Assailer Chariot, 12-29: Earth Crusher 1 s after Discoid (try 10) did nothing,
+        -- 3 s after Discoid (try 20) staggered it -- wait nav.redproc_after_move (3) s
+        R.busy_t = os.clock() + (tonumber(opt('redproc_after_move')) or 3)
     end
     for _, tg in ipairs(act.targets or {}) do
         for _, a in ipairs(tg.actions or {}) do
             local an = tonumber(a.animation)
             if an == 1806 or an == 1807 or an == 1808 or an == 1946 then
                 local col = ({[1806] = 'red', [1807] = 'yellow', [1808] = 'blue', [1946] = 'white'})[an]
-                if col == 'red' then
+                if col == 'red' and not R.procd then
                     R.procd, R.done = true, true
+                    N.rp_learn(R)   -- v8.55
                     N.rp_say(R, string.format('%s: RED PROC on %s with %s (try %d) -- key item drop chance up; main weapons back on.',
                         my_name(), tostring(R.mname), tostring(R.last_ws), R.k or 0))
                 else dbg(string.format('redproc: %s staggered (%s).', tostring(R.mname), col)) end
@@ -9490,6 +9501,30 @@ function N.rp_action(act)
     end
 end
 windower.register_event('action', function(act) if N.RP then pcall(N.rp_action, act) end end)
+-- v8.55 (Assailer Chariot, 12-29 02:24:59 -- the first retail red proc: "Shadowhammer's
+-- attack staggers the fiend!" / "The fiend is frozen in its tracks."): the weapon skill
+-- that procced is kept per NM ("rpwk:<NM>", shipped) and tried first next time; the
+-- chat line counts as a proc too, if the action packet is missed
+function N.rp_learn(R)
+    if not (R and R.mname and R.last_ws) or not N.learned then return end
+    local k = 'rpwk:' .. tostring(R.mname)
+    if N.learned[k] ~= R.last_ws then
+        N.learned[k] = R.last_ws
+        pcall(save_learned)
+        dbg(string.format('learned: %s red procs to %s (%s) -- tried first next time.', tostring(R.mname), R.last_ws, k))
+    end
+end
+windower.register_event('incoming text', function(original)
+    local R = N.RP
+    if not (R and not R.procd and R.fired_t and os.clock() - R.fired_t < 6) then return end
+    local s = tostring(original or '')
+    if s:find('staggers the fiend', 1, true) and s:find(my_name(), 1, true) then
+        R.procd, R.done = true, true
+        N.rp_learn(R)
+        N.rp_say(R, string.format('%s: RED PROC on %s with %s (try %d) -- key item drop chance up; main weapons back on.',
+            my_name(), tostring(R.mname), tostring(R.last_ws), R.k or 0))
+    end
+end)
 -- v7.43: AA targets an NM worth a red proc -> the low-level weapon goes on before the pull / first swing
 function N.rp_target(idx)
     if (opt('redproc') == false or N.RP_OFF) and not N.RP_FORCE then return end
