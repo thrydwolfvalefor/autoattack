@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.03'
+_addon.version  = '9.04'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18526,6 +18526,10 @@ v9.03 - No "Cavernous Maw" conflux hop inside Abyssea (Mark, 12-29: "use the Ver
         conflux menu's "Cavernous Maw" -- that is the way out of Abyssea, not a spot
         in the zone (it didn't go off; it would have put you out, lockout and all).
         Hops inside the zone use the numbered confluxes only.
+v9.04 - No Sneak / Invisible for the mobs being farmed (Mark, 12-29: "why did it just use a
+        pot to hide from a cockatrice that it was farming?"): the walk to the next
+        mob on the farm used Prism Powder for the Cluckatrice it was farming; the farm's
+        own mobs are never hidden from on its walks now.
 ]]
 
 

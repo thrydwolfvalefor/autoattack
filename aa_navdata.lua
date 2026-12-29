@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.03 -- built by make_release.py
--- from: GitHub aa_navdata.lua (333 + 0), aa_navdata.lua (333 + 0), nav_learned.lua (225), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.04 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (333 + 0), aa_navdata.lua (336 + 0), nav_learned.lua (228), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.03",
+version = "9.04",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -155,6 +155,7 @@ learned = {
     ["resp:16961698"] = 51,
     ["resp:16961699"] = 51,
     ["resp:16961700"] = 51,
+    ["resp:16961701"] = 51,
     ["resp:16961702"] = 51,
     ["resp:16961703"] = 51,
     ["resp:16961704"] = 6447,
@@ -221,6 +222,7 @@ learned = {
     ["respn:16961698"] = 10,
     ["respn:16961699"] = 7,
     ["respn:16961700"] = 7,
+    ["respn:16961701"] = 11,
     ["respn:16961702"] = 7,
     ["respn:16961703"] = 11,
     ["respn:16961704"] = 1,
@@ -229,8 +231,8 @@ learned = {
     ["respn:16961707"] = 11,
     ["respn:16961708"] = 11,
     ["respn:16961709"] = 9,
-    ["respn:16961710"] = 7,
-    ["respn:16961711"] = 7,
+    ["respn:16961710"] = 11,
+    ["respn:16961711"] = 11,
     ["respn:16961712"] = 7,
     ["respn:16961713"] = 10,
     ["respn:16961714"] = 4,
@@ -287,6 +289,7 @@ learned = {
     ["resppos:16961698"] = "-92,14",
     ["resppos:16961699"] = "-56,41",
     ["resppos:16961700"] = "-86,12",
+    ["resppos:16961701"] = "-113,32",
     ["resppos:16961702"] = "-50,61",
     ["resppos:16961703"] = "-78,55",
     ["resppos:16961704"] = "-69,64",
@@ -295,8 +298,8 @@ learned = {
     ["resppos:16961707"] = "-78,58",
     ["resppos:16961708"] = "-53,-6",
     ["resppos:16961709"] = "-88,14",
-    ["resppos:16961710"] = "-131,13",
-    ["resppos:16961711"] = "-133,11",
+    ["resppos:16961710"] = "-129,8",
+    ["resppos:16961711"] = "-103,-2",
     ["resppos:16961712"] = "-100,17",
     ["resppos:16961713"] = "-86,11",
     ["resppos:16961714"] = "-121,41",

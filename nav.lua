@@ -15316,6 +15316,7 @@ function N.rf_loop(F)
                         -- not for the mobs being farmed
                         if not F.st_skip then
                             local skip = {}
+                            for _, n in ipairs(F.wl_list or {}) do skip[tostring(n):lower()] = true end   -- v9.04
                             for _, n in ipairs(F.wl_names or {}) do skip[tostring(n):lower()] = true end
                             for _, n in ipairs((aa_mob_whitelist and aa_mob_whitelist()) or {}) do skip[tostring(n):lower()] = true end
                             if F.nm then skip[F.nm.name:lower()] = true end
@@ -15329,7 +15330,19 @@ function N.rf_loop(F)
                     if F.approach and not last_busy then   -- v7.26: getting to the route: as mobs come up
                         F.stj = F.stj or {}
                         local st0 = os.clock()
-                        if N.stealth_jit_now(F.stj, F.ctx, F.force, N.st_ahead(F.approach, F.ap_i)) == 'stop' then
+                        -- v9.04 (Mark, 12-29 15:00: "why did it just use a pot to hide from a cockatrice that it
+                        -- was farming?"): on the way to the next Cluckatrice (15:00:10) the Prism Powder was for
+                        -- the Cluckatrice -- the mobs being farmed are never hidden from
+                        if not F.st_skip_a then
+                            local skip = {}
+                            for _, n in ipairs(F.wl_list or {}) do skip[tostring(n):lower()] = true end
+                            for _, n in ipairs(F.wl_names or {}) do skip[tostring(n):lower()] = true end
+                            for _, n in ipairs((aa_mob_whitelist and aa_mob_whitelist()) or {}) do skip[tostring(n):lower()] = true end
+                            if F.nm then skip[F.nm.name:lower()] = true end
+                            if F.mobf then skip[F.mobf.name:lower()] = true end
+                            F.st_skip_a = skip
+                        end
+                        if N.stealth_jit_now(F.stj, F.ctx, F.force, N.st_ahead(F.approach, F.ap_i), F.st_skip_a) == 'stop' then
                             N.rf_stop('not safe without Sneak / Invisible'); break
                         end
                         -- v8.77 (Mark, 12-29 06:14: "script got me stuck, and never recovered"): this set
