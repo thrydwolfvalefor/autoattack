@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.72'
+_addon.version  = '8.73'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18295,6 +18295,14 @@ v8.72 - Red proc review fixes (Adze, 12-29 03:37-03:43):
           it out and says so.
         * Within a hint, Energy Drain goes last (it does no damage: "0 MP
           drained").
+v8.73 - Your weapons and armor back after a red proc, even across a reload (Mark,
+        12-29: "after Adze died, it didn't put my normal equipment back on ...
+        including it didn't put on the strong weapons back"): AA was reloaded in
+        the middle of the red proc, so the weapon it saved to put back was the
+        red proc weapon, and the armor it took off was forgotten (GearSwap kept
+        those slots disabled). Your real weapons are now kept on disk when a red
+        proc starts with them on; every red proc end frees all armor slots; and
+        after a reload with a red proc left half done, AA puts them back by itself.
 ]]
 
 

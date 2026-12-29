@@ -9516,8 +9516,23 @@ function N.rp_restore(R, why)
     end
     if R.gs_off then windower.send_command('gs enable main sub range ammo') end
     N.rp_dress(R)   -- v8.19: armor taken off for the red proc back on
+    -- v8.73: armor a red proc before a reload took off (GearSwap keeps its "disable") freed too
+    windower.send_command('gs enable head body hands legs feet')
+    if N.used then N.used['@rp_on'] = 0; pcall(save_char) end
     if why then dbg('redproc: ' .. why .. ' -- your weapons back on.') end
 end
+-- v8.73: AA (re)loaded with a red proc left half done -- your weapons and armor back
+coroutine.schedule(function()
+    if not (N.used and N.used['@rp_on'] == 1) or N.RP then return end
+    for slot = 0, 3 do
+        local i, b = N.used['@w' .. slot .. 'i'] or 0, N.used['@w' .. slot .. 'b'] or 0
+        if i > 0 then windower.ffxi.set_equip(i, slot, b) end
+    end
+    windower.send_command('gs enable main sub range ammo head body hands legs feet')
+    N.used['@rp_on'] = 0
+    pcall(save_char)
+    windower.add_to_chat(207, '[AA] a red proc was left half done before the reload -- your weapons and armor are back on.')
+end, 10)
 function N.rp_say(R, msg)
     dbg(msg)
     if R and R.reply then R.reply(msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
@@ -9550,6 +9565,28 @@ function N.rp_begin(mobid, mname)
     local R = {mob = mobid, mname = mname, tries = tries, k = 1, orig = {}, reply = N.RP_REPLY, t0 = os.clock()}
     for slot, key in pairs({[0] = 'main', [1] = 'sub', [2] = 'range', [3] = 'ammo'}) do
         R.orig[slot] = {slot = eq[key], bag = eq[key .. '_bag']}
+    end
+    -- v8.73 (Mark, 12-29 03:45: "after Adze died, it didn't put my normal equipment back on
+    -- ... including it didn't put on the strong weapons back"): after a reload in the middle
+    -- of a red proc the "weapons to put back" were the red proc weapon itself. Your real
+    -- weapons are kept on disk (data/nav_<you>.lua) when a red proc starts with them on,
+    -- and used whenever the weapon on now is a red proc one
+    local on_rp = false
+    for _, e in ipairs(tries) do
+        if e.weapon and e.weapon.slot == eq.main and e.weapon.bag == eq.main_bag then on_rp = true end
+    end
+    if N.used then
+        if not on_rp and (eq.main or 0) > 0 then
+            for slot = 0, 3 do
+                N.used['@w' .. slot .. 'i'] = tonumber(R.orig[slot].slot) or 0
+                N.used['@w' .. slot .. 'b'] = tonumber(R.orig[slot].bag) or 0
+            end
+        elseif on_rp and (N.used['@w0i'] or 0) > 0 then
+            for slot = 0, 3 do R.orig[slot] = {slot = N.used['@w' .. slot .. 'i'] or 0, bag = N.used['@w' .. slot .. 'b'] or 0} end
+            dbg('redproc: a red proc weapon was already on -- your weapons from before are the ones put back.')
+        end
+        N.used['@rp_on'] = 1
+        pcall(save_char)
     end
     N.RP = R
     R.gs_off = true

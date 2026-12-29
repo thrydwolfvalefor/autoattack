@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.72 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +20 new
+-- AutoAttack group skillchain knowledge (master) v8.73 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +6 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.72",
+version = "8.73",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -45,6 +45,7 @@ ws = {
     ["Aeolian Edge"] = {n = 26, a = 2.731, t = 1796224911},
     ["Black Halo"] = {n = 9, a = 19.511, t = 1796075569},
     ["Burning Blade"] = {n = 54, a = 1.690, t = 0},
+    ["Cataclysm"] = {n = 1, a = 0.777, t = 1798541097},
     ["Cyclone"] = {n = 284, a = 0.873, t = 1798540844},
     ["Dancing Edge"] = {n = 35180, a = 5.999, t = 1798088632},
     ["Earth Crusher"] = {n = 41, a = 0.716, t = 1798539213},
@@ -67,7 +68,7 @@ ws = {
     ["Shadowstitch"] = {n = 2, a = 1.825, t = 1798514441},
     ["Shark Bite"] = {n = 297406, a = 7.670, t = 0},
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
-    ["Sunburst"] = {n = 20, a = 0.582, t = 1798540964},
+    ["Sunburst"] = {n = 22, a = 0.585, t = 1798541066},
     ["Ukko's Fury"] = {n = 1152740, a = 14.032, t = 1798273163},
     ["Upheaval"] = {n = 1007348, a = 17.808, t = 1798540479},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
@@ -858,7 +859,7 @@ wsm = {
     ["Steel Cyclone@Abject Leech"] = {n = 2, a = 17.096, t = 1797407060},
     ["Steel Cyclone@Abject Obdella"] = {n = 5, a = 15.424, t = 1797406980},
     ["Sunburst@Adamastor"] = {n = 1, a = 0.496, t = 1796096710},
-    ["Sunburst@Adze"] = {n = 2, a = 0.712, t = 1798530360},
+    ["Sunburst@Adze"] = {n = 5, a = 0.653, t = 1798541066},
     ["Sunburst@Alectryon"] = {n = 3, a = 0.533, t = 1798540119},
     ["Sunburst@Assailer Chariot"] = {n = 2, a = 1.103, t = 1798536289},
     ["Sunburst@Baba Yaga"] = {n = 1, a = 1.071, t = 1798277882},
@@ -1735,6 +1736,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Aeolian Edge", 26},
   {"Shadowhammer", "ws", "Shadowhammer", "Black Halo", 9},
   {"Shadowhammer", "ws", "Shadowhammer", "Burning Blade", 28},
+  {"Shadowhammer", "ws", "Shadowhammer", "Cataclysm", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Cyclone", 45},
   {"Shadowhammer", "ws", "Shadowhammer", "Dancing Edge", 25134},
   {"Shadowhammer", "ws", "Shadowhammer", "Earth Crusher", 18},
@@ -1757,7 +1759,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Shadowstitch", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Shark Bite", 4246},
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
-  {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 20},
+  {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 22},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7107},
   {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6619},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
@@ -2215,7 +2217,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Steel Cyclone@Abject Leech", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Steel Cyclone@Abject Obdella", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Adamastor", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Adze", 2},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Adze", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Alectryon", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Assailer Chariot", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Baba Yaga", 1},
