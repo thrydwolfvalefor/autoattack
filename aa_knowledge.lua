@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.18 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +1 new
+-- AutoAttack group skillchain knowledge (master) v8.19 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +6 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.18",
+version = "8.19",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -49,7 +49,7 @@ ws = {
     ["Dancing Edge"] = {n = 35180, a = 5.999, t = 1798088632},
     ["Earth Crusher"] = {n = 31, a = 0.729, t = 1798277866},
     ["Energy Drain"] = {n = 223, a = 0.922, t = 1798278288},
-    ["Evisceration"] = {n = 2655109, a = 14.159, t = 1798512305},
+    ["Evisceration"] = {n = 2655110, a = 14.051, t = 1798515032},
     ["Exenterator"] = {n = 99930, a = 5.340, t = 0},
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
@@ -59,7 +59,7 @@ ws = {
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 2, a = 0.488, t = 1795947820},
     ["Red Lotus Blade"] = {n = 34, a = 0.810, t = 0},
-    ["Rudra's Storm"] = {n = 1773523, a = 10.645, t = 1798514605},
+    ["Rudra's Storm"] = {n = 1773525, a = 10.458, t = 1798515023},
     ["Savage Blade"] = {n = 37931, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 10, a = 0.851, t = 1796097577},
     ["Seraph Strike"] = {n = 27, a = 0.280, t = 0},
@@ -606,6 +606,7 @@ wsm = {
     ["Evisceration@Eschan Corse"] = {n = 2, a = 1.418, t = 1796187918},
     ["Evisceration@Fallen Major"] = {n = 1, a = 4.325, t = 1798480042},
     ["Evisceration@Faunus Wyvern"] = {n = 48, a = 5.323, t = 1796017889},
+    ["Evisceration@Feuerunke"] = {n = 1, a = 7.666, t = 1798515032},
     ["Evisceration@Fire Elemental"] = {n = 6, a = 4.088, t = 1795932607},
     ["Evisceration@Glade Wivre"] = {n = 34, a = 7.534, t = 1796016979},
     ["Evisceration@Granite Borer"] = {n = 35, a = 20.917, t = 1795862774},
@@ -748,7 +749,7 @@ wsm = {
     ["Rudra's Storm@Erebus"] = {n = 3, a = 4.345, t = 1798514422},
     ["Rudra's Storm@Fallen Mage"] = {n = 7, a = 7.803, t = 1798481756},
     ["Rudra's Storm@Fallen Major"] = {n = 3, a = 7.739, t = 1798480371},
-    ["Rudra's Storm@Feuerunke"] = {n = 6, a = 8.227, t = 1798513820},
+    ["Rudra's Storm@Feuerunke"] = {n = 7, a = 7.156, t = 1798515023},
     ["Rudra's Storm@Gigas Flogger"] = {n = 1, a = 17.598, t = 1798514473},
     ["Rudra's Storm@Gjenganger"] = {n = 2, a = 10.313, t = 1798508505},
     ["Rudra's Storm@Gorehound"] = {n = 2, a = 17.004, t = 1798509229},
@@ -769,6 +770,7 @@ wsm = {
     ["Rudra's Storm@Sunderclaw"] = {n = 2, a = 6.082, t = 1798489216},
     ["Rudra's Storm@Tablilla"] = {n = 2, a = 16.953, t = 1796081846},
     ["Rudra's Storm@Tethys"] = {n = 26, a = 12.720, t = 0},
+    ["Rudra's Storm@Tikbalang"] = {n = 1, a = 9.321, t = 1798514939},
     ["Rudra's Storm@Yacumama"] = {n = 5, a = 10.984, t = 1798502723},
     ["Savage Blade@Locus Dire Bat"] = {n = 31161, a = 14.040, t = 0},
     ["Seraph Blade@Adamastor"] = {n = 2, a = 0.827, t = 1796096624},
@@ -1658,7 +1660,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Dancing Edge", 25134},
   {"Shadowhammer", "ws", "Shadowhammer", "Earth Crusher", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Energy Drain", 16},
-  {"Shadowhammer", "ws", "Shadowhammer", "Evisceration", 91546},
+  {"Shadowhammer", "ws", "Shadowhammer", "Evisceration", 91547},
   {"Shadowhammer", "ws", "Shadowhammer", "Exenterator", 1412},
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
@@ -1668,7 +1670,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 12},
-  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85575},
+  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85577},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 10},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 4},
@@ -1887,6 +1889,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Eschan Corse", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Fallen Major", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Faunus Wyvern", 21},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Feuerunke", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Fire Elemental", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Glade Wivre", 12},
   {"Shadowhammer", "wsm", "Shadowhammer", "Evisceration@Granite Borer", 21},
@@ -2026,7 +2029,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Erebus", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Fallen Mage", 7},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Fallen Major", 3},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Feuerunke", 6},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Feuerunke", 7},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Gigas Flogger", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Gjenganger", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Gorehound", 2},
@@ -2045,6 +2048,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Smilodon", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Sunderclaw", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Tablilla", 2},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Tikbalang", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Yacumama", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Savage Blade@Locus Dire Bat", 1373},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Adamastor", 2},

@@ -9088,7 +9088,7 @@ N.RP_BAGS = {[0] = 'inventory', [8] = 'wardrobe', [10] = 'wardrobe2', [11] = 'wa
     [14] = 'wardrobe6', [15] = 'wardrobe7', [16] = 'wardrobe8'}
 N.ABYSSEA_ZONES = {[15] = true, [45] = true, [132] = true, [215] = true, [216] = true, [217] = true, [218] = true, [253] = true, [254] = true, [255] = true}
 -- Trusts that do no damage (healers / support that stay back, and the ones that only buff)
-N.RP_TRUST_DEF = {'Monberaux', 'Apururu (UC)', 'Cornelia', 'Yoran-Oran (UC)', 'Kupofried', 'Kuyin Hathdenna', 'Moogle', 'Star Sibyl', 'Sakura'}
+N.RP_TRUST_DEF = {'Monberaux', 'Apururu (UC)', 'Koru-Moru', 'Joachim', 'Sakura'}   -- v8.19: Mark's list (the job's 'redproc' set comes first)
 -- the 13 red proc weapon skills (kept; the rest of the pop list is dropped after reading)
 function N.rp_red()
     if not N.RP_RED then
@@ -9217,6 +9217,7 @@ function N.rp_restore(R, why)
         if o and (o.slot or 0) > 0 then windower.ffxi.set_equip(o.slot, slot, o.bag) end
     end
     if R.gs_off then windower.send_command('gs enable main sub range ammo') end
+    N.rp_dress(R)   -- v8.19: armor taken off for the red proc back on
     if why then dbg('redproc: ' .. why .. ' -- your weapons back on.') end
 end
 function N.rp_say(R, msg)
@@ -9334,8 +9335,18 @@ function aa_redproc_tick()
         return false
     end
     local now = os.clock()
+    -- v8.19: in danger -> armor back on (and left on)
+    if R.armor and next(R.armor) and (p.vitals and p.vitals.hpp or 100) < (tonumber(opt('redproc_safe_hp')) or 50) then
+        R.no_strip = true
+        N.rp_dress(R, string.format('your HP is %d%%', p.vitals.hpp or 0))
+    end
     if R.fired_t and now - R.fired_t < 4 then return true end   -- watching for the stagger
-    if R.fired_t then R.k, R.fired_t = R.k + 1, nil end
+    if R.fired_t then
+        -- v8.19: how much that WS took off the NM
+        local drop = (R.hp0 or t.hpp or 0) - (t.hpp or 0)
+        if drop > (tonumber(opt('redproc_ws_pct')) or 10) and not R.done then N.rp_strip(R, 2, drop) end
+        R.k, R.fired_t = R.k + 1, nil
+    end
     local e = R.tries[R.k]
     if not e then
         R.done = true
@@ -9355,6 +9366,7 @@ function aa_redproc_tick()
     if (eqp.sub or 0) > 0 and now >= (R.sub_t or 0) then R.sub_t = now + 2; N.rp_equip(1, nil) end   -- no off-hand hits
     if (p.vitals and p.vitals.tp or 0) < 1000 then return true end
     R.last_ws, R.fired_t = e.name, now
+    R.hp0 = t.hpp   -- v8.19
     windower.send_command('input /ws "' .. e.name .. '" <t>')
     dbg(string.format('redproc: %s with %s on %s (try %d of %d).', e.name, e.weapon.name, tostring(R.mname), R.k, #R.tries))
     return true
@@ -9365,10 +9377,64 @@ function aa_trust_list_override()
     local o = opt('redproc_trusts')
     if o == false then return nil end
     if not (N.ABYSSEA_ZONES[zone_id()] or N.RP_TRUSTS) then return nil end
+    -- v8.19: the job's 'redproc' Trust set (aa_config job_config <JOB>.trusts.redproc)
+    if type(o) ~= 'table' and aa_trust_set then
+        local cfg = aa_trust_set('redproc')
+        if type(cfg) == 'table' and #cfg > 0 then
+            local out = {}
+            for _, e in ipairs(cfg) do if type(e) == 'table' and e.cast then out[#out + 1] = {cast = e.cast, mob = e.mob or e.cast} end end
+            if #out > 0 then return out end
+        end
+    end
     local names = type(o) == 'table' and o or N.RP_TRUST_DEF
     local out = {}
     for _, c in ipairs(names) do out[#out + 1] = {cast = c, mob = (tostring(c):gsub('%s*%b()', ''))} end
     return out
+end
+-- v8.19 (Mark, 12-28: "when trusts are called, they use job config trust set 'farm'
+-- for standard mobs/nms, and job config trust set 'redproc' for mobs/nms that need
+-- to be red proced"): an aa farm running -> 'farm' (autoattack.lua call_trusts)
+function aa_trust_group_want()
+    if (N.VW and N.VW.on) or (N.RF and N.RF.on) or (N.PF and N.PF.on) then return 'farm' end
+    return nil
+end
+-- v8.19 (Mark: "If the NM is loosing more than 10% HP per red proc WS, need to
+-- un-equip 2 gear pieces to do less damage. Continue this for main pieces (head,
+-- body, hands, legs, feet) so that we can get all red proc attempts in twice. If
+-- dmg taken by character gets dangerous, put gear back on. Put gear back on after
+-- fight is over"): nav.redproc_ws_pct (10), nav.redproc_safe_hp (50)
+N.RP_ARMOR = {{4, 'head'}, {5, 'body'}, {6, 'hands'}, {7, 'legs'}, {8, 'feet'}}
+function N.rp_strip(R, n, drop)
+    if R.no_strip then return end
+    local eq = (windower.ffxi.get_items() or {}).equipment or {}
+    R.armor = R.armor or {}
+    local off = {}
+    for _, s in ipairs(N.RP_ARMOR) do
+        if n <= 0 then break end
+        if not R.armor[s[1]] and (eq[s[2]] or 0) > 0 then
+            R.armor[s[1]] = {slot = eq[s[2]], bag = eq[s[2] .. '_bag'], key = s[2]}
+            off[#off + 1] = s[2]
+            n = n - 1
+        end
+    end
+    if #off == 0 then return end
+    windower.send_command('gs disable ' .. table.concat(off, ' '))
+    for _, s in ipairs(N.RP_ARMOR) do
+        for _, k in ipairs(off) do if k == s[2] then windower.ffxi.set_equip(0, s[1], 0) end end
+    end
+    N.rp_say(R, string.format('%s: %s lost %d%% to that weapon skill -- taking off %s to hit softer (every red proc WS twice).',
+        my_name(), tostring(R.mname), drop or 0, table.concat(off, ' + ')))
+end
+function N.rp_dress(R, why)
+    if not (R and R.armor and next(R.armor)) then return end
+    local on = {}
+    for sid, o in pairs(R.armor) do
+        if (o.slot or 0) > 0 then windower.ffxi.set_equip(o.slot, sid, o.bag) end
+        on[#on + 1] = o.key
+    end
+    windower.send_command('gs enable ' .. table.concat(on, ' '))
+    R.armor = {}
+    if why then N.rp_say(R, string.format('%s: %s -- your %s back on.', my_name(), why, table.concat(on, ' / '))) end
 end
 -- the Trusts in the party now that would do damage (not on the no-damage list)
 function N.rp_bad_trusts()

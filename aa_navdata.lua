@@ -1,18 +1,22 @@
--- AutoAttack: learned nav / trade data shipped with v8.18 -- built by make_release.py
--- from: GitHub aa_navdata.lua (94 + 0), aa_navdata.lua (98 + 0), nav_learned.lua (133), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v8.19 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (98 + 0), aa_navdata.lua (98 + 0), nav_learned.lua (141), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "8.18",
+version = "8.19",
 learned = {
+    ["aggro:108:Tammuz"] = "2026-12-28",
     ["aggro:111:Erebus"] = "2026-12-28",
     ["aggro:111:Feuerunke"] = "2026-12-28",
     ["aggro:111:Tundra Tiger"] = "2026-12-28",
+    ["aggro:137:Dire Gargouille"] = "2026-12-28",
     ["aggro:137:Erebus"] = "2026-12-28",
+    ["aggro:137:Feuerunke"] = "2026-12-28",
     ["aggro:137:Gigas Flogger"] = "2026-12-28",
     ["aggro:137:Gigas's Tiger"] = "2026-12-28",
     ["aggro:137:Greater Amphiptere"] = "2026-12-28",
+    ["aggro:137:Tikbalang"] = "2026-12-28",
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
     ["elvo:289"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:0.000,-238.000,-43.600,12,191;9701,12,0,0"},
@@ -22,6 +26,7 @@ learned = {
     ["escha:enter:126"] = 288,
     ["escha:enter:25"] = 289,
     ["land:voidwatch:4"] = "-398,-417",
+    ["landz:homepoints:108"] = "26,-2,106",
     ["landz:homepoints:111"] = "26,-2,106",
     ["landz:homepoints:112"] = "26,-2,106",
     ["landz:homepoints:81"] = "26,-2,106",

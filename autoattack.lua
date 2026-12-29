@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.18'
+_addon.version  = '8.19'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -2739,6 +2739,12 @@ function call_trusts()
         group_name = trust_config.trust_group or 'hastecap'
     end
     local trust_list = trust_config[group_name]
+    -- v8.19 (Mark, 12-28): aa farm -> the job's 'farm' Trust set (hastecap when there is none)
+    if group_name ~= 'dragons' and aa_trust_group_want and aa_trust_group_want() == 'farm' then
+        local _fl = trust_config.farm
+        if not (_fl and #_fl > 0) then _fl = trust_config.hastecap end
+        if _fl and #_fl > 0 then trust_list, group_name = _fl, 'farm' end
+    end
     -- v7.43: red proc in Abyssea -- only Trusts that do no damage (nav.lua, nav.redproc_trusts)
     local _ov = aa_trust_list_override and aa_trust_list_override()
     if _ov and #_ov > 0 then trust_list, group_name = _ov, 'red proc (no damage)' end
@@ -17883,6 +17889,23 @@ v8.18 - aa move target on while travelling / farming (Mark, 12-28: "//aa move
         farm runs, move_to_target is nav.farm_move ('melee' -- AA runs in to
         what it fights instead of standing where it was); your setting comes
         back when it ends. The route and beads farms already did this.
+v8.19 - Farm / red proc Trust sets, softer red procs (Mark, 12-28: "when trusts
+        are called, they use job config trust set 'farm' for standard mobs/nms,
+        and job config trust set 'redproc' for mobs/nms that need to be red
+        proced for the Key Item drop ... If the NM is loosing more than 10% HP
+        per red proc WS, need to un-equip 2 gear pieces ... (head, body, hands,
+        legs, feet) so that we can get all red proc attempts in twice. If dmg
+        taken by character gets dangerous, put gear back on. Put gear back on
+        after fight is over"):
+        * every job's trusts table has two new sets: farm (a copy of hastecap)
+          and redproc (Monberaux, Apururu (UC), Koru-Moru, Joachim, Sakura).
+          While an aa farm runs AA calls 'farm' (hastecap if a job has none);
+          for red procs (Abyssea) 'redproc' (the built-in five if none).
+        * Red proc: a weapon skill that takes more than nav.redproc_ws_pct
+          (10%) off the NM -> two more armor pieces come off (head, body,
+          hands, legs, feet in that order; GearSwap paused for them). Your HP
+          under nav.redproc_safe_hp (50%): all of it back on and left on. Back
+          on when the red proc ends / the fight is over.
 ]]
 
 
@@ -18148,6 +18171,11 @@ end
 -- mob_whitelist, the same as at load)
 -- v7.82: aa_config.lua's mob_whitelist for nav.lua (it's local here; nav read a nil global)
 function aa_mob_whitelist() return mob_whitelist end
+-- v8.19: a Trust set of the job now (nav.lua: the 'redproc' set)
+function aa_trust_set(name)
+    local tc = current_config and current_config.trusts
+    return tc and tc[name] or nil
+end
 function aa_whitelist_set(names)
     for k in pairs(mob_whitelist_set) do mob_whitelist_set[k] = nil end
     if type(names) == 'table' then

@@ -491,6 +491,20 @@ local job_config = {
 				{cast='Shantotto II', mob='Shantotto'},
 				{cast='Qultada', mob='Qultada'},				
 			},
+			farm = {
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Shantotto II', mob='Shantotto'},
+				{cast='Qultada', mob='Qultada'},				
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
+			},
 			hastecap2 = {
 				{cast='Valaineral', mob='Valaineral'},
 				{cast='Apururu (UC)', mob='Apururu'},
@@ -564,6 +578,20 @@ local job_config = {
 				{cast='Shantotto II', mob='Shantotto'},
 				{cast='Koru-Moru', mob='Koru-Moru'},
 				{cast='Qultada', mob='Qultada'},				
+			},
+			farm = {
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Shantotto II', mob='Shantotto'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Qultada', mob='Qultada'},				
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
 			},
 			other = {			
 				{cast='Shantotto II', mob='Shantotto'},
@@ -672,6 +700,20 @@ local job_config = {
 				{cast='Ulmia', mob='Ulmia'},
 				{cast='Qultada', mob='Qultada'},						
 			},
+			farm = {
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Ulmia', mob='Ulmia'},
+				{cast='Qultada', mob='Qultada'},						
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
+			},
 			dragons = {
 				{cast='Koru-Moru', mob='Koru-Moru'},
 				{cast='Joachim', mob='Joachim'},
@@ -761,6 +803,20 @@ local job_config = {
 				{cast='Monberaux', mob='Monberaux'},
 				{cast='Ulmia', mob='Ulmia'},
 			},
+			farm = {
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Qultada', mob='Qultada'},
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Ulmia', mob='Ulmia'},
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
+			},
 			dragons = {
 				{cast='Koru-Moru', mob='Koru-Moru'},
 				{cast='Joachim', mob='Joachim'},
@@ -846,6 +902,21 @@ local job_config = {
 				{cast='Shantotto II', mob='Shantotto'},
 				{cast='Qultada', mob='Qultada'},
 				{cast='Kupipi', mob='Kupipi'},											
+			},
+			farm = {
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Apururu', mob='Apururu (UC)'},
+				{cast='Shantotto II', mob='Shantotto'},
+				{cast='Qultada', mob='Qultada'},
+				{cast='Kupipi', mob='Kupipi'},											
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
 			},
 			dragons = {
 				{cast='Koru-Moru', mob='Koru-Moru'},
@@ -1006,6 +1077,20 @@ local job_config = {
 				{cast='Monberaux', mob='Monberaux'},
 				{cast='Ulmia', mob='Ulmia'},			
 			},
+			farm = {
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Qultada', mob='Qultada'},
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Ulmia', mob='Ulmia'},			
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
+			},
 			dragons = {
 				{cast='Koru-Moru', mob='Koru-Moru'},
 				{cast='Joachim', mob='Joachim'},
@@ -1131,6 +1216,20 @@ local job_config = {
 				{cast='Qultada', mob='Qultada'},
 				{cast='Monberaux', mob='Monberaux'},
 				{cast='Ulmia', mob='Ulmia'},			
+			},
+			farm = {
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Qultada', mob='Qultada'},
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Ulmia', mob='Ulmia'},			
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
 			},
 			dragons = {
 				{cast='Koru-Moru', mob='Koru-Moru'},
@@ -1267,6 +1366,20 @@ local job_config = {
 				{cast='Monberaux', mob='Monberaux'},
 				{cast='Qultada', mob='Qultada'},
 				{cast='Ulmia', mob='Ulmia'},			
+			},
+			farm = {
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Qultada', mob='Qultada'},
+				{cast='Ulmia', mob='Ulmia'},			
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
 			},
 			dragons = {
 				{cast='Koru-Moru', mob='Koru-Moru'},
@@ -1789,6 +1902,20 @@ local job_config = {
                 {cast='Monberaux', mob='Monberaux'},
                 {cast='Ulmia', mob='Ulmia'},
             },
+            farm = {
+                {cast='Koru-Moru', mob='Koru-Moru'},
+                {cast='Joachim', mob='Joachim'},
+                {cast='Qultada', mob='Qultada'},
+                {cast='Monberaux', mob='Monberaux'},
+                {cast='Ulmia', mob='Ulmia'},
+            },   -- v8.19: aa farm (a copy of hastecap)
+            redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+            	{cast='Monberaux', mob='Monberaux'},
+            	{cast='Apururu (UC)', mob='Apururu'},
+            	{cast='Koru-Moru', mob='Koru-Moru'},
+            	{cast='Joachim', mob='Joachim'},
+            	{cast='Sakura', mob='Sakura'},
+            },
             dragons = {
                 {cast='Koru-Moru', mob='Koru-Moru'},
                 {cast='Joachim', mob='Joachim'},
@@ -1940,6 +2067,20 @@ local job_config = {
 				{cast='Shantotto II', mob='Shantotto'},
 				{cast='Koru-Moru', mob='Koru-Moru'},
 				{cast='Qultada', mob='Qultada'},				
+			},
+			farm = {
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Shantotto II', mob='Shantotto'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Qultada', mob='Qultada'},				
+			},   -- v8.19: aa farm (a copy of hastecap)
+			redproc = {   -- v8.19: red proc NMs (Abyssea key items): Trusts that do no damage
+				{cast='Monberaux', mob='Monberaux'},
+				{cast='Apururu (UC)', mob='Apururu'},
+				{cast='Koru-Moru', mob='Koru-Moru'},
+				{cast='Joachim', mob='Joachim'},
+				{cast='Sakura', mob='Sakura'},
 			},
 			dragons = {
 				{cast='Koru-Moru', mob='Koru-Moru'},
