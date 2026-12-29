@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.14'
+_addon.version  = '8.15'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17859,6 +17859,11 @@ v8.14 - /heal next to aggressive mobs while hidden (Mark, 12-28: "/heal near an
         steps away from a mob your Sneak / Invisible doesn't hide you from --
         sight with no Invisible, sound with no Sneak, and always a true-sight /
         true-sound one
+v8.15 - Standing still for Sneak / Invisible (Mark, 12-28: "we need to make sure
+        and stand still for using pots"): aa sneak / invis stops you and waits
+        until you've stopped moving before the oil / powder / spell, and AA's
+        walks hold still until it's done. A Silent Oil used while Invisible is
+        on drops Invisible (20:03:33) -- it is put back right after.
 ]]
 
 

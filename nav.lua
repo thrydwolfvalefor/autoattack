@@ -8609,6 +8609,7 @@ end
 function N.stealth_jit(S, ctx, force, ahead, skip)
     if S.result == 'stop' then S.result = nil; return 'stop' end
     if S.busy then return 'wait' end
+    if AA_STAND and os.clock() < AA_STAND then return 'wait' end   -- v8.15: aa sneak / invis is using its item: stand still
     local mode, why, info = N.st_check(S, ahead, skip)
     if S.tell then tell_ctx(ctx, S.tell); S.tell = nil end
     if not mode then return nil end

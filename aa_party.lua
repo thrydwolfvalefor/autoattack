@@ -1798,6 +1798,31 @@ local function cmd_sneak(ctx, w)
     P.sneaking = true
     local missing, why = {}, {}
     for _, k in ipairs(want) do if not has_buff(BUFF[k].id) then missing[#missing + 1] = k end end
+    -- v8.15 (Mark, 12-28: "we need to make sure and stand still for using pots"):
+    -- AA's walks hold still (nav.lua) and AA waits until you've stopped moving
+    if #missing > 0 then
+        AA_STAND = os.clock() + 25
+        windower.ffxi.run(false)
+        local m0 = windower.ffxi.get_mob_by_target('me')
+        local t0 = os.clock()
+        while m0 and m0.x and os.clock() - t0 < 2 do
+            coroutine.sleep(0.25)
+            local m1 = windower.ffxi.get_mob_by_target('me')
+            if not (m1 and m1.x) or (math.abs(m1.x - m0.x) < 0.05 and math.abs(m1.y - m0.y) < 0.05) then break end
+            m0 = m1
+        end
+    end
+    -- v8.15: a Silent Oil (or any action) drops Invisible -- put it back after Sneak
+    if has_buff(BUFF.invis.id) then
+        local sn, iv = false, false
+        for _, k in ipairs(missing) do if k == 'sneak' then sn = true elseif k == 'invis' then iv = true end end
+        if sn and not iv then
+            missing[#missing + 1] = 'invis'
+            local inw = false
+            for _, k in ipairs(want) do if k == 'invis' then inw = true end end
+            if not inw then want[#want + 1] = 'invis' end
+        end
+    end
     local jigged = false
     for _, k in ipairs(missing) do
         local b = BUFF[k]
@@ -1833,6 +1858,7 @@ local function cmd_sneak(ctx, w)
         end
     end
     P.sneaking = false
+    AA_STAND = nil   -- v8.15
     reply(ctx, my_name() .. ': ' .. table.concat(parts, ', '))
 end
 
