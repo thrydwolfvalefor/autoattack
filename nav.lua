@@ -10274,6 +10274,25 @@ function N.aby_hop(PF, x, y)
     local opts = route(z, nil, nil, {x = x, y = y})
     local best = nil
     for _, o in ipairs(opts) do if not o.locked then best = o; break end end
+    -- v8.41 (Mark, 12-29: "it again tried to run 959y instead of going back 50y to the
+    -- vertical conflux. can it tell where I am?"): what it weighed, in the log and chat
+    local me_p = windower.ffxi.get_mob_by_target('me')
+    local lines = {}
+    for k = 1, math.min(#opts, 4) do
+        local o = opts[k]
+        lines[#lines + 1] = string.format('%s [%ds%s]', opt_how(o), math.floor((o.time or 0) + 0.5), o.locked and ', locked' or '')
+    end
+    local where = me_p and me_p.x and string.format('you at (%d, %d), next step at (%d, %d), %dy', me_p.x, me_p.y, x, y,
+        math.sqrt((me_p.x - x) ^ 2 + (me_p.y - y) ^ 2)) or '?'
+    dbg('aby hop: ' .. where .. ' -- ' .. table.concat(lines, ' | '))
+    N.pf_say(PF, 'ways (' .. where .. '): ' .. (#lines > 0 and table.concat(lines, ' | ') or 'none'))
+    -- the nearest conflux beats running by its own sums (walk to it + its menu + walk on)
+    if not (best and best.kind == 'device' and best.map == 'abyssea') then
+        local spd = speed()
+        for _, o in ipairs(opts) do
+            if not o.locked and o.kind == 'device' and o.map == 'abyssea' and best and o.time + 20 < (best.time or 1e9) then best = o; break end
+        end
+    end
     PF.warned = PF.warned or {}
     for _, o in ipairs(opts) do
         if o.locked and o.map == 'abyssea' and (not best or o.time < best.time - 15) then
@@ -10410,6 +10429,8 @@ function N.aby_prep(PF, st)
     end
     local x, y = N.aby_step_xy(st)
     local m = windower.ffxi.get_mob_by_target('me')
+    dbg(string.format('aby prep: step %s %s at %s, %s', tostring(st.k), tostring(st.mob or st.nm), x and string.format('(%d, %d)', x, y) or 'no spot known',
+        (x and m and m.x) and string.format('%dy from you', math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2)) or '?'))
     if x and m and m.x and math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) > 150 then N.aby_hop(PF, x, y) end
 end
 function N.pf_loop(PF)

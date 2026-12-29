@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.40'
+_addon.version  = '8.41'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18070,6 +18070,11 @@ v8.40 - The nearest Veridical Conflux, really (Mark, 12-29: "its trying to run 9
         stale distance (0-1y). Warp NPCs are measured from where they stand now,
         so #01 by the Maw is used. And the Visitant buff's packet timer is
         ignored when it is nonsense ("574718 min left"); the saved end time is used.
+v8.41 - Abyssea teleport check, shown (Mark, 12-29: "it again tried to run 959y
+        instead of going back 50y to the vertical conflux. can it tell where I
+        am?"): before each farm step 150y+ away AA now prints where you are,
+        where the step is, and the ways it weighed with their times, so we can
+        see why it walks.
 ]]
 
 
