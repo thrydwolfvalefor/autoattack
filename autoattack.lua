@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.11'
+_addon.version  = '8.12'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17839,6 +17839,12 @@ v8.11 - Rare / Ex items: one (Mark, 12-28: "Instant warp and Instant Reraise III
         are EX RARE.. you can only have 1"): Instant Warp (nav.warp_scrolls) and
         Instant Reraise III (nav.reraise_keep) are kept at 1 -- any Rare item
         on the stock list is capped at one, whatever the setting says
+v8.12 - No trips back to town for supplies (Mark, 12-28: "If I am out running
+        //aa nav, //aa farm, dont take me back to town for pots and stuff.. that
+        is just stuff to top off when in town and going out"): v8.09's side trip
+        from the field is gone. Topping up happens only when a trip leaves a
+        town for the field -- now also when the trip only passes through a
+        town (a warp to Jeuno, then out again): the next leg waits for it
 ]]
 
 

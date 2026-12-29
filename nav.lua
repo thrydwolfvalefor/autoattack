@@ -3037,7 +3037,8 @@ local function run_option(o, ctx, label, code, keep_goal)
     local p = me()
     if not p then return end
     -- v8.10: leaving a town for the field -- stocked up first (then this trip, worked out again)
-    if o and o.to and code and not keep_goal and not N.STOCKING and N.stock_gate and N.stock_gate(o, ctx, label, code) then return end
+    -- v8.12: the next leg of a trip that passes through a town counts too (Jeuno on the way back out)
+    if o and o.to and code and not N.STOCKING and N.stock_gate and N.stock_gate(o, ctx, label, code) then return end
     if code and not keep_goal then N.goal = goal_of(code, label, ctx) end
     -- v6.82: "warp to a city, then its Unity warp": the second warp is the one
     -- that was picked (the plan isn't worked out again from the city)
@@ -4577,6 +4578,7 @@ function N.stock_gate(o, ctx, label, code)
     local short = N.stock_short()
     if #short == 0 then return false end
     N.STOCK_T = os.clock()
+    N.goal = nil   -- v8.12: the trip is planned again after the stock-up (no leg carried on meanwhile)
     coroutine.schedule(function()
         N.STOCKING = true
         N.stock_up(ctx, function(s) tell_ctx(ctx, s) end, short)
@@ -14158,9 +14160,10 @@ end
 function N.vw_goto_zone(V, z)
     if zone_id() == z then return true end
     -- v8.02: leaving a town with a Curio Vendor Moogle; v8.09: short of Instant Warp / pots: one first
-    N.restock_trip(V.ctx, V.reply or function() end, function() return N.VW == V end)
-    if N.VW ~= V then return false end
-    if zone_id() == z then return true end
+    -- v8.12 (Mark, 12-28: "If I am out running //aa nav, //aa farm, dont take me back to
+    -- town for pots and stuff.. that is just stuff to top off when in town and going
+    -- out"): no side trip from the field -- topped up only when a trip leaves a town (v8.10)
+    if N.TOWN[zone_id()] then N.warp_restock(V.ctx, V.reply or function() end) end
     V.going = true   -- v7.90: no Trusts until there
     N.vw_say(V, 'going to ' .. zname(z) .. '.')
     local o, label = best_for('#z' .. z)
