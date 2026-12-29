@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.02'
+_addon.version  = '9.03'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18521,6 +18521,11 @@ v9.02 - The farm's own mob list after a fight off the list (Mark, 12-29: "the fa
         by name"): a Hieracosphinx that attacked you was fought as the farm moved on to
         Jaguarundi; at the end the Hieracosphinx list was put back, so AA pulled no
         Jaguarundi. Now the farm's list at that moment is put back.
+v9.03 - No "Cavernous Maw" conflux hop inside Abyssea (Mark, 12-29: "use the Veridical
+        Conflux #08 is not working"): to reach the Conflux Surveyor AA picked the
+        conflux menu's "Cavernous Maw" -- that is the way out of Abyssea, not a spot
+        in the zone (it didn't go off; it would have put you out, lockout and all).
+        Hops inside the zone use the numbered confluxes only.
 ]]
 
 

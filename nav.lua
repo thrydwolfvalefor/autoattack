@@ -11394,6 +11394,19 @@ end
 function N.aby_hop(PF, x, y)
     local z = zone_id()
     local opts = route(z, nil, nil, {x = x, y = y})
+    -- v9.03 (Mark, 12-29 14:56: "use the Veridical Conflux #08 is not working"): the hop picked
+    -- "-> Abyssea - Tahrongi - Cavernous Maw" (14:42 at #06, 14:56 at #08) -- in the conflux menu
+    -- that is the way OUT of Abyssea (the warp data's exit, a zone change), not a spot inside;
+    -- it didn't go off, but would have put you out (and the re-entry lockout on). Never for a
+    -- hop inside the zone
+    do
+        local keep = {}
+        for _, o in ipairs(opts) do
+            local lbl = tostring(o.entry and (o.entry.label or o.entry.name) or '')
+            if not (o.kind == 'device' and o.map == 'abyssea' and lbl:find('Cavernous Maw', 1, true)) then keep[#keep + 1] = o end
+        end
+        opts = keep
+    end
     N.aby_mesh_times(z, opts, x, y)   -- v8.52
     local best = nil
     for _, o in ipairs(opts) do if not o.locked then best = o; break end end

@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.02 -- built by make_release.py
--- from: GitHub aa_navdata.lua (332 + 0), aa_navdata.lua (333 + 0), nav_learned.lua (222), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.03 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (333 + 0), aa_navdata.lua (333 + 0), nav_learned.lua (225), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.02",
+version = "9.03",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -161,6 +161,7 @@ learned = {
     ["resp:16961705"] = 51,
     ["resp:16961706"] = 51,
     ["resp:16961707"] = 51,
+    ["resp:16961708"] = 51,
     ["resp:16961709"] = 51,
     ["resp:16961710"] = 51,
     ["resp:16961711"] = 51,
@@ -221,11 +222,12 @@ learned = {
     ["respn:16961699"] = 7,
     ["respn:16961700"] = 7,
     ["respn:16961702"] = 7,
-    ["respn:16961703"] = 7,
+    ["respn:16961703"] = 11,
     ["respn:16961704"] = 1,
     ["respn:16961705"] = 11,
     ["respn:16961706"] = 11,
-    ["respn:16961707"] = 8,
+    ["respn:16961707"] = 11,
+    ["respn:16961708"] = 11,
     ["respn:16961709"] = 9,
     ["respn:16961710"] = 7,
     ["respn:16961711"] = 7,
@@ -286,11 +288,12 @@ learned = {
     ["resppos:16961699"] = "-56,41",
     ["resppos:16961700"] = "-86,12",
     ["resppos:16961702"] = "-50,61",
-    ["resppos:16961703"] = "-55,0",
+    ["resppos:16961703"] = "-78,55",
     ["resppos:16961704"] = "-69,64",
     ["resppos:16961705"] = "-74,64",
     ["resppos:16961706"] = "-54,32",
-    ["resppos:16961707"] = "-47,31",
+    ["resppos:16961707"] = "-78,58",
+    ["resppos:16961708"] = "-53,-6",
     ["resppos:16961709"] = "-88,14",
     ["resppos:16961710"] = "-131,13",
     ["resppos:16961711"] = "-133,11",
@@ -332,7 +335,7 @@ learned = {
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
     ["rpwk:Ironclad Sunderer"] = "Seraph Blade",
     ["rpwk:Minhocao"] = "Sunburst",
-    ["rpwk:Muscaliet"] = "Red Lotus Blade",
+    ["rpwk:Muscaliet"] = "Seraph Blade",
     ["rtdet:45:-40,75"] = "-41,58",
     ["rtdet:45:-90,395"] = "-94,379;-90,376;-98,382",
     ["rtdet:45:330,-350"] = "335,-334;344,-333;350,-345;347,-350",
