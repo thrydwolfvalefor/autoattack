@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.28'
+_addon.version  = '8.29'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17977,6 +17977,16 @@ v8.28 - Abyssea farm framework (Mark, 12-28: traverser stones from Joachim, Hors
           running; a faster one not unlocked: a VERY LOUD message, once.
         * Invisible comes off before talking to / trading with an NPC or ???.
         nav.aby_auto = false: none of it.
+v8.29 - Abyssea time running low (Mark, 12-28: "can we back to the visitant guy and
+        extend more? If not ... back to joaqim for more traverserstones, and then
+        teleport back and continue? Possibly the whole loop should completed and
+        then if not enough time to complete another loop ... restock, and then
+        go back in and start up another loop"): a loop runs from one gain of the
+        farmed item to the next. When one starts with less visitant time left
+        than a loop takes (the last loop, at least nav.aby_loop_min = 45 min), or
+        under 10 min at any step: the Conflux Surveyor tops it up toward 120 min
+        with your stones; with none, out to Joachim for stones and back in (the
+        stored time is reused), then the next loop.
 ]]
 
 

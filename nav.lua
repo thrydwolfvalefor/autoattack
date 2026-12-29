@@ -10046,7 +10046,7 @@ end
 -- visitant status from the Conflux Surveyor of this Abyssea zone
 N.SURVEYOR = {[15] = {133, -824}, [45] = {1, -682}, [132] = {-470, 786}, [215] = {-147, -176}, [216] = {642, 321},
     [217] = {-316, 684}, [218] = {411, 331}, [253] = {-222, -526}, [254] = {-530, -778}}
-function N.aby_visitant(PF)
+function N.aby_visitant(PF, top)
     local z = zone_id()
     local sp = N.SURVEYOR[z]
     if not sp then return false end
@@ -10063,6 +10063,7 @@ function N.aby_visitant(PF)
     local cur = real and P[2] or P[3]
     local held, per = P[4] or 0, ((P[6] or 0) ~= 0) and 3600 or 1800
     local want = (cur <= 0 and 7200) or (cur <= 3600 and 3600) or 0
+    if top then want = math.max(0, 7200 - cur) end   -- v8.29: topping up for another loop: as far as 120 min
     local stones = math.min(math.ceil(want / per), held)
     if want > 0 and stones * per < want then
         N.aby_loud(PF, string.format('only %d traverser stone%s -- visitant status short of %d min', held, held == 1 and '' or 's', math.floor((cur + want) / 60)))
@@ -10071,6 +10072,7 @@ function N.aby_visitant(PF)
     if real and stones == 0 then
         N.npc_answer(w, 0, 0, false)   -- enough time left: close the menu
         N.pf_say(PF, string.format('visitant status: %d min left -- nothing added.', math.floor(cur / 60)))
+        N.AB_VIS_END = os.clock() + cur   -- v8.29
         return true
     end
     if not real and cur <= 0 and stones == 0 then
@@ -10079,6 +10081,7 @@ function N.aby_visitant(PF)
         return false
     end
     N.npc_answer(w, 2, stones, false)
+    N.AB_VIS_END = os.clock() + math.min(7200, cur + stones * per)   -- v8.29
     local t1 = os.clock()
     while os.clock() - t1 < 4 and not N.st_buff(285) do coroutine.sleep(0.3) end
     N.pf_say(PF, string.format('visitant status: %d min%s%s (Atma left as it is).', math.floor(math.min(7200, cur + stones * per) / 60),
@@ -10147,6 +10150,35 @@ function N.aby_prep(PF, st)
     end
     if PF.vis_zone ~= zone_id() or not N.st_buff(285) then
         if N.aby_visitant(PF) then PF.vis_zone = zone_id() end
+    end
+    -- v8.29 (Mark, 12-28: "if time is getting low in Abyssea, can we back to the
+    -- visitant guy and extend more? If not ... back to joaqim for more traverser
+    -- stones ... Possibly the whole loop should completed and then if not enough
+    -- time to complete another loop ... warp out / restock, and then go back in"):
+    -- a loop = from one gain of the farmed item to the next. At the start of a loop
+    -- with less time left than a loop takes (the last one, at least nav.aby_loop_min,
+    -- 45 min) -- or under 10 min at any step: the Conflux Surveyor tops it up to 120
+    -- min with your stones; no stones: out to Joachim, then back in for the next loop
+    local left = N.AB_VIS_END and math.max(0, N.AB_VIS_END - os.clock()) or nil
+    local boundary = PF.loop_have ~= PF.have
+    if boundary then
+        if PF.loop_start then PF.loop_secs = os.clock() - PF.loop_start end
+        PF.loop_have, PF.loop_start = PF.have, os.clock()
+    end
+    local need = math.max((tonumber(opt('aby_loop_min')) or 45) * 60, PF.loop_secs or 0)
+    if left and ((boundary and left < need) or left < 600) then
+        N.pf_say(PF, string.format('visitant status: %d min left, a loop takes about %d -- %s.', math.floor(left / 60), math.floor(need / 60),
+            N.trav_held() > 0 and 'topping it up' or 'no traverser stones: out for more, then back in'))
+        if N.trav_held() > 0 then
+            N.aby_visitant(PF, true)
+        elseif os.clock() - (PF.restock_t or -9999) < 1800 then
+            N.aby_loud(PF, 'visitant time low and no traverser stones to claim yet -- going on with what is left')
+        else
+            PF.restock_t = os.clock()
+            N.aby_stones(PF)   -- the trip out to Joachim (Port Jeuno) and his stones
+            PF.vis_zone = nil
+            return N.aby_prep(PF, st)   -- back in, visitant status (the stored time + the new stones)
+        end
     end
     local x, y = N.aby_step_xy(st)
     local m = windower.ffxi.get_mob_by_target('me')
