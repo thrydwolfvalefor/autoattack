@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.23'
+_addon.version  = '8.24'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17932,6 +17932,15 @@ v8.23 - aa getempring / aa buy empring (Mark, 12-28: "drops current emperox ring
           for key items: any item an NPC's menu gives is learned now); the ring
           goes to wardrobe 6 (nav.empring_bag), is used if Emporox's Gift isn't
           on (right ring, GearSwap paused for it), then aa warp.
+v8.24 - The portal right there wins (Mark, 12-28: "I was already right next to the
+        Dimensional Portal in tarongi ... it tried to use warp ring to go back
+        to town... it should instead walk up to the portal and enter risien"):
+        a trip through an entrance (Dimensional Portal, Cavernous Maw) into a
+        zone with its own warps (Reisenjima's Eschan Portals) counts the walk on
+        as one warp hop (30 s, was 60), so it isn't beaten by Warp Ring ->
+        Ru'Lude Gardens. And right after AA loads, a ring already on is taken as
+        just put on (its equip delay is waited) -- the Warp Ring AA called
+        "ready" failed to activate.
 ]]
 
 

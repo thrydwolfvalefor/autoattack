@@ -1091,7 +1091,17 @@ local function options_for(T, devs, here, spd, extra, hops, via, tgt)
             o.arrive = math.sqrt((lx - tgt.x) ^ 2 + (ly - tgt.y) ^ 2)
             o.time = o.time + o.arrive / spd
         elseif tgt and o.entry and o.map and o.map ~= 'transport' then
-            o.time = o.time + 60   -- v5.63: lands who knows where in that zone
+            -- v5.63: lands who knows where in that zone
+            -- v8.24 (Mark, 12-28: "I was already right next to the Dimensional Portal in
+            -- tarongi ... it tried to use warp ring to go back to town... it should instead
+            -- walk up to the portal and enter risien"): through an entrance into a zone
+            -- with its own warps (Reisenjima's Eschan Portals), the walk on is one
+            -- warp hop there -- 30 s, not 60 (it lost to Warp Ring -> Ru'Lude Gardens)
+            local inz = false
+            if o.sub_cmd == 'enter' then
+                for _, e in ipairs(BY_MAP[o.map] or {}) do if e.zone_id == T then inz = true; break end end
+            end
+            o.time = o.time + (inz and 30 or 60)
         end
         out[#out + 1] = o
     end

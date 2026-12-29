@@ -1967,6 +1967,13 @@ end
 -- seconds unnecesarily?"): seconds until the right ring can be used -- from
 -- when AA put it on, else the ring's own activation / reuse times; nil = unknown
 P.ring_on_t = P.ring_on_t or {}
+-- v8.24: right after AA loads, when it was put on isn't known: taken as just now
+-- (the Warp Ring "already on and ready" at 23:23 failed to activate -- GearSwap
+-- had put it back on a moment before the reload)
+do
+    local rn = right_ring_name()
+    if rn and not P.ring_on_t[rn] then P.ring_on_t[rn] = os.clock() end
+end
 -- v8.08 (Mark, 12-28: "warp ring being ON already doesn't mean its ready. GearSwap
 -- puts it on after a fight"): every ring put on the right ring -- by GearSwap, by
 -- hand or by AA -- starts its equip delay; the server's equip update (0x050) for
