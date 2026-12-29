@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.13'
+_addon.version  = '8.14'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17853,6 +17853,12 @@ v8.13 - Mobs that aggro though "too weak" are learned (Mark, 12-28: "bat eyes ar
         idle (not engaged) is learned ("aggro:<zone>:<name>", ships with AA) and
         Sneak / Invisible go on for it -- and /heal steps away from it --
         whatever its level. Bat Eye in Beaucedine Glacier is built in.
+v8.14 - /heal next to aggressive mobs while hidden (Mark, 12-28: "/heal near an
+        aggressive mob doesn't matter if you you stealthed. But if the mob is
+        TRUE, then try to avoid still if possible"): the Voidwalker /heal only
+        steps away from a mob your Sneak / Invisible doesn't hide you from --
+        sight with no Invisible, sound with no Sneak, and always a true-sight /
+        true-sound one
 ]]
 
 

@@ -13974,9 +13974,17 @@ function N.vw_threat()
     local lvl = tonumber(p.main_job_level) or 99
     local gap = N.st_gap(lvl)   -- v8.07
     local agg = {}
+    -- v8.14 (Mark, 12-28: "/heal near an aggressive mob doesn't matter if you you
+    -- stealthed. But if the mob is TRUE, then try to avoid still if possible"): a
+    -- mob your Sneak / Invisible already hides you from is no reason to step away;
+    -- true sight / sound (T) always is
+    local inv, snk = N.st_has(69), N.st_has(71)
     for _, e in ipairs(S.data and S.data.list or {}) do
         local f = e.flags or ''
-        if f:find('A') and ((e.lmax or lvl) + gap >= lvl or N.aggro_known(z, e.name)) then agg[e.name:lower()] = true end
+        if f:find('A') and ((e.lmax or lvl) + gap >= lvl or N.aggro_known(z, e.name)) then
+            local hidden = not f:find('T') and (inv or not f:find('s')) and (snk or not f:find('h'))
+            if not hidden then agg[e.name:lower()] = true end
+        end
     end
     local best, bd
     for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
