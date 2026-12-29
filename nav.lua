@@ -8375,6 +8375,7 @@ end
 -- its level
 N.AGGRO_SEED = {['111:Bat Eye'] = true}
 function N.aggro_known(z, name)
+    if N.VW_T and N.VW_T[tostring(name):lower()] then return false end   -- v8.21: a Voidwalker pops on you -- not aggro
     local k = tostring(z) .. ':' .. tostring(name)
     return N.AGGRO_SEED[k] == true or (N.learned ~= nil and N.learned['aggro:' .. k] ~= nil)
 end
@@ -8393,6 +8394,14 @@ windower.register_event('action', function(act)
     local a = windower.ffxi.get_mob_by_id(act.actor_id)
     if not (a and a.spawn_type == 16 and type(a.name) == 'string' and a.name ~= '') then return end
     local z = zone_id()
+    -- v8.21: not a Voidwalker / an NM you popped (they come up on you: Chesma, Tammuz,
+    -- Feuerunke were learned) -- only ordinary monsters that walked up to you
+    if N.VW_T and N.VW_T[a.name:lower()] then return end
+    do
+        local S = N.STZ
+        local e = S and S.zone == z and S.data and S.data.by and S.data.by[a.name:lower()]
+        if e and tostring(e.flags or ''):find('N') then return end
+    end
     if N.learned and not N.aggro_known(z, a.name) then
         N.learned['aggro:' .. z .. ':' .. a.name] = os.date('%Y-%m-%d')
         if N.save_learned then pcall(N.save_learned) end
@@ -8455,7 +8464,12 @@ function N.stealth_need(tx, ty, pts, skip, rad)
         if f:find('A') and ((e.lmax or lvl) + gap >= lvl or N.aggro_known(z, e.name)) and (f:find('s') or f:find('h') or f:find('T'))
            and not (skip and skip[e.name:lower()]) then
             local near = false
-            for _, src in ipairs({e.spots or {}, e.roam or {}, live[e.name:lower()] or {}}) do
+            -- v8.21 (Mark, 12-28: "why did shadow just use a silent oil in La Theine
+            -- Plateau???" -- for Otherworldly Rimester, a quest NM that wasn't up):
+            -- a notorious monster counts only when it is really there (it pops; its
+            -- spot alone doesn't mean it's up)
+            local srcs = f:find('N') and {live[e.name:lower()] or {}} or {e.spots or {}, e.roam or {}, live[e.name:lower()] or {}}
+            for _, src in ipairs(srcs) do
                 for _, sp in ipairs(src) do
                     for _, w in ipairs(way) do
                         if (sp.x - w.x) ^ 2 + (sp.y - w.y) ^ 2 < r2 then near = true; break end

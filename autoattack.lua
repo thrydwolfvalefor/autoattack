@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.20'
+_addon.version  = '8.21'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17909,6 +17909,13 @@ v8.19 - Farm / red proc Trust sets, softer red procs (Mark, 12-28: "when trusts
 v8.20 - Red proc armor at 5% (Mark, 12-28: "lets change that to if WS does over 5%
         dmg... and try that out"): a red proc weapon skill that takes more than
         5% off the NM (nav.redproc_ws_pct, was 10) takes two more armor pieces off.
+v8.21 - No Silent Oil for an NM that isn't up (Mark, 12-28: "why did shadow just
+        use a silent oil in La Theine Plateau???"): it was for Otherworldly
+        Rimester -- a quest NM with no level in the mob list, counted from its
+        spawn spot. A notorious monster now counts for Sneak / Invisible only
+        when it is really there. And the aggro learning (v8.13) no longer takes
+        Voidwalkers or other NMs that pop on you (Chesma, Tammuz, Feuerunke,
+        Erebus were learned) -- those entries are ignored.
 ]]
 
 
