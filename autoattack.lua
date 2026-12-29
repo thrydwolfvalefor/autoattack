@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.97'
+_addon.version  = '8.98'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18495,6 +18495,13 @@ v8.97 - A needed NM in sight is taken (Mark, 12-29: "if a nm is on the to do lis
         character sees it, lets get it instead of walking past it"): the v8.92 check
         only ran with AutoAttack stopped -- on the farm's walks it runs, so it never
         looked. Now it looks whenever you aren't in a fight, out to 75y.
+v8.98 - NM kills kept (Mark, 12-29: "I don't think its tracking NM kills right if they
+        accidently aggro to character ... when I restarted autoattack and started the
+        farm again, it began to look for Minhocao again"): every kill of an NM of the
+        pop farm's plan ("... defeats the <NM>.", by you, a Trust or the party) is
+        kept on disk with its time; a farm started later -- after a reload too -- waits
+        out its respawn from that kill ("Minhocao was killed at 14:34 -- back in about
+        N min") and does the other steps meanwhile.
 ]]
 
 

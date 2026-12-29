@@ -10773,7 +10773,52 @@ function N.pf_why(PF, mob)
     end
     return ''
 end
+-- v8.98 (Mark, 12-29 14:35: "I don't think its tracking NM kills right if they accidently aggro
+-- to character. Minhocao just attacked shadow as he was walking by, shadow killed, and then
+-- when I restarted autoattack and started the farm again, it began to look for Minhocao
+-- again"): only a kill by the farm's own step set its respawn wait, and that was kept in
+-- memory only. Now every kill of an NM of the pop farm's plan (by you, a Trust or the
+-- party: "... defeats the <NM>.") is kept on disk with its time; a farm started later
+-- (after a reload too) waits for it the respawn time from that kill
+windower.register_event('incoming text', function(original)
+    local s = tostring(original or '')
+    if not s:find(' defeats ', 1, true) then return end
+    s = s:gsub('[%z\1-\31\127]', '')
+    local who, mob = s:match('^(.-) defeats the (.-)%.')
+    if not mob then who, mob = s:match('^(.-) defeats (.-)%.') end
+    if not mob then return end
+    local PF = N.PF
+    if not (PF and PF.P and N.used) then return end
+    local nm = N.pops_norm(mob)
+    local hit = false
+    for _, e in ipairs(PF.P.nm or {}) do if N.pops_norm(e.name) == nm then hit = true; break end end
+    if not hit then for _, d in ipairs(PF.P.drop or {}) do if d.nm and N.pops_norm(d.name) == nm then hit = true; break end end end
+    if not hit then return end
+    N.used['@nmk:' .. nm] = os.time()
+    pcall(save_char)
+    dbg(string.format('pop farm: %s killed (%s) at %s -- kept for its respawn wait.', mob, tostring(who), os.date('%H:%M')))
+    if PF.on then
+        PF.due = PF.due or {}
+        for k in pairs(PF.due) do if N.pops_norm(k) == nm then PF.due[k] = nil end end   -- worked out again from the kill
+    end
+end)
+-- the respawn wait from a kept kill (v8.98): seconds left, or nil
+function N.pf_kill_left(st)
+    if not (N.used and st and st.mob) then return nil end
+    local k = tonumber(N.used['@nmk:' .. N.pops_norm(st.mob)])
+    if not k then return nil end
+    local left = k + N.pf_resp(st) - os.time()
+    return left > 0 and left or nil
+end
 function N.pf_due(PF, st)   -- true: the NM st waits for is (nearly) back
+    if st and st.mob and PF.due and PF.due[st.mob] == nil then   -- v8.98: a kill kept on disk
+        local left = N.pf_kill_left(st)
+        if left then
+            PF.due[st.mob] = os.clock() + left
+            N.pf_say(PF, string.format('%s was killed at %s -- back in about %d min (%s); other steps meanwhile.', N.pops_pretty(st.mob),
+                os.date('%H:%M', tonumber(N.used['@nmk:' .. N.pops_norm(st.mob)])), math.floor(left / 60 + 0.5), os.date('%H:%M', os.time() + left)))
+        end
+    end
     local due = st and PF.due and PF.due[st.mob]
     return due == nil or os.clock() >= due - 90
 end
@@ -10786,6 +10831,7 @@ function N.pf_wait_txt(PF, st)
 end
 function N.pf_pick(PF, steps)
     PF.due = PF.due or {}
+    for _, s in ipairs(steps or {}) do if s.k == 'camp' then N.pf_due(PF, s) end end   -- v8.98: kept kills first
     if PF.prefer then   -- v8.92: a timed NM seen up nearby: it first
         local want = PF.prefer
         PF.prefer = nil
