@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.04'
+_addon.version  = '9.05'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18530,6 +18530,11 @@ v9.04 - No Sneak / Invisible for the mobs being farmed (Mark, 12-29: "why did it
         pot to hide from a cockatrice that it was farming?"): the walk to the next
         mob on the farm used Prism Powder for the Cluckatrice it was farming; the farm's
         own mobs are never hidden from on its walks now.
+v9.05 - Visitant time topped up for real (Mark, 12-29: "can you validate that it successfully
+        added visitant time from conflux surveyor? I didn't see the time go up"): with
+        visitant on, the Surveyor's menu number is the status's full length (7200), not
+        the time left -- it was read as 120 min and nothing was added (37 min left). The
+        time left now comes from your status itself; the stones fill it up to 120 min.
 ]]
 
 

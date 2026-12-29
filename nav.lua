@@ -11245,6 +11245,18 @@ function N.aby_visitant(PF, top)
     local P = E.p
     local real = P[1] == 3
     local cur = real and P[2] or P[3]
+    -- v9.05 (Mark, 12-29 15:02: "can you validate that it successfully added visitant time from
+    -- conflux surveyor? I didn't see the time go up... I think we are still at 34m left"): with
+    -- visitant on, the menu's number is the status's full length (7200 at 14:59:12 with 37 min
+    -- left), not the time left -- read as 120 min, nothing was added. The time left is the
+    -- buff's own (the "wears off in N minutes" lines / the buff timer)
+    if real then
+        local l = N.vis_left() or (N.AB_VIS_END and math.max(0, N.AB_VIS_END - os.clock())) or nil
+        if l then
+            if math.abs(l - cur) > 120 then dbg(string.format('visitant: the menu says %d s, your status has %d s left -- going by your status.', cur, l)) end
+            cur = math.floor(l)
+        end
+    end
     local held, per = P[4] or 0, ((P[6] or 0) ~= 0) and 3600 or 1800
     local want = (cur <= 0 and 7200) or (cur <= 3600 and 3600) or 0
     if top then want = math.max(0, 7200 - cur) end   -- v8.29: topping up for another loop: as far as 120 min
@@ -11298,6 +11310,15 @@ function N.aby_visitant(PF, top)
         if N.st_buff(285) then break end
     end
     N.npc_done(w)   -- v8.81: the menu the server opens after it (your visitant time) closed
+    if real and first > 0 then   -- v9.05: did it go up?
+        coroutine.sleep(2.5)
+        local l2 = N.vis_left()
+        if l2 and l2 > cur + 300 then
+            N.pf_say(PF, string.format('visitant status topped up: %d min left now (was %d), %d stone%s used.', math.floor(l2 / 60), math.floor(cur / 60), first, first == 1 and '' or 's'))
+        else
+            N.aby_loud(PF, string.format('visitant status did not go up (%s min left) -- the Surveyor took no stones', l2 and tostring(math.floor(l2 / 60)) or '?'))
+        end
+    end
     if N.st_buff(285) and later > 0 then   -- v8.54: then the stones, in a second talk
         coroutine.sleep(2)
         local w2 = N.npc_open('Conflux Surveyor')
