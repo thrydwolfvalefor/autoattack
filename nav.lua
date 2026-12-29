@@ -9612,7 +9612,7 @@ windower.register_event('action', function(act) if N.RP then pcall(N.rp_action, 
 -- log, to pin down the exact retail wording.
 N.RP_ELEM = {sunburst = 'light,dark', energy_drain = 'dark'}   -- the server data leaves these blank
 N.RP_ELEM_WORDS = {{'lightning', 'thunder'}, {'thunder', 'thunder'}, {'fire', 'fire'}, {'ice', 'ice'}, {'wind', 'wind'},
-    {'earth', 'earth'}, {'water', 'water'}, {'light', 'light'}, {'dark', 'dark'}}
+    {'earth', 'earth'}, {'water', 'water'}, {'light', 'light'}, {'darkness', 'dark'}, {'dark', 'dark'}}   -- v8.71: retail says "darkness"
 function N.rp_hint_text(s)
     local R = N.RP
     if not (R and not R.restored and not R.done) then return end

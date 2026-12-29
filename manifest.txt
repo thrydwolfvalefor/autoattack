@@ -1,11 +1,11 @@
 # AutoAttack release manifest -- read by "aa update"
-version=8.70
-file=autoattack.lua 1110755
+version=8.71
+file=autoattack.lua 1111120
 file=aa_party.lua 248758
 file=aa_config_defaults.lua 133840
-file=README.md 162198
+file=README.md 162251
 extra=aa_knowledge.lua 157321
-nav=nav.lua 891851
+nav=nav.lua 891908
 nav=nav_maps.lua 186080
 nav=nav_zones.lua 48793
 nav=nav_npcs.lua 351876

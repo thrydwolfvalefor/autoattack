@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.70'
+_addon.version  = '8.71'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18283,6 +18283,11 @@ v8.70 - More about what aa farm decides and where it goes (Mark, 12-29: "it look
           [66s] -- quicker than Abyssea 133y away -> #6 [113s]".
         * Every 30 s on the walk to a farm route: "on the way, 210y to go to
           (-89, 375) (leg 6 of 15)".
+v8.71 - Darkness hint (Mark, 12-29: "It just had a message about being vulnerable to
+        darkness element, and I didn't see any response in the chat from the
+        script"): the game says "darkness", AA only matched "dark" as a whole
+        word. Darkness now narrows the red proc to Shadow of Death, Energy Drain
+        and Sunburst (Blade: Ei not yours).
 ]]
 
 
