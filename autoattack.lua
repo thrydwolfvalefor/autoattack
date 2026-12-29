@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.82'
+_addon.version  = '8.83'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18369,6 +18369,13 @@ v8.82 - Abyssea re-entry lockout waited out (Mark, 12-29: "I can't enter abyssea
         strain. You must rest for another N minutes." is read from chat (kept for a
         reload); the farm stops walking, says so loudly, waits the time with a line
         every 30 s, then goes in.
+v8.83 - aa farm status (or just aa farm) while a pop farm runs (Mark, 12-29: "is there a
+        command to get a status on the current farm.. like 'x/x items gathered, x/x
+        key items gathered. 75% done with run. 26m/35m expected'"): what it is doing
+        and for how long; the item have / +this farm / NMs popped; the final NM's
+        key items and pop items gathered (x/y, which are still to get and from whom);
+        this run's % done and time in against the average run time (kept per item
+        in your data/nav_<you>.lua), about how long to go, and for a count, to all.
 ]]
 
 

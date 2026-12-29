@@ -10217,6 +10217,77 @@ function N.pf_stop(why)
     end
     return true
 end
+-- v8.83 (Mark, 12-29 11:00: "is there a command to get a status on the current farm.. like
+-- 'x/x items gathered, x/x key items gathered. 75% done with run. 26m/35m expected'"):
+-- aa farm status. A run is one farmed item gained; how long runs take is kept per item
+-- (N.used, your file) so the expected time is there after a reload too
+function N.pf_cycle_done(PF)
+    local d = os.clock() - (PF.cyc_t or PF.t0)
+    PF.cyc_t, PF.runs = os.clock(), (PF.runs or 0) + 1
+    if d < 60 or not N.used then return end
+    local k = tostring(PF.id)
+    local n = math.min(tonumber(N.used['@pfcn:' .. k]) or 0, 19)
+    local a = tonumber(N.used['@pfca:' .. k]) or d
+    N.used['@pfca:' .. k] = math.floor((a * n + d) / (n + 1))
+    N.used['@pfcn:' .. k] = n + 1
+    pcall(save_char)
+end
+function N.pf_mins(s) s = math.max(0, math.floor(s or 0)); return s >= 3600 and string.format('%dh%02dm', math.floor(s / 3600), math.floor(s % 3600 / 60)) or string.format('%dm', math.floor(s / 60)) end
+function N.pf_status(PF, reply)
+    local P = PF.P or {}
+    local have = N.pf_have(PF)
+    local _, items, kis = N.pops_have()
+    local now = os.clock()
+    reply(string.format('%s: pop farm %s -- %s, running %s.', my_name(), PF.label, tostring(PF.phase or 'starting'), N.pf_mins(now - PF.t0)))
+    local gained = have - (PF.have0 or have)
+    reply(string.format('   %s: have %d%s, +%d this farm; %d NM%s popped, %d step%s.', PF.label, have,
+        PF.want and (' of ' .. PF.want) or '', gained, PF.pops or 0, (PF.pops or 0) == 1 and '' or 's', PF.steps or 0, (PF.steps or 0) == 1 and '' or 's'))
+    local nm = P.nm and P.nm[1]
+    local tot, got = 0, 0
+    if nm then
+        local okl, miss = {}, {}
+        for _, k in ipairs(nm.kis or {}) do
+            tot = tot + 1
+            local nmk = N.pops_pretty(P.kname and P.kname[k] or ('key item ' .. k))
+            if kis[k] then got = got + 1; okl[#okl + 1] = nmk
+            else
+                local src = P.by_ki and P.by_ki[k] and P.by_ki[k][1]
+                miss[#miss + 1] = nmk .. (src and (' (' .. N.pops_pretty(src.d.name) .. ')') or '')
+            end
+        end
+        for _, i in ipairs(nm.items or {}) do
+            tot = tot + 1
+            local nmi = N.pops_pretty(P.iname and P.iname[i] or ('item ' .. i))
+            if items[i] and items[i].n > 0 then got = got + 1; okl[#okl + 1] = nmi
+            else
+                local src = P.by_item and P.by_item[i] and P.by_item[i][1]
+                miss[#miss + 1] = nmi .. (src and (' (' .. N.pops_pretty(src.d.name) .. ')') or '')
+            end
+        end
+        if tot > 0 then
+            reply(string.format('   %s pop: %d/%d gathered%s%s.', N.pops_pretty(nm.name), got, tot,
+                #okl > 0 and (' -- have ' .. table.concat(okl, ', ')) or '', #miss > 0 and ('; still to get: ' .. table.concat(miss, ', ')) or ''))
+        end
+    end
+    local k = tostring(PF.id)
+    local avg = N.used and tonumber(N.used['@pfca:' .. k])
+    local runs = N.used and tonumber(N.used['@pfcn:' .. k]) or 0
+    local into = now - (PF.cyc_t or PF.t0)
+    local pct = tot > 0 and math.floor(got * 100 / tot) or nil
+    local line = string.format('   this run: %s%s in', pct and (pct .. '% done, ') or '', N.pf_mins(into))
+    if avg then
+        line = line .. string.format(' / %s expected (average of %d run%s)', N.pf_mins(avg), runs, runs == 1 and '' or 's')
+        local left = math.max(0, avg - into)
+        line = line .. string.format(' -- about %s to go', N.pf_mins(left))
+        if PF.want and have < PF.want then
+            line = line .. string.format('; %d more after this: about %s for all', PF.want - have - 1, N.pf_mins(left + avg * math.max(0, PF.want - have - 1)))
+        end
+    else
+        line = line .. ' (no run finished yet -- the expected time shows after the first)'
+    end
+    reply(line .. '.')
+    return true
+end
 function N.pf_have(PF)
     local items, kis = N.pops_have()
     if PF.kind == 'ki' then return kis[PF.id] and 1 or 0, items, kis end
@@ -11249,6 +11320,8 @@ function N.pf_loop(PF)
     while N.PF == PF and PF.on do
         local have, items, kis = N.pf_have(PF)
         PF.have = have
+        if not PF.have0 then PF.have0, PF.cyc_t = have, os.clock() end   -- v8.83: for aa farm status
+        if PF.last_have and have > PF.last_have then N.pf_cycle_done(PF) end
         if PF.want and have >= PF.want then N.pf_stop(string.format('done: you have %d %s', have, PF.label)); break end
         if PF.kind == 'ki' and have > 0 then N.pf_stop('done: you have the key item ' .. PF.label); break end
         if PF.last_have and have > PF.last_have then
@@ -16619,6 +16692,7 @@ function aa_farm_command(ctx, words, reply)
         for i = 1, math.min(#H, 6) do reply(string.format('%s: %d. %s', my_name(), i, N.fb_hist_line(H[i]))) end
         return
     end
+    if (a == 'status' or a == 'st') and N.PF.on then return N.pf_status(N.PF, reply) end   -- v8.83
     if a == 'stop' or a == 'off' then
         local pf = N.pf_stop and N.pf_stop('aa farm stop')   -- v7.43
         local rf = N.rf_stop('aa farm stop')   -- v6.91
@@ -16695,6 +16769,7 @@ function aa_farm_command(ctx, words, reply)
         coroutine.schedule(function() if N.FB == F2 and F2.on then N.ln_start() end end, 1)   -- v6.65
         return
     end
+    if N.PF.on and a == '' then return N.pf_status(N.PF, reply) end   -- v8.83: the full status
     if N.PF.on and a == '' then   -- v7.43
         local PF = N.PF
         return reply(string.format('%s: pop farm %s -- %s; have %d%s; %d step%s, %d NM%s popped in %d min.', my_name(), PF.label, tostring(PF.phase or 'starting'),
