@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.81'
+_addon.version  = '8.82'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18363,6 +18363,12 @@ v8.81 - Visitant status and Joachim's stones without menus (Mark, 12-29: "failed
         drawn, and a menu the server opens after AA's answer is closed as your
         client closes it (option 0, 0x4000). Only the pick-by-hand fallback shows it.
         Also: the Conflux Surveyor is never learned as a zone-moving NPC.
+v8.82 - Abyssea re-entry lockout waited out (Mark, 12-29: "I can't enter abyssea right
+        now... we need to be able to see that message, and pause for that amount of
+        time ... but still with a heartbeat"): "Your body cannot cope with further
+        strain. You must rest for another N minutes." is read from chat (kept for a
+        reload); the farm stops walking, says so loudly, waits the time with a line
+        every 30 s, then goes in.
 ]]
 
 

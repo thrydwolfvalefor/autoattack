@@ -10795,6 +10795,50 @@ windower.register_event('incoming text', function(original)
         if os.clock() - (N.VIS_SAVE_T or -999) > 60 then N.VIS_SAVE_T = os.clock(); pcall(save_char) end
     end
 end)
+-- v8.82 (Mark, 12-29 10:12: "I can't enter abyssea right now... we need to be able to see that
+-- message, and pause for that amount of time ... but still with a heartbeat"): the Maw said
+-- "Your body cannot cope with further strain.You must rest for another 13 minutes." (10:07:41)
+-- and AA went on "on the way to Abyssea - Tahrongi" for 5+ min. Now the time is read from
+-- chat (kept on disk for a reload), and AA waits it out with a line every 30 s
+windower.register_event('incoming text', function(original)
+    local s = tostring(original or '')
+    if not s:find('cannot cope with further strain', 1, true) then return end
+    local m = tonumber(s:match('rest for another (%d+) minute')) or 1
+    N.ABY_REST_END = os.clock() + m * 60 + 20
+    if N.used then N.used['@aby_rest_end'] = os.time() + m * 60 + 20; pcall(save_char) end
+end)
+function N.aby_rest_left()
+    local l = (N.ABY_REST_END or 0) - os.clock()
+    if l <= 0 and N.used and tonumber(N.used['@aby_rest_end']) then   -- after a reload
+        l = N.used['@aby_rest_end'] - os.time()
+        if l > 0 then N.ABY_REST_END = os.clock() + l end
+    end
+    return math.max(0, l)
+end
+-- wait out the Abyssea re-entry rest (in a coroutine), a heartbeat every 30 s
+function N.aby_rest_wait(PF)
+    local l = N.aby_rest_left()
+    if l <= 0 then return true end
+    if N.armed then walk_stop(N.armed); N.armed = nil end
+    if N.cur then release_menu(N.cur); N.cur = nil end
+    N.pending, N.goal, N.seek = nil, nil, nil
+    windower.ffxi.run(false)
+    N.aby_loud(PF, string.format('Abyssea re-entry lockout ("your body cannot cope with further strain") -- waiting %d min %02d s, then going in', math.floor(l / 60), math.floor(l % 60)))
+    local hb = os.clock()
+    while N.PF == PF and PF.on do
+        l = N.aby_rest_left()
+        if l <= 0 then break end
+        if os.clock() - hb >= 30 then
+            hb = os.clock()
+            N.pf_say(PF, string.format('waiting out the Abyssea re-entry lockout: %d min %02d s left.', math.floor(l / 60), math.floor(l % 60)))
+        end
+        coroutine.sleep(1)
+    end
+    if not (N.PF == PF and PF.on) then return false end
+    if N.used then N.used['@aby_rest_end'] = nil; pcall(save_char) end
+    N.pf_say(PF, 'Abyssea re-entry lockout over -- going in.')
+    return true
+end
 function N.sniff_hex(s) return (tostring(s or ''):gsub('.', function(c) return string.format('%02X', c:byte()) end)) end
 windower.register_event('outgoing chunk', function(id, data, modified, injected)
     if id ~= 0x05B and id ~= 0x05C and id ~= 0x01A and id ~= 0x016 then return end
@@ -11107,11 +11151,18 @@ function N.aby_prep(PF, st)
             if first then o = first end
         end
         if not o then return end
+        if not N.aby_rest_wait(PF) then return end   -- v8.82: re-entry lockout first
         N.pf_say(PF, 'going into ' .. zname(st.zone) .. '.')
         run_option(o, PF.ctx, label, q)
         local t0, z0, retried = os.clock(), zone_id(), false
         while N.PF == PF and PF.on and zone_id() ~= st.zone and os.clock() - t0 < 1500 do
             coroutine.sleep(2)
+            if N.aby_rest_left() > 0 then   -- v8.82: the Maw said rest first: wait, then again
+                if not N.aby_rest_wait(PF) then return end
+                local o2, l2 = best_for(q)
+                if o2 then run_option(o2, PF.ctx, l2, q) end
+                t0, retried = os.clock(), false
+            end
             -- v8.32 (Mark, 12-29: "it got stuck trying to talk to HORST"): Horst's menu said
             -- "Destination Zone is not unlocked yet!" (00:03) and AA waited on. No warp
             -- going and still here after 15 s: VERY LOUD, and the next best way
