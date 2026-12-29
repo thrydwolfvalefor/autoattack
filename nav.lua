@@ -9598,26 +9598,38 @@ function N.rp_hint_text(s)
     end
 end
 windower.register_event('incoming text', function(original) if N.RP then pcall(N.rp_hint_text, original) end end)
+-- v8.65 (Mark, 12-29 03:13: "once we get the 'The fiend appears vulnerable to elemental
+-- weapon skills', should we keep trying all of them, or only try the relevant ones we can
+-- do several more times... then kill with full DMG if that doesn't proc (its probably the
+-- WSs I don't have)"): the hint names the element ("...vulnerable to wind elemental weapon
+-- skills!", Alectryon 03:08:37) -- from then on only your weapon skills of that element,
+-- nav.redproc_hint_tries (4) more times each; none of yours (or none took): full damage
 function N.rp_hint_apply(R)
     if not R.hint or R.hint_done == R.hint then return end
     R.hint_done = R.hint
     local function has(e) return (',' .. tostring(e.element or '') .. ','):find(',' .. R.hint .. ',', 1, true) ~= nil end
-    local first, rest, seen, names = {}, {}, {}, {}
-    for k = R.k, #R.tries do
-        local e = R.tries[k]
-        if has(e) then
-            first[#first + 1] = e
-            if not seen[e.name] then seen[e.name] = true; names[#names + 1] = e.name end
-        else rest[#rest + 1] = e end
+    local mine, seen = {}, {}
+    for _, e in ipairs(R.tries) do
+        if has(e) and not seen[e.name] then seen[e.name] = true; mine[#mine + 1] = e end
     end
-    if #first == 0 then
-        N.rp_say(R, string.format('abyssite hint: %s weapon skills -- none of yours left to try (%s/%s).', R.hint, tostring(windower.ffxi.get_player().main_job), tostring(windower.ffxi.get_player().sub_job)))
+    local missing = {}
+    for _, r in ipairs(N.rp_red()) do
+        local el = N.RP_ELEM[r.ws] or r.element
+        local nm = N.RP_WSNAME[r.ws] or N.pops_pretty(r.ws)
+        if (',' .. tostring(el or '') .. ','):find(',' .. R.hint .. ',', 1, true) and not seen[nm] then missing[#missing + 1] = nm end
+    end
+    for k = #R.tries, R.k, -1 do R.tries[k] = nil end
+    if #mine == 0 then
+        N.rp_say(R, string.format('abyssite hint: %s weapon skills -- %s, none of them yours: killing it at full damage.', R.hint,
+            #missing > 0 and table.concat(missing, ' / ') or 'nothing'))
         return
     end
-    local k = R.k
-    for _, e in ipairs(first) do R.tries[k] = e; k = k + 1 end
-    for _, e in ipairs(rest) do R.tries[k] = e; k = k + 1 end
-    N.rp_say(R, string.format('abyssite hint: %s weapon skills -- trying %s next.', R.hint, table.concat(names, ', ')))
+    local n = tonumber(opt('redproc_hint_tries')) or 4
+    local names = {}
+    for _, e in ipairs(mine) do names[#names + 1] = e.name end
+    for _ = 1, n do for _, e in ipairs(mine) do R.tries[#R.tries + 1] = e end end
+    N.rp_say(R, string.format('abyssite hint: %s weapon skills -- only %s from now on (%d more), then full damage%s.', R.hint,
+        table.concat(names, ', '), n * #mine, #missing > 0 and string.format(' (%s: not yours)', table.concat(missing, ' / ')) or ''))
 end
 -- v8.55 (Assailer Chariot, 12-29 02:24:59 -- the first retail red proc: "Shadowhammer's
 -- attack staggers the fiend!" / "The fiend is frozen in its tracks."): the weapon skill

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.64'
+_addon.version  = '8.65'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18234,6 +18234,14 @@ v8.64 - TH mode for every kill of a pop farm (Mark, 12-29: "shouldnt TH mode be 
         step that kills something -- the mobs for pop items (Eft Egg, Resilient
         Mane ...), the NMs popped or camped -- and off after the step
         (nav.th_mode = false: never).
+v8.65 - Abyssite hint narrows the red proc (Mark, 12-29: "once we get the 'The fiend
+        appears vulnerable to elemental weapon skills', should we keep trying all
+        of them, or only try the relevant ones we can do several more times...
+        then kill with full DMG if that doesn't proc"): after "...vulnerable to
+        wind elemental weapon skills!" only your weapon skills of that element
+        are used, 4 more times each (nav.redproc_hint_tries), then your main
+        weapons; when none of that element is yours (Tachi: Jinpu on WAR/THF),
+        straight to full damage.
 ]]
 
 
