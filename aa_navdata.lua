@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v8.71 -- built by make_release.py
+-- AutoAttack: learned nav / trade data shipped with v8.72 -- built by make_release.py
 -- from: GitHub aa_navdata.lua (146 + 0), aa_navdata.lua (146 + 0), nav_learned.lua (35), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "8.71",
+version = "8.72",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -59,7 +59,7 @@ learned = {
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
     ["nmpos:254:Assailer Chariot"] = "586,349,13",
-    ["nmpos:45:Adze"] = "-89,375,28;-89,375,28;-89,375,28;-89,375,28;-90,417,23",
+    ["nmpos:45:Adze"] = "-89,375,28;-89,375,28;-89,375,28;-90,417,23;-102,429,25",
     ["nmpos:45:Minhocao"] = "-22,315,33;-22,315,33;56,359,41",
     ["nmpos:84:La Velue"] = "-169,-47,-26;-149,14,-11;-139,-27,-17;-170,14,-12;-177,-39,-31",
     ["nmwin:200:Hovering Hotpot"] = 1253,

@@ -9632,6 +9632,12 @@ function N.rp_hint_text(s)
     end
 end
 windower.register_event('incoming text', function(original) if N.RP then pcall(N.rp_hint_text, original) end end)
+windower.register_event('incoming text', function(original)   -- v8.72: the WS didn't go off
+    local R = N.RP
+    if not (R and R.fired_t and os.clock() - R.fired_t < 3) then return end
+    local s = tostring(original or '')
+    if s:find('nable to use weapon skill', 1, true) then R.ws_failed = true; dbg('redproc: the WS did not go off (' .. s .. ') -- the same one again.') end
+end)
 -- v8.65 (Mark, 12-29 03:13: "once we get the 'The fiend appears vulnerable to elemental
 -- weapon skills', should we keep trying all of them, or only try the relevant ones we can
 -- do several more times... then kill with full DMG if that doesn't proc (its probably the
@@ -9658,6 +9664,8 @@ function N.rp_hint_apply(R)
             #missing > 0 and table.concat(missing, ' / ') or 'nothing'))
         return
     end
+    -- v8.72: Energy Drain last (no damage -- "0 MP drained from the Adze")
+    table.sort(mine, function(a, b) return (a.name == 'Energy Drain' and 1 or 0) < (b.name == 'Energy Drain' and 1 or 0) end)
     local n = tonumber(opt('redproc_hint_tries')) or 4
     local names = {}
     for _, e in ipairs(mine) do names[#names + 1] = e.name end
@@ -9753,6 +9761,12 @@ function aa_redproc_tick()
         R.no_strip = true
         N.rp_dress(R, string.format('your HP is %d%%', p.vitals.hpp or 0))
     end
+    -- v8.72 (Adze, 12-29 03:41:48: "Shadowhammer is unable to use weapon skills." -- Amnesia
+    -- from its Insipid Nip): a WS that didn't go off is no try -- the same one again
+    if R.fired_t and R.ws_failed then
+        R.fired_t, R.ws_failed = nil, nil
+        R.amnesia_t = now + 3
+    end
     if R.fired_t and now - R.fired_t < 4 then return true end   -- watching for the stagger
     if R.fired_t then
         -- v8.19: how much that WS took off the NM
@@ -9785,6 +9799,12 @@ function aa_redproc_tick()
     end
     if (eqp.sub or 0) > 0 and now >= (R.sub_t or 0) then R.sub_t = now + 2; N.rp_equip(1, nil) end   -- no off-hand hits
     if (p.vitals and p.vitals.tp or 0) < 1000 then return true end
+    -- v8.72: Amnesia (buff 16) -- no weapon skills; wait it out (the try is kept)
+    if (R.amnesia_t and now < R.amnesia_t) or N.st_buff(16) then
+        if not R.amn_said then R.amn_said = true; N.rp_say(R, 'red proc: Amnesia -- no weapon skills until it wears off (the try is kept).') end
+        return true
+    end
+    R.amn_said = nil
     if R.busy_t and now < R.busy_t then   -- v8.44
         if not R.busy_said then R.busy_said = true; dbg('redproc: ' .. tostring(R.mname) .. ' is readying a move / casting -- WS held.') end
         return true

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.71'
+_addon.version  = '8.72'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18288,6 +18288,13 @@ v8.71 - Darkness hint (Mark, 12-29: "It just had a message about being vulnerabl
         script"): the game says "darkness", AA only matched "dark" as a whole
         word. Darkness now narrows the red proc to Shadow of Death, Energy Drain
         and Sunburst (Blade: Ei not yours).
+v8.72 - Red proc review fixes (Adze, 12-29 03:37-03:43):
+        * "Shadowhammer is unable to use weapon skills." (Amnesia from Adze's
+          Insipid Nip) used up tries 5 and 6 without a weapon skill going off.
+          A WS that doesn't go off is no longer a try; with Amnesia on AA waits
+          it out and says so.
+        * Within a hint, Energy Drain goes last (it does no damage: "0 MP
+          drained").
 ]]
 
 
