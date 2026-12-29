@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.57'
+_addon.version  = '8.58'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18187,6 +18187,13 @@ v8.57 - Abyssite of Discernment hints (Mark, 12-29: "okay, i have the abyssite o
         that element go next ("abyssite hint: earth weapon skills -- trying Earth
         Crusher next."). Every "fiend" line during a red proc goes to the debug
         log, to pin down the exact wording.
+v8.58 - Traverser stones from Joachim without the menu (Mark, 12-29: "I just manually
+        claimed a traverser stone from Joachim ... please capture that so it can
+        be done without menus in the future"): your answer (menu 328 option 6) is
+        the one AA uses -- AA sent it too soon (0.5 s into the menu) and the server
+        ignored it. Now 2 s in, and once more if no stone shows. Joachim is never
+        learned as a zone-moving NPC any more (Horst next to him moves you; "Joachim
+        -> Port San d'Oria" was learned by mistake).
 ]]
 
 

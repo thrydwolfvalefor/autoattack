@@ -410,7 +410,8 @@ end
 -- Moogle takes you to Tavnazian Safehold" (Asrahd: to Mog Garden) -- neither is
 -- learned, planned or kept now. (Green Thumb Moogle really moves you: not here.)
 N.not_zoner = {['Curio Vendor Moogle'] = true, ['Asrahd'] = true, ['Gate Guard'] = true,
-    ['Greeter Moogle'] = true, ['Monberaux'] = true, ['Shemo'] = true, ['Gorpa-Masorpa'] = true, ['Mighty Fist'] = true}   -- v7.74 (Mark: "now its warping via greeter moogle?")
+    ['Greeter Moogle'] = true, ['Monberaux'] = true, ['Shemo'] = true, ['Gorpa-Masorpa'] = true, ['Mighty Fist'] = true,
+    ['Joachim'] = true}   -- v8.58: Joachim gives stones / abyssites; Horst next to him moves you ("Joachim -> Port San d'Oria" learned 12-29)   -- v7.74 (Mark: "now its warping via greeter moogle?")
 -- v7.74: a conquest gate guard ("Achantere, T.K.") sells, it never moves you
 function N.is_not_zoner(name)
     return name and (N.not_zoner[name] or name:find(', [TIW]%.[KMW]%.$')) and true or false
@@ -10434,13 +10435,23 @@ function N.aby_stones(PF)
     if have >= need then return true end
     N.pf_say(PF, string.format('%d traverser stone%s -- claiming more from Joachim (Port Jeuno) first.', have, have == 1 and '' or 's'))
     if not N.aby_walk_npc(PF, 246, -53, -10, 'Joachim') then N.pf_say(PF, 'did not get to Joachim -- going on with ' .. have .. '.'); return false end
-    local L = N.learned and N.learned['npcseq:246:Joachim']
-    local w = N.npc_open('Joachim')
-    if not w then N.pf_say(PF, 'Joachim did not answer -- going on with ' .. have .. '.'); return false end
+    -- v8.58 (Mark, 12-29 02:46: "I just manually claimed a traverser stone from Joachim ...
+    -- please capture that so it can be done without menus in the future"): his answer is
+    -- menu 328 option 6 (kept as "kibuy:246:Joachim:1275"), the same AA sent -- but AA sent
+    -- it 0.5 s into the menu and the server ignored it (02:45:51 "none to claim"), as with the
+    -- Conflux Surveyor. Now 2 s in, and once more if no stone shows.
+    local L = N.learned and (N.learned['npcseq:246:Joachim'] or N.learned['kibuy:246:Joachim:1275'])
     local steps = seq_parse(type(L) == 'string' and L or '328,6,0,0')
-    for i, st in ipairs(steps) do coroutine.sleep(i == 1 and 0.5 or 0.7); N.npc_answer(w, st.opt, st.unk, st.auto) end
-    local t1 = os.clock()
-    while os.clock() - t1 < 4 and N.trav_held() <= have do coroutine.sleep(0.3) end
+    for attempt = 1, 2 do
+        local w = N.npc_open('Joachim')
+        if not w then N.pf_say(PF, 'Joachim did not answer -- going on with ' .. have .. '.'); return false end
+        for i, st in ipairs(steps) do coroutine.sleep(i == 1 and 2 or 0.7); N.npc_answer(w, st.opt, st.unk, st.auto) end
+        dbg(string.format('abyssea: Joachim stones answer %d sent (%s)', attempt, type(L) == 'string' and L or '328,6,0,0'))
+        local t1 = os.clock()
+        while os.clock() - t1 < 4 and N.trav_held() <= have do coroutine.sleep(0.3) end
+        if N.trav_held() > have then break end
+        coroutine.sleep(1.5)
+    end
     local now = N.trav_held()
     N.pf_say(PF, string.format('traverser stones: %d (%s).', now, now > have and ('+' .. (now - have)) or 'none to claim right now'))
     return now > have
