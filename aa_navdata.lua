@@ -95,7 +95,6 @@ learned = {
     ["npc:246:Joachim:104"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 244, ty = 8},
     ["npc:246:Joachim:106"] = {menu = 328, opt = 0, unk = 0, x = -53, y = -10, tx = -73, ty = 600},
     ["npc:246:Joachim:107"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 340, ty = -675},
-    ["npc:254:Conflux Surveyor:257"] = {menu = 2001, opt = 0, unk = 16384, x = -530, y = -778, tx = -50, ty = -95},
     ["npc:256:Dangueubert:280"] = {menu = 546, opt = 1, unk = 0},
     ["npc:257:Cunegonde:280"] = {menu = 575, opt = 1, unk = 0, x = -56, y = -130, tx = -3, ty = -5},
     ["npc:267:Diaphanous Transposer:133"] = {menu = 68, opt = 1, unk = 0, x = -250, y = 360, tx = -937, ty = -20, seq = "68,1,0,1;68,1,0,0"},

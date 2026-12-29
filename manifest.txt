@@ -16,4 +16,4 @@ mobs=aa_mobs.lua 1181801
 pops=aa_pops.lua 385832
 shops=aa_shops.lua 39122
 routes=aa_routes.lua 4495
-navdata=aa_navdata.lua 13499
+navdata=aa_navdata.lua 13383
