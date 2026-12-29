@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.25'
+_addon.version  = '8.26'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17947,6 +17947,11 @@ v8.25 - An entrance close by is taken (Mark, 12-28: "its still trying to use the
         Ru'Lude Gardens -> a warp that lands by Emporox. A Dimensional Portal /
         Cavernous Maw within nav.enter_near (60y) that goes straight into the
         zone you're headed to now always wins over warping out.
+v8.26 - aa getempring shows how it chose (Mark, 12-28: "again, it tried warp ring
+        when I am next to dimensional Portal. Is there an issue with building a
+        walk path to the dimensional portal?"): before it travels, the warp
+        devices AA sees around you and the top 5 ways with their times go to
+        chat and the log, to find why the portal isn't picked.
 ]]
 
 

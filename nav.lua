@@ -13965,6 +13965,28 @@ function N.item_get(npc, iid, L)
     while os.clock() - t1 < 5 and EV.inv_count(iid) <= before do coroutine.sleep(0.3) end
     return EV.inv_count(iid) > before, EV.inv_count(iid) > before and 'got it' or 'nothing came after the answers'
 end
+-- v8.26 (Mark, 12-28: "again, it tried warp ring when I am next to dimensional
+-- Portal. Is there an issue ...?"): the warp devices AA sees here and the ways it
+-- worked out (time each) -- in chat and the log
+function N.route_dump(code, reply)
+    local devs = devices_here()
+    local dl = {}
+    for _, dv in ipairs(devs) do
+        dl[#dl + 1] = string.format('%s/%s %s %dy', tostring(dv.map), tostring(dv.kind),
+            tostring((dv.mob and dv.mob.name) or dv.name or '?'), math.floor((dv.dist or 0) + 0.5))
+    end
+    local msg = 'devices here: ' .. (#dl > 0 and table.concat(dl, '; ') or 'none')
+    dbg('route dump: ' .. msg)
+    if reply then reply(my_name() .. ': ' .. msg) end
+    local nz, nx, ny = code:match('^#n(%d+):(%-?%d+):(%-?%d+)')
+    local opts = route(tonumber(nz), nil, devs, nx and {x = tonumber(nx), y = tonumber(ny)} or nil)
+    for k = 1, math.min(#opts, 5) do
+        local o = opts[k]
+        local line = string.format('way %d: %s [%s, %ds%s]', k, opt_how(o), tostring(o.kind), math.floor((o.time or 0) + 0.5), o.locked and ', locked' or '')
+        dbg('route dump: ' .. line)
+        if reply then reply(my_name() .. ': ' .. line) end
+    end
+end
 function N.empring(ctx, reply)
     if N.EMPR then return reply(my_name() .. ': aa getempring is already running.') end
     N.EMPR = true
@@ -13998,6 +14020,7 @@ function N.empring(ctx, reply)
     -- 2. to Emporox
     if not N.emp_near() then
         local q = string.format('#n%d:%d:%d:%s', E.z, E.x, E.y, E.npc)
+        N.route_dump(q, reply)   -- v8.26: what AA sees here (devices, ways, times)
         local o, label = best_for(q)
         if not o then return done('no way to Emporox (Reisenjima) found.') end
         reply(my_name() .. ': going to Emporox (Reisenjima) for a new ' .. name .. '.')
