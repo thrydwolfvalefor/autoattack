@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.27'
+_addon.version  = '8.28'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17960,6 +17960,23 @@ v8.27 - The portal into Reisenjima, found (Mark's test, 12-28 23:37: "Escha ente
         portal wins. And the Warp Ring "did not go off" three times: it was on
         its reuse timer. A ring / scroll on its recast (from its own data) is no
         longer offered as a way.
+v8.28 - Abyssea farm framework (Mark, 12-28: traverser stones from Joachim, Horst,
+        enter, no Atma, visitant status "use reused time ... add 60 minutes ...
+        if its at 60 or less ... If no previous time, then get 120m", no menus,
+        the Abyssea teleports to the closest one, "If the needed teleport is not
+        unlocked, make is VERY LOUD", "you can't interact or trade to objects if
+        INVIS is on" -- "this will be the framework for all abyssea farms"):
+        for every aa farm <item | key item | NM> step in Abyssea:
+        * in town with fewer than nav.aby_stones (4) traverser stones: Joachim
+          (Port Jeuno) -- claimed with no menu (event 328, option 6)
+        * the trip in (Horst / the Maw, as aa nav already knew), then the
+          Conflux Surveyor with no menu: the time you had is reused; 60 min
+          added at 60 or less, nothing above that; 120 min with none stored
+          (30 min a stone, 60 with Rhapsody in Mauve). Atma isn't touched.
+        * a step 150y+ away: a Veridical Conflux closer to it when that beats
+          running; a faster one not unlocked: a VERY LOUD message, once.
+        * Invisible comes off before talking to / trading with an NPC or ???.
+        nav.aby_auto = false: none of it.
 ]]
 
 

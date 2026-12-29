@@ -9838,9 +9838,11 @@ function N.pf_pop(PF, st)
             end
             set_target(qm.index)
             coroutine.sleep(0.3)
+            N.no_invis()   -- v8.28: no trade with Invisible on
             N.pf_trade(qm, stacks)
             dbg(string.format('pop farm: traded %d item%s to the ??? (%d) for %s.', #stacks, #stacks == 1 and '' or 's', qm.id, nm))
         else
+            N.no_invis()   -- v8.28
             if not N.pf_click_yes(qm) then PF.rf = nil; N.rf_stop('pop farm: the ??? did not answer'); return false, 'the ??? did not answer the click' end
             dbg(string.format('pop farm: used the key items at the ??? (%d) for %s.', qm.id, nm))
         end
@@ -9918,6 +9920,238 @@ function N.pf_pick(PF, steps)
     end
     return wait
 end
+-- ===========================================================================
+-- v8.28 ABYSSEA FARM FRAMEWORK (Mark, 12-28: "check how many traverser stones in
+-- stock when the command starts in town, then get more from Joachim as needed, then
+-- use the Horst teleport to abyssea, then enter abyssea, do NOT get atma reinfused
+-- ... get visitant status. Then use reused time if there is any. Then add 60
+-- minutes to the time if its at 60 or less. Otherwise don't add. If no previous
+-- time, then get 120m time. All of this needs to be without menus ... use the
+-- teleports in Abyssea to go to the closest teleport ... If the needed teleport is
+-- not unlocked, make is VERY LOUD ... Note that you can't interact or trade to
+-- objects if INVIS is on" / "this will be the framework for all abyssea farms").
+-- Built from the server project's Abyssea scripts: Joachim (Port Jeuno) event 328,
+-- finish option 6 = claim traverser stones; Conflux Surveyor event 2001, its
+-- parameters (visitant?, time left, stored time, stones held, Rhapsody in Mauve),
+-- finish option 2 + (stones << 16) = visitant status with the stored time and
+-- that many stones (30 min each, 60 with Rhapsody; 120 min at most).
+-- ===========================================================================
+N.TRAV = {1271, 1272, 1273, 1274, 1275, 1276}   -- traverser stone key items
+function N.trav_held()
+    local n = 0
+    for _, k in ipairs(N.TRAV) do if has_ki(k) then n = n + 1 end end
+    return n
+end
+function N.st_buff(id)
+    local p = windower.ffxi.get_player()
+    for _, b in ipairs(p and p.buffs or {}) do if b == id then return true end end
+    return false
+end
+-- Invisible off (no talking / trading to an NPC or ??? with it on)
+function N.no_invis()
+    if not N.st_buff(69) then return false end
+    packets.inject(packets.new('outgoing', 0x0F1, {['Buff'] = 69}))
+    coroutine.sleep(1)
+    return true
+end
+function N.near_name(name, r)
+    for idx, nm in pairs(windower.ffxi.get_mob_list() or {}) do
+        if nm == name then
+            local m = windower.ffxi.get_mob_by_index(idx)
+            if m and m.valid_target and math.sqrt(m.distance or 9999) <= (r or 6) then return m end
+        end
+    end
+end
+-- the menu parameters of the last NPC event (0x034)
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x034 or not N.AB_WANT or #data < 0x30 then return end
+    local P = {}
+    for i = 0, 7 do
+        local o = 9 + i * 4
+        P[i + 1] = data:byte(o) + data:byte(o + 1) * 256 + data:byte(o + 2) * 65536 + data:byte(o + 3) * 16777216
+    end
+    N.AB_EVT = {menu = data:byte(0x2D) + data:byte(0x2E) * 256, p = P, t = os.clock()}
+end)
+-- talk to npc (within 6y); w.got when its menu opened (Invisible taken off first)
+function N.npc_open(npc)
+    local mob = N.near_name(npc, 6)
+    if not mob then return nil, npc .. ' is not within 6y' end
+    windower.ffxi.run(false)
+    if N.mounted and N.mounted() then N.dismount_wait() end
+    N.no_invis()
+    local w = {npc = mob.id, steps = {}, t = os.clock()}
+    N.RT.wait_menu = w
+    N.AB_EVT = nil
+    N.AB_WANT = true
+    set_target(mob.index)
+    coroutine.sleep(0.2)
+    packets.inject(packets.new('outgoing', 0x01A, {
+        ['Target'] = mob.id, ['Target Index'] = mob.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
+    local t0 = os.clock()
+    while os.clock() - t0 < 3 and not w.got do coroutine.sleep(0.1) end
+    if N.RT.wait_menu == w then N.RT.wait_menu = nil end
+    coroutine.sleep(0.3)
+    N.AB_WANT = nil
+    if not w.got then return nil, npc .. ' did not answer' end
+    return w
+end
+function N.npc_answer(w, opt_i, unk, auto)
+    local pk = packets.new('outgoing', 0x05B)
+    pk['Target'] = w.got.npc
+    pk['Option Index'] = opt_i
+    pk['_unknown1'] = unk or 0
+    pk['Target Index'] = w.got.idx
+    pk['Automated Message'] = auto and true or false
+    pk['_unknown2'] = 0
+    pk['Zone'] = zone_id()
+    pk['Menu ID'] = w.got.menu
+    packets.inject(pk)
+end
+function N.aby_loud(PF, msg)
+    for _ = 1, 3 do windower.add_to_chat(167, '[AA] !!! ' .. msg .. ' !!!') end
+    N.pf_say(PF, msg)
+end
+-- walk to an NPC of zone z at x, y (in a coroutine); true when within 6y
+function N.aby_walk_npc(PF, z, x, y, name)
+    if N.near_name(name, 6) then return true end
+    local q = string.format('#n%d:%d:%d:%s', z, x, y, name)
+    local o, label = best_for(q)
+    if not o then return false end
+    run_option(o, PF.ctx, label, q)
+    local t0 = os.clock()
+    while N.PF == PF and PF.on and os.clock() - t0 < 1200 do
+        coroutine.sleep(1)
+        if N.near_name(name, 6) then coroutine.sleep(1); return true end
+    end
+    return false
+end
+-- traverser stones: claimed from Joachim when fewer than nav.aby_stones (4)
+function N.aby_stones(PF)
+    local need = tonumber(opt('aby_stones')) or 4
+    local have = N.trav_held()
+    if have >= need then return true end
+    N.pf_say(PF, string.format('%d traverser stone%s -- claiming more from Joachim (Port Jeuno) first.', have, have == 1 and '' or 's'))
+    if not N.aby_walk_npc(PF, 246, -53, -10, 'Joachim') then N.pf_say(PF, 'did not get to Joachim -- going on with ' .. have .. '.'); return false end
+    local L = N.learned and N.learned['npcseq:246:Joachim']
+    local w = N.npc_open('Joachim')
+    if not w then N.pf_say(PF, 'Joachim did not answer -- going on with ' .. have .. '.'); return false end
+    local steps = seq_parse(type(L) == 'string' and L or '328,6,0,0')
+    for i, st in ipairs(steps) do coroutine.sleep(i == 1 and 0.5 or 0.7); N.npc_answer(w, st.opt, st.unk, st.auto) end
+    local t1 = os.clock()
+    while os.clock() - t1 < 4 and N.trav_held() <= have do coroutine.sleep(0.3) end
+    local now = N.trav_held()
+    N.pf_say(PF, string.format('traverser stones: %d (%s).', now, now > have and ('+' .. (now - have)) or 'none to claim right now'))
+    return now > have
+end
+-- visitant status from the Conflux Surveyor of this Abyssea zone
+N.SURVEYOR = {[15] = {133, -824}, [45] = {1, -682}, [132] = {-470, 786}, [215] = {-147, -176}, [216] = {642, 321},
+    [217] = {-316, 684}, [218] = {411, 331}, [253] = {-222, -526}, [254] = {-530, -778}}
+function N.aby_visitant(PF)
+    local z = zone_id()
+    local sp = N.SURVEYOR[z]
+    if not sp then return false end
+    N.pf_say(PF, 'visitant status first -- to the Conflux Surveyor.')
+    if not N.aby_walk_npc(PF, z, sp[1], sp[2], 'Conflux Surveyor') then N.pf_say(PF, 'did not get to the Conflux Surveyor.'); return false end
+    local w, why = N.npc_open('Conflux Surveyor')
+    if not w then N.pf_say(PF, tostring(why)); return false end
+    local t0 = os.clock()
+    while os.clock() - t0 < 2 and not N.AB_EVT do coroutine.sleep(0.1) end
+    local E = N.AB_EVT
+    if not E then N.npc_answer(w, 0, 0, false); N.pf_say(PF, 'the Conflux Surveyor menu gave no numbers -- get visitant status by hand.'); return false end
+    local P = E.p
+    local real = P[1] == 3
+    local cur = real and P[2] or P[3]
+    local held, per = P[4] or 0, ((P[6] or 0) ~= 0) and 3600 or 1800
+    local want = (cur <= 0 and 7200) or (cur <= 3600 and 3600) or 0
+    local stones = math.min(math.ceil(want / per), held)
+    if want > 0 and stones * per < want then
+        N.aby_loud(PF, string.format('only %d traverser stone%s -- visitant status short of %d min', held, held == 1 and '' or 's', math.floor((cur + want) / 60)))
+    end
+    coroutine.sleep(0.6)
+    if real and stones == 0 then
+        N.npc_answer(w, 0, 0, false)   -- enough time left: close the menu
+        N.pf_say(PF, string.format('visitant status: %d min left -- nothing added.', math.floor(cur / 60)))
+        return true
+    end
+    if not real and cur <= 0 and stones == 0 then
+        N.npc_answer(w, 0, 0, false)
+        N.aby_loud(PF, 'NO VISITANT STATUS -- no stored time and no traverser stones (Joachim, Port Jeuno)')
+        return false
+    end
+    N.npc_answer(w, 2, stones, false)
+    local t1 = os.clock()
+    while os.clock() - t1 < 4 and not N.st_buff(285) do coroutine.sleep(0.3) end
+    N.pf_say(PF, string.format('visitant status: %d min%s%s (Atma left as it is).', math.floor(math.min(7200, cur + stones * per) / 60),
+        cur > 0 and string.format(' -- %d min reused', math.floor(cur / 60)) or '', stones > 0 and string.format(', %d stone%s used', stones, stones == 1 and '' or 's') or ''))
+    return N.st_buff(285)
+end
+-- in this Abyssea zone: a Veridical Conflux closer to (x, y) when that beats running;
+-- one that isn't unlocked but would be faster: VERY LOUD, once per farm
+function N.aby_hop(PF, x, y)
+    local z = zone_id()
+    local opts = route(z, nil, nil, {x = x, y = y})
+    local best = nil
+    for _, o in ipairs(opts) do if not o.locked then best = o; break end end
+    PF.warned = PF.warned or {}
+    for _, o in ipairs(opts) do
+        if o.locked and o.map == 'abyssea' and (not best or o.time < best.time - 15) then
+            local nm = (o.entry and (o.entry.label or o.entry.zone_name)) or 'a Veridical Conflux'
+            if not PF.warned[nm] then
+                PF.warned[nm] = true
+                N.aby_loud(PF, string.format('%s in %s is NOT UNLOCKED -- unlock it to make these farms faster (using the next closest way)', nm, zname(z)))
+            end
+        end
+    end
+    if not (best and best.kind == 'device' and best.map == 'abyssea') then return false end
+    local m0 = windower.ffxi.get_mob_by_target('me')
+    if not (m0 and m0.x) then return false end
+    N.pf_say(PF, string.format('teleport: %s (faster than running).', opt_how(best)))
+    N.no_invis()
+    local q = string.format('#n%d:%d:%d', z, x, y)
+    run_option(best, PF.ctx, 'the next step', q)
+    local t0 = os.clock()
+    while N.PF == PF and PF.on and os.clock() - t0 < 40 do
+        coroutine.sleep(1)
+        local m = windower.ffxi.get_mob_by_target('me')
+        if m and m.x and math.sqrt((m.x - m0.x) ^ 2 + (m.y - m0.y) ^ 2) > 60 then coroutine.sleep(2); return true end
+    end
+    return false
+end
+-- where a step happens (x, y) in its zone
+function N.aby_step_xy(st)
+    if st.k == 'pop' and st.pop and st.pop.pos and st.pop.pos[1] then return st.pop.pos[1].x, st.pop.pos[1].y end
+    local nm = st.mob and N.pops_pretty(st.mob)
+    local D = nm and N.mob_zone_read and N.mob_zone_read(st.zone)
+    local e = D and D.by and D.by[nm:lower()]
+    local sp = e and e.spots and e.spots[1]
+    if sp then return sp.x, sp.y end
+    return nil
+end
+-- before each step of an aa farm whose step is in Abyssea: stones (in town), the
+-- trip in, visitant status, a teleport toward it
+function N.aby_prep(PF, st)
+    if not (st and st.zone and N.ABYSSEA_ZONES[st.zone]) or opt('aby_auto') == false then return end
+    if zone_id() ~= st.zone then
+        if N.TOWN[zone_id()] then N.aby_stones(PF) end
+        if not (N.PF == PF and PF.on) then return end
+        local q = '#z' .. st.zone
+        local o, label = best_for(q)
+        if not o then return end
+        N.pf_say(PF, 'going into ' .. zname(st.zone) .. '.')
+        run_option(o, PF.ctx, label, q)
+        local t0 = os.clock()
+        while N.PF == PF and PF.on and zone_id() ~= st.zone and os.clock() - t0 < 1500 do coroutine.sleep(2) end
+        if zone_id() ~= st.zone then return end
+        coroutine.sleep(6)
+        PF.vis_zone = nil
+    end
+    if PF.vis_zone ~= zone_id() or not N.st_buff(285) then
+        if N.aby_visitant(PF) then PF.vis_zone = zone_id() end
+    end
+    local x, y = N.aby_step_xy(st)
+    local m = windower.ffxi.get_mob_by_target('me')
+    if x and m and m.x and math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) > 150 then N.aby_hop(PF, x, y) end
+end
 function N.pf_loop(PF)
     local fails = 0
     if PF.mh and #PF.mh > 0 then   -- in the Mog House / Garden: every stack of them into the inventory
@@ -9947,6 +10181,8 @@ function N.pf_loop(PF)
                 for _, e in ipairs(mh) do N.pf_fetch(e.id, 1) end
             else N.pf_warn(PF, mh); N.pf_stop('pop items in Mog House storage'); break end
         end
+        N.aby_prep(PF, st)   -- v8.28: Abyssea -- stones, the trip in, visitant status, teleports
+        if not PF.on or N.PF ~= PF then break end
         local ok, why
         if st.k == 'kill' then
             local before = (N.pf_where(st.item).n)
