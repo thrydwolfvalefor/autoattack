@@ -10233,57 +10233,85 @@ function N.pf_cycle_done(PF)
     pcall(save_char)
 end
 function N.pf_mins(s) s = math.max(0, math.floor(s or 0)); return s >= 3600 and string.format('%dh%02dm', math.floor(s / 3600), math.floor(s % 3600 / 60)) or string.format('%dm', math.floor(s / 60)) end
+-- v8.85 (Mark, 12-29 11:08: "I dont care about the stats from this farm/reload specifically,
+-- just the stats about the full farm loop... how far along the loop (items gathers), how many
+-- more to go, what step are we on, expected time to complete the loop"): the loop is the
+-- whole plan for one farmed item (every step with nothing held); steps done = that minus
+-- the steps still in the plan. Each kind of step's time (e.g. "pop:Alectryon") is kept
+-- in your file, so the time to finish the loop is the sum of what is left
+function N.pf_step_key(st) return tostring(st.k) .. ':' .. tostring(st.mob or st.nm or '?') end
+function N.pf_step_txt(PF, st)
+    local P = PF.P or {}
+    if st.k == 'kill' then
+        return string.format('kill %s for %s', N.pops_pretty(st.mob), N.pops_pretty(P.iname and P.iname[st.item] or 'its drop'))
+    elseif st.k == 'camp' then return string.format('kill %s (spawns on its own)', N.pops_pretty(st.mob)) end
+    return 'pop ' .. N.pops_pretty(st.nm or '?')
+end
+function N.pf_step_avg(st)
+    return N.used and tonumber(N.used['@pfst:' .. N.pf_step_key(st)])
+end
+function N.pf_step_done(st, d)
+    if not (N.used and d and d >= 5) then return end
+    local k = N.pf_step_key(st)
+    local n = math.min(tonumber(N.used['@pfsn:' .. k]) or 0, 9)
+    local a = tonumber(N.used['@pfst:' .. k]) or d
+    N.used['@pfst:' .. k] = math.floor((a * n + d) / (n + 1))
+    N.used['@pfsn:' .. k] = n + 1
+    pcall(save_char)
+end
 function N.pf_status(PF, reply)
     local P = PF.P or {}
     local have = N.pf_have(PF)
     local _, items, kis = N.pops_have()
     local now = os.clock()
-    reply(string.format('%s: pop farm %s -- %s, running %s.', my_name(), PF.label, tostring(PF.phase or 'starting'), N.pf_mins(now - PF.t0)))
-    local gained = have - (PF.have0 or have)
-    reply(string.format('   %s: have %d%s, +%d this farm; %d NM%s popped, %d step%s.', PF.label, have,
-        PF.want and (' of ' .. PF.want) or '', gained, PF.pops or 0, (PF.pops or 0) == 1 and '' or 's', PF.steps or 0, (PF.steps or 0) == 1 and '' or 's'))
+    local _, _, left = N.pops_plan(P, PF.q, items, kis, PF.only)
+    local _, _, full = N.pops_plan(P, PF.q, {}, {}, PF.only)
+    left, full = left or {}, full or {}
+    local total = math.max(#full, #left)
+    local done = total - #left
+    -- the final NM's key items / pop items gathered
     local nm = P.nm and P.nm[1]
-    local tot, got = 0, 0
+    local tot, got, okl, miss = 0, 0, {}, {}
     if nm then
-        local okl, miss = {}, {}
-        for _, k in ipairs(nm.kis or {}) do
+        local function one(nmx, has, src)
             tot = tot + 1
-            local nmk = N.pops_pretty(P.kname and P.kname[k] or ('key item ' .. k))
-            if kis[k] then got = got + 1; okl[#okl + 1] = nmk
-            else
-                local src = P.by_ki and P.by_ki[k] and P.by_ki[k][1]
-                miss[#miss + 1] = nmk .. (src and (' (' .. N.pops_pretty(src.d.name) .. ')') or '')
-            end
+            if has then got = got + 1; okl[#okl + 1] = nmx
+            else miss[#miss + 1] = nmx .. (src and (' (' .. N.pops_pretty(src.d.name) .. ')') or '') end
         end
-        for _, i in ipairs(nm.items or {}) do
-            tot = tot + 1
-            local nmi = N.pops_pretty(P.iname and P.iname[i] or ('item ' .. i))
-            if items[i] and items[i].n > 0 then got = got + 1; okl[#okl + 1] = nmi
-            else
-                local src = P.by_item and P.by_item[i] and P.by_item[i][1]
-                miss[#miss + 1] = nmi .. (src and (' (' .. N.pops_pretty(src.d.name) .. ')') or '')
-            end
-        end
-        if tot > 0 then
-            reply(string.format('   %s pop: %d/%d gathered%s%s.', N.pops_pretty(nm.name), got, tot,
-                #okl > 0 and (' -- have ' .. table.concat(okl, ', ')) or '', #miss > 0 and ('; still to get: ' .. table.concat(miss, ', ')) or ''))
-        end
+        for _, k in ipairs(nm.kis or {}) do one(N.pops_pretty(P.kname and P.kname[k] or ('key item ' .. k)), kis[k], P.by_ki and P.by_ki[k] and P.by_ki[k][1]) end
+        for _, i in ipairs(nm.items or {}) do one(N.pops_pretty(P.iname and P.iname[i] or ('item ' .. i)), items[i] and items[i].n > 0, P.by_item and P.by_item[i] and P.by_item[i][1]) end
     end
-    local k = tostring(PF.id)
-    local avg = N.used and tonumber(N.used['@pfca:' .. k])
-    local runs = N.used and tonumber(N.used['@pfcn:' .. k]) or 0
-    local into = now - (PF.cyc_t or PF.t0)
-    local pct = tot > 0 and math.floor(got * 100 / tot) or nil
-    local line = string.format('   this run: %s%s in', pct and (pct .. '% done, ') or '', N.pf_mins(into))
-    if avg then
-        line = line .. string.format(' / %s expected (average of %d run%s)', N.pf_mins(avg), runs, runs == 1 and '' or 's')
-        local left = math.max(0, avg - into)
-        line = line .. string.format(' -- about %s to go', N.pf_mins(left))
-        if PF.want and have < PF.want then
-            line = line .. string.format('; %d more after this: about %s for all', PF.want - have - 1, N.pf_mins(left + avg * math.max(0, PF.want - have - 1)))
-        end
+    reply(string.format('%s: farm loop %s -- %d of %d steps done (%d%%)%s; %s: have %d%s.', my_name(), PF.label, done, total,
+        total > 0 and math.floor(done * 100 / total) or 0,
+        (nm and tot > 0) and string.format(', %s pop %d/%d', N.pops_pretty(nm.name), got, tot) or '',
+        PF.label, have, PF.want and (' of ' .. PF.want) or ''))
+    local cur = PF.cur_st
+    if cur then
+        local a = N.pf_step_avg(cur)
+        reply(string.format('   now: step %d of %d -- %s (%s), %s in%s; %s.', done + 1, total, N.pf_step_txt(PF, cur), zname(cur.zone),
+            N.pf_mins(now - (PF.cur_t or now)), a and (', usually ' .. N.pf_mins(a)) or '', tostring(PF.phase or '')))
     else
-        line = line .. ' (no run finished yet -- the expected time shows after the first)'
+        reply('   now: ' .. tostring(PF.phase or 'starting') .. '.')
+    end
+    if #okl > 0 or #miss > 0 then
+        reply('   ' .. (#okl > 0 and ('have: ' .. table.concat(okl, ', ')) or 'have: none yet') .. (#miss > 0 and ('; to get: ' .. table.concat(miss, ', ')) or '') .. '.')
+    end
+    local eta, unk, names = 0, 0, {}
+    for _, st in ipairs(left) do
+        local isc = cur and N.pf_step_key(st) == N.pf_step_key(cur)
+        if not isc then names[#names + 1] = N.pf_step_txt(PF, st) end
+        local a = N.pf_step_avg(st)
+        if a then eta = eta + (isc and math.max(0, a - (now - (PF.cur_t or now))) or a) else unk = unk + 1 end
+    end
+    if #names > 0 then reply('   still to do: ' .. table.concat(names, ', ') .. '.') end
+    local loop = N.used and tonumber(N.used['@pfca:' .. tostring(PF.id)])
+    local line
+    if unk == 0 then line = string.format('   loop done in about %s', N.pf_mins(eta))
+    elseif eta > 0 then line = string.format('   loop done in at least %s (%d step%s not timed yet)', N.pf_mins(eta), unk, unk == 1 and '' or 's')
+    else line = '   loop time: not known yet (steps are timed as they finish)' end
+    if loop then line = line .. string.format('; a whole loop takes about %s', N.pf_mins(loop)) end
+    if PF.want and have < PF.want and loop then
+        line = line .. string.format('; all %d: about %s', PF.want, N.pf_mins(eta + loop * math.max(0, PF.want - have - 1)))
     end
     reply(line .. '.')
     return true
@@ -11338,6 +11366,8 @@ function N.pf_loop(PF)
                 for _, e in ipairs(mh) do N.pf_fetch(e.id, 1) end
             else N.pf_warn(PF, mh); N.pf_stop('pop items in Mog House storage'); break end
         end
+        if not (PF.cur_st and N.pf_step_key(PF.cur_st) == N.pf_step_key(st)) then PF.cur_t = os.clock() end   -- v8.85
+        PF.cur_st = st
         N.aby_prep(PF, st)   -- v8.28: Abyssea -- stones, the trip in, visitant status, teleports
         if not PF.on or N.PF ~= PF then break end
         local ok, why
@@ -11415,6 +11445,13 @@ function N.pf_loop(PF)
         if th_all then windower.send_command('gs c th off') end   -- v8.64
         if not PF.on or N.PF ~= PF then break end
         PF.steps = (PF.steps or 0) + 1
+        if ok then   -- v8.85: the step is done when it isn't in the plan any more
+            local _, it2, ki2 = N.pf_have(PF)
+            local _, _, nxt = N.pops_plan(PF.P, PF.q, it2, ki2, PF.only)
+            local still = false
+            for _, s2 in ipairs(nxt or {}) do if N.pf_step_key(s2) == N.pf_step_key(st) then still = true end end
+            if not still then N.pf_step_done(st, os.clock() - (PF.cur_t or os.clock())); PF.cur_st = nil end
+        end
         if ok then fails = 0
         else
             fails = fails + 1

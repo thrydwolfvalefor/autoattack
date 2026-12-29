@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.84'
+_addon.version  = '8.85'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18390,6 +18390,13 @@ v8.84 - Farms run in and hit (Mark, 12-29: "we need to be sure character is movi
         and AA waited "Provoke ready in 13s" next to them. While a farm runs (route,
         pop, beads, Voidwalker): run in to about half the melee range, no waiting for
         Provoke / a pull once close, and step in after 2.5 s without a hit (was 6 s).
+v8.85 - aa farm status is about the loop (Mark, 12-29: "I dont care about the stats from
+        this farm/reload specifically, just the stats about the full farm loop... how
+        far along the loop (items gathers), how many more to go, what step are we on,
+        expected time to complete the loop"): steps done of the whole loop (the full
+        plan for one item), the NM's key items x/y (have / to get, from whom), the
+        step now and how long it usually takes, the steps still to do, and the time
+        to finish the loop (each kind of step's time is kept in your file).
 ]]
 
 
