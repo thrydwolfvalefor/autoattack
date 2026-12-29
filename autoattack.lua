@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.94'
+_addon.version  = '8.95'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18477,6 +18477,12 @@ v8.94 - Farm walks don't cut corners (Mark, 12-29: "shadow is running back and f
         times. The farm's chase and respawn-spot walks aimed 2.5y ahead along the way
         (cutting the corner on the inside); now they walk to each point, the turns
         pushed 1.5y out from the corner, wider (3y, 4.5y) when wedged again there.
+v8.95 - Wedge spots kept for good (Mark, 12-29: "anything learned about how to navigate
+        better, more natural, or avoid getting stuck.. should be saved, not lost, and
+        usable by others"): where a walk wedges (farm chase, farm route, walks to
+        warps / NPCs) is learned (wedge:<zone>:<x>,<y>, 1.5y, 3y if again) and ships
+        with AA; every mesh way's turns near a kept spot go that much wider of the
+        corner from then on -- after reloads, in new farms, for your other characters.
 ]]
 
 

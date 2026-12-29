@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v8.94 -- built by make_release.py
--- from: GitHub aa_navdata.lua (306 + 0), aa_navdata.lua (306 + 0), nav_learned.lua (219), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v8.95 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (329 + 0), aa_navdata.lua (329 + 0), nav_learned.lua (221), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "8.94",
+version = "8.95",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -187,8 +187,8 @@ learned = {
     ["resp:16961789"] = 122,
     ["resp:16961790"] = 122,
     ["resp:16961791"] = 122,
-    ["resp:16961792"] = 242,
-    ["resp:16961795"] = 242,
+    ["resp:16961792"] = 122,
+    ["resp:16961795"] = 122,
     ["resp:16961796"] = 242,
     ["resp:16961797"] = 242,
     ["resp:16961799"] = 242,
@@ -252,8 +252,8 @@ learned = {
     ["respn:16961789"] = 3,
     ["respn:16961790"] = 3,
     ["respn:16961791"] = 3,
-    ["respn:16961792"] = 4,
-    ["respn:16961795"] = 4,
+    ["respn:16961792"] = 3,
+    ["respn:16961795"] = 3,
     ["respn:16961796"] = 4,
     ["respn:16961797"] = 2,
     ["respn:16961799"] = 4,
@@ -312,13 +312,13 @@ learned = {
     ["resppos:16961784"] = "201,232",
     ["resppos:16961785"] = "284,257",
     ["resppos:16961786"] = "226,250",
-    ["resppos:16961787"] = "116,239",
+    ["resppos:16961787"] = "123,213",
     ["resppos:16961788"] = "227,260",
     ["resppos:16961789"] = "159,252",
-    ["resppos:16961790"] = "156,230",
-    ["resppos:16961791"] = "127,239",
-    ["resppos:16961792"] = "136,262",
-    ["resppos:16961795"] = "236,245",
+    ["resppos:16961790"] = "159,271",
+    ["resppos:16961791"] = "170,279",
+    ["resppos:16961792"] = "184,272",
+    ["resppos:16961795"] = "242,258",
     ["resppos:16961796"] = "235,259",
     ["resppos:16961797"] = "225,248",
     ["resppos:16961799"] = "257,267",
@@ -326,7 +326,7 @@ learned = {
     ["resppos:17596624"] = "167,20",
     ["resppos:17596626"] = "184,19",
     ["rpwk:Adze"] = "Freezebite",
-    ["rpwk:Alectryon"] = "Cyclone",
+    ["rpwk:Alectryon"] = "Seraph Strike",
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
     ["rpwk:Ironclad Sunderer"] = "Seraph Blade",
     ["rpwk:Minhocao"] = "Energy Drain",
@@ -334,7 +334,9 @@ learned = {
     ["rtdet:45:-40,75"] = "-41,58",
     ["rtdet:45:-90,395"] = "-94,379;-90,376;-98,382",
     ["rtdet:45:330,-350"] = "335,-334;344,-333;350,-345;347,-350",
+    ["rtdet:45:55,340"] = "17,336;33,321;52,338",
     ["unlocked:abyssea:Abyssea - Tahrongi"] = "Shadowhammer",
+    ["wedge:45:346,-348"] = 3,
 },
 trade = {
 },

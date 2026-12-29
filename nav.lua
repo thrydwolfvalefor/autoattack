@@ -3612,6 +3612,7 @@ windower.register_event('prerender', function()
                     if now - a.best_t > 1.5 and MM and MM.has(zone_id())
                        and (not a.mesh_re or ((a.tries or 0) >= 2 and (a.mesh_n or 1) < 4)) then
                         -- v7.09: stuck -- the way round on the mesh first (in the background)
+                        if m and m.x then N.wedge_note(m.x, m.y, 'walk to the ' .. dev_name(a.o)) end   -- v8.95
                         if a.mesh_re then
                             a.mesh_n, a.tries = (a.mesh_n or 1) + 1, 0
                             dbg(string.format('walk: still stuck %dy from %s -- a new mesh way from here (%d of 4)', math.floor(d + 0.5), dev_name(a.o), a.mesh_n))
@@ -6722,12 +6723,13 @@ function N.mesh_detour(p, why, sleep, done)
         if done then done(nil) end
         return nil
     end
+    local a, b = {x = me.x, y = me.y, z = tonumber(me.z) or 0}, {x = p.x, y = p.y, z = tonumber(p.z)}
     local function fin(w, e)
         dbg(string.format('mesh: %s -- way to (%.0f, %.0f): %s (%s)', why or 'stuck', p.x, p.y,
             w and (#w .. ' legs') or tostring(e), mesh_note(M)))
+        if w then w = N.wedge_widen(w, a) end   -- v8.95: wider round the corners walks wedged at
         return w
-    end
-    local a, b = {x = me.x, y = me.y, z = tonumber(me.z) or 0}, {x = p.x, y = p.y, z = tonumber(p.z)}   -- v7.14: the goal's height when known
+    end   -- v7.14: the goal's height when known
     if done then
         M.detour(z, a, b, function(w, e) done(fin(w, e)) end)
         return nil
@@ -15340,6 +15342,7 @@ function N.rf_loop(F)
                                                 dbg(string.format('farm chase: wedged at (%.1f, %.1f) again -- turns %.1fy wider of the corner now.', m.x, m.y, F.wedge_off))
                                             end
                                             F.wedge = {x = m.x, y = m.y}
+                                            N.wedge_note(m.x, m.y, 'farm chase')   -- v8.95: kept for good
                                             if aa_trail_back(5, 'farm chase') then F.cpath, F.cpath_t, F.seek_t = nil, 0, os.clock() end
                                             m = windower.ffxi.get_mob_by_target('me') or m
                                             F.ch_x, F.ch_y, F.ch_t = m.x, m.y, os.clock()
@@ -15499,6 +15502,7 @@ function N.rf_loop(F)
                             local mw
                             if os.clock() - prog_t > 3 and not p.mesh_tried and not p.mesh then
                                 p.mesh_tried = true
+                                N.wedge_note(m.x, m.y, 'farm route')   -- v8.95
                                 mw = N.mesh_detour(p, 'stuck', true)
                                 if mw and #mw > 1 then mw = N.corner_out(mw, m, 1.5); N.rtdet_save(p, mw) else mw = nil end
                             end
@@ -15552,9 +15556,11 @@ N.GA_ANG = {50, -50, 80, -80, 110, -110}
 -- ships with AA) and walked from the start the next time that leg comes up
 function N.corner_out(w, from, off)
     off = off or 1.5
+    local offf = type(off) == 'function' and off or nil   -- v8.95: per point
     local out = {}
     for k = 1, #w do
         local p = w[k]
+        if offf then off = offf(p) or 0 end
         local a = (k == 1) and from or w[k - 1]
         local b = w[k + 1]
         local q = {x = p.x, y = p.y}
@@ -15566,12 +15572,62 @@ function N.corner_out(w, from, off)
                 ux, uy, vx, vy = ux / lu, uy / lu, vx / lv, vy / lv
                 local ix, iy = vx - ux, vy - uy   -- toward the inside of the turn
                 local li = math.sqrt(ix * ix + iy * iy)
-                if li > 0.2 then q.x, q.y = p.x - ix / li * off, p.y - iy / li * off end
+                if li > 0.2 and off > 0 then q.x, q.y = p.x - ix / li * off, p.y - iy / li * off end
             end
         end
         out[k] = q
     end
     return out
+end
+-- v8.95 (Mark, 12-29 14:25: "anything learned about how to navigate better, more natural, or
+-- avoid getting stuck.. should be saved, not lost, and usable by others"): a spot where a walk
+-- wedged is kept (learned key wedge:<zone>:<x>,<y> = how far out the turns there go: 1.5y,
+-- then 3y if it wedges there again). Every mesh way (chase, warp walks, NPC walks, route
+-- legs) gets its turns near a kept spot pushed out that far from the start. Ships with AA
+function N.wedge_spots(z)
+    z = z or zone_id()
+    local C = N.WEDGE_C
+    if C and C.z == z and C.v == (N.WEDGE_V or 0) then return C.l end
+    local l = {}
+    local pre = 'wedge:' .. z .. ':'
+    for k, v in pairs(N.learned or {}) do
+        if type(k) == 'string' and k:sub(1, #pre) == pre then
+            local x, y = k:sub(#pre + 1):match('^(%-?%d+),(%-?%d+)$')
+            if x and tonumber(v) then l[#l + 1] = {x = tonumber(x), y = tonumber(y), w = tonumber(v), k = k} end
+        end
+    end
+    N.WEDGE_C = {z = z, v = N.WEDGE_V or 0, l = l}
+    return l
+end
+function N.wedge_near(p, r)
+    local best
+    for _, s in ipairs(N.wedge_spots()) do
+        if (s.x - p.x) ^ 2 + (s.y - p.y) ^ 2 <= (r or 6) ^ 2 and (not best or s.w > best.w) then best = s end
+    end
+    return best
+end
+function N.wedge_note(x, y, why)
+    if not N.learned then return end
+    local now = os.clock()
+    if N.WEDGE_LAST and (N.WEDGE_LAST.x - x) ^ 2 + (N.WEDGE_LAST.y - y) ^ 2 < 9 and now - N.WEDGE_LAST.t < 8 then return end
+    N.WEDGE_LAST = {x = x, y = y, t = now}
+    local s = N.wedge_near({x = x, y = y}, 3)
+    local k = s and s.k or string.format('wedge:%d:%d,%d', zone_id(), math.floor(x + 0.5), math.floor(y + 0.5))
+    local w = s and math.min(s.w + 1.5, 3) or 1.5
+    if s and s.w >= 3 then return end
+    N.learned[k] = w
+    N.WEDGE_V = (N.WEDGE_V or 0) + 1
+    pcall(save_learned)
+    dbg(string.format('learned: wedged at (%.0f, %.0f) (%s) -- turns there %.1fy wider from now on, for everyone.', x, y, tostring(why), w))
+end
+function N.wedge_widen(w, from)
+    if not (w and #w > 1) or #N.wedge_spots() == 0 then return w end
+    local any = false
+    for k = 1, #w - 1 do if N.wedge_near(w[k]) then any = true; break end end
+    if not any then return w end
+    local o = N.corner_out(w, from, function(p) local s = N.wedge_near(p); return s and s.w or 0 end)
+    for k = 1, #o do for kk, vv in pairs(w[k]) do if kk ~= 'x' and kk ~= 'y' and o[k][kk] == nil then o[k][kk] = vv end end end
+    return o
 end
 function N.rtdet_key(p) return string.format('rtdet:%d:%d,%d', zone_id(), math.floor(p.x / 5 + 0.5) * 5, math.floor(p.y / 5 + 0.5) * 5) end
 function N.rtdet_save(p, w)
