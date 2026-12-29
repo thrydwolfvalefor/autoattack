@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.69'
+_addon.version  = '8.70'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18273,6 +18273,16 @@ v8.69 - Red proc only for key items you lack; mesh kept through a pop farm (Mark
           6-8 s, after 60 s between steps). Memory check: no growth across
           reloads (AA 9-40 MB, pol.exe steady ~1.5 GB); each reload has to read
           the mesh once (6-8 s at your frame rate).
+v8.70 - More about what aa farm decides and where it goes (Mark, 12-29: "it looks
+        like it was lookign for Adze, then Minhocao,.. but I need more info on its
+        decisions and where its going"):
+        * A camp step says what it is for: "step 1: kill Adze -- it spawns on its
+          own -- for its key item Sticky Gnat Wing (you lack it; Glavoid pops
+          with it)".
+        * When no teleport is taken, why: "walking there: in this zone, 376y
+          [66s] -- quicker than Abyssea 133y away -> #6 [113s]".
+        * Every 30 s on the walk to a farm route: "on the way, 210y to go to
+          (-89, 375) (leg 6 of 15)".
 ]]
 
 

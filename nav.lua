@@ -10358,6 +10358,29 @@ function N.pf_camp_absent(PF, st)
     if os.clock() - PF.camp_t >= 20 then PF.camp_wait = st.mob; return true end
     return false
 end
+-- v8.70 (Mark, 12-29 03:37: "it looks like it was lookign for Adze, then Minhocao,.. but I
+-- need more info on its decisions and where its going"): what a step is for --
+-- " -- for its key item Sticky Gnat Wing (you lack it; Glavoid pops with it)"
+function N.pf_why(PF, mob)
+    local P = PF and PF.P
+    if not (P and P.drop and mob) then return '' end
+    local nn = N.pops_norm(mob)
+    for _, d in ipairs(P.drop) do
+        if N.pops_norm(d.name) == nn then
+            for _, ki in ipairs(d.kis or {}) do
+                if not has_ki(ki) then
+                    local pops
+                    for _, e in ipairs(P.nm or {}) do
+                        for _, k2 in ipairs(e.kis or {}) do if k2 == ki then pops = e.name end end
+                    end
+                    return string.format(' -- for its key item %s (you lack it%s)', N.pops_pretty(P.kname[ki] or tostring(ki)),
+                        pops and ('; ' .. N.pops_pretty(pops) .. ' pops with it') or '')
+                end
+            end
+        end
+    end
+    return ''
+end
 function N.pf_due(PF, st)   -- true: the NM st waits for is (nearly) back
     local due = st and PF.due and PF.due[st.mob]
     return due == nil or os.clock() >= due - 90
@@ -10827,7 +10850,16 @@ function N.aby_hop(PF, x, y)
             end
         end
     end
-    if not (best and best.kind == 'device' and best.map == 'abyssea') then return false end
+    if not (best and best.kind == 'device' and best.map == 'abyssea') then
+        -- v8.70: why no teleport
+        local alt
+        for _, o in ipairs(opts) do if not o.locked and o ~= best and o.kind == 'device' then alt = o; break end end
+        if best then
+            N.pf_say(PF, string.format('walking there: %s [%ds]%s.', opt_how(best), math.floor((best.time or 0) + 0.5),
+                alt and string.format(' -- quicker than %s [%ds]', opt_how(alt), math.floor((alt.time or 0) + 0.5)) or ''))
+        end
+        return false
+    end
     local m0 = windower.ffxi.get_mob_by_target('me')
     if not (m0 and m0.x) then return false end
     N.pf_say(PF, string.format('teleport: %s (faster than running).', opt_how(best)))
@@ -11033,7 +11065,7 @@ function N.pf_loop(PF)
                     return st.wait_for and N.pf_due(PF, st.wait_for) and p and p.status ~= 1   -- v7.45: back to the timed NM
                 end)
         elseif st.k == 'camp' then
-            N.pf_say(PF, string.format('step %d: kill %s (%s) -- it spawns on its own.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone)))
+            N.pf_say(PF, string.format('step %d: kill %s (%s) -- it spawns on its own%s.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone), N.pf_why(PF, st.mob)))
             -- v8.45 (Mark, 12-29: "If NM is not up yet, it would be probably best to work on
             -- other pop items / mobs / nms and come back and try again later for the timed NM"):
             -- at its spot for 20 s with no sign of it -> the other steps, back in 5 min
@@ -14675,6 +14707,18 @@ function N.rf_loop(F)
                             windower.ffxi.run(q.x - m.x, q.y - m.y)
                             F.running = true
                             F.phase = string.format('getting to the route (leg %d of %d, %.0fy)', F.ap_i, #F.approach, qd)
+                            if os.clock() - (F.ap_said or 0) > 30 and F.reply then   -- v8.70: where it is going, every 30 s
+                                F.ap_said = os.clock()
+                                local fin2 = F.approach[#F.approach]
+                                local left = 0
+                                local px, py = m.x, m.y
+                                for k2 = F.ap_i, #F.approach do
+                                    local p2 = F.approach[k2]
+                                    left = left + math.sqrt((p2.x - px) ^ 2 + (p2.y - py) ^ 2); px, py = p2.x, p2.y
+                                end
+                                F.reply(string.format('%s: farm %s -- on the way, %dy to go to (%d, %d) (leg %d of %d).', my_name(), F.name,
+                                    math.floor(left + 0.5), math.floor(fin2.x + 0.5), math.floor(fin2.y + 0.5), F.ap_i, #F.approach))
+                            end
                         end
                     end
                     -- v6.92: a whitelisted mob off the route (up to farm_reach): go get it
