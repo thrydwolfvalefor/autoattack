@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.45'
+_addon.version  = '8.46'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18105,6 +18105,10 @@ v8.45 - Timed NM not up (Mark, 12-29: "it appeared to think that Minhocao is up,
         * aa farm <pop item>: at a timed NM's spot 20 s with no sign of it, AA says
           so, works on the other steps, and comes back to look in 5 min
           (nav.pop_camp_recheck, seconds).
+v8.46 - Red proc status line (Mark, 12-29: "lets try a status update like this: red
+        proc attempt 14/50: Seraph Blade (sword) - (round2)"): one line per red
+        proc weapon skill, in that form; the "next" line and the details (x of y
+        you can do, NM HP) go to the debug log only.
 ]]
 
 

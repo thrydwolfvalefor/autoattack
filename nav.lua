@@ -9521,8 +9521,8 @@ function aa_redproc_tick()
     if R.told_k ~= R.k then   -- v8.42 (Mark: "trying xxx redproc WS next... Staff..."): what comes next
         R.told_k = R.k
         local per = math.max(1, math.floor(#R.tries / 2))
-        N.rp_say(R, string.format('%s: red proc next: %s -- %s (%s), round %d of 2, %d of %d.', my_name(), e.name, N.rp_skname(e.skill),
-            tostring(e.weapon and e.weapon.name), R.k <= per and 1 or 2, (R.k - 1) % per + 1, per))
+        dbg(string.format('redproc next: %s -- %s (%s), round %d of 2, %d of %d.', e.name, N.rp_skname(e.skill),
+            tostring(e.weapon and e.weapon.name), R.k <= per and 1 or 2, (R.k - 1) % per + 1, per))   -- v8.46: log only
     end
     if eqp.main ~= e.weapon.slot or eqp.main_bag ~= e.weapon.bag then
         if now >= (R.eq_t or 0) then
@@ -9549,8 +9549,11 @@ function aa_redproc_tick()
         local per = math.max(1, math.floor(#R.tries / 2))
         local rnd = R.k <= per and 1 or 2
         local idx = (R.k - 1) % per + 1
-        N.rp_say(R, string.format('%s: red proc on %s -- round %d of 2: %s (%s, %s) -- %d of %d you can do, %d red proc WS in all (try %d of %d), %d%% HP left.',
-            my_name(), tostring(R.mname), rnd, e.name, N.rp_skname(e.skill), tostring(e.weapon and e.weapon.name), idx, per, #N.rp_red(), R.k, #R.tries, t.hpp or 0))
+        -- v8.46 (Mark, 12-29: "lets try a status update like this: red proc attempt 14/50:
+        -- Seraph Blade (sword) - (round2)")
+        N.rp_say(R, string.format('red proc attempt %d/%d: %s (%s) - (round%d)', R.k, #R.tries, e.name,
+            N.rp_skname(e.skill):lower(), rnd))
+        dbg(string.format('redproc: %s on %s, %d of %d you can do, %d in all, %d%% HP left.', e.name, tostring(R.mname), idx, per, #N.rp_red(), t.hpp or 0))
     end
     return true
 end
