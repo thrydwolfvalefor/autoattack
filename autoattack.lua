@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.47'
+_addon.version  = '8.48'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18114,6 +18114,18 @@ v8.47 - Gear the mob took off goes back on (Mark, 12-29: "also if gear is taken 
         here (AA, GearSwap, you) sent an equip in the 2 s before goes back on as
         soon as you can equip again (after Encumbrance); 6 tries, then a red
         warning. Armor a red proc took off on purpose stays off.
+v8.48 - Missing mob data (Mark, 12-29: "what data is missing for Hierocosphinx? how
+        can we add this missing data?"):
+        * aa farm <pop item>: a mob AA has no spawn spots for no longer stops the
+          farm after 3 tries -- a loud message says how to add it, the other steps
+          go on, and it is tried again in 10 min.
+        * aa farm spot <mob>: your target's spot (that mob), or where you stand,
+          kept as a spawn spot for <mob> in this zone (shipped at release).
+        * AA learns mobs it sees while a pop farm runs (not only during a step).
+        * Red proc: what the NM does in the 6 s after each red proc WS goes to
+          the debug log, to check proc detection against retail.
+        Hieracosphinx (Abyssea - Tahrongi): spot (123, 235), ID 16961789, learned
+        12-29 -- in this release's mob list.
 ]]
 
 

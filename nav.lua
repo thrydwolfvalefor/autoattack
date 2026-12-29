@@ -8007,7 +8007,7 @@ function N.ml_tick(now)
     -- I am wondering if that has a memory impact... maybe it should only do that
     -- when actually farming a mob?"): only while aa farm runs ('always' to keep
     -- learning); otherwise the zone's mob data is saved and dropped
-    if opt('mob_learn') ~= 'always' and not (N.RF and N.RF.on) then
+    if opt('mob_learn') ~= 'always' and not (N.RF and N.RF.on) and not (N.PF and N.PF.on) then   -- v8.48: + pop farm
         if N.MLZ then pcall(N.ml_save); N.MLZ = nil end
         return
     end
@@ -9418,6 +9418,11 @@ function N.rp_action(act)
     -- v8.44: a WS while the NM readies a TP move or casts can't proc (BG Wiki red proc
     -- guide: "neither casting nor preparing a TP move") -- held until it is done
     local cat = tonumber(act.category)
+    if R.fired_t and os.clock() - R.fired_t < 6 then   -- v8.48: retail proc check
+        local a1 = act.targets and act.targets[1] and act.targets[1].actions and act.targets[1].actions[1]
+        dbg(string.format('redproc watch: %s action cat %s param %s -> target %s, anim %s, msg %s.', tostring(R.mname), tostring(cat), tostring(act.param),
+            tostring(act.targets and act.targets[1] and act.targets[1].id), tostring(a1 and a1.animation), tostring(a1 and a1.message)))
+    end
     if cat == 7 or cat == 8 then
         if tonumber(act.param) == 28787 then R.busy_t = nil else R.busy_t = os.clock() + 8 end
     elseif cat == 11 or cat == 4 then
@@ -10121,7 +10126,8 @@ function N.pf_pick(PF, steps)
     PF.due = PF.due or {}
     local wait
     for _, s in ipairs(steps or {}) do
-        if s.k == 'camp' then
+        if PF.nodata and (PF.nodata[s.mob] or 0) > os.clock() then   -- v8.48: no spots for it yet
+        elseif s.k == 'camp' then
             if N.pf_due(PF, s) then return s end
             if not wait or PF.due[s.mob] < PF.due[wait.mob] then wait = s end
         else
@@ -10598,7 +10604,8 @@ function N.pf_loop(PF)
         PF.last_have = have
         local _, _, steps = N.pops_plan(PF.P, PF.q, items, kis, PF.only)
         local st = N.pf_pick(PF, steps)   -- v7.45
-        if not st then N.pf_stop('nothing in the plan to do (aa pops ' .. PF.q .. ')'); break end
+        if not st then N.pf_stop(PF.nodata and next(PF.nodata) and 'nothing left that AA has spots for -- see the message above'
+            or ('nothing in the plan to do (aa pops ' .. PF.q .. ')')); break end
         local mh = N.pf_mh_items(PF.P, {st})
         if #mh > 0 then
             if in_mog_house() then
@@ -10608,7 +10615,17 @@ function N.pf_loop(PF)
         N.aby_prep(PF, st)   -- v8.28: Abyssea -- stones, the trip in, visitant status, teleports
         if not PF.on or N.PF ~= PF then break end
         local ok, why
-        if st.k == 'kill' then
+        -- v8.48 (Mark, 12-29: "what data is missing for Hierocosphinx? how can we add this
+        -- missing data?"): a mob AA has no spots for -> how to add them, the other steps meanwhile
+        local nd = st.k == 'kill' and N.mob_find(N.pops_pretty(st.mob))
+        if st.k == 'kill' and not (nd and #nd.spots > 0) then
+            PF.nodata = PF.nodata or {}
+            PF.nodata[st.mob] = os.clock() + 600
+            local nm = N.pops_pretty(st.mob)
+            N.pf_say(PF, string.format('!!! %s: AA has no spawn spots for it in %s. Walk to where one is (or target one) and type //aa farm spot %s -- or just get near one while aa farm runs: AA learns it on sight. Other steps meanwhile; trying it again in 10 min. !!!',
+                nm, zname(st.zone), nm))
+            ok = true
+        elseif st.k == 'kill' then
             local before = (N.pf_where(st.item).n)
             N.pf_say(PF, string.format('step %d: kill %s (%s) for %s%s.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone), N.pops_pretty(PF.P.iname[st.item]),
                 N.pf_wait_txt(PF, st)))
@@ -15692,6 +15709,34 @@ function N.vw_start(ctx, T, reply, more, goal)
     coroutine.schedule(function() N.vw_loop(V) end, 0)
 end
 function aa_farm_command(ctx, words, reply)
+    -- v8.48: aa farm spot <mob> -- your target's spot (that mob), else where you stand, kept
+    -- as a spawn spot of <mob> in this zone (data/mobs/<zone>.lua, shipped at release)
+    if (words and words[1] or ''):lower() == 'spot' then
+        local nm = table.concat(words, ' ', 2)
+        local tg = windower.ffxi.get_mob_by_target('t')
+        local me = windower.ffxi.get_mob_by_target('me')
+        if nm == '' and tg and tg.spawn_type == 16 then nm = tg.name end
+        if nm == '' or not (me and me.x) then return reply(my_name() .. ': aa farm spot <mob name> -- stand where it spawns, or target one.') end
+        local Z = N.ml_zone()
+        local e = Z.data.by[nm:lower()]
+        if not e then
+            e = {name = nm, zone = Z.zone, flags = '', ids = {}, idl = {}, spots = {}, roam = {}, timed = 0, new = true}
+            Z.data.list[#Z.data.list + 1] = e; Z.data.by[nm:lower()] = e
+        end
+        local src = (tg and tg.spawn_type == 16 and tg.name:lower() == e.name:lower()) and tg or me
+        local l = N.ml_l(Z, e.name)
+        if src == tg and not e.ids[tg.id] then
+            e.ids[tg.id] = true; e.idl[#e.idl + 1] = tg.id
+            l.ids = (l.ids ~= '' and (l.ids .. ',') or '') .. tg.id
+        end
+        e.spots[#e.spots + 1] = {x = src.x, y = src.y, z = src.z, learned = true}
+        l.spots = (l.spots ~= '' and (l.spots .. ';') or '') .. string.format('%d,%d,%d', math.floor(src.x + 0.5), math.floor(src.y + 0.5), math.floor((src.z or 0) + 0.5))
+        Z.dirty = true
+        pcall(N.ml_save)
+        if N.PF then N.PF.nodata = nil end   -- tried again right away
+        return reply(string.format('%s: %s -- spawn spot (%d, %d) kept for %s (%d spot%s now); aa farm %s works from here.', my_name(), e.name,
+            math.floor(src.x + 0.5), math.floor(src.y + 0.5), zname(Z.zone), #e.spots, #e.spots == 1 and '' or 's', e.name))
+    end
     AA_TRUST_HOLD = os.clock() + 8   -- v7.90: until the farm knows whether it travels first
     do   -- v8.02: Instant Warp scrolls first, when a Curio Vendor Moogle is right here
         local a1 = (words and words[1] or ''):lower()
