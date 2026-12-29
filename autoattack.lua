@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.19'
+_addon.version  = '8.20'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17906,6 +17906,9 @@ v8.19 - Farm / red proc Trust sets, softer red procs (Mark, 12-28: "when trusts
           hands, legs, feet in that order; GearSwap paused for them). Your HP
           under nav.redproc_safe_hp (50%): all of it back on and left on. Back
           on when the red proc ends / the fight is over.
+v8.20 - Red proc armor at 5% (Mark, 12-28: "lets change that to if WS does over 5%
+        dmg... and try that out"): a red proc weapon skill that takes more than
+        5% off the NM (nav.redproc_ws_pct, was 10) takes two more armor pieces off.
 ]]
 
 

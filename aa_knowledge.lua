@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.19 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +6 new
+-- AutoAttack group skillchain knowledge (master) v8.20 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +4 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.19",
+version = "8.20",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -59,7 +59,7 @@ ws = {
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 2, a = 0.488, t = 1795947820},
     ["Red Lotus Blade"] = {n = 34, a = 0.810, t = 0},
-    ["Rudra's Storm"] = {n = 1773525, a = 10.458, t = 1798515023},
+    ["Rudra's Storm"] = {n = 1773527, a = 10.368, t = 1798516420},
     ["Savage Blade"] = {n = 37931, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 10, a = 0.851, t = 1796097577},
     ["Seraph Strike"] = {n = 27, a = 0.280, t = 0},
@@ -741,6 +741,7 @@ wsm = {
     ["Rudra's Storm@Bugbear Bondman"] = {n = 11, a = 14.757, t = 1798429601},
     ["Rudra's Storm@Bugbear Strongman"] = {n = 1, a = 13.474, t = 1798421330},
     ["Rudra's Storm@Capricornus"] = {n = 1, a = 8.002, t = 1798494500},
+    ["Rudra's Storm@Chesma"] = {n = 1, a = 7.800, t = 1798516163},
     ["Rudra's Storm@Cursed Weapon"] = {n = 1, a = 13.409, t = 1798507803},
     ["Rudra's Storm@Demisang Deleterious"] = {n = 9, a = 5.929, t = 1797069320},
     ["Rudra's Storm@Demon Befouler"] = {n = 1, a = 11.854, t = 1798510326},
@@ -769,6 +770,7 @@ wsm = {
     ["Rudra's Storm@Spikehelm Argok"] = {n = 13, a = 10.660, t = 0},
     ["Rudra's Storm@Sunderclaw"] = {n = 2, a = 6.082, t = 1798489216},
     ["Rudra's Storm@Tablilla"] = {n = 2, a = 16.953, t = 1796081846},
+    ["Rudra's Storm@Tammuz"] = {n = 1, a = 7.739, t = 1798516420},
     ["Rudra's Storm@Tethys"] = {n = 26, a = 12.720, t = 0},
     ["Rudra's Storm@Tikbalang"] = {n = 1, a = 9.321, t = 1798514939},
     ["Rudra's Storm@Yacumama"] = {n = 5, a = 10.984, t = 1798502723},
@@ -1670,7 +1672,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 12},
-  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85577},
+  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85579},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 10},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 4},
@@ -2021,6 +2023,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Bugbear Bondman", 11},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Bugbear Strongman", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Capricornus", 1},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Chesma", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Cursed Weapon", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Demisang Deleterious", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Demon Befouler", 1},
@@ -2048,6 +2051,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Smilodon", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Sunderclaw", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Tablilla", 2},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Tammuz", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Tikbalang", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Yacumama", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Savage Blade@Locus Dire Bat", 1373},

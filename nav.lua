@@ -9344,7 +9344,7 @@ function aa_redproc_tick()
     if R.fired_t then
         -- v8.19: how much that WS took off the NM
         local drop = (R.hp0 or t.hpp or 0) - (t.hpp or 0)
-        if drop > (tonumber(opt('redproc_ws_pct')) or 10) and not R.done then N.rp_strip(R, 2, drop) end
+        if drop > (tonumber(opt('redproc_ws_pct')) or 5) and not R.done then N.rp_strip(R, 2, drop) end   -- v8.20 (Mark: "lets change that to if WS does over 5% dmg")
         R.k, R.fired_t = R.k + 1, nil
     end
     local e = R.tries[R.k]
@@ -9402,7 +9402,7 @@ end
 -- un-equip 2 gear pieces to do less damage. Continue this for main pieces (head,
 -- body, hands, legs, feet) so that we can get all red proc attempts in twice. If
 -- dmg taken by character gets dangerous, put gear back on. Put gear back on after
--- fight is over"): nav.redproc_ws_pct (10), nav.redproc_safe_hp (50)
+-- fight is over"): nav.redproc_ws_pct (10; v8.20: 5), nav.redproc_safe_hp (50)
 N.RP_ARMOR = {{4, 'head'}, {5, 'body'}, {6, 'hands'}, {7, 'legs'}, {8, 'feet'}}
 function N.rp_strip(R, n, drop)
     if R.no_strip then return end
