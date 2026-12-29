@@ -11663,6 +11663,17 @@ function N.aby_prep(PF, st)
     if left and ((boundary and left < need) or left < vmin) then
         N.pf_say(PF, string.format('visitant status: %d min left, a loop takes about %d -- %s.', math.floor(left / 60), math.floor(need / 60),
             N.trav_held() > 0 and 'topping it up' or 'no traverser stones: out for more, then back in'))
+        -- v9.08 (Mark, 12-29 15:21: "warp out to restock because time is low and out of pots"):
+        -- low on Prism Powder / Silent Oil (nav.pots_low) as well: out for pots and stones, back in
+        if N.restock_need and N.restock_need() and os.clock() - (PF.restock_t or -9999) >= 1800 then
+            PF.restock_t = os.clock()
+            N.aby_loud(PF, string.format('visitant time low (%d min) and low on Prism Powder / Silent Oil -- out to restock pots and traverser stones, then back in', math.floor(left / 60)))
+            N.restock_trip(PF.ctx, PF.reply, function() return N.PF == PF and PF.on end)
+            if not (N.PF == PF and PF.on) then return end
+            N.aby_stones(PF)
+            PF.vis_zone = nil
+            return N.aby_prep(PF, st)
+        end
         local topped = false
         if N.trav_held() > 0 then
             N.aby_visitant(PF, true)
@@ -15215,7 +15226,10 @@ function N.rf_stop(why)
     -- v8.44 (12-29 00:48: "farm nm:Adze stopped (Adze is dead)" then "pop farm Glavoid
     -- Shell stopped (//aa stop)"): the aa stop sent here ended the pop farm around it
     if N.PF and N.PF.on then N.PF.keep_t = os.clock() + 3 end
-    windower.send_command('aa stop')
+    -- v9.08 (Mark, 12-29 15:21: "its stuck taking hits from Vermes Carnium,, while trying to go to
+    -- the next step"): the Glavoid step ended 0.3 s into the fight with the Vermes Carnium on you
+    -- (15:20:52) and its aa stop ended that fight too -- AA stood there being hit. Not while one is on
+    if not N.DEFEND then windower.send_command('aa stop') end
     if F.reply then F.reply(string.format('%s: farm %s stopped (%s) -- %d mob%s, %d lap%s.', my_name(), F.name, why or 'aa farm stop',
         F.kills or 0, (F.kills or 0) == 1 and '' or 's', F.laps or 0, (F.laps or 0) == 1 and '' or 's')) end
     return true
@@ -16669,9 +16683,16 @@ function N.pf_defend_tick()
         send('aa pull')
         local t0, gone = os.clock(), nil
         local function going() return (PF and PF.on and N.PF == PF) or (N.RF and N.RF.on) end
+        local again = os.clock()
         while going() and os.clock() - t0 < 300 do
             coroutine.sleep(1)
             local m = windower.ffxi.get_mob_by_id(mob.id)
+            -- v9.08: AutoAttack stopped under it (a step's end): on again, on that mob
+            if m and m.valid_target and (m.hpp or 0) > 0 and aa_running and not aa_running() and os.clock() - again > 3 then
+                again = os.clock()
+                if aa_whitelist_set then pcall(aa_whitelist_set, {mob.id}) end
+                send('aa pull')
+            end
             if not m or not m.valid_target or (m.hpp or 0) == 0 then
                 gone = gone or os.clock()
                 if os.clock() - gone > 2 then break end

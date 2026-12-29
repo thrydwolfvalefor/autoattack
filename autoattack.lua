@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.07'
+_addon.version  = '9.08'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18545,6 +18545,13 @@ v9.07 - No weapon skills into a heal (Mark, 12-29: "I notice that Glavoid absorb
         until a few s after, hits heal it (an Upheaval healed 41,147). Such moves are
         learned per mob (a hit "recovers" within 15 s; shipped; Glavoid's two seeded) and
         weapon skills -- red proc ones too -- are held from the "readies" to 7 s after.
+v9.08 - The fight with a mob on you isn't stopped by a step ending; restock when time and
+        pots are both low (Mark, 12-29: "its stuck taking hits from Vermes Carnium,, while
+        trying to go to the next step.. need to kill it, then warp out to restock because
+        time is low and out of pots"): the Glavoid step's own stop ended that fight 0.3 s
+        in; now a step's end sends no aa stop while one is on, and the fight turns AA
+        back on if anything stops it. Visitant time low and pots low: out to the Curio
+        Vendor Moogle and Joachim, then back in.
 ]]
 
 
