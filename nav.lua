@@ -10349,6 +10349,22 @@ function N.pf_mob(name, maxd)
     return best, bd
 end
 -- one route farm (kill / camp step): start it, wait for <until_fn> or the farm to end
+-- v8.88 (Mark, 12-29 12:34: "visitant status has worn off, so now I am locked out of abyssea
+-- for an hour... that needs to be handled when player is down to 10-15 min left or so..
+-- teleport back to camp, extend, or if can't extend anymore,, then warp out.. get new
+-- traverser stones and start the loop over"): the time was only looked at when a step
+-- began, and the Hieracosphinx step ran on to 7 min left; then AA set off on foot for a
+-- Surveyor 975y away. Now: 15 min or less (nav.aby_vis_min) ends a kill / camp step
+-- between fights; the Surveyor is reached by conflux when far; no stones, or the
+-- top-up didn't take: out to Joachim for stones, back in, the loop goes on
+function N.pf_vis_low(PF)
+    if not (N.SURVEYOR and N.SURVEYOR[zone_id()]) or not N.st_buff(285) then return false end
+    local l = N.vis_left() or (N.AB_VIS_END and math.max(0, N.AB_VIS_END - os.clock())) or nil
+    if not l then return false end
+    local p = windower.ffxi.get_player()
+    if p and p.status == 1 then return false end   -- the fight on now first
+    return l <= (tonumber(opt('aby_vis_min')) or 15) * 60
+end
 function N.pf_farm(PF, start, until_fn)
     if N.RF.on then N.rf_stop('pop farm: next step') end
     if not start() then return false, 'not in the mob lists' end
@@ -10358,6 +10374,10 @@ function N.pf_farm(PF, start, until_fn)
     while PF.on and N.RF == F and F.on do
         coroutine.sleep(2)
         if until_fn and until_fn() then N.rf_stop('pop farm: got it'); break end
+        if N.pf_vis_low(PF) then   -- v8.88
+            N.pf_say(PF, 'visitant time is low -- leaving this step to top it up; back to it after.')
+            N.rf_stop('pop farm: visitant time low'); break
+        end
     end
     PF.rf = nil
     return PF.on
@@ -10983,6 +11003,13 @@ function N.aby_visitant(PF, top)
     local sp = N.SURVEYOR[z]
     if not sp then return false end
     N.pf_say(PF, 'visitant status first -- to the Conflux Surveyor.')
+    do   -- v8.88: 975y on foot at 12:26 -- by conflux when it is far
+        local m = windower.ffxi.get_mob_by_target('me')
+        if m and m.x and math.sqrt((m.x - sp[1]) ^ 2 + (m.y - sp[2]) ^ 2) > 150 then
+            N.aby_hop(PF, sp[1], sp[2])
+            if not (N.PF == PF and PF.on) then return false end
+        end
+    end
     if not N.aby_walk_npc(PF, z, sp[1], sp[2], 'Conflux Surveyor') then N.pf_say(PF, 'did not get to the Conflux Surveyor.'); return false end
     local w, why = N.npc_open('Conflux Surveyor')
     if not w then N.pf_say(PF, tostring(why)); return false end
@@ -11327,11 +11354,18 @@ function N.aby_prep(PF, st)
         PF.loop_have, PF.loop_start = PF.have, os.clock()
     end
     local need = math.max((tonumber(opt('aby_loop_min')) or 45) * 60, PF.loop_secs or 0)
-    if left and ((boundary and left < need) or left < 600) then
+    local vmin = (tonumber(opt('aby_vis_min')) or 15) * 60   -- v8.88: was 10 min
+    if left and ((boundary and left < need) or left < vmin) then
         N.pf_say(PF, string.format('visitant status: %d min left, a loop takes about %d -- %s.', math.floor(left / 60), math.floor(need / 60),
             N.trav_held() > 0 and 'topping it up' or 'no traverser stones: out for more, then back in'))
+        local topped = false
         if N.trav_held() > 0 then
             N.aby_visitant(PF, true)
+            local l2 = N.vis_left() or (N.AB_VIS_END and math.max(0, N.AB_VIS_END - os.clock())) or 0
+            topped = l2 > vmin
+            if not topped then N.aby_loud(PF, string.format('visitant status not topped up (%d min left)', math.floor(l2 / 60))) end
+        end
+        if topped or not (N.PF == PF and PF.on) then
         elseif os.clock() - (PF.restock_t or -9999) < 1800 then
             N.aby_loud(PF, 'visitant time low and no traverser stones to claim yet -- going on with what is left')
         else

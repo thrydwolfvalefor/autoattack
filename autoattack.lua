@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.87'
+_addon.version  = '8.88'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18413,6 +18413,14 @@ v8.87 - Fights back in a pop farm; un-sticking asks the mesh again (Mark, 12-29:
         goes on ("<mob> is attacking you -- fighting it before going on"). A stuck
         walk now asks the mesh for a new way after every 2 angle tries (4 at most),
         from where you are, not once only.
+v8.88 - Visitant time looked after during a step (Mark, 12-29: "visitant status has worn
+        off, so now I am locked out of abyssea for an hour... that needs to be
+        handled when player is down to 10-15 min left or so.. teleport back to camp,
+        extend, or if can't extend anymore,, then warp out.. get new traverser stones
+        and start the loop over"): 15 min or less (nav.aby_vis_min) ends a kill /
+        camp step between fights; the Conflux Surveyor is reached by conflux when
+        more than 150y off (was on foot, 975y); no stones, or the top-up didn't take:
+        out to Joachim for stones, back in, the loop goes on.
 ]]
 
 
