@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.15'
+_addon.version  = '8.16'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17864,6 +17864,13 @@ v8.15 - Standing still for Sneak / Invisible (Mark, 12-28: "we need to make sure
         until you've stopped moving before the oil / powder / spell, and AA's
         walks hold still until it's done. A Silent Oil used while Invisible is
         on drops Invisible (20:03:33) -- it is put back right after.
+v8.16 - Yacumama in all 4 zones (Mark, 12-28: "make sure that farming for VWNMs
+        like Yacumama are also updated to use all 4 zones.. because that will
+        cut the time needed from 8+ hours to 2+ hours for the Trials (8
+        kills)"): the San d'Oria area's Voidwalkers (Quagmire Pugil, Sunderclaw,
+        Yacumama, Capricornus, Krabkatoa) are hunted in East Ronfaure, East
+        Ronfaure [S], Jugner Forest and Jugner Forest [S] -- each with its own
+        hour (v8.05). The other areas already had all their zones.
 ]]
 
 

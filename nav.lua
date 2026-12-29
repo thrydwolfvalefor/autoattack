@@ -13801,7 +13801,10 @@ N.VW_KI = {clear = 1253, colorful = 1254, blue = 1255, orange = 1256, brown = 12
 -- v7.84: San d'Oria's in East Ronfaure and East Ronfaure [S] only (Mark: "lets
 -- focus on the NMs in East Ronfaure & (S)")
 N.VW_GROUPS = {
-    {key = "San d'Oria", zones = {101, 81}, t3 = 'blue',
+    -- v8.16 (Mark, 12-28: "make sure that farming for VWNMs like Yacumama are also
+    -- updated to use all 4 zones.. because that will cut the time needed from 8+
+    -- hours to 2+ hours for the Trials"): + Jugner Forest, Jugner Forest [S]
+    {key = "San d'Oria", zones = {101, 81, 104, 82}, t3 = 'blue',
         {'Quagmire Pugil', 'Sunderclaw'}, {'Yacumama', 'Capricornus'}, {'Krabkatoa'}},
     {key = 'Bastok', zones = {106, 109, 88, 90}, t3 = 'orange',
         {'Ground Guzzler', 'Globster'}, {'Shoggoth', 'Lamprey Lord'}, {'Blobdingnag'}},
