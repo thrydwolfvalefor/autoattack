@@ -9815,6 +9815,7 @@ function N.rp_hint_apply(R)
     local names = {}
     for _, e in ipairs(mine) do names[#names + 1] = e.name end
     for _ = 1, n do for _, e in ipairs(mine) do R.tries[#R.tries + 1] = e end end
+    R.hint_names, R.hint_n, R.hint_cnt = names, n, {}   -- v8.99: for the status line
     N.rp_say(R, string.format('abyssite hint: %s weapon skills -- only %s from now on (%d more), then full damage%s.', R.hint,
         table.concat(names, ', '), n * #mine, #missing > 0 and string.format(' (%s: not yours)', table.concat(missing, ' / ')) or ''))
 end
@@ -9919,6 +9920,7 @@ function aa_redproc_tick()
     -- v8.72 (Adze, 12-29 03:41:48: "Shadowhammer is unable to use weapon skills." -- Amnesia
     -- from its Insipid Nip): a WS that didn't go off is no try -- the same one again
     if R.fired_t and R.ws_failed then
+        if R.hint_cnt and R.last_ws and (R.hint_cnt[R.last_ws] or 0) > 0 then R.hint_cnt[R.last_ws] = R.hint_cnt[R.last_ws] - 1 end   -- v8.99: not a try
         R.fired_t, R.ws_failed = nil, nil
         R.amnesia_t = now + 3
     end
@@ -9978,8 +9980,21 @@ function aa_redproc_tick()
         local idx = (R.k - 1) % per + 1
         -- v8.46 (Mark, 12-29: "lets try a status update like this: red proc attempt 14/50:
         -- Seraph Blade (sword) - (round2)")
+        if R.hint_names and R.hint_cnt then
+            -- v8.99 (Mark, 12-29 14:41: "once a weakness is known on an NM, whats with the 'x/13:' I
+            -- would want more focused data on which WS are being tried, and how many of each have
+            -- been tried thus far, and how many until we give up on red proc... something like:
+            -- Weakness Dark, trying red proc 4 more times: x/3 Sunburst, x/3 WS2, x/3 WS3")
+            R.hint_cnt[e.name] = (R.hint_cnt[e.name] or 0) + 1
+            local parts = {}
+            for _, nm in ipairs(R.hint_names) do parts[#parts + 1] = string.format('%d/%d %s', R.hint_cnt[nm] or 0, R.hint_n, nm) end
+            local left = #R.tries - R.k
+            N.rp_say(R, string.format('weakness %s -- %s now; %s; %d more red proc tr%s, then full damage.', tostring(R.hint),
+                e.name, table.concat(parts, ', '), left, left == 1 and 'y' or 'ies'))
+        else
         N.rp_say(R, string.format('red proc attempt %d/%d: %s (%s) - (round%d)', R.k, #R.tries, e.name,
             N.rp_skname(e.skill):lower(), rnd))
+        end
         dbg(string.format('redproc: %s on %s, %d of %d you can do, %d in all, %d%% HP left.', e.name, tostring(R.mname), idx, per, #N.rp_red(), t.hpp or 0))
     end
     return true

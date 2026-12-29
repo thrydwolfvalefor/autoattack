@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.98 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +0 new
+-- AutoAttack group skillchain knowledge (master) v8.99 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +18 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.98",
+version = "8.99",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -60,16 +60,16 @@ ws = {
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 14, a = 0.850, t = 1798540802},
-    ["Red Lotus Blade"] = {n = 55, a = 0.898, t = 1798578986},
+    ["Red Lotus Blade"] = {n = 56, a = 0.893, t = 1798580191},
     ["Rudra's Storm"] = {n = 1773534, a = 10.198, t = 1798524994},
     ["Savage Blade"] = {n = 37931, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 36, a = 1.001, t = 1798578995},
     ["Seraph Strike"] = {n = 51, a = 0.801, t = 1798579010},
-    ["Shadow of Death"] = {n = 74, a = 0.844, t = 1798567015},
+    ["Shadow of Death"] = {n = 78, a = 0.881, t = 1798580396},
     ["Shadowstitch"] = {n = 2, a = 1.825, t = 1798514441},
     ["Shark Bite"] = {n = 297406, a = 7.670, t = 0},
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
-    ["Sunburst"] = {n = 35, a = 0.604, t = 1798570791},
+    ["Sunburst"] = {n = 39, a = 0.629, t = 1798580375},
     ["Ukko's Fury"] = {n = 1152740, a = 14.032, t = 1798273163},
     ["Upheaval"] = {n = 1007372, a = 19.759, t = 1798580044},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
@@ -789,7 +789,7 @@ wsm = {
     ["Red Lotus Blade@Grandgousier"] = {n = 4, a = 0.777, t = 1795949854},
     ["Red Lotus Blade@Ironclad Sunderer"] = {n = 2, a = 0.959, t = 1798537156},
     ["Red Lotus Blade@Minhocao"] = {n = 2, a = 0.709, t = 1798531201},
-    ["Red Lotus Blade@Muscaliet"] = {n = 5, a = 0.666, t = 1798577580},
+    ["Red Lotus Blade@Muscaliet"] = {n = 6, a = 0.655, t = 1798580191},
     ["Red Lotus Blade@Ningishzida"] = {n = 3, a = 0.092, t = 1795850567},
     ["Red Lotus Blade@Pantagruel"] = {n = 2, a = 0.781, t = 1796097565},
     ["Rudra's Storm@Apex Bats"] = {n = 56091, a = 8.200, t = 0},
@@ -862,7 +862,7 @@ wsm = {
     ["Shadow of Death@Ironclad Sunderer"] = {n = 1, a = 0.827, t = 1798537003},
     ["Shadow of Death@La Theine Liege"] = {n = 23, a = 1.022, t = 1798277694},
     ["Shadow of Death@Minhocao"] = {n = 2, a = 0.587, t = 1798531265},
-    ["Shadow of Death@Muscaliet"] = {n = 6, a = 1.082, t = 1798550953},
+    ["Shadow of Death@Muscaliet"] = {n = 10, a = 1.211, t = 1798580396},
     ["Shadow of Death@Ningishzida"] = {n = 2, a = 0.497, t = 1795847704},
     ["Shadow of Death@Pantagruel"] = {n = 2, a = 0.724, t = 1796097601},
     ["Shadowstitch@Erebus"] = {n = 2, a = 1.825, t = 1798514441},
@@ -880,7 +880,7 @@ wsm = {
     ["Sunburst@Ironclad Sunderer"] = {n = 1, a = 0.880, t = 1798537084},
     ["Sunburst@La Theine Liege"] = {n = 1, a = 0.754, t = 1798276883},
     ["Sunburst@Minhocao"] = {n = 6, a = 0.276, t = 1798566043},
-    ["Sunburst@Muscaliet"] = {n = 5, a = 0.903, t = 1798550940},
+    ["Sunburst@Muscaliet"] = {n = 9, a = 0.879, t = 1798580375},
     ["Sunburst@Ningishzida"] = {n = 4, a = 0.253, t = 1795847762},
     ["Ukko's Fury@Abject Acuex"] = {n = 42, a = 18.420, t = 0},
     ["Ukko's Fury@Abject Leech"] = {n = 2950, a = 17.948, t = 1798272125},
@@ -1773,16 +1773,16 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 14},
-  {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 33},
+  {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 34},
   {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85586},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 36},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 28},
-  {"Shadowhammer", "ws", "Shadowhammer", "Shadow of Death", 31},
+  {"Shadowhammer", "ws", "Shadowhammer", "Shadow of Death", 35},
   {"Shadowhammer", "ws", "Shadowhammer", "Shadowstitch", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Shark Bite", 4246},
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
-  {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 35},
+  {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 39},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7107},
   {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6643},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
@@ -2171,7 +2171,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Red Lotus Blade@Grandgousier", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Red Lotus Blade@Ironclad Sunderer", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Red Lotus Blade@Minhocao", 2},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Red Lotus Blade@Muscaliet", 5},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Red Lotus Blade@Muscaliet", 6},
   {"Shadowhammer", "wsm", "Shadowhammer", "Red Lotus Blade@Ningishzida", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Red Lotus Blade@Pantagruel", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Apex Bats", 3106},
@@ -2242,7 +2242,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Shadow of Death@Ironclad Sunderer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Shadow of Death@La Theine Liege", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Shadow of Death@Minhocao", 2},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Shadow of Death@Muscaliet", 6},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Shadow of Death@Muscaliet", 10},
   {"Shadowhammer", "wsm", "Shadowhammer", "Shadow of Death@Ningishzida", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Shadow of Death@Pantagruel", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Shadowstitch@Erebus", 2},
@@ -2260,7 +2260,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Ironclad Sunderer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@La Theine Liege", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Minhocao", 6},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Muscaliet", 5},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Muscaliet", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Ningishzida", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Abject Acuex", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Abject Leech", 57},

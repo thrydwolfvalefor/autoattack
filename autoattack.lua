@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.98'
+_addon.version  = '8.99'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18502,6 +18502,12 @@ v8.98 - NM kills kept (Mark, 12-29: "I don't think its tracking NM kills right i
         kept on disk with its time; a farm started later -- after a reload too -- waits
         out its respawn from that kill ("Minhocao was killed at 14:34 -- back in about
         N min") and does the other steps meanwhile.
+v8.99 - Red proc status once the weakness is known (Mark, 12-29: "I would want more
+        focused data on which WS are being tried, and how many of each have been tried
+        thus far, and how many until we give up on red proc... something like: Weakness
+        Dark, trying red proc 4 more times: x/3 Sunburst, x/3 WS2, x/3 WS3"): after the
+        Abyssite hint each try says: "weakness dark -- Sunburst now; 2/4 Sunburst, 1/4
+        Shadow of Death; 5 more red proc tries, then full damage."
 ]]
 
 
