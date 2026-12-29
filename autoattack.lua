@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.61'
+_addon.version  = '8.62'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18213,6 +18213,14 @@ v8.61 - Horst's menu answers learned and replayed (Mark, 12-29: "still not
         NPC are kept with where they took you, and AA sends exactly those next
         time (2 s into the menu). At Horst with none kept yet, the menu stays open
         for you to pick once -- AA says so, loudly.
+v8.62 - Visitant status: the farm waits for you instead of stopping (Mark, 12-29: "i
+        also just had to get visitant status by hand, and then extend by hand"):
+        AA's answer to the Conflux Surveyor is the same as yours and the server
+        still ignored it. Until that is found, when AA's answer doesn't take, it
+        opens the menu for you, waits up to 3 min for your pick (and your
+        extension) and carries on by itself. Every menu packet to and from the
+        Conflux Surveyor, Joachim and Horst (yours and AA's) goes to the debug log
+        to find the difference.
 ]]
 
 

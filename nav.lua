@@ -10545,6 +10545,25 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
         say('learned the Conflux Surveyor\'s visitant answers -- AA gets visitant status by itself from now on.')
     end, 0)
 end)
+-- v8.62: every menu packet to / from the Conflux Surveyor, Joachim and Horst (yours and AA's)
+-- goes to the debug log as hex, to find what makes the server take yours and not AA's
+N.SNIFF_NPC = {['Conflux Surveyor'] = true, ['Joachim'] = true, ['Horst'] = true}
+function N.sniff_hex(s) return (tostring(s or ''):gsub('.', function(c) return string.format('%02X', c:byte()) end)) end
+windower.register_event('outgoing chunk', function(id, data, modified, injected)
+    if id ~= 0x05B and id ~= 0x05C and id ~= 0x01A and id ~= 0x016 then return end
+    local ok, p = pcall(packets.parse, 'outgoing', data)
+    local idx = ok and p and (p['Target Index'] or p['Target index'])
+    local mob = idx and windower.ffxi.get_mob_by_index(idx)
+    if id ~= 0x016 and not (mob and N.SNIFF_NPC[mob.name]) then return end
+    if id == 0x016 and os.clock() - (N.SNIFF_T or -99) > 30 then return end
+    if id ~= 0x016 then N.SNIFF_T = os.clock() end
+    dbg(string.format('sniff out 0x%03X %s %s: %s', id, injected and 'AA' or 'you', tostring(mob and mob.name or ''), N.sniff_hex(data)))
+end)
+windower.register_event('incoming chunk', function(id, data)
+    if os.clock() - (N.SNIFF_T or -99) > 30 then return end
+    if id ~= 0x034 and id ~= 0x032 and id ~= 0x052 and id ~= 0x05C and id ~= 0x033 then return end
+    dbg(string.format('sniff in 0x%03X: %s', id, N.sniff_hex(data:sub(1, 64))))
+end)
 N.SURVEYOR = {[15] = {133, -824}, [45] = {1, -682}, [132] = {-470, 786}, [215] = {-147, -176}, [216] = {642, 321},
     [217] = {-316, 684}, [218] = {411, 331}, [253] = {-222, -526}, [254] = {-530, -778}}
 -- v8.37: visitant time left (s): the buff timer, else the end time kept on disk; 0 = no status
@@ -10641,11 +10660,27 @@ function N.aby_visitant(PF, top)
     N.AB_VIS_END = os.clock() + math.min(7200, cur + stones * per)   -- v8.29
     N.used['@visitant_end'] = os.time() + math.min(7200, cur + stones * per); pcall(save_char)   -- v8.37
     if not N.st_buff(285) then
-        -- v8.34 (Mark, 12-29: "failed to get visitant status ... let me know if you need me
-        -- to do it with the menu once"): no status -> stop here, LOUD; your answers are learned
-        N.aby_loud(PF, 'NO VISITANT STATUS from the Conflux Surveyor -- please get it from him by hand once (AA learns your answers), then aa farm again')
-        N.pf_stop('no visitant status')
-        return false
+        -- v8.62 (Mark, 12-29 03:00: "i also just had to get visitant status by hand, and then
+        -- extend by hand"): AA's answer (02:59:11, menu 2001 option 2, 0 stones) is the very
+        -- one you gave (02:59:33) and the server still ignored it. Until the difference is
+        -- found (every packet of these menus goes to the debug log now), the farm doesn't
+        -- stop: the menu is opened for you, AA waits up to 3 min for visitant status (your
+        -- pick, then your extension if you add stones) and carries on by itself.
+        N.aby_loud(PF, 'pick visitant status in the Conflux Surveyor menu now (then talk to him again to add stones if you want) -- AA waits up to 3 min and carries on')
+        N.npc_open('Conflux Surveyor')
+        local t3 = os.clock()
+        while N.PF == PF and PF.on and os.clock() - t3 < 180 and not N.st_buff(285) do coroutine.sleep(0.5) end
+        if not N.st_buff(285) then
+            N.aby_loud(PF, 'NO VISITANT STATUS from the Conflux Surveyor -- aa farm stopped')
+            N.pf_stop('no visitant status')
+            return false
+        end
+        local t4 = os.clock()   -- a little time for the second talk (stones)
+        while N.PF == PF and PF.on and os.clock() - t4 < 25 do coroutine.sleep(0.5) end
+        local l = N.vis_left()
+        if l and l > 0 then N.AB_VIS_END = os.clock() + l; N.used['@visitant_end'] = os.time() + l; pcall(save_char) end
+        N.pf_say(PF, string.format('visitant status: %s min -- going on.', l and tostring(math.floor(l / 60)) or '?'))
+        return true
     end
     N.pf_say(PF, string.format('visitant status: %d min%s%s (Atma left as it is).', math.floor(math.min(7200, cur + stones * per) / 60),
         cur > 0 and string.format(' -- %d min reused', math.floor(cur / 60)) or '', stones > 0 and string.format(', %d stone%s used', stones, stones == 1 and '' or 's') or ''))
