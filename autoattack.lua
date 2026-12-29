@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.32'
+_addon.version  = '8.33'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18008,6 +18008,12 @@ v8.32 - Horst's teleport not unlocked (Mark, 12-29: "it got stuck trying to talk
         and the next best way in (that teleport is known locked from then on).
         The cursor tries at Joachim (Game Table, Ramicharaux) stop once AA is
         next to him -- he and Horst are talked to by packet, not the cursor.
+v8.33 - Learned when you take it by hand (Mark, 12-29: "it says that abyssea
+        tarongi travel is not unlocked with HORST. It is though. Maybe you need to
+        monitor the conversation while I select it?"): pick a destination at a
+        warp NPC (Horst, a Home Point, a Survival Guide ...) yourself and get moved
+        -- AA keeps it as unlocked ("unlocked:<map>:<place>"), whatever the menu's
+        unlock bits said, and uses it from then on.
 ]]
 
 

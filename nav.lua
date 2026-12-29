@@ -792,6 +792,8 @@ local function load_char()
 end
 N.reload_char = load_char
 local function locked(e)
+    -- v8.33: a destination you took by hand at that warp NPC is open, whatever its menu bits say
+    if N.learned and e.map and e.zone_name and N.learned['unlocked:' .. e.map .. ':' .. e.zone_name] then return false end
     local set = N.locked[e.map]
     if not set then return nil end   -- never seen this kind of menu: unknown
     if set[e.zone_name] then return true end
@@ -2657,6 +2659,7 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
         local am = N.maps.abyssea
         if not (am and am.abyssea_zones and am.abyssea_zones:contains(z)) then wm = nil end
     end
+    if wm and not injected then N.mapchoice = {map = wm, name = mob.name, zone = z, t = os.clock()} end   -- v8.33
     if wm or map_of_npc(mob.name, 'enter') or map_of_npc(mob.name, 'exit') then return end
     -- v5.32: every step of this menu (an "update" step like buying, then the
     -- final choice), so a menu of several steps can be replayed
@@ -3562,6 +3565,26 @@ windower.register_event('zone change', function(new_id, old_id)
     if N.door_left then N.door_left() end   -- v5.46 (leaving the Mog House may come as a zone change)
     walk_stop(N.armed)
     N.armed = nil
+    -- v8.33 (Mark, 12-29: "it says that abyssea tarongi travel is not unlocked with
+    -- HORST. It is though. Maybe you need to monitor the conversation while I select
+    -- it?"): you picked a destination at a warp NPC by hand (Horst) and it moved you
+    -- -- that destination is open from now on ("unlocked:<map>:<place>", kept),
+    -- whatever AA read from the menu's unlock bits
+    do
+        local mc = N.mapchoice
+        N.mapchoice = nil
+        if mc and os.clock() - mc.t < 30 and new_id ~= mc.zone and N.learned then
+            local via = enter_dest(mc.map, 'enter', new_id)   -- an Abyssea Maw zone -> its Abyssea
+            for _, e in ipairs(BY_MAP[mc.map] or {}) do
+                if e.zone_name and (e.zone_id == new_id or (via and e.zone_id == via)) and not N.learned['unlocked:' .. mc.map .. ':' .. e.zone_name] then
+                    N.learned['unlocked:' .. mc.map .. ':' .. e.zone_name] = true
+                    pcall(save_learned)
+                    dbg(string.format('learned: %s takes you to %s -- open (taken by hand)', mc.name, e.zone_name))
+                    say(string.format('learned: %s -> %s is unlocked for you; AA uses it from now on.', mc.name, e.zone_name))
+                end
+            end
+        end
+    end
     local ch = N.choice
     N.choice = nil
     local fixed = ch and FIXED_ONLY[ch.zone .. ':' .. ch.name]   -- v5.24: "return from whence you came" isn't a route
