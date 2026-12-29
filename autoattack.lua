@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.04'
+_addon.version  = '8.05'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17772,6 +17772,18 @@ v8.04 - Review (Mark, 12-28: "review all AA functions, looking for logic issues,
         * the Voidwalker attack watch reads your party at most every 2 s and
           looks at a monster only when it hit one of yours (fights send many
           actions a second; each read made garbage)
+v8.05 - Voidwalker farm (Mark, 12-28):
+        * the hour is kept per zone ("Voidwalker NMs have a timer specific to
+          zone ... lets hit up the other 3 zones"): after a kill AA hunts it in
+          the area's next zone where it is up; only with every zone on its hour
+          does it wait, in the zone where it is back first
+        * aa farm Feuerunke 6 -- stops at 6 kills in all (the saved count)
+        * aa farm Feuerunke Erebus -- both (one abyssite must find both: the
+          same area and tier); a kill target counts for each
+        * low HP: under nav.farm_rest_hp (50%; 0 = off) AA rests (/heal) to
+          nav.farm_rest_full (90%) before the next /heal or walk; an attacker ends it
+        * aa farm history -- Voidwalker kills per day (14 days kept), how many
+          kills each abyssite upgrade took, and the zone timers running
 ]]
 
 

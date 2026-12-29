@@ -13574,7 +13574,7 @@ function N.vw_stop(why)
     if N.MW then windower.ffxi.run(false); N.MW = nil end
     windower.ffxi.run(false)
     if V.fighting and aa_whitelist_set then pcall(aa_whitelist_set, nil) end
-    if V.reply then V.reply(string.format('%s: farm %s stopped (%s) -- %d kill%s of it, %d other Voidwalker%s.', my_name(), V.target.name,
+    if V.reply then V.reply(string.format('%s: farm %s stopped (%s) -- %d kill%s of it, %d other Voidwalker%s.', my_name(), V.tname or V.target.name,
         tostring(why or 'stopped'), V.kills, V.kills == 1 and '' or 's', V.others, V.others == 1 and '' or 's')) end
     return true
 end
@@ -13625,7 +13625,7 @@ function N.vw_popped(V, before)
         if type(name) == 'string' and name ~= '' and not before[idx] then
             local m = windower.ffxi.get_mob_by_index(idx)
             if m and m.valid_target and (m.hpp or 0) > 0 and m.spawn_type == 16 and math.sqrt(m.distance or 9999) < 25
-               and ((p and m.claim_id == p.id) or N.VW_T[name:lower()] or name == V.target.name) then
+               and ((p and m.claim_id == p.id) or N.VW_T[name:lower()] or N.vw_is_t(V, name)) then
                 return m
             end
         end
@@ -13775,7 +13775,7 @@ function N.vw_fight(V, mob, plain)
     V.fighting = true
     do   -- v7.94 (Mark: "thats fine, sounds good"): the other one of the target's tier popped
         local vt = N.VW_T[tostring(mob.name):lower()]
-        if not plain and vt and vt.name ~= V.target.name and vt.tier == V.target.tier then
+        if not plain and vt and not N.vw_is_t(V, vt.name) and vt.tier == V.target.tier then
             N.vw_say(V, string.format('%s popped, not %s -- the same abyssite finds both and it is claimed to you, so it is fought; its kill can turn the %s Abyssite up too.',
                 mob.name, V.target.name, N.vw_kiname(V.target.g, vt.tier)))
         end
@@ -13806,15 +13806,23 @@ function N.vw_fight(V, mob, plain)
     end
     if dead then
         local nm = mob.name
-        if nm == V.target.name then
+        local tt = N.vw_is_t(V, nm)
+        N.vw_day(nm)   -- v8.05: kills per day
+        if tt then
             V.kills = V.kills + 1
             local k = 'vwkill:' .. nm
-            local n = tonumber(tostring(N.learned[k] or ''):match('^(%d+)')) or 0
+            local n = N.vw_count(nm)
             N.learned[k] = string.format('%d,%d', n + 1, os.time())
+            N.learned['vwz:' .. nm .. ':' .. zone_id()] = os.time()   -- v8.05: the hour is per zone
             if N.save_learned then pcall(N.save_learned) end
-            V.next_t = os.clock() + 3600
-            N.vw_say(V, string.format('%s killed (%d this farm, %d in all) -- it is back in 60:00.', nm, V.kills, n + 1))
+            N.vw_say(V, string.format('%s killed (%d this farm, %d in all) -- back in %s in 60:00%s.', nm, V.kills, n + 1, zname(zone_id()),
+                #V.zones > 1 and ' (each zone has its own hour)' or ''))
+            if V.goal and n + 1 >= V.goal then
+                tt.done = true
+                N.vw_say(V, string.format('%s: %d kills in all -- the target of %d is reached.', nm, n + 1, V.goal))
+            end
         else
+            if N.save_learned then pcall(N.save_learned) end
             V.others = V.others + 1
             N.vw_say(V, string.format('%s killed (%d Voidwalker%s this farm).', nm, V.others, V.others == 1 and '' or 's'))
         end
@@ -13830,6 +13838,14 @@ function N.vw_fight(V, mob, plain)
         if up then
             N.vw_say(V, string.format('the abyssite turned %s after %d kill%s -- tier %d from now on.', N.vw_kiname(g, up),
                 (tonumber(N.learned[tk]) or 0) + 1, (tonumber(N.learned[tk]) or 0) == 0 and '' or 's', up))
+            do   -- v8.05: how many kills each upgrade took (the last 10)
+                local uk = 'vwup:' .. g.key .. ':' .. tostring(V.hunt or 1)
+                local L = {}
+                for x in tostring(N.learned[uk] or ''):gmatch('%d+') do L[#L + 1] = x end
+                L[#L + 1] = tostring((tonumber(N.learned[tk]) or 0) + 1)
+                while #L > 10 do table.remove(L, 1) end
+                N.learned[uk] = table.concat(L, ',')
+            end
             N.learned[tk] = nil
             if N.save_learned then pcall(N.save_learned) end
         elseif V.hunt and V.hunt < V.target.tier then
@@ -13838,6 +13854,11 @@ function N.vw_fight(V, mob, plain)
             if N.save_learned then pcall(N.save_learned) end
             N.vw_say(V, string.format('the abyssite is still %s (%d kill%s of tier %d so far) -- hunting another.', N.vw_kiname(g, V.hunt),
                 V.tries, V.tries == 1 and '' or 's', V.hunt))
+        end
+        if V.goal then   -- v8.05: every target at its kill target -> done
+            local all = true
+            for _, x in ipairs(V.targets) do if not x.done then all = false end end
+            if all then N.vw_stop('kill target of ' .. V.goal .. ' reached') end
         end
     end
     return dead
@@ -13855,6 +13876,124 @@ function N.vw_goto_zone(V, z)
     V.going = nil
     if zone_id() ~= z then return false end
     coroutine.sleep(5)
+    return true
+end
+-- v8.05 (Mark, 12-28): several targets ("aa farm Feuerunke Erebus"), a kill target
+-- ("aa farm Feuerunke 6"), the hour kept per zone ("Voidwalker NMs have a timer
+-- specific to zone ... lets hit up the other 3 zones"), rest on low HP, history
+function N.vw_parse(words)
+    local w = {}
+    for _, x in ipairs(words or {}) do w[#w + 1] = tostring(x) end
+    local goal = nil
+    if #w > 1 and tonumber(w[#w]) then goal = math.floor(tonumber(w[#w])); w[#w] = nil end
+    if goal and goal < 1 then goal = nil end
+    local L, i = {}, 1
+    while i <= #w do
+        local hit = nil
+        for j = #w, i, -1 do
+            local vt = N.VW_T[table.concat(w, ' ', i, j):lower()]
+            if vt then hit = vt; i = j + 1; break end
+        end
+        if not hit then return nil end
+        local dup = false
+        for _, x in ipairs(L) do if x == hit then dup = true end end
+        if not dup then L[#L + 1] = hit end
+    end
+    if #L == 0 then return nil end
+    return L, goal
+end
+function N.vw_is_t(V, name)
+    for _, x in ipairs(V.targets or {}) do if x.name == name then return x end end
+end
+function N.vw_count(name) return tonumber(tostring(N.learned['vwkill:' .. name] or ''):match('^(%d+)')) or 0 end
+function N.vw_left(name, z)   -- seconds until it is back in zone z (nil = up)
+    local kt = tonumber(N.learned['vwz:' .. name .. ':' .. tostring(z)] or '')
+    local l = kt and (3600 - (os.time() - kt)) or nil
+    return (l and l > 0) and l or nil
+end
+-- nil = one of the targets (not done yet) is up in zone z; else the soonest it is
+-- (a "no light" there in the last 10 min counts as 10 min)
+function N.vw_zone_left(V, z)
+    local best, up = nil, false
+    for _, x in ipairs(V.targets) do
+        if not x.done then
+            local l = N.vw_left(x.name, z)
+            if not l then up = true elseif not best or l < best then best = l end
+        end
+    end
+    if up then best = nil end
+    local nl = V.nl and V.nl[z] and 600 - (os.clock() - V.nl[z])
+    if nl and nl > 0 then return math.max(nl, best or 0) end
+    return best
+end
+function N.vw_counts(V)
+    local L = {}
+    for _, x in ipairs(V.targets) do L[#L + 1] = (#V.targets > 1 and (x.name .. ' ') or '') .. N.vw_count(x.name) end
+    return table.concat(L, ', ') .. ' killed in all'
+end
+function N.vw_day(name)
+    local k = 'vwday:' .. os.date('%Y-%m-%d') .. ':' .. name
+    N.learned[k] = (tonumber(N.learned[k]) or 0) + 1
+    local old = os.date('%Y-%m-%d', os.time() - 14 * 86400)
+    for kk in pairs(N.learned) do
+        local dd = type(kk) == 'string' and kk:match('^vwday:(%d+%-%d+%-%d+):')
+        if dd and dd < old then N.learned[kk] = nil end
+    end
+end
+-- low HP (nav.farm_rest_hp, 50%; 0 = off): /heal up to nav.farm_rest_full (90%) before going on
+function N.vw_rest(V)
+    local p = windower.ffxi.get_player()
+    local lim = tonumber(opt('farm_rest_hp')) or 50
+    if not (p and p.vitals and lim > 0 and (p.vitals.hpp or 100) < lim and p.status == 0) then return false end
+    if N.vw_attacker() then return false end
+    local full = tonumber(opt('farm_rest_full')) or 90
+    N.vw_say(V, string.format('HP %d%% -- resting to %d%% before going on (nav.farm_rest_hp %d).', p.vitals.hpp, full, lim))
+    V.phase = 'resting (low HP)'
+    send('input /heal on')
+    local t0 = os.clock()
+    while N.VW == V and os.clock() - t0 < 240 do
+        coroutine.sleep(1)
+        p = windower.ffxi.get_player()
+        if not (p and p.vitals) or (p.vitals.hpp or 0) >= full or N.vw_attacker() or (p.status ~= 33 and os.clock() - t0 > 5) then break end
+    end
+    p = windower.ffxi.get_player()
+    if p and p.status == 33 then send('input /heal off'); coroutine.sleep(1.5) end
+    return true
+end
+function N.vw_hist(reply)
+    local days, ups, tries, tm = {}, {}, {}, {}
+    for k, v in pairs(N.learned) do
+        if type(k) == 'string' and k:sub(1, 2) == 'vw' then
+            local d, nm = k:match('^vwday:(%d+%-%d+%-%d+):(.+)$')
+            if d then days[d] = days[d] or {}; days[d][#days[d] + 1] = nm .. ' ' .. tostring(v) end
+            local ua, ut = k:match('^vwup:(.+):(%d)$')
+            if ua then ups[#ups + 1] = {a = ua, t = tonumber(ut), v = tostring(v)} end
+            local ta, tt = k:match('^vwtries:(.+):(%d)$')
+            if ta then tries[#tries + 1] = string.format('%s tier %s: %s kill(s) so far without turning up', ta, tt, tostring(v)) end
+            local zn, zz = k:match('^vwz:(.+):(%d+)$')
+            if zn then
+                local l = N.vw_left(zn, zz)
+                if l then tm[#tm + 1] = string.format('%s in %s back in %s', zn, zname(tonumber(zz)), N.ms(l)) end
+            end
+        end
+    end
+    local ds = {}
+    for d in pairs(days) do ds[#ds + 1] = d end
+    table.sort(ds, function(a, b) return a > b end)
+    if #ds == 0 and #ups == 0 and #tries == 0 and #tm == 0 then return false end
+    reply(my_name() .. ': Voidwalker kills per day:')
+    for i = 1, math.min(#ds, 7) do
+        table.sort(days[ds[i]])
+        reply(string.format('%s:   %s: %s', my_name(), ds[i], table.concat(days[ds[i]], ', ')))
+    end
+    for _, u in ipairs(ups) do
+        local n, s = 0, 0
+        for x in u.v:gmatch('%d+') do n = n + 1; s = s + tonumber(x) end
+        reply(string.format('%s:   %s abyssite tier %d -> %d took %s kill(s)%s', my_name(), u.a, u.t, u.t + 1, (u.v:gsub(',', ', ')),
+            n > 1 and string.format(' (%.1f on average)', s / n) or ''))
+    end
+    for _, x in ipairs(tries) do reply(my_name() .. ':   ' .. x) end
+    if #tm > 0 then reply(my_name() .. ':   timers: ' .. table.concat(tm, '; ')) end
     return true
 end
 function N.vw_loop(V)
@@ -13887,9 +14026,27 @@ function N.vw_loop(V)
         -- (a Colorful /heal could pop the other tier 2 and turn the abyssite Blue)
         local left = nil
         if hunt == need and need >= 2 then
-            local kt = tonumber(tostring(N.learned['vwkill:' .. V.target.name] or ''):match(',(%d+)$'))
-            if kt and os.time() - kt < 3600 then left = 3600 - (os.time() - kt) end
-            if V.next_t and now < V.next_t then left = math.max(left or 0, V.next_t - now) end
+            -- v8.05 (Mark, 12-28: "Voidwalker NMs have a timer specific to zone. Instead of
+            -- waiting an hour, lets hit up the other 3 zones and kill them there"): on its
+            -- hour here -> the first zone of the area where it is up; on its hour in every
+            -- zone -> wait in the zone where it is back first
+            local zc = V.zones[V.zi]
+            left = N.vw_zone_left(V, zc)
+            if left then
+                local bi, bl = nil, nil
+                for i, zz in ipairs(V.zones) do
+                    local l = N.vw_zone_left(V, zz)
+                    if not l then bi, bl = i, nil; break end
+                    if not bl or l < bl then bi, bl = i, l end
+                end
+                if bi and bi ~= V.zi then
+                    N.vw_say(V, string.format('%s: back in %s in %s (each zone keeps its own hour) -- %s.', V.tname, N.ms(left), zname(zc),
+                        bl and string.format('every zone is on its hour; waiting in %s, back there in %s', zname(V.zones[bi]), N.ms(bl))
+                        or ('hunting in ' .. zname(V.zones[bi]))))
+                    V.zi, V.wait_told, V.wander = bi, nil, 0
+                end
+                left = bl
+            end
         end
         if left and left > 0 then
             if not V.wait_told then
@@ -13909,20 +14066,20 @@ function N.vw_loop(V)
                     local m = windower.ffxi.get_mob_by_target('me')
                     if w and m and m.x and math.sqrt((w.x - m.x) ^ 2 + (w.y - m.y) ^ 2) > 8 then
                         N.vw_say(V, string.format('%s respawns an hour after its last kill -- no /heal until then (%s); waiting at (%d, %d), %d of its %d spawn spots within the abyssite\'s reach.',
-                            V.target.name, N.ms(left), w.x, w.y, w.n, w.all))
+                            V.tname, N.ms(left), w.x, w.y, w.n, w.all))
                         N.mw_nm_start('the Voidwalker waiting spot', z, w.x, w.y, V.ctx, nil, 3)
                         local t0 = os.clock()
                         coroutine.sleep(1)
                         while N.VW == V and N.MW and os.clock() - t0 < 120 and not N.vw_attacker() do coroutine.sleep(0.5) end
                         if N.MW then windower.ffxi.run(false); N.MW = nil end
                     else
-                        N.vw_say(V, string.format('%s respawns an hour after its last kill -- no /heal until then (%s); AA waits here.', V.target.name, N.ms(left)))
+                        N.vw_say(V, string.format('%s respawns an hour after its last kill -- no /heal until then (%s); AA waits here.', V.tname, N.ms(left)))
                     end
                 end
             end
-            V.phase = string.format('waiting for %s -- back in %s (%d killed in all)', V.target.name, N.ms(left),   -- v8.03: saved total
-                tonumber(tostring(N.learned['vwkill:' .. V.target.name] or ''):match('^(%d+)')) or V.kills)
-            if now - (V.last_say or 0) > 60 then N.vw_say(V, 'farm ' .. V.target.name .. ' -- ' .. V.phase .. '.') end
+            V.phase = string.format('waiting for %s -- back in %s in %s (%s)', V.tname, N.ms(left), zname(V.zones[V.zi]), N.vw_counts(V))   -- v8.03/v8.05
+            if now - (V.last_say or 0) > 60 then N.vw_say(V, 'farm ' .. V.tname .. ' -- ' .. V.phase .. '.') end
+            N.vw_rest(V)   -- v8.05
             -- v7.97 (Mark, 12-28: "when an aa farm is running, need to kill the mobs that
             -- attack the character/player... they are being ignored"): the hour's wait
             -- only slept -- three Orcs beat on Joachim for minutes. Checked every second.
@@ -13949,6 +14106,7 @@ function N.vw_loop(V)
                     V.trust_zone, V.trust_t = zone_id(), os.clock()
                     N.trust_gate(V.ctx)
                 end
+                N.vw_rest(V)   -- v8.05 (Mark: low-HP safety)
                 local p = me()
                 if p and p.status == 33 then send('input /heal off'); coroutine.sleep(2)   -- still resting: up
                 elseif p and p.status ~= 0 then   -- fighting / mounted: wait it out
@@ -13972,6 +14130,7 @@ function N.vw_loop(V)
                             V.none, V.zi = 0, V.zi % #V.zones + 1
                         end
                     elseif r.kind == 'nolight' then
+                        V.nl = V.nl or {}; V.nl[z] = os.clock()   -- v8.05: none here for 10 min
                         V.empty = (V.empty or 0) + 1
                         N.vw_say(V, string.format('nothing to find in %s right now -- next zone.', zname(z)))
                         V.zi = V.zi % #V.zones + 1
@@ -14102,7 +14261,7 @@ function N.vw_dirtxt(dx, dy)
     local names = {'north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'}
     return names[math.floor((a + 22.5) / 45) % 8 + 1]
 end
-function N.vw_start(ctx, T, reply)
+function N.vw_start(ctx, T, reply, more, goal)
     if N.VW then N.vw_stop('restarted') end
     if N.RF and N.RF.on and N.rf_stop then N.rf_stop('voidwalker farm') end
     if aa_running and aa_running() then N.stop_guard = os.clock(); send('aa stop') end
@@ -14111,15 +14270,33 @@ function N.vw_start(ctx, T, reply)
     end
     local V = {on = true, target = T, ctx = ctx, reply = reply, kills = 0, others = 0, zi = 1, msgs = {}, zones = T.g.zones}
     for i, z in ipairs(V.zones) do if z == zone_id() then V.zi = i end end
+    V.targets = {{name = T.name, tier = T.tier, g = T.g}}   -- v8.05: copies (done marks stay in this farm)
+    for _, t2 in ipairs(more or {}) do V.targets[#V.targets + 1] = {name = t2.name, tier = t2.tier, g = t2.g} end
+    V.goal = goal
+    local nms, todo = {}, 0
+    for _, x in ipairs(V.targets) do
+        nms[#nms + 1] = x.name
+        if goal and N.vw_count(x.name) >= goal then x.done = true else todo = todo + 1 end
+        -- a kill time from before v8.05 (no zone kept): the area's first zone
+        local kt = tonumber(tostring(N.learned['vwkill:' .. x.name] or ''):match(',(%d+)$'))
+        local any = false
+        for _, z in ipairs(V.zones) do if N.learned['vwz:' .. x.name .. ':' .. z] then any = true end end
+        if kt and not any and os.time() - kt < 3600 then N.learned['vwz:' .. x.name .. ':' .. V.zones[1]] = kt end
+    end
+    V.tname = table.concat(nms, ' / ')
+    if goal and todo == 0 then
+        return reply(string.format('%s: %s -- %s already, the target of %d is reached; nothing to farm.', my_name(), V.tname, N.vw_counts(V), goal))
+    end
     V.kis = {}   -- v7.88: the abyssites held at the start (a new one after a kill = turned up)
     for tr = 1, 4 do V.kis[tr] = has_ki(N.vw_ki(T.g, tr)) end
     N.VW = V
     local have = nil
     for tr = T.tier, 1, -1 do if has_ki(N.vw_ki(T.g, tr)) then have = tr; break end end
     reply(string.format('%s: farm %s (Voidwalker, %s, tier %d, %s Abyssite) -- %s; /heal to read the abyssite, walk where it points, fight what pops (aa farm stop ends it).',
-        my_name(), T.name, T.g.key, T.tier, N.vw_kiname(T.g, T.tier),
+        my_name(), V.tname, T.g.key, T.tier, N.vw_kiname(T.g, T.tier),
         not have and 'no abyssite for it yet' or have == T.tier and ('hunting it in ' .. zname(V.zones[V.zi])) or
         string.format('%s Abyssite: hunting tier %d until it turns up', N.vw_kiname(T.g, have), have)))
+    if goal then reply(string.format('%s: stops at %d kills in all%s (%s so far).', my_name(), goal, #V.targets > 1 and ' of each' or '', N.vw_counts(V))) end
     coroutine.schedule(function() N.vw_loop(V) end, 0)
 end
 function aa_farm_command(ctx, words, reply)
@@ -14181,8 +14358,13 @@ function aa_farm_command(ctx, words, reply)
         return
     end
     if a == 'history' or a == 'hist' or a == 'last' then   -- v6.64
+        local vwh = N.vw_hist(reply)   -- v8.05: Voidwalkers first
         local H = N.fb_hist().history
-        if #H == 0 then return reply(my_name() .. ': no Domain Invasion kills kept yet.') end
+        if #H == 0 then
+            if not vwh then reply(my_name() .. ': no Domain Invasion or Voidwalker kills kept yet.') end
+            return
+        end
+        if vwh then reply(my_name() .. ': Domain Invasion:') end
         for i = 1, math.min(#H, 6) do reply(string.format('%s: %d. %s', my_name(), i, N.fb_hist_line(H[i]))) end
         return
     end
@@ -14195,8 +14377,18 @@ function aa_farm_command(ctx, words, reply)
         return
     end
     do   -- v7.83: a Voidwalker NM (Yacumama ...)
-        local vt = N.VW_T[table.concat(words, ' '):lower()]
-        if vt then return N.vw_start(ctx, vt, reply) end
+        local L, goal = N.vw_parse(words)   -- v8.05: several (same abyssite), and a kill target
+        if L then
+            for i = 2, #L do
+                if L[i].g ~= L[1].g or L[i].tier ~= L[1].tier then
+                    return reply(string.format("%s: %s and %s can't be farmed together -- one abyssite must find both (the same area and tier): %s tier %d, %s tier %d.",
+                        my_name(), L[1].name, L[i].name, L[1].g.key, L[1].tier, L[i].g.key, L[i].tier))
+                end
+            end
+            local more = {}
+            for i = 2, #L do more[#more + 1] = L[i] end
+            return N.vw_start(ctx, L[1], reply, more, goal)
+        end
     end
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.rt_get(a) then   -- v6.91: aa farm <route>
         return N.rf_start(ctx, a, words, reply)
