@@ -101,7 +101,8 @@ local D = {
     stealth       = true,   -- v7.24: aa nav / aa farm trips use Sneak / Invisible past mobs that would aggro (false: never)
     stealth_ahead = 15,     -- v7.26: Sneak / Invisible go on when a mob that would aggro is this far along the way ...
     stealth_radius = 22,    -- v7.26: ... and within this of it (spots / roam in the mob list, or the mob itself)
-    stealth_gap   = 10,     -- v7.24: a mob this many levels (or more) under yours doesn't aggro (too weak)
+    stealth_gap   = 'auto', -- v7.24: a mob this many levels (or more) under yours doesn't aggro (too weak); v8.07 'auto': 20 at lv 90+, 15 at 70+, else 10
+    pots_keep     = 12,     -- v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off)
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
@@ -4466,19 +4467,37 @@ end
 -- where Home Point / Instant Warp land you) -- at aa farm, and before a farm
 -- trip leaves the zone. Blocks (call it in a coroutine).
 function N.warp_restock(ctx, reply)
-    local want = tonumber(opt('warp_scrolls')) or 2
-    if want <= 0 then return false end
-    local have = EV.inv_count(4181)
-    if have >= want then return false end
     local npc = 'Curio Vendor Moogle'
     local cat = shop_cat()
-    if not (cat[npc] and cat[npc][4181]) then return false end
+    if not cat[npc] then return false end
     local mob, d = shop_mob({[npc] = true})
     if not mob or d > (tonumber(opt('walk_range')) or 50) then return false end
-    reply(string.format('%s: %d Instant Warp scroll%s -- buying %d at the %s first.', my_name(), have, have == 1 and '' or 's', want - have, npc))
-    buy_run(ctx, npc, 4181, want - have, reply)
-    coroutine.sleep(1)
-    return true
+    local did = false
+    local want = tonumber(opt('warp_scrolls')) or 2
+    local have = EV.inv_count(4181)
+    if want > 0 and have < want and cat[npc][4181] then
+        reply(string.format('%s: %d Instant Warp scroll%s -- buying %d at the %s first.', my_name(), have, have == 1 and '' or 's', want - have, npc))
+        buy_run(ctx, npc, 4181, want - have, reply)
+        coroutine.sleep(1)
+        did = true
+    end
+    -- v8.07: Sneak / Invisible tools too (nav.pots_keep)
+    local keep = tonumber(opt('pots_keep')) or 12
+    for _, id in ipairs({4164, 4165}) do   -- Prism Powder, Silent Oil
+        local h = EV.inv_count(id)
+        if keep > 0 and h < keep and cat[npc][id] then
+            reply(string.format('%s: %d %s -- buying %d at the %s.', my_name(), h, item_name(id), keep - h, npc))
+            buy_run(ctx, npc, id, keep - h, reply)
+            coroutine.sleep(1.5)
+            did = true
+        end
+    end
+    return did
+end
+function N.restock_due()
+    local keep = tonumber(opt('pots_keep')) or 12
+    return (tonumber(opt('warp_scrolls')) or 2) > EV.inv_count(4181)
+        or (keep > 0 and (EV.inv_count(4164) < keep or EV.inv_count(4165) < keep))
 end
 function aa_buy_command(ctx, words, reply)
     local w = {}
@@ -8077,6 +8096,16 @@ end
 -- puts them back on if they wear off on the way. True sight / sound mobs are
 -- named (nothing hides you from those). nav.stealth = false: never.
 -- ===========================================================================
+-- v8.07 (Mark, 12-28: "player is getting aggro while searching for NM, shouldnt
+-- stealth be the norm for this?"): Xarcabard [S]'s demons (lv 80-83) aggroed a
+-- 99 -- 10 levels under counted them as too weak, so no Invisible went on. A 99
+-- still gets aggro from about lv 80 up: the gap grows with your level
+function N.st_gap(lvl)
+    local v = tonumber(opt('stealth_gap'))
+    if v then return v end
+    lvl = tonumber(lvl) or 99
+    return lvl >= 90 and 20 or lvl >= 70 and 15 or 10
+end
 function N.st_has(id)
     local p = windower.ffxi.get_player()
     for _, b in ipairs(p and p.buffs or {}) do if b == id then return true end end
@@ -8100,7 +8129,7 @@ function N.stealth_need(tx, ty, pts, skip, rad)
     local me = windower.ffxi.get_mob_by_target('me')
     if not (p and me and me.x and tx and ty) then return nil end
     local lvl = tonumber(p.main_job_level) or 99
-    local gap = tonumber(opt('stealth_gap')) or 10
+    local gap = N.st_gap(lvl)   -- v8.07
     local z = zone_id()
     local S = N.STZ
     if not (S and S.zone == z) then S = {zone = z, data = N.mob_zone_read(z)}; N.STZ = S end
@@ -13650,7 +13679,7 @@ function N.vw_threat()
     if not (S and S.zone == z) then S = {zone = z, data = N.mob_zone_read(z)}; N.STZ = S end
     S.t = os.clock()
     local lvl = tonumber(p.main_job_level) or 99
-    local gap = tonumber(opt('stealth_gap')) or 10
+    local gap = N.st_gap(lvl)   -- v8.07
     local agg = {}
     for _, e in ipairs(S.data and S.data.list or {}) do
         local f = e.flags or ''
@@ -14310,7 +14339,7 @@ function aa_farm_command(ctx, words, reply)
     do   -- v8.02: Instant Warp scrolls first, when a Curio Vendor Moogle is right here
         local a1 = (words and words[1] or ''):lower()
         if not AA_WR_SKIP and a1 ~= '' and a1 ~= 'stop' and a1 ~= 'off' and a1 ~= 'history'
-           and (tonumber(opt('warp_scrolls')) or 2) > EV.inv_count(4181) then
+           and N.restock_due() then   -- v8.07: scrolls or Sneak / Invisible tools
             local mob, d = shop_mob({['Curio Vendor Moogle'] = true})
             if mob and d <= (tonumber(opt('walk_range')) or 50) then
                 return coroutine.schedule(function()

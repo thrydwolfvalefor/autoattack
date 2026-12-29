@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.06'
+_addon.version  = '8.07'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17791,6 +17791,16 @@ v8.06 - Gates on the way to a zone (Mark, 12-28: "in Xarcabard S, it didn't open
         the way v7.78 did only for Banishing Gates and gates you had clicked
         yourself -- Castle Zvahl Baileys [S]'s Iron Bar Gate in front of the way
         into Xarcabard [S], and the ones like it in other zones
+v8.07 - Sneak / Invisible for a level 99 (Mark, 12-28: "player is getting aggro
+        while searching for NM, shouldnt stealth be the norm for this?"):
+        Xarcabard [S]'s demons (lv 80-83) aggroed while AA hunted Feuerunke --
+        the stealth check took mobs 10+ levels under you as too weak, so it put
+        no Invisible on for them. nav.stealth_gap 'auto': 20 levels at lv 90+
+        (a 99 hides from lv 79 up), 15 at 70+, else 10. The same check moves
+        the /heal off an aggressive mob first (v7.91).
+        At a Curio Vendor Moogle before a trip / farm, Prism Powder and Silent
+        Oil are topped up to nav.pots_keep (12) along with the Instant Warp
+        scrolls.
 ]]
 
 
