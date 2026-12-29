@@ -10202,6 +10202,19 @@ function N.pf_stop(why)
     N.pf_say(PF, string.format('pop farm %s stopped (%s) -- %d step%s, %d NM%s popped, have %d%s.', PF.label, why or 'aa farm stop',
         PF.steps or 0, (PF.steps or 0) == 1 and '' or 's', PF.pops or 0, (PF.pops or 0) == 1 and '' or 's', PF.have or 0,
         PF.want and (' of ' .. PF.want) or ''))
+    -- v8.78 (Mark, 12-29 08:57: "please review the logs, and see why I died"): the farm stopped by
+    -- itself at 06:57 (the ??? didn't answer 3 times) and AA stood there doing nothing; Minhocao,
+    -- a Vermes Carnium and an Ephemeral Limule beat on you for 10 min (07:07-07:17) until you died.
+    -- Stopped by itself (not by you), AA goes on fighting whatever attacks you (assist)
+    local w = tostring(why or '')
+    if not (w:find('aa stop', 1, true) or w:find('aa farm stop', 1, true) or w == 'zone change') then
+        coroutine.schedule(function()
+            if N.PF == PF and not PF.on and not (N.RF and N.RF.on) then
+                windower.send_command('aa assist')
+                for _ = 1, 2 do windower.add_to_chat(167, '[AA] !!! aa farm stopped by itself -- AA keeps fighting what attacks you (assist). //aa stop to end. !!!') end
+            end
+        end, 3)
+    end
     return true
 end
 function N.pf_have(PF)
@@ -10359,7 +10372,21 @@ function N.pf_pop(PF, st)
             dbg(string.format('pop farm: traded %d item%s to the ??? (%d) for %s.', #stacks, #stacks == 1 and '' or 's', qm.id, nm))
         else
             N.no_invis()   -- v8.28
-            if not N.pf_click_yes(qm) then PF.rf = nil; N.rf_stop('pop farm: the ??? did not answer'); return false, 'the ??? did not answer the click' end
+            if not N.pf_click_yes(qm) then
+                -- v8.78: 06:56-06:57 the Glavoid ??? didn't answer 3 times -- another player (Ashley)
+                -- had popped Glavoid; the farm gave up and stopped. Now: the NM up (someone else's)
+                -- or not -> said, the other steps meanwhile, back in 3 min (not a failed step)
+                local up = N.pf_mob(nm, 60)
+                local who = up and (tonumber(up.claim_id) or 0) ~= 0 and windower.ffxi.get_mob_by_id(up.claim_id)
+                PF.due = PF.due or {}
+                PF.due[st.nm] = os.clock() + 180
+                PF.rf = nil
+                N.rf_stop('pop farm: the ??? did not answer')
+                N.pf_say(PF, string.format('the ??? for %s did not answer%s -- other steps meanwhile, back to try at about %s.', nm,
+                    up and string.format(' (%s is up%s)', nm, who and (' -- ' .. who.name .. ' has it') or '') or ' (just popped by someone, or not back yet)',
+                    os.date('%H:%M', os.time() + 180)))
+                return true
+            end
             dbg(string.format('pop farm: used the key items at the ??? (%d) for %s.', qm.id, nm))
         end
         local t1 = os.clock()
@@ -10492,8 +10519,11 @@ end
 function N.pf_pick(PF, steps)
     PF.due = PF.due or {}
     local wait
+    local popwait
     for _, s in ipairs(steps or {}) do
         if PF.nodata and (PF.nodata[s.mob] or 0) > os.clock() then   -- v8.48: no spots for it yet
+        elseif s.k == 'pop' and s.nm and (PF.due[s.nm] or 0) > os.clock() then   -- v8.78: its ??? didn't answer -- later
+            if not popwait or PF.due[s.nm] < PF.due[popwait.nm] then popwait = s end
         elseif s.k == 'camp' then
             if N.pf_due(PF, s) then return s end
             if not wait or PF.due[s.mob] < PF.due[wait.mob] then wait = s end
@@ -10503,7 +10533,7 @@ function N.pf_pick(PF, steps)
             return s
         end
     end
-    return wait
+    return wait or popwait
 end
 -- ===========================================================================
 -- v8.28 ABYSSEA FARM FRAMEWORK (Mark, 12-28: "check how many traverser stones in
@@ -11198,6 +11228,11 @@ function N.pf_loop(PF)
                 for _, s in ipairs(PF.P.by_item[PF.id] or {}) do if s.d and s.d.name == st.nm then th = true end end
             end
             if th and not th_all then windower.send_command('gs c th on') end
+            if st.nm and (PF.due and PF.due[st.nm] or 0) > os.clock() then   -- v8.78: nothing else to do -- wait for it
+                N.pf_say(PF, string.format('waiting to try the ??? for %s again (about %s).', N.pops_pretty(st.nm), os.date('%H:%M', os.time() + (PF.due[st.nm] - os.clock()))))
+                windower.send_command('aa assist')   -- fighting what attacks you meanwhile
+                while PF.on and N.PF == PF and os.clock() < PF.due[st.nm] do coroutine.sleep(1) end
+            end
             ok, why = N.pf_pop(PF, st)
             if th and not th_all then windower.send_command('gs c th off') end
         end

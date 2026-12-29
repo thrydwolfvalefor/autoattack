@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.77'
+_addon.version  = '8.78'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18331,6 +18331,15 @@ v8.77 - Stuck for an hour, ejected from Abyssea (Mark, 12-29: "script got me stu
         * Out of the route's zone (visitant ran out and Abyssea put you out in
           Tahrongi Canyon): the step ends and the pop farm works out the way back
           in, instead of walking on toward the Abyssea spot for an hour.
+v8.78 - Not left defenceless (Mark, 12-29: "please review the logs, and see why I died,
+        and see if it can be fixed"): the Glavoid ??? didn't answer three times
+        (another player, Ashley, had popped Glavoid), the farm stopped itself and
+        AA stood still while Minhocao, a Vermes Carnium and an Ephemeral Limule
+        hit you for 10 minutes. Now:
+        * a ??? that doesn't answer is not a failed step: AA says why (the NM up,
+          and whose), does the other steps, and tries it again in 3 min;
+        * when aa farm stops by itself (not by you), AA keeps fighting whatever
+          attacks you (assist mode) and says so loudly.
 ]]
 
 
