@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.36'
+_addon.version  = '8.37'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18038,6 +18038,13 @@ v8.36 - Warps inside a zone finish (Mark, 12-29: "It just teleported to Vertical
         was waited on as a zone change that never comes. Now it is done once you
         have moved 40y+ from where it started; the walk on to the NPC (the
         Conflux Surveyor) follows, and the farm's next step goes on.
+v8.37 - Visitant time read and kept (Mark, 12-29: "visitant status needs to be
+        stored in storage, so as we restart the script it can see it there" /
+        "can visitant status be seen anywhere that the LUA script can read?"):
+        the Visitant buff and its timer are read from the game's buff packet,
+        and the end time is also saved in data/nav_<you>.lua. Starting a farm
+        (or after a reload) with more than 60 min of visitant status: no trip to
+        the Conflux Surveyor; the time-left checks (v8.29) use the real timer.
 ]]
 
 

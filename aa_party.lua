@@ -1709,7 +1709,7 @@ windower.register_event('incoming chunk', function(id, data)
     local now, ends = os.time(), {}
     for i = 1, 32 do
         local b = data:byte(i * 2 + 7) + data:byte(i * 2 + 8) * 256
-        if b == 69 or b == 71 then
+        if b == 69 or b == 71 or b == 285 then   -- v8.37: + Visitant (Abyssea)
             local o = i * 4 + 0x45
             local raw = data:byte(o) + data:byte(o + 1) * 256 + data:byte(o + 2) * 65536 + data:byte(o + 3) * 16777216
             local base = 1009810800 + raw / 60
@@ -1724,6 +1724,13 @@ local function has_buff(bid)
     local p = me()
     for _, b in ipairs(p and p.buffs or {}) do if b == bid then return true end end
     return false
+end
+-- v8.37: seconds left on one of those buffs (nav.lua: Visitant), nil = not known
+function aa_buff_left(bid)
+    local e = P.buff_end and P.buff_end[bid]
+    if not e then return nil end
+    local l = e - os.time()
+    return l > 0 and l or 0
 end
 local function buff_left(bid)
     local e = P.buff_end[bid]

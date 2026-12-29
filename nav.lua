@@ -10168,6 +10168,15 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
 end)
 N.SURVEYOR = {[15] = {133, -824}, [45] = {1, -682}, [132] = {-470, 786}, [215] = {-147, -176}, [216] = {642, 321},
     [217] = {-316, 684}, [218] = {411, 331}, [253] = {-222, -526}, [254] = {-530, -778}}
+-- v8.37: visitant time left (s): the buff timer, else the end time kept on disk; 0 = no status
+function N.vis_left()
+    if not N.st_buff(285) then return 0 end
+    local l = aa_buff_left and aa_buff_left(285)
+    if l then return l end
+    local e = N.used and N.used['@visitant_end']
+    if e then return math.max(0, e - os.time()) end
+    return nil
+end
 function N.aby_visitant(PF, top)
     local z = zone_id()
     local sp = N.SURVEYOR[z]
@@ -10195,6 +10204,7 @@ function N.aby_visitant(PF, top)
         N.npc_answer(w, 0, 0, false)   -- enough time left: close the menu
         N.pf_say(PF, string.format('visitant status: %d min left -- nothing added.', math.floor(cur / 60)))
         N.AB_VIS_END = os.clock() + cur   -- v8.29
+        N.used['@visitant_end'] = os.time() + cur; pcall(save_char)   -- v8.37: kept for a reload
         return true
     end
     if not real and cur <= 0 and stones == 0 then
@@ -10224,6 +10234,7 @@ function N.aby_visitant(PF, top)
         if N.st_buff(285) then break end
     end
     N.AB_VIS_END = os.clock() + math.min(7200, cur + stones * per)   -- v8.29
+    N.used['@visitant_end'] = os.time() + math.min(7200, cur + stones * per); pcall(save_char)   -- v8.37
     if not N.st_buff(285) then
         -- v8.34 (Mark, 12-29: "failed to get visitant status ... let me know if you need me
         -- to do it with the menu once"): no status -> stop here, LOUD; your answers are learned
@@ -10331,6 +10342,18 @@ function N.aby_prep(PF, st)
         coroutine.sleep(6)
         PF.vis_zone = nil
     end
+    -- v8.37 (Mark, 12-29: "visitant status needs to be stored in storage, so as we restart
+    -- the script it can see it there" / "can visitant status be seen anywhere that the LUA
+    -- script can read?"): yes -- the Visitant buff and its timer come with the buff
+    -- packet (0x063, read by aa_party.lua), and the end time is also kept in
+    -- data/nav_<you>.lua. With more than 60 min on it: no Surveyor trip
+    if PF.vis_zone ~= zone_id() and N.st_buff(285) then
+        local l = N.vis_left()
+        if l and l > 3600 then
+            PF.vis_zone, N.AB_VIS_END = zone_id(), os.clock() + l
+            N.pf_say(PF, string.format('visitant status: %d min left -- no Conflux Surveyor needed.', math.floor(l / 60)))
+        end
+    end
     if PF.vis_zone ~= zone_id() or not N.st_buff(285) then
         if N.aby_visitant(PF) then PF.vis_zone = zone_id() end
         if not (N.PF == PF and PF.on) then return end   -- v8.35: stopped (no status): no teleport on
@@ -10343,7 +10366,7 @@ function N.aby_prep(PF, st)
     -- with less time left than a loop takes (the last one, at least nav.aby_loop_min,
     -- 45 min) -- or under 10 min at any step: the Conflux Surveyor tops it up to 120
     -- min with your stones; no stones: out to Joachim, then back in for the next loop
-    local left = N.AB_VIS_END and math.max(0, N.AB_VIS_END - os.clock()) or nil
+    local left = N.vis_left() or (N.AB_VIS_END and math.max(0, N.AB_VIS_END - os.clock())) or nil   -- v8.37: the buff's own timer first
     local boundary = PF.loop_have ~= PF.have
     if boundary then
         if PF.loop_start then PF.loop_secs = os.clock() - PF.loop_start end
