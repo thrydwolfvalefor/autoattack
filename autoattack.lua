@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.35'
+_addon.version  = '8.36'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18031,6 +18031,13 @@ v8.35 - Visitant status, from your answers (Mark, 12-29: "got visitant status,
         once more if no status shows; option 2 (+ stones) when not visitant yet,
         option 3 + stones when you are. A failed try no longer walks on to a
         teleport.
+v8.36 - Warps inside a zone finish (Mark, 12-29: "It just teleported to Vertical
+        Conflux #6, and then sayd 'on the way to next step', but never goes
+        anywhere" / "it is waiting for zone into Abyssea Tahrongi, but I am
+        already there"): a Veridical Conflux / Eschan Portal warp within the zone
+        was waited on as a zone change that never comes. Now it is done once you
+        have moved 40y+ from where it started; the walk on to the NPC (the
+        Conflux Surveyor) follows, and the farm's next step goes on.
 ]]
 
 

@@ -3535,6 +3535,34 @@ windower.register_event('prerender', function()
         end
     end
     local pd = N.pending
+    -- v8.36 (Mark, 12-29: "It just teleported to Vertical Conflux #6, and then sayd 'on
+    -- the way to next step', but never goes anywhere" / "it is waiting for zone into
+    -- Abyssea Tahrongi, but I am already there"): a warp inside this zone (Veridical
+    -- Conflux, Eschan Portal) never brings a zone change -- it is done when you've moved
+    -- (40y+ from where it started); then the walk on to the NPC, if there is one
+    if pd and pd.from == zone_id() and pd.to == zone_id() then
+        local mm = windower.ffxi.get_mob_by_target('me')
+        if mm and tonumber(mm.x) then
+            if not pd.x then pd.x, pd.y = mm.x, mm.y
+            elseif not N.cur and math.sqrt((mm.x - pd.x) ^ 2 + (mm.y - pd.y) ^ 2) > 40 then
+                N.pending = nil
+                local g = N.goal
+                if g and g.to == zone_id() then
+                    N.goal = nil
+                    if g.npc then coroutine.schedule(function() start_seek(g.npc, g.to, g.x, g.y, g.ctx) end, 2) end
+                end
+                tell_ctx(pd.ctx, my_name() .. ': at ' .. tostring(pd.label) .. '.')
+                pd = nil
+            end
+        end
+    end
+    do   -- v8.36: the trip's goal is this zone and nothing is under way (the warp in it is done)
+        local g = N.goal
+        if g and g.to == zone_id() and not pd and not N.cur and not N.seek and not N.armed and not N.MW and now - (g.t or now) > 8 then
+            N.goal = nil
+            if g.npc then coroutine.schedule(function() start_seek(g.npc, g.to, g.x, g.y, g.ctx) end, 1) end
+        end
+    end
     if pd and now - pd.t > 90 and not N.cur then
         N.pending = nil
         tell_ctx(pd.ctx, my_name() .. ': no zone change after 90s -- ' .. pd.label .. ' did not happen.')
