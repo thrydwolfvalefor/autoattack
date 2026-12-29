@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.89'
+_addon.version  = '8.90'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18427,6 +18427,11 @@ v8.89 - Abyssea lockout time read right (Mark, 12-29: red "waiting 52 minutes an
         the wait was cut to 80 s and AA tried the Maw again. Codes taken out, the
         wait only grows; the red line once per lockout, the blue countdown once a
         minute.
+v8.90 - aa farm status works (Mark, 12-29: "//aa farm status, even when I'm not inside
+        Abyssia, it should still give me a status of percentage of items that I've
+        acquired"): it failed silently (the inventory was read into the wrong
+        variable). Fixed; when the pop farm isn't running it shows where the last
+        one's loop stands; an error is said in chat instead of nothing.
 ]]
 
 

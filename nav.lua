@@ -10274,8 +10274,9 @@ function N.pf_step_done(st, d)
 end
 function N.pf_status(PF, reply)
     local P = PF.P or {}
-    local have = N.pf_have(PF)
-    local _, items, kis = N.pops_have()
+    -- v8.90 (Mark, 12-29 13:25: "//aa farm status ... should still give me a status"): it gave
+    -- nothing -- pops_have() returns (items, kis), read here as (_, items, kis): kis was nil
+    local have, items, kis = N.pf_have(PF)
     local now = os.clock()
     local _, _, left = N.pops_plan(P, PF.q, items, kis, PF.only)
     local _, _, full = N.pops_plan(P, PF.q, {}, {}, PF.only)
@@ -16909,7 +16910,13 @@ function aa_farm_command(ctx, words, reply)
         for i = 1, math.min(#H, 6) do reply(string.format('%s: %d. %s', my_name(), i, N.fb_hist_line(H[i]))) end
         return
     end
-    if (a == 'status' or a == 'st') and N.PF.on then return N.pf_status(N.PF, reply) end   -- v8.83
+    if (a == 'status' or a == 'st') then   -- v8.83; v8.90: errors said, the last farm when none runs
+        if not (N.PF and N.PF.P) then return reply(my_name() .. ': no pop farm this session -- aa farm <item> starts one.') end
+        if not N.PF.on then reply(string.format('%s: (pop farm %s is not running -- where its loop stands now)', my_name(), tostring(N.PF.label))) end
+        local ok, e = pcall(N.pf_status, N.PF, reply)
+        if not ok then reply(my_name() .. ': farm status failed -- ' .. tostring(e)); dbg('farm status: ' .. tostring(e)) end
+        return true
+    end
     if a == 'stop' or a == 'off' then
         local pf = N.pf_stop and N.pf_stop('aa farm stop')   -- v7.43
         local rf = N.rf_stop('aa farm stop')   -- v6.91
@@ -16986,7 +16993,11 @@ function aa_farm_command(ctx, words, reply)
         coroutine.schedule(function() if N.FB == F2 and F2.on then N.ln_start() end end, 1)   -- v6.65
         return
     end
-    if N.PF.on and a == '' then return N.pf_status(N.PF, reply) end   -- v8.83: the full status
+    if N.PF.on and a == '' then   -- v8.83: the full status
+        local ok, e = pcall(N.pf_status, N.PF, reply)
+        if not ok then reply(my_name() .. ': farm status failed -- ' .. tostring(e)) end
+        return true
+    end
     if N.PF.on and a == '' then   -- v7.43
         local PF = N.PF
         return reply(string.format('%s: pop farm %s -- %s; have %d%s; %d step%s, %d NM%s popped in %d min.', my_name(), PF.label, tostring(PF.phase or 'starting'),
