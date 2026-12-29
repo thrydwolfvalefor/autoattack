@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.92 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +0 new
+-- AutoAttack group skillchain knowledge (master) v8.93 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +5 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.92",
+version = "8.93",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -48,14 +48,14 @@ ws = {
     ["Cataclysm"] = {n = 3, a = 0.591, t = 1798541122},
     ["Cyclone"] = {n = 303, a = 0.878, t = 1798576625},
     ["Dancing Edge"] = {n = 35180, a = 5.999, t = 1798088632},
-    ["Earth Crusher"] = {n = 44, a = 0.720, t = 1798571947},
+    ["Earth Crusher"] = {n = 45, a = 0.728, t = 1798577531},
     ["Energy Drain"] = {n = 226, a = 0.931, t = 1798540410},
     ["Evisceration"] = {n = 2655112, a = 13.911, t = 1798516717},
     ["Exenterator"] = {n = 99930, a = 5.340, t = 0},
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 166, a = 0.880, t = 1798576659},
-    ["Full Break"] = {n = 606443, a = 5.652, t = 1798577097},
+    ["Full Break"] = {n = 606445, a = 5.730, t = 1798577399},
     ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
@@ -735,12 +735,12 @@ wsm = {
     ["Full Break@Ibong Adarna"] = {n = 441, a = 2.750, t = 0},
     ["Full Break@Indomitable Spurned"] = {n = 3, a = 4.508, t = 1796073962},
     ["Full Break@Ironclad Sunderer"] = {n = 1, a = 5.905, t = 1798537210},
-    ["Full Break@Jaguarundi"] = {n = 5, a = 5.727, t = 1798576997},
+    ["Full Break@Jaguarundi"] = {n = 6, a = 5.643, t = 1798577246},
     ["Full Break@Kam'lanaut"] = {n = 1, a = 5.448, t = 1795490362},
     ["Full Break@King Behemoth"] = {n = 64, a = 3.950, t = 1798269715},
     ["Full Break@Lightreaper"] = {n = 502, a = 2.480, t = 0},
     ["Full Break@Locus Dire Bat"] = {n = 554572, a = 3.110, t = 0},
-    ["Full Break@Minhocao"] = {n = 2, a = 8.668, t = 1798566919},
+    ["Full Break@Minhocao"] = {n = 3, a = 8.679, t = 1798577399},
     ["Full Break@Muscaliet"] = {n = 2, a = 6.955, t = 1798566859},
     ["Full Break@Naga Raja"] = {n = 5, a = 5.692, t = 1798101303},
     ["Full Break@Naga Raja's Lamia"] = {n = 10, a = 6.362, t = 1798101240},
@@ -1757,14 +1757,14 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Cataclysm", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Cyclone", 64},
   {"Shadowhammer", "ws", "Shadowhammer", "Dancing Edge", 25134},
-  {"Shadowhammer", "ws", "Shadowhammer", "Earth Crusher", 21},
+  {"Shadowhammer", "ws", "Shadowhammer", "Earth Crusher", 22},
   {"Shadowhammer", "ws", "Shadowhammer", "Energy Drain", 19},
   {"Shadowhammer", "ws", "Shadowhammer", "Evisceration", 91549},
   {"Shadowhammer", "ws", "Shadowhammer", "Exenterator", 1412},
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 34},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4003},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4005},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
@@ -2114,12 +2114,12 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ibong Adarna", 16},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Indomitable Spurned", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ironclad Sunderer", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Jaguarundi", 5},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Jaguarundi", 6},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Kam'lanaut", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@King Behemoth", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Lightreaper", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Locus Dire Bat", 3454},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Minhocao", 2},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Minhocao", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Muscaliet", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Naga Raja", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Naga Raja's Lamia", 4},

@@ -9985,10 +9985,57 @@ function N.eq_back_tick()
         end
     end
 end
+-- v8.93 (Mark, 12-29 13:51: "some mob, maybe Minhocao removed shadows weapon ... he is not
+-- wearing the main axe / wrap anymore" / "we need to check for that for fights, and
+-- periodically"): Minhocao's Dustvoid (13:50:03) stripped the gear with no 0x050 seen, so
+-- the fight went on bare-handed and every Great Axe WS failed ("cannot use that weapon
+-- ability"). Now what you wear is looked at every second: a slot that goes empty with no
+-- equip sent from here (AA, GearSwap, you) in the 2 s before -- and not the red proc's
+-- own swap -- goes back on the same way
+N.EQ_SNAP = {}
+function N.eq_watch()
+    local items = windower.ffxi.get_items()
+    local eq = items and items.equipment
+    if not eq then return end
+    local R = N.RP
+    local quiet = os.clock() - (N.EQ_OUT_T or 0) < 2
+    for slot = 0, 15 do
+        local key = N.EQ_KEYS[slot]
+        local idx, bag = eq[key] or 0, eq[key .. '_bag'] or 0
+        local s = N.EQ_SNAP[slot]
+        if idx == 0 and not s and slot <= 1 and not quiet and N.used and (N.used['@w' .. slot .. 'i'] or 0) > 0
+           and not (N.EQ_FB or {})[slot] and not (R and not R.restored) then
+            -- weapons gone before this load (a reload mid-fight): the ones kept on disk
+            N.EQ_FB = N.EQ_FB or {}; N.EQ_FB[slot] = true
+            local fi, fb = N.used['@w' .. slot .. 'i'], N.used['@w' .. slot .. 'b'] or 0
+            local fit = windower.ffxi.get_items(fb, fi)
+            if fit and fit.id and fit.id > 0 then s = {idx = fi, bag = fb, id = fit.id} end
+        end
+        if idx ~= 0 then
+            local it = windower.ffxi.get_items(bag, idx)
+            N.EQ_SNAP[slot] = {idx = idx, bag = bag, id = it and it.id}
+        elseif s and not quiet and not N.EQ_BACK[slot] then
+            local rp = R and not R.restored and (slot <= 3 or (R.armor and R.armor[slot]))
+            if not rp then
+                local it = windower.ffxi.get_items(s.bag, s.idx)
+                if it and it.id == s.id then
+                    local r = aa_item and aa_item(s.id)
+                    N.EQ_BACK[slot] = {idx = s.idx, bag = s.bag, id = s.id, name = (r and r.en) or tostring(s.id), key = key, tries = 0, next = os.clock() + 0.5}
+                    dbg(string.format('gear: %s (%s) gone with no equip from here -- putting it back on.', N.EQ_BACK[slot].name, key))
+                    if slot == 0 then windower.add_to_chat(167, string.format('[AA] %s: your main weapon (%s) was taken off -- putting it back on.', my_name(), N.EQ_BACK[slot].name)) end
+                end
+            end
+            N.EQ_SNAP[slot] = nil
+        elseif quiet then
+            N.EQ_SNAP[slot] = nil   -- emptied on purpose (a set, you)
+        end
+    end
+end
 windower.register_event('prerender', function()
     local now = os.clock()
     if now < (N.EQ_TICK or 0) then return end
     N.EQ_TICK = now + 0.5
+    if now >= (N.EQ_WT or 0) then N.EQ_WT = now + 1; pcall(N.eq_watch) end   -- v8.93
     if next(N.EQ_BACK) then pcall(N.eq_back_tick) end
 end)
 -- v8.44 (Mark, 12-29: "we don't want to use FOOD to make us stronger while redproc

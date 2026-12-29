@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.92'
+_addon.version  = '8.93'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -3197,6 +3197,15 @@ function use_job_abilities()
 	if not target.hpp or target.hpp <= 0 then return end
     if not player.buffs then return end
     if table.contains(player.buffs, 16) or table.contains(player.buffs, 470) then return end
+    -- v8.93 (Mark, 12-29 13:50: "we need to slow down all of the buffs a little at the beginning
+    -- of the fight because are not hitting it for so long, that the script stops attacking ...
+    -- NM claim is of paramount importance"): in a farm, job abilities only once a melee round
+    -- of ours landed on it (last 10 s), and 5 s apart in the fight's first 40 s
+    if aa_nav_farm_on and aa_nav_farm_on() then
+        local _n = os.clock()
+        if melee_round.id ~= target.id or _n - melee_round.time > 10 then return end
+        if _n - (pull_state.engaged_at or 0) < 40 and _n - last_ability_time < 5 then return end
+    end
 
     local abil_recasts = windower.ffxi.get_ability_recasts()
 	if not abil_recasts then return end  
@@ -5851,6 +5860,19 @@ function engaged_pull_logic(pull_command, pull_dist, pull_wait, method)
         -- Provoke doesn't reset it) -> re-engage it.
         local _mr_t = (melee_round.id == t.id) and melee_round.time or 0
         local _midle = now - math.max(ps.engaged_at, _mr_t)
+        -- v8.93 (Mark, 12-29 13:50: "NM claim is of paramount importance"): the /attack off at
+        -- 13:49:43 on Minhocao (claimed to you) risked the claim. A mob claimed to you / your
+        -- party: no /attack off -- a step in close and a turn to it instead
+        local _pl = windower.ffxi.get_player()
+        local _mine = _pl and t.claim_id and t.claim_id ~= 0 and (t.claim_id == _pl.id or (function() local pt = windower.ffxi.get_party() or {}; for _, k in ipairs({'p1','p2','p3','p4','p5'}) do local m = pt[k]; if type(m) == 'table' and m.mob and m.mob.id == t.claim_id then return true end end; return false end)())
+        if _mine and _midle >= REENGAGE_WAIT and (now - (ps.reengage_at or 0)) >= REENGAGE_WAIT then
+            ps.reengage_at = now
+            info_msg('RE-ENGAGE held: ' .. (t.name or '?') .. ' is claimed to you -- no /attack off (the claim first); stepping in to ' ..
+                     string.format('%.1f', math.max(1.2, mr * 0.45)) .. 'y and facing it.')
+            face('f')
+            if step_toward then pcall(step_toward, t, math.max(1.2, mr * 0.45)) end
+            return
+        end
         if _midle >= REENGAGE_WAIT and (now - (ps.reengage_at or 0)) >= REENGAGE_WAIT then
             local _bt = windower.ffxi.get_mob_by_target('bt')
             local _bts = _bt and ((_bt.name or '?') .. ' ' .. tostring(_bt.id) ..
@@ -18442,6 +18464,14 @@ v8.92 - A timed NM up nearby is taken (Mark, 12-29: "it just ran right by Minhoc
         pop farm, an NM of the plan that spawns on its own (Minhocao, Adze), seen up,
         unclaimed, within 60y while AA isn't fighting: the step on now ends and that
         NM is next; the other step after.
+v8.93 - Gear put back after any strip; claim kept; buffs paced (Mark, 12-29: "some mob,
+        maybe Minhocao removed shadows weapon ... we need to check for that for
+        fights, and periodically" / "slow down all of the buffs a little at the
+        beginning of the fight ... NM claim is of paramount importance"): what you
+        wear is checked every second -- a slot emptied with no equip from here
+        (Minhocao's Dustvoid at 13:50:03) goes back on. No /attack off (RE-ENGAGE)
+        on a mob claimed to you: a step in and a turn instead. In farms, job
+        abilities wait for your first melee round and are 5 s apart early on.
 ]]
 
 

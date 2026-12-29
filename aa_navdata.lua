@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v8.92 -- built by make_release.py
+-- AutoAttack: learned nav / trade data shipped with v8.93 -- built by make_release.py
 -- from: GitHub aa_navdata.lua (300 + 0), aa_navdata.lua (306 + 0), nav_learned.lua (196), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "8.92",
+version = "8.93",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -71,7 +71,7 @@ learned = {
     ["nmkill:200:Hovering Hotpot"] = 1798481366,
     ["nmkill:254:Assailer Chariot"] = 1798536335,
     ["nmkill:45:Adze"] = 1798576692,
-    ["nmkill:45:Minhocao"] = 1798550429,
+    ["nmkill:45:Minhocao"] = 1798577484,
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
     ["nmpos:254:Assailer Chariot"] = "586,349,13",
@@ -309,7 +309,7 @@ learned = {
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
     ["rpwk:Ironclad Sunderer"] = "Seraph Blade",
     ["rpwk:Minhocao"] = "Energy Drain",
-    ["rpwk:Muscaliet"] = "Earth Crusher",
+    ["rpwk:Muscaliet"] = "Red Lotus Blade",
     ["rtdet:45:-90,395"] = "-94,379;-90,376;-98,382",
     ["unlocked:abyssea:Abyssea - Tahrongi"] = "Shadowhammer",
 },
