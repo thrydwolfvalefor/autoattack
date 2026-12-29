@@ -8857,7 +8857,19 @@ function N.st_after(S, ctx, mode, info, force)
     return nil
 end
 -- in a coroutine (puts it on right there): 'stop' or nil
+-- v8.91 (Mark, 12-29 13:46: "its ignoring some mobs just now that are attacking, and using
+-- pots while being attacked"): Prism Powder at 13:45:33 / :40, Silent Oil + Powder at 13:46:08
+-- with a Jaguarundi hitting you -- wasted (it is on you already). Never while a mob is on you
+function N.under_attack()
+    local now = os.clock()
+    if now - (N.UA_T or 0) < 1 then return N.UA end
+    N.UA_T = now
+    local p = windower.ffxi.get_player()
+    N.UA = (p and p.status == 1) or (N.vw_attacker and N.vw_attacker() ~= nil) or false
+    return N.UA
+end
 function N.stealth_jit_now(S, ctx, force, ahead, skip)
+    if N.under_attack() then return nil end   -- v8.91
     local mode, why, info = N.st_check(S, ahead, skip)
     if S.tell then tell_ctx(ctx, S.tell); S.tell = nil end
     if not mode then return nil end
@@ -8867,6 +8879,7 @@ end
 -- from a walker's tick: 'wait' (stand still: casting), 'stop', or nil (walk on)
 function N.stealth_jit(S, ctx, force, ahead, skip)
     if S.result == 'stop' then S.result = nil; return 'stop' end
+    if not S.busy and N.under_attack() then return nil end   -- v8.91: a mob on you: no Sneak / Invisible
     if S.busy then return 'wait' end
     if AA_STAND and os.clock() < AA_STAND then return 'wait' end   -- v8.15: aa sneak / invis is using its item: stand still
     local mode, why, info = N.st_check(S, ahead, skip)
@@ -14930,6 +14943,13 @@ function N.rf_loop(F)
     local prog_t, prog_d, travel_tries, wrong_since = os.clock(), math.huge, 0, nil
     while N.RF == F and F.on do
         coroutine.sleep(0.25)
+        while N.DEFEND and N.RF == F and F.on do   -- v8.91: fighting what attacked you: the walk waits
+            if F.running then windower.ffxi.run(false); F.running = false end
+            coroutine.sleep(0.5)
+            prog_t, prog_d = os.clock(), math.huge
+            if F.ap_t then F.ap_t = os.clock() end
+            if F.hw_t then F.hw_t = os.clock() end
+        end
         if not (N.RF == F and F.on) then break end
         local m = windower.ffxi.get_mob_by_target('me')
         if F.nm and m and os.clock() >= (F.nm.next or 0) then   -- v7.07: aa farm <NM name>
@@ -16188,7 +16208,7 @@ end
 -- is seen and kept 15 s: that monster is an attacker
 N.VW_HIT = {}
 windower.register_event('action', function(act)
-    if not (N.VW or (N.PF and N.PF.on == true)) or type(act) ~= 'table' or not act.actor_id or not act.targets then return end   -- v8.87: + pop farm
+    if not (N.VW or (N.PF and N.PF.on == true) or (N.RF and N.RF.on)) or type(act) ~= 'table' or not act.actor_id or not act.targets then return end   -- v8.87: + pop farm
     local c = act.category
     if c ~= 1 and c ~= 4 and c ~= 7 and c ~= 8 and c ~= 11 then return end
     if N.VW_HIT[act.actor_id] and os.clock() - N.VW_HIT[act.actor_id] < 5 then return end   -- v8.04: noted just now
@@ -16245,7 +16265,9 @@ end
 -- AA fights that one mob (by its ID), then the farm goes on
 function N.pf_defend_tick()
     local PF = N.PF
-    if not (PF and PF.on == true) or N.DEFEND or N.VW or (N.RF and N.RF.on) then return end
+    -- v8.91: a route farm's walk too (13:45: "Jaguarundi dealt with" -- then the farm pop:Muscaliet
+    -- walk went on 70 s with another Jaguarundi hitting you): whenever AutoAttack isn't fighting
+    if N.DEFEND or N.VW or not ((PF and PF.on == true) or (N.RF and N.RF.on)) then return end
     local now = os.clock()
     if now < (N.DEF_T or 0) then return end
     N.DEF_T = now + 1
@@ -16254,12 +16276,19 @@ function N.pf_defend_tick()
     if not mob then return end
     N.DEFEND = mob.id
     coroutine.schedule(function()
-        N.pf_say(PF, string.format('%s is attacking you -- fighting it before going on.', tostring(mob.name)))
+        local say = function(s) if PF and PF.on then N.pf_say(PF, s) elseif N.RF.reply then N.RF.reply(my_name() .. ': ' .. s) end end
+        say(string.format('%s is attacking you -- fighting it before going on.', tostring(mob.name)))
         windower.ffxi.run(false)
+        local prev = nil   -- v8.91: the route farm's whitelist back after
+        if N.RF and N.RF.on and aa_mob_whitelist then
+            local wl = aa_mob_whitelist()
+            if type(wl) == 'table' then prev = {}; for k, v in pairs(wl) do prev[k] = v end end
+        end
         if aa_whitelist_set then pcall(aa_whitelist_set, {mob.id}) end
         send('aa pull')
         local t0, gone = os.clock(), nil
-        while N.PF == PF and PF.on and os.clock() - t0 < 300 do
+        local function going() return (PF and PF.on and N.PF == PF) or (N.RF and N.RF.on) end
+        while going() and os.clock() - t0 < 300 do
             coroutine.sleep(1)
             local m = windower.ffxi.get_mob_by_id(mob.id)
             if not m or not m.valid_target or (m.hpp or 0) == 0 then
@@ -16267,13 +16296,15 @@ function N.pf_defend_tick()
                 if os.clock() - gone > 2 then break end
             else gone = nil end
         end
-        PF.keep_t = os.clock() + 3
+        if PF then PF.keep_t = os.clock() + 3 end
         N.stop_guard = os.clock()
         send('aa stop')
-        if aa_whitelist_set then pcall(aa_whitelist_set, nil) end
+        if aa_whitelist_set then pcall(aa_whitelist_set, (N.RF and N.RF.on and prev and next(prev)) and prev or nil) end
         coroutine.sleep(1)
         N.DEFEND = nil
-        if N.PF == PF and PF.on then N.pf_say(PF, tostring(mob.name) .. ' dealt with -- going on.') end
+        N.UA_T = 0
+        -- v8.91: one more on you: the next one now, not the walk
+        if going() then say(tostring(mob.name) .. ' dealt with -- going on.') end
     end, 0)
 end
 function N.vw_fight(V, mob, plain)

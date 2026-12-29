@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.90'
+_addon.version  = '8.91'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18432,6 +18432,12 @@ v8.90 - aa farm status works (Mark, 12-29: "//aa farm status, even when I'm not 
         acquired"): it failed silently (the inventory was read into the wrong
         variable). Fixed; when the pop farm isn't running it shows where the last
         one's loop stands; an error is said in chat instead of nothing.
+v8.91 - Fights what attacks you on a farm's walk; no Sneak / Invisible items under attack
+        (Mark, 12-29: "aa farm xxx, its ignoring some mobs just now that are
+        attacking, and using pots while being attacked"): a route farm's walk (to
+        the ??? / the camp) now fights a mob on you first, as the pop farm does
+        (its whitelist put back after); Prism Powder / Silent Oil are never used
+        while you are engaged or a mob is on you (13:45-13:47: 5 used, all wasted).
 ]]
 
 
