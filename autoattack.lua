@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.68'
+_addon.version  = '8.69'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18263,6 +18263,16 @@ v8.68 - Getting round things (Mark, 12-29: "when shadow gets stuck.. it runs the
         to go, then straight at it again; no more stepping back. For aa farm's
         walk to its route and along it (before the mesh is asked), and aa nav
         routes (50 degrees first, was 70).
+v8.69 - Red proc only for key items you lack; mesh kept through a pop farm (Mark,
+        12-29: "its using Red Proc stuff on Glavoid, when its physical drops I
+        need" / "it feels like the //aa farm Glavoid Shells, is getting slow and
+        slower each time I reload"):
+        * During aa farm, red proc only on an NM with a key item you don't have
+          yet -- Glavoid (the item itself) gets full damage and TH.
+        * The zone's mesh stays loaded for the whole pop farm (it was read again,
+          6-8 s, after 60 s between steps). Memory check: no growth across
+          reloads (AA 9-40 MB, pol.exe steady ~1.5 GB); each reload has to read
+          the mesh once (6-8 s at your frame rate).
 ]]
 
 

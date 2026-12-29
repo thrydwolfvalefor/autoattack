@@ -3457,7 +3457,7 @@ windower.register_event('prerender', function()
         -- every half minute or so but more than 60 s apart now and then -- the zone's
         -- mesh was dropped and read again (4-5 s, up to ~70 MB passing through Lua
         -- while reading it) on most walks; it is kept while the farm runs here
-        local vw = N.VW ~= nil and N.VW.on and opt('farm_keep_mesh') ~= false
+        local vw = ((N.VW ~= nil and N.VW.on) or (N.PF and N.PF.on)) and opt('farm_keep_mesh') ~= false   -- v8.69: + aa farm <pop item> between steps
         pcall(N.MESH_M.tick, zone_id(), (hold and not F.mesh_nohold) or vw)
     end
     if now >= (N.ML_NEXT or 0) then N.ML_NEXT = now + 3; pcall(N.ml_tick, now) end   -- v7.23: mob learning
@@ -9364,7 +9364,37 @@ function N.rp_worth_set()
 end
 function N.rp_worth(t)
     if not (t and t.name) then return false end
-    return N.rp_worth_set()[N.pops_norm(t.name)] == true
+    if N.rp_worth_set()[N.pops_norm(t.name)] ~= true then return false end
+    -- v8.69 (Mark, 12-29 03:33: "its using Red Proc stuff on Glavoid, when its physical drops
+    -- I need"): red proc raises key item drops only -- during aa farm, only on an NM whose
+    -- key items you don't have yet (Glavoid: its key items held / not wanted -> full damage)
+    local PF = N.PF
+    if PF and PF.on then
+        if PF.kind == 'item' and PF.P and PF.P.by_item then   -- the NM that drops the item you farm: its drop, full damage
+            for _, s in ipairs(PF.P.by_item[PF.id] or {}) do
+                if s.d and N.pops_norm(s.d.name) == N.pops_norm(t.name) then return false end
+            end
+        end
+        return N.rp_need_ki(t.name)
+    end
+    return true
+end
+function N.rp_need_ki(name)
+    N.RP_NEED = N.RP_NEED or {}
+    local c = N.RP_NEED[name]
+    if c and os.clock() - c.t < 60 then return c.v end
+    local v = false
+    local P = N.pops_read()
+    local z = zone_id()
+    local nn = N.pops_norm(name)
+    for _, d in ipairs(P and P.drop or {}) do
+        if d.zone == z and N.pops_norm(d.name) == nn then
+            for _, ki in ipairs(d.kis or {}) do if not has_ki(ki) then v = true end end
+        end
+    end
+    N.RP_NEED[name] = {t = os.clock(), v = v}
+    dbg(string.format('redproc: %s -- %s', name, v and 'a key item you lack: red proc' or 'no key item you lack: full damage'))
+    return v
 end
 -- the WS for a job pair: ok (main or sub has it, skill reached), by ('WAR' / 'THF sub'), why
 function N.rp_ws_ok(r, job, sub, skills)
@@ -10208,10 +10238,10 @@ function N.pf_pop(PF, st)
         F.pause = os.clock() + 20
         windower.ffxi.run(false)
         coroutine.sleep(0.5)
-        if abyssea and opt('redproc') ~= false and not N.RP_OFF then
+        if abyssea and opt('redproc') ~= false and not N.RP_OFF and (N.rp_worth({name = st.nm}) or N.rp_worth({name = nm})) then   -- v8.69: only when it will be red procced
             N.rp_trust_swap(PF.ctx)
             F.pause = os.clock() + 20
-            if N.rp_worth({name = st.nm}) or N.rp_worth({name = nm}) then
+            do
                 N.RP_REPLY, N.RP_CTX = PF.reply, PF.ctx
                 N.rp_begin(nil, nm)   -- the low-level weapon on before it pops
                 coroutine.sleep(2)
