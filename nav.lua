@@ -102,7 +102,11 @@ local D = {
     stealth_ahead = 15,     -- v7.26: Sneak / Invisible go on when a mob that would aggro is this far along the way ...
     stealth_radius = 22,    -- v7.26: ... and within this of it (spots / roam in the mob list, or the mob itself)
     stealth_gap   = 'auto', -- v7.24: a mob this many levels (or more) under yours doesn't aggro (too weak); v8.07 'auto': 20 at lv 90+, 15 at 70+, else 10
-    pots_keep     = 12,     -- v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off)
+    true_avoid    = true,   -- v8.09: an AA walk goes around a true-sight / true-sound mob that would aggro you (false: never)
+    true_avoid_radius = 16, -- v8.09: ... kept this far from it
+    pots_keep     = 36,     -- v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off); v8.09: 36
+    pots_low      = 12,     -- v8.09: fewer than this (or Instant Warp under nav.warp_scrolls): the Voidwalker farm stops by a Curio Vendor Moogle before it leaves for the next zone
+    restock_trip  = true,   -- v8.09: false: never that side trip
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
@@ -4494,6 +4498,40 @@ function N.warp_restock(ctx, reply)
     end
     return did
 end
+-- v8.09 (Mark, 12-28: "it jus tried to leave Jeuno town without getting a new
+-- Instant Warp scroll. We need to ensure that is stocked up before leaving. Lets
+-- also include stocking up on pots (36 silent oils, and 36 prism powders)"): the
+-- Curio Vendor Moogles AA knows (Port San d'Oria, Port Bastok, Port Windurst)
+N.CURIO = {{232, 52, -114}, {236, 82, -241}, {240, 214, 217}}
+function N.restock_need()
+    local low = tonumber(opt('pots_low')) or 12
+    return (tonumber(opt('warp_scrolls')) or 2) > EV.inv_count(4181)
+        or (low > 0 and (EV.inv_count(4164) < low or EV.inv_count(4165) < low))
+end
+-- in a coroutine: to the quickest Curio Vendor Moogle and top up (alive(): go on waiting)
+function N.restock_trip(ctx, reply, alive)
+    if opt('restock_trip') == false or not N.restock_need() then return false end
+    if N.warp_restock(ctx, reply) then return true end   -- one right here
+    local best, bl, bq
+    for _, c in ipairs(N.CURIO) do
+        local q = string.format('#n%d:%d:%d:Curio Vendor Moogle', c[1], c[2], c[3])
+        local o, label = best_for(q)
+        if o and (not best or (o.time or 1e9) < (best.time or 1e9)) then best, bl, bq = o, label, q end
+    end
+    if not best then return false end
+    reply(string.format('%s: %d Instant Warp, %d Prism Powder, %d Silent Oil -- to the Curio Vendor Moogle first (%s).', my_name(),
+        EV.inv_count(4181), EV.inv_count(4164), EV.inv_count(4165), tostring(bl)))
+    run_option(best, ctx, bl, bq)
+    local t0 = os.clock()
+    while os.clock() - t0 < 600 and (not alive or alive()) do
+        coroutine.sleep(2)
+        local mob, d = shop_mob({['Curio Vendor Moogle'] = true})
+        if mob and d <= 8 then break end
+    end
+    if alive and not alive() then return false end
+    coroutine.sleep(1)
+    return N.warp_restock(ctx, reply)
+end
 function N.restock_due()
     local keep = tonumber(opt('pots_keep')) or 12
     return (tonumber(opt('warp_scrolls')) or 2) > EV.inv_count(4181)
@@ -6462,6 +6500,98 @@ function N.mw_nm_start(name, zone, x, y, ctx, guide, stop_at)   -- v7.94: stop_a
         end)
     end, 0)
 end
+-- v8.09: the live mobs here that see / hear through Sneak and Invisible and would aggro you
+function N.ts_mobs()
+    local p = windower.ffxi.get_player()
+    if not (p and N.mob_zone_read) then return nil end
+    local z = zone_id()
+    local S = N.STZ
+    if not (S and S.zone == z) then S = {zone = z, data = N.mob_zone_read(z)}; N.STZ = S end
+    S.t = os.clock()
+    local lvl = tonumber(p.main_job_level) or 99
+    local gap = N.st_gap(lvl)
+    local names = S.tsn
+    if not names then
+        names = {}
+        for _, e in ipairs(S.data and S.data.list or {}) do
+            local f = e.flags or ''
+            if f:find('A') and f:find('T') and (e.lmax or lvl) + gap >= lvl then names[e.name] = true end
+        end
+        S.tsn = names
+    end
+    if not next(names) then return nil end
+    local out = nil
+    for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
+        if mb and mb.spawn_type == 16 and mb.x and names[mb.name] and (mb.hpp or 0) > 0 and mb.status ~= 1 and (mb.claim_id or 0) == 0 then
+            out = out or {}
+            out[#out + 1] = mb
+        end
+    end
+    return out
+end
+-- points every 4y along the way from you (m) through pts[i..], dist yalms at most
+function N.ts_way(pts, i, m, dist)
+    local out, px, py, left = {{x = m.x, y = m.y}}, m.x, m.y, dist
+    local k = i or 1
+    while pts[k] and left > 0 do
+        local q = pts[k]
+        local d = math.sqrt((q.x - px) ^ 2 + (q.y - py) ^ 2)
+        local f = math.min(1, left / math.max(d, 0.01))
+        local n = math.max(1, math.ceil(d * f / 4))
+        for s = 1, n do out[#out + 1] = {x = px + (q.x - px) * f * s / n, y = py + (q.y - py) * f * s / n} end
+        left, px, py, k = left - d, q.x, q.y, k + 1
+    end
+    return out
+end
+function N.ts_near(list, way, r)
+    local r2 = r * r
+    for _, mb in ipairs(list) do
+        for _, w in ipairs(way) do
+            if (w.x - mb.x) ^ 2 + (w.y - mb.y) ^ 2 < r2 then return mb end
+        end
+    end
+end
+-- in a coroutine: the way round mob (a spot off to each side of it, the shorter clear one)
+function N.ts_around(W, mb, r)
+    local M = N.mesh()
+    local z = W.zone
+    local m = windower.ffxi.get_mob_by_target('me')
+    local goal = W.pts[#W.pts]
+    local function done()
+        if N.MW == W then W.wait = nil; W.best, W.bt = math.huge, os.clock() end
+    end
+    if not (M and m and m.x and goal and M.has(z)) then return done() end
+    local dx, dy = goal.x - m.x, goal.y - m.y
+    local dl = math.sqrt(dx * dx + dy * dy)
+    if dl < 1 then return done() end
+    local px, py = -dy / dl, dx / dl
+    local best = nil
+    for _, s in ipairs({1, -1}) do
+        local P = {x = mb.x + px * (r + 8) * s, y = mb.y + py * (r + 8) * s}
+        local w1 = M.detour(z, {x = m.x, y = m.y, z = tonumber(m.z) or 0}, P, nil, true)
+        if N.MW ~= W then return end
+        if w1 and #w1 > 0 then
+            local e = w1[#w1]
+            local w2 = M.detour(z, {x = e.x, y = e.y, z = tonumber(e.z) or tonumber(m.z) or 0}, {x = goal.x, y = goal.y, z = goal.z}, nil, true)
+            if N.MW ~= W then return end
+            if w2 and #w2 > 0 then
+                local all, len, qx, qy = {}, 0, m.x, m.y
+                for _, q in ipairs(w1) do all[#all + 1] = q end
+                for _, q in ipairs(w2) do all[#all + 1] = q end
+                for _, q in ipairs(all) do len = len + math.sqrt((q.x - qx) ^ 2 + (q.y - qy) ^ 2); qx, qy = q.x, q.y end
+                if not N.ts_near({mb}, N.ts_way(all, 1, m, len + 5), r) and (not best or len < best.len) then best = {pts = all, len = len} end
+            end
+        end
+    end
+    if N.MW ~= W then return end
+    if best then
+        W.pts, W.i = best.pts, 1
+        tell_ctx(W.ctx, string.format('%s: %s (sees / hears through Sneak and Invisible) is on the way -- going round it (%dy).', my_name(), mb.name, math.floor(best.len + 0.5)))
+    else
+        tell_ctx(W.ctx, string.format('%s: %s (sees / hears through Sneak and Invisible) is on the way -- no way round it, going on.', my_name(), mb.name))
+    end
+    done()
+end
 function N.mw_tick(now)
     local W = N.MW
     if not W then return end
@@ -6485,6 +6615,28 @@ function N.mw_tick(now)
             if W.running then windower.ffxi.run(false); W.running = false end
             W.best, W.bt = math.huge, now
             return
+        end
+    end
+    -- v8.09 (Mark, 12-28: "I think Glacial Imps are TRUE SIGHT so with the stealth
+    -- option, we need to try to avoid those if possible"): a live true-sight /
+    -- true-sound mob that would aggro you (T in the mob list, not too weak) within
+    -- nav.true_avoid_radius (16y) of the next 45y of the way -> the way goes round
+    -- it (a mesh way past a spot off to its side, then on to the goal), once per
+    -- mob per walk; no way round: going on (AA fights what aggroes)
+    if opt('true_avoid') ~= false and not W.push and now >= (W.ts_next or 0) then
+        W.ts_next = now + 1
+        local L = N.ts_mobs()
+        if L then
+            local r = tonumber(opt('true_avoid_radius')) or 16
+            local mb = N.ts_near(L, N.ts_way(W.pts, W.i, m, 45), r)
+            W.ts_seen = W.ts_seen or {}
+            if mb and not W.ts_seen[mb.id] and math.sqrt((mb.x - m.x) ^ 2 + (mb.y - m.y) ^ 2) > 6 then
+                W.ts_seen[mb.id] = true
+                W.wait = true
+                if W.running then windower.ffxi.run(false); W.running = false end
+                coroutine.schedule(function() N.ts_around(W, mb, r) end, 0)
+                return
+            end
         end
     end
     local what = W.kind == 'nm' and (W.name .. "'s spawn spot") or W.name
@@ -13900,7 +14052,10 @@ function N.vw_fight(V, mob, plain)
 end
 function N.vw_goto_zone(V, z)
     if zone_id() == z then return true end
-    N.warp_restock(V.ctx, V.reply or function() end)   -- v8.02: leaving a town with a Curio Vendor Moogle
+    -- v8.02: leaving a town with a Curio Vendor Moogle; v8.09: short of Instant Warp / pots: one first
+    N.restock_trip(V.ctx, V.reply or function() end, function() return N.VW == V end)
+    if N.VW ~= V then return false end
+    if zone_id() == z then return true end
     V.going = true   -- v7.90: no Trusts until there
     N.vw_say(V, 'going to ' .. zname(z) .. '.')
     local o, label = best_for('#z' .. z)

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.08'
+_addon.version  = '8.09'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17807,6 +17807,24 @@ v8.08 - Warp Ring "already on" isn't "ready" (Mark, 12-28: "warp ring being ON
         ring (GearSwap's idle set after a fight, by hand, AA) is timed from the
         server's equip update, and an "already on" Warp Ring waits what is left
         of its equip delay
+v8.09 - Going round true-sight mobs (Mark, 12-28: "I think Glacial Imps are TRUE
+        SIGHT so with the stealth option, we need to try to avoid those if
+        possible"): on an AA walk (aa nav, the Voidwalker farm's walks, ...) a
+        live mob that sees / hears through Sneak and Invisible and would aggro
+        you (T in the mob list -- Glacial Imp is -- and not too weak) within
+        nav.true_avoid_radius (16y) of the next 45y of the way: the way goes
+        round it -- the mesh way past a spot off to its side, the shorter of
+        the two that stays clear of it. No way round: going on (AA fights
+        what aggroes). nav.true_avoid = false: never.
+        Stocked before leaving (Mark: "it jus tried to leave Jeuno town without
+        getting a new Instant Warp scroll ... Lets also include stocking up on
+        pots (36 silent oils, and 36 prism powders)"): before the Voidwalker
+        farm leaves for its next zone, short of Instant Warp (nav.warp_scrolls)
+        or under nav.pots_low (12) Prism Powder / Silent Oil, it goes to the
+        quickest Curio Vendor Moogle first (Port San d'Oria / Bastok / Windurst)
+        and tops up -- pots to nav.pots_keep, now 36 each.
+        Mob data check: the true sight / sound (T) and detection flags match
+        the server project as of 12-26 (1,590 T entries, no changes).
 ]]
 
 
