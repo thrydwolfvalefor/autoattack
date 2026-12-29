@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.41'
+_addon.version  = '8.42'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18075,6 +18075,12 @@ v8.41 - Abyssea teleport check, shown (Mark, 12-29: "it again tried to run 959y
         am?"): before each farm step 150y+ away AA now prints where you are,
         where the step is, and the ways it weighed with their times, so we can
         see why it walks.
+v8.42 - Red proc counter (Mark, 12-29: "for redprocing, I want feedback / counter of
+        which WS out of total redproc WS that I can do... x/12 tried... round
+        1... etc"): each red proc weapon skill is told in chat -- "round 1 of 2:
+        Seraph Blade (3 of 10 you can do, 13 red proc WS in all; try 3 of 20),
+        84% HP left"; before each one: "red proc next: Earth Crusher -- Staff
+        (Ash Staff), round 1 of 2, 7 of 10".
 ]]
 
 

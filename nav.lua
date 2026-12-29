@@ -9338,6 +9338,10 @@ function N.rp_subs()
     table.sort(list, function(a, b) if a == 'THF' then return true elseif b == 'THF' then return false end return a < b end)
     return list, top, #N.rp_red()
 end
+-- v8.42: "great_sword" -> "Great Sword"
+function N.rp_skname(s)
+    return (tostring(s or '?'):gsub('_', ' '):gsub('(%a)(%a*)', function(a, b) return a:upper() .. b end))
+end
 function N.rp_equip(slot, w)   -- slot 0 main, 1 sub, 2 range, 3 ammo
     if w then windower.ffxi.set_equip(w.slot, slot, w.bag) else windower.ffxi.set_equip(0, slot, 0) end
 end
@@ -9488,6 +9492,12 @@ function aa_redproc_tick()
         return false
     end
     local eqp = (windower.ffxi.get_items() or {}).equipment or {}
+    if R.told_k ~= R.k then   -- v8.42 (Mark: "trying xxx redproc WS next... Staff..."): what comes next
+        R.told_k = R.k
+        local per = math.max(1, math.floor(#R.tries / 2))
+        N.rp_say(R, string.format('%s: red proc next: %s -- %s (%s), round %d of 2, %d of %d.', my_name(), e.name, N.rp_skname(e.skill),
+            tostring(e.weapon and e.weapon.name), R.k <= per and 1 or 2, (R.k - 1) % per + 1, per))
+    end
     if eqp.main ~= e.weapon.slot or eqp.main_bag ~= e.weapon.bag then
         if now >= (R.eq_t or 0) then
             R.eq_t = now + 1.5
@@ -9501,6 +9511,16 @@ function aa_redproc_tick()
     R.hp0 = t.hpp   -- v8.19
     windower.send_command('input /ws "' .. e.name .. '" <t>')
     dbg(string.format('redproc: %s with %s on %s (try %d of %d).', e.name, e.weapon.name, tostring(R.mname), R.k, #R.tries))
+    -- v8.42 (Mark, 12-29: "for redprocing, I want feedback / counter of which WS out of
+    -- total redproc WS that I can do... x/12 tried... round 1... etc"): each weapon skill
+    -- told: its number of the ones you can do, of the 13 in all, and the round
+    do
+        local per = math.max(1, math.floor(#R.tries / 2))
+        local rnd = R.k <= per and 1 or 2
+        local idx = (R.k - 1) % per + 1
+        N.rp_say(R, string.format('%s: red proc on %s -- round %d of 2: %s (%s, %s) -- %d of %d you can do, %d red proc WS in all (try %d of %d), %d%% HP left.',
+            my_name(), tostring(R.mname), rnd, e.name, N.rp_skname(e.skill), tostring(e.weapon and e.weapon.name), idx, per, #N.rp_red(), R.k, #R.tries, t.hpp or 0))
+    end
     return true
 end
 -- v7.43: in Abyssea (red proc on) AA calls only Trusts that do no damage (autoattack.lua call_trusts)
