@@ -10402,9 +10402,32 @@ function N.pf_camp_absent(PF, st)
     if not (G and me and me.x and p) or zone_id() ~= G.zone then PF.camp_t = nil; return false end
     if p.status == 1 then PF.camp_t = nil; return false end
     local ln = G.name:lower()
+    -- v8.74 (Mark, 12-29 03:46: "last time I was near Minhocao, there was someone else already
+    -- fighting it, so I would like to see that was recognized and noticed and added to the
+    -- chat log ... timestamped to come back and check it later"): up but claimed by someone
+    -- outside your party -> said (who, when), other steps meanwhile, back later
+    local mine = {}
+    local pt = windower.ffxi.get_party() or {}
+    for _, k in ipairs({'p0', 'p1', 'p2', 'p3', 'p4', 'p5'}) do
+        local mm = pt[k] and pt[k].mob
+        if mm and mm.id then mine[mm.id] = true end
+    end
     for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
         if x.spawn_type == 16 and tostring(x.name):lower() == ln and (x.hpp or 0) > 0 and x.valid_target ~= false
-            and (x.distance or 0) < 2500 then PF.camp_t = nil; return false end
+            and (x.distance or 0) < 2500 then
+            local cid = tonumber(x.claim_id) or 0
+            if cid ~= 0 and not mine[cid] then
+                local who = windower.ffxi.get_mob_by_id(cid)
+                PF.camp_t = PF.camp_t or os.clock()
+                if os.clock() - PF.camp_t >= 10 then
+                    PF.camp_wait, PF.camp_claimed = st.mob, string.format('%s is up but someone else is fighting it (%s, %d%% HP) at %s',
+                        G.name, who and who.name or 'another player', x.hpp or 0, os.date('%H:%M'))
+                    return true
+                end
+                return false
+            end
+            PF.camp_t = nil; return false
+        end
     end
     local near = false
     for _, s in ipairs(G.spots or {}) do
@@ -11136,7 +11159,12 @@ function N.pf_loop(PF)
                 local r = tonumber(opt('pop_camp_recheck')) or 300
                 PF.due[st.mob] = os.clock() + r
                 PF.camp_wait = nil
-                N.pf_say(PF, string.format('%s is not up at its spot -- other steps meanwhile, back to look in about %d min.', N.pops_pretty(st.mob), math.floor(r / 60 + 0.5)))
+                if PF.camp_claimed then   -- v8.74
+                    N.pf_say(PF, string.format('%s -- other steps meanwhile, back to look at about %s.', PF.camp_claimed, os.date('%H:%M', os.time() + r)))
+                    PF.camp_claimed = nil
+                else
+                    N.pf_say(PF, string.format('%s is not up at its spot -- other steps meanwhile, back to look in about %d min (%s).', N.pops_pretty(st.mob), math.floor(r / 60 + 0.5), os.date('%H:%M', os.time() + r)))
+                end
             elseif ok then   -- v7.45: killed -- when it's back; the other steps meanwhile
                 PF.due = PF.due or {}
                 local r = N.pf_resp(st)

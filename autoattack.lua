@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.73'
+_addon.version  = '8.74'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18303,6 +18303,13 @@ v8.73 - Your weapons and armor back after a red proc, even across a reload (Mark
         those slots disabled). Your real weapons are now kept on disk when a red
         proc starts with them on; every red proc end frees all armor slots; and
         after a reload with a red proc left half done, AA puts them back by itself.
+v8.74 - A timed NM someone else is fighting (Mark, 12-29: "last time I was near
+        Minhocao, there was someone else already fighting it, so I would like to
+        see that was recognized and noticed and added to the chat log ...
+        timestamped to come back and check it later"): at its spot, an NM up but
+        claimed by a player outside your party is said in chat -- "Minhocao is
+        up but someone else is fighting it (Name, 62% HP) at 03:46 -- other steps
+        meanwhile, back to look at about 03:51" -- and the farm moves on.
 ]]
 
 

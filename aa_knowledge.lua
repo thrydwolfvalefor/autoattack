@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.73 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +6 new
+-- AutoAttack group skillchain knowledge (master) v8.74 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +8 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.73",
+version = "8.74",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -45,7 +45,7 @@ ws = {
     ["Aeolian Edge"] = {n = 26, a = 2.731, t = 1796224911},
     ["Black Halo"] = {n = 9, a = 19.511, t = 1796075569},
     ["Burning Blade"] = {n = 54, a = 1.690, t = 0},
-    ["Cataclysm"] = {n = 1, a = 0.777, t = 1798541097},
+    ["Cataclysm"] = {n = 3, a = 0.591, t = 1798541122},
     ["Cyclone"] = {n = 284, a = 0.873, t = 1798540844},
     ["Dancing Edge"] = {n = 35180, a = 5.999, t = 1798088632},
     ["Earth Crusher"] = {n = 41, a = 0.716, t = 1798539213},
@@ -56,6 +56,7 @@ ws = {
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 164, a = 0.875, t = 1798540758},
     ["Full Break"] = {n = 606389, a = 4.320, t = 1798540466},
+    ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 14, a = 0.850, t = 1798540802},
@@ -567,6 +568,8 @@ wsm = {
     ["Aeolian Edge@Tablilla"] = {n = 2, a = 2.147, t = 1796086036},
     ["Black Halo@Plouton"] = {n = 9, a = 19.511, t = 1796075569},
     ["Burning Blade@Locus Dire Bat"] = {n = 51, a = 1.660, t = 0},
+    ["Cataclysm@Adze"] = {n = 1, a = 0.777, t = 1798541098},
+    ["Cataclysm@Nematocera"] = {n = 2, a = 0.358, t = 1798541122},
     ["Cyclone@Adamastor"] = {n = 4, a = 0.672, t = 1796096594},
     ["Cyclone@Adze"] = {n = 4, a = 0.504, t = 1798540844},
     ["Cyclone@Alectryon"] = {n = 3, a = 1.161, t = 1798540077},
@@ -758,6 +761,7 @@ wsm = {
     ["Full Break@Teekesselchen"] = {n = 1, a = 4.285, t = 1798536796},
     ["Full Break@Tefenet"] = {n = 1, a = 6.781, t = 1798532161},
     ["Full Break@Yaanei"] = {n = 1, a = 4.576, t = 1798535593},
+    ["Full Swing@Nematocera"] = {n = 1, a = 7.512, t = 1798541153},
     ["Gust Slash@Speltercap"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice@Biune Umbril"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust@Adze"] = {n = 3, a = 1.056, t = 1798540802},
@@ -1736,7 +1740,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Aeolian Edge", 26},
   {"Shadowhammer", "ws", "Shadowhammer", "Black Halo", 9},
   {"Shadowhammer", "ws", "Shadowhammer", "Burning Blade", 28},
-  {"Shadowhammer", "ws", "Shadowhammer", "Cataclysm", 1},
+  {"Shadowhammer", "ws", "Shadowhammer", "Cataclysm", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Cyclone", 45},
   {"Shadowhammer", "ws", "Shadowhammer", "Dancing Edge", 25134},
   {"Shadowhammer", "ws", "Shadowhammer", "Earth Crusher", 18},
@@ -1747,6 +1751,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 32},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 3949},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 14},
@@ -1932,6 +1937,8 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Aeolian Edge@Tablilla", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Black Halo@Plouton", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Burning Blade@Locus Dire Bat", 28},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Cataclysm@Adze", 1},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Cataclysm@Nematocera", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Cyclone@Adamastor", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Cyclone@Adze", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Cyclone@Alectryon", 3},
@@ -2118,6 +2125,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Teekesselchen", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tefenet", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Yaanei", 1},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Swing@Nematocera", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Gust Slash@Speltercap", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "King's Justice@Biune Umbril", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Raiden Thrust@Adze", 3},
