@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.37'
+_addon.version  = '8.38'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18045,6 +18045,12 @@ v8.37 - Visitant time read and kept (Mark, 12-29: "visitant status needs to be
         and the end time is also saved in data/nav_<you>.lua. Starting a farm
         (or after a reload) with more than 60 min of visitant status: no trip to
         the Conflux Surveyor; the time-left checks (v8.29) use the real timer.
+v8.38 - No warp to where you stand (Mark, 12-29: "I am back at camp, and its try
+        to walk to #6 instead of using the warp"): at Veridical Conflux #06 the
+        way picked was "#06 -> Abyssea - Tahrongi #6" -- itself ("You are already
+        at that location"), so it kept walking the last yalm. A warp NPC's own
+        spot is no longer one of its ways; the conflux that lands nearest the
+        next step is taken.
 ]]
 
 

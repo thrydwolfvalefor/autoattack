@@ -1145,8 +1145,14 @@ local function options_for(T, devs, here, spd, extra, hops, via, tgt)
         local walk = dv.dist / spd
         if dv.kind == 'warp' then
             local same_ok = (dv.map == 'homepoints' or dv.map == 'waypoints' or dv.map == 'escha' or dv.map == 'abyssea')
+            -- v8.38 (Mark, 12-29: "I am back at camp, and its try to walk to #6 instead of
+            -- using the warp"): standing at Veridical Conflux #06, "#06 -> Abyssea -
+            -- Tahrongi #6" (itself: "You are already at that location") was the way -- the
+            -- warp to the spot you're at is no way
+            local dnum = T == here and dv.mob and type(dv.mob.name) == 'string' and tonumber(dv.mob.name:match('#%s*(%d+)$')) or nil
             for _, e in ipairs(BY_MAP[dv.map] or {}) do
-                if e.zone_id == T and (T ~= here or same_ok) then
+                local enum = dnum and tonumber(tostring((e.data and e.data.key) or e.sub or ''):match('^(%d+)$') or tostring(e.label or ''):match('#%s*(%d+)$'))
+                if e.zone_id == T and (T ~= here or same_ok) and not (dnum and enum == dnum) then
                     local lk = locked(e)
                     if not (lk and opt('hide_locked')) then
                         add({kind = 'device', map = dv.map, dev = dv, entry = e, locked = lk,
