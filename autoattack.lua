@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.42'
+_addon.version  = '8.43'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18081,6 +18081,12 @@ v8.42 - Red proc counter (Mark, 12-29: "for redprocing, I want feedback / counte
         Seraph Blade (3 of 10 you can do, 13 red proc WS in all; try 3 of 20),
         84% HP left"; before each one: "red proc next: Earth Crusher -- Staff
         (Ash Staff), round 1 of 2, 7 of 10".
+v8.43 - Red proc order (Mark, 12-29: "I prefer to do Dagger Ws (cyclone), 2nd dagger
+        ws, sword 1, sword 2, Great sword, scythe, Pole, club, staff1, staff2. In
+        that order"): Cyclone, Energy Drain, Red Lotus Blade, Seraph Blade,
+        Freezebite, Shadow of Death, Raiden Thrust, Seraph Strike, Sunburst,
+        Earth Crusher (then Blade: Ei, Tachi: Jinpu, Tachi: Koki). Change it with
+        nav.redproc_order in aa_config.lua -- names, comma separated.
 ]]
 
 

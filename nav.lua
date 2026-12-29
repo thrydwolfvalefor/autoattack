@@ -9313,8 +9313,23 @@ function N.rp_plan()
         end
         out[#out + 1] = e
     end
+    -- v8.43 (Mark, 12-29: "I prefer to do Dagger Ws (cyclone), 2nd dagger ws, sword 1,
+    -- sword 2, Great sword, scythe, Pole, club, staff1, staff2. In that order"):
+    -- nav.redproc_order (names, comma separated) sets the order; the rest go last
+    local ord, rank = tostring(opt('redproc_order') or N.RP_ORDER), {}
+    local n = 0
+    for w in ord:gmatch('[^,]+') do
+        n = n + 1
+        rank[(w:lower():gsub('[^%a]+', '_'):gsub('^_+', ''):gsub('_+$', ''))] = n
+    end
+    for i, e in ipairs(out) do e.i0 = i end
+    table.sort(out, function(a, b)
+        local ra, rb = rank[a.ws] or 100 + a.i0, rank[b.ws] or 100 + b.i0
+        return ra < rb
+    end)
     return out
 end
+N.RP_ORDER = 'cyclone,energy_drain,red_lotus_blade,seraph_blade,freezebite,shadow_of_death,raiden_thrust,seraph_strike,sunburst,earth_crusher,blade_ei,tachi_jinpu,tachi_koki'
 -- the sub jobs that give your main job the most red proc WS (skill you have now)
 function N.rp_subs()
     local p = windower.ffxi.get_player()
