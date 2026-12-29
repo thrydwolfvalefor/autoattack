@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.00'
+_addon.version  = '8.01'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17744,6 +17744,12 @@ v8.00 - Trusts first in the farm zone (Mark, 12-28: "as soon as /aa farm xxxx is
         minute later if some are missing), before any /heal or fight; and the
         "calling Trusts first" step of every farm is no longer held back by
         the travel hold of v7.90 (the first 8 s after aa farm blocked it).
+v8.01 - Warp Ring already on: no 11 s wait (Mark, 12-28: "when using the warp ring,
+        sometimes it will already be equiped, and the timer is ready, can you
+        check that so we don't wait for 11 seconds unnecesarily?"). A ring
+        that is already on the right hand waits only what is left of its equip
+        delay (from when AA put it on, else the ring's own activation / reuse
+        times) -- none when it is ready: "already on and ready -- using it now".
 ]]
 
 

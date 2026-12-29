@@ -1935,6 +1935,30 @@ end
 --   3. warp_ring_delay counted from when it is really on;
 --   4. /item; not gone in 15s: on again if it came off, its delay, once more.
 -- true = zoned, false = it did not go off, nil = cancelled.
+-- v8.01 (Mark, 12-28: "when using the warp ring, sometimes it will already be
+-- equiped, and the timer is ready, can you check that so we don't wait for 11
+-- seconds unnecesarily?"): seconds until the right ring can be used -- from
+-- when AA put it on, else the ring's own activation / reuse times; nil = unknown
+P.ring_on_t = P.ring_on_t or {}
+function P.ring_left(ring)
+    local t = P.ring_on_t[ring]
+    local delay = tonumber(opt('warp_ring_delay')) or 11
+    local left = t and math.max(0, delay - (os.clock() - t)) or nil
+    local eq = windower.ffxi.get_items('equipment')
+    if eq and eq.right_ring and eq.right_ring ~= 0 then
+        local it = windower.ffxi.get_items(eq.right_ring_bag or 0, eq.right_ring)
+        local okx, ext = pcall(require, 'extdata')
+        if it and okx and ext then
+            local ok, info = pcall(ext.decode, it)
+            if ok and type(info) == 'table' and tonumber(info.activation_time) then
+                local now = os.time()
+                local l2 = math.max(0, tonumber(info.activation_time) - now, (tonumber(info.next_use_time) or 0) - now)
+                if l2 <= delay + 2 then left = left and math.max(left, l2) or l2 end
+            end
+        end
+    end
+    return left
+end
 function P.ring_go(ring, wg, zone0, tag)
     local zoned_at = (P.zone_quiet or -100) - 15
     local settle = tonumber(opt('warp_zone_wait')) or 8
@@ -1959,19 +1983,31 @@ function P.ring_go(ring, wg, zone0, tag)
         end
         return right_ring_name() == ring
     end
-    local function ring_delay()
-        local t_end = os.clock() + opt('warp_ring_delay')
+    local function ring_delay(secs)
+        local t_end = os.clock() + (secs or opt('warp_ring_delay'))
         while os.clock() < t_end do
             coroutine.sleep(0.5)
             if P.warp_gen ~= wg then return false end
         end
         return true
     end
+    local was_on = right_ring_name() == ring   -- v8.01
     local on = put_on()
     if on == nil then return nil end
     if not on then say(tag .. ': ' .. ring .. ' would not go on the right ring.'); return false end
-    say(string.format('%s: %s on the right ring (was %s) -- using it in %ds.', tag, ring, tostring(P.warp_old_ring or 'empty'), opt('warp_ring_delay')))
-    if not ring_delay() then return nil end
+    local wait = opt('warp_ring_delay')
+    if was_on then
+        local left = P.ring_left(ring)
+        if left then wait = math.ceil(left) end
+    else
+        P.ring_on_t[ring] = os.clock()
+    end
+    if wait <= 0 then
+        say(string.format('%s: %s is already on and ready -- using it now.', tag, ring))
+    else
+        say(string.format('%s: %s on the right ring (was %s) -- using it in %ds.', tag, ring, tostring(P.warp_old_ring or 'empty'), wait))
+    end
+    if wait > 0 and not ring_delay(wait) then return nil end
     for try = 1, 2 do
         send('input /item "' .. ring .. '" <me>')
         if wait_zoned(zone0, wg, 15) then return P.warp_gen == wg or nil end
@@ -1981,6 +2017,8 @@ function P.ring_go(ring, wg, zone0, tag)
         if right_ring_name() ~= ring then
             local on2 = put_on()
             if not on2 then return on2 == nil and nil or false end
+            if not ring_delay() then return nil end
+        elseif wait < (tonumber(opt('warp_ring_delay')) or 11) then   -- v8.01: the short wait was wrong: the whole delay
             if not ring_delay() then return nil end
         else
             coroutine.sleep(2)
