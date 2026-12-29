@@ -2690,6 +2690,38 @@ windower.register_event('incoming chunk', function(id, data, modified, injected,
         if SW.use_tabs_at_survival_guides then say('using tabs (' .. (opt('use_tabs') == true and 'nav.use_tabs' or 'under 200 gil') .. ').') end
     end
     local build = c.sub_cmd and map.sub_commands and map.sub_commands[c.sub_cmd] or map.build_warp_packets
+    -- v8.61 (Mark, 12-29 02:54: "still not teleporting"): Horst's menu is not the one the
+    -- warp data was written for -- AA's packets went out (02:54:36) and nothing moved you.
+    -- The answers you gave by hand ("mapseq:<map>:<NPC>:<place>") are sent instead; at
+    -- Horst with none kept yet, the menu stays open for you to pick once (AA learns them).
+    do
+        local nm = c.npc and c.npc.name or ''
+        local ls = N.learned and N.learned['mapseq:' .. tostring(c.type) .. ':' .. nm .. ':' .. tostring(c.zone)]
+        if type(ls) == 'string' and ls ~= '' then
+            local steps = seq_parse(ls)
+            local qq = {}
+            for i, st in ipairs(steps) do
+                local pk = packets.new('outgoing', 0x05B)
+                pk['Target'], pk['Target Index'] = c.npc_id, c.npc_index
+                pk['Option Index'], pk['_unknown1'] = st.opt, st.unk
+                pk['Automated Message'], pk['_unknown2'] = st.auto, 0
+                pk['Zone'], pk['Menu ID'] = zone, p['Menu ID']
+                qq[#qq + 1] = {packet = pk, delay = (i == 1) and 2 or 0.7, expecting_zone = (i == #steps) and not st.auto or nil,
+                    description = string.format('your answer %d (option %d)', i, st.opt)}
+            end
+            dbg(string.format('warp: %s -> %s by your answers %s', nm, tostring(c.zone), ls))
+            c.queue, c.i, c.running = qq, 1, true
+            coroutine.schedule(next_action, 0)
+            return true
+        elseif nm == 'Horst' then
+            N.cur, N.HORST_PICK = nil, os.clock()
+            if N.pending then N.pending.t = os.clock() + 120 end
+            coroutine.schedule(function()
+                for _ = 1, 3 do windower.add_to_chat(167, string.format('[AA] !!! pick %s in Horst\'s menu by hand once -- AA learns your answers and does it itself after that !!!', tostring(c.zone))) end
+            end, 0)
+            return   -- the menu shows
+        end
+    end
     local okb, q = pcall(build, c, zone, p, SW)
     if not okb or type(q) ~= 'table' then
         coroutine.schedule(function() release_menu(c); fail(c, 'could not build the warp: ' .. tostring(q)) end, 0)
@@ -2720,7 +2752,15 @@ windower.register_event('outgoing chunk', function(id, data, modified, injected,
         local am = N.maps.abyssea
         if not (am and am.abyssea_zones and am.abyssea_zones:contains(z)) then wm = nil end
     end
-    if wm and not injected then N.mapchoice = {map = wm, name = mob.name, zone = z, t = os.clock()} end   -- v8.33
+    if wm and not injected then   -- v8.33; v8.61: + every answer of that menu, to replay it
+        local mc = N.mapchoice
+        if not (mc and mc.name == mob.name and mc.zone == z and os.clock() - mc.t < 120) then
+            mc = {map = wm, name = mob.name, zone = z, seq = {}}
+            N.mapchoice = mc
+        end
+        mc.t = os.clock()
+        mc.seq[#mc.seq + 1] = {menu = p['Menu ID'], opt = p['Option Index'], unk = p['_unknown1'], auto = p['Automated Message'] and true or false}
+    end
     if wm or map_of_npc(mob.name, 'enter') or map_of_npc(mob.name, 'exit') then return end
     -- v5.32: every step of this menu (an "update" step like buying, then the
     -- final choice), so a menu of several steps can be replayed
@@ -3671,6 +3711,15 @@ windower.register_event('zone change', function(new_id, old_id)
                     N.learned[k0] = (type(old) == 'string' and old ~= '') and (old .. ',' .. my_name()) or my_name()
                     pcall(save_learned)
                     dbg(string.format('learned: %s takes you to %s -- open (taken by hand)', mc.name, e.zone_name))
+                end
+                if e.zone_name and (e.zone_id == new_id or (via and e.zone_id == via)) and mc.seq and #mc.seq > 0 then   -- v8.61
+                    local ks, sv = 'mapseq:' .. mc.map .. ':' .. mc.name .. ':' .. e.zone_name, seq_str(mc.seq)
+                    if N.learned[ks] ~= sv then
+                        N.learned[ks] = sv
+                        pcall(save_learned)
+                        dbg(string.format('learned: %s -> %s answers %s (%s)', mc.name, e.zone_name, sv, ks))
+                        say(string.format('learned: the menu answers for %s -> %s -- AA sends them itself from now on.', mc.name, e.zone_name))
+                    end
                     say(string.format('learned: %s -> %s is unlocked for you; AA uses it from now on.', mc.name, e.zone_name))
                 end
             end
@@ -10756,7 +10805,8 @@ function N.aby_prep(PF, st)
             -- v8.32 (Mark, 12-29: "it got stuck trying to talk to HORST"): Horst's menu said
             -- "Destination Zone is not unlocked yet!" (00:03) and AA waited on. No warp
             -- going and still here after 15 s: VERY LOUD, and the next best way
-            if not retried and zone_id() == z0 and os.clock() - t0 > 15 and not N.cur and not N.MW and not N.armed and not N.seek then
+            if not retried and zone_id() == z0 and os.clock() - t0 > 15 and not N.cur and not N.MW and not N.armed and not N.seek
+               and os.clock() - (N.HORST_PICK or -999) > 120 then   -- v8.61: not while you pick in Horst's menu
                 retried = true
                 if o.kind == 'device' and o.map == 'abyssea' then
                     N.aby_loud(PF, string.format("Horst's teleport for %s is NOT UNLOCKED (its Maw's Abyssea quest) -- going another way", zname(st.zone)))

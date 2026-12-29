@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.60'
+_addon.version  = '8.61'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18207,6 +18207,12 @@ v8.60 - Horst's teleport you took by hand is used (Mark, 12-29: "its failing to 
         check now honours it too (it read "not unlocked" from Horst's menu bits
         and cancelled); the unlock is kept per character. Shadowhammer's Abyssea -
         Tahrongi unlock is put back.
+v8.61 - Horst's menu answers learned and replayed (Mark, 12-29: "still not
+        teleporting"): AA's warp packets (written for other Abyssea warps) went out
+        at Horst and nothing moved you. Now the answers you give by hand at a warp
+        NPC are kept with where they took you, and AA sends exactly those next
+        time (2 s into the menu). At Horst with none kept yet, the menu stays open
+        for you to pick once -- AA says so, loudly.
 ]]
 
 
