@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.24'
+_addon.version  = '8.25'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17941,6 +17941,12 @@ v8.24 - The portal right there wins (Mark, 12-28: "I was already right next to t
         Ru'Lude Gardens. And right after AA loads, a ring already on is taken as
         just put on (its equip delay is waited) -- the Warp Ring AA called
         "ready" failed to activate.
+v8.25 - An entrance close by is taken (Mark, 12-28: "its still trying to use the
+        warp ring when I am just 20-30 yalms from the Dimensional Portal that
+        goes right into Reisen"): v8.24's estimate still lost to Warp Ring ->
+        Ru'Lude Gardens -> a warp that lands by Emporox. A Dimensional Portal /
+        Cavernous Maw within nav.enter_near (60y) that goes straight into the
+        zone you're headed to now always wins over warping out.
 ]]
 
 

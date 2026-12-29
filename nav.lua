@@ -1123,7 +1123,11 @@ local function options_for(T, devs, here, spd, extra, hops, via, tgt)
             if dz == T then
                 add({kind = 'device', map = dv.map, dev = dv, sub_cmd = dv.kind, learn_key = key,
                      entry = {map = dv.map, zone_name = zname(T), label = zname(T), zone_id = T},
-                     time = walk + (menu[dv.map] or 6) + zs})
+                     -- v8.25 (Mark, 12-28: "its still trying to use the warp ring when I am
+                     -- just 20-30 yalms from the Dimensional Portal that goes right into
+                     -- Reisen"): an entrance this close (nav.enter_near, 60y) straight into
+                     -- T is taken -- no warp out (ring delay, Home Point menus) beats it
+                     time = walk + (menu[dv.map] or 6) + zs - ((dv.dist or 999) <= (tonumber(opt('enter_near')) or 60) and 60 or 0)})
             end
         end
     end
