@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.63'
+_addon.version  = '8.64'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18228,6 +18228,12 @@ v8.63 - Stuck on the camp wall by the Maw (Mark, 12-29: "now shadow is stuck on
         and AA ran into the wall. The mesh now looks 30y around you (was 12y) for
         a way onto the rest of it, and a walk the mesh can't find counts as much
         slower -- a Veridical Conflux wins then.
+v8.64 - TH mode for every kill of a pop farm (Mark, 12-29: "shouldnt TH mode be on
+        when killing mobs/nms for physical drops?"): GearSwap's TH mode (gs c th
+        on: TH gear until the first hit lands on each new mob) is on for every
+        step that kills something -- the mobs for pop items (Eft Egg, Resilient
+        Mane ...), the NMs popped or camped -- and off after the step
+        (nav.th_mode = false: never).
 ]]
 
 

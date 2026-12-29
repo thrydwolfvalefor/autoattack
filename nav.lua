@@ -10077,7 +10077,7 @@ function N.pf_stop(why)
     local PF = N.PF
     if not PF.on then return false end
     PF.on = false
-    if PF.kind == 'item' and opt('th_mode') ~= false then windower.send_command('gs c th off') end   -- v8.22
+    if opt('th_mode') ~= false then windower.send_command('gs c th off') end   -- v8.22; v8.64: every pop farm
     if N.RF.on and PF.rf then N.rf_stop(why or 'pop farm stopped') end
     N.pf_say(PF, string.format('pop farm %s stopped (%s) -- %d step%s, %d NM%s popped, have %d%s.', PF.label, why or 'aa farm stop',
         PF.steps or 0, (PF.steps or 0) == 1 and '' or 's', PF.pops or 0, (PF.pops or 0) == 1 and '' or 's', PF.have or 0,
@@ -10944,6 +10944,12 @@ function N.pf_loop(PF)
         N.aby_prep(PF, st)   -- v8.28: Abyssea -- stones, the trip in, visitant status, teleports
         if not PF.on or N.PF ~= PF then break end
         local ok, why
+        -- v8.64 (Mark, 12-29 03:05: "shouldnt TH mode be on when killing mobs/nms for physical
+        -- drops?"): yes -- GearSwap's TH mode (TH gear until the first hit lands on each new
+        -- mob) for every step that kills something: the mobs for pop items (Canyon Eft's Eft
+        -- Egg, Hieracosphinx's Resilient Mane), the NMs popped or camped; off after the step
+        local th_all = opt('th_mode') ~= false and (st.k == 'kill' or st.k == 'camp' or st.k == 'pop')
+        if th_all then windower.send_command('gs c th on') end
         -- v8.48 (Mark, 12-29: "what data is missing for Hierocosphinx? how can we add this
         -- missing data?"): a mob AA has no spots for -> how to add them, the other steps meanwhile
         local nd = st.k == 'kill' and N.mob_find(N.pops_pretty(st.mob))
@@ -10995,10 +11001,11 @@ function N.pf_loop(PF)
             if PF.kind == 'item' and opt('th_mode') ~= false and PF.P and PF.P.by_item then   -- only the NM that drops it (not the key item NMs)
                 for _, s in ipairs(PF.P.by_item[PF.id] or {}) do if s.d and s.d.name == st.nm then th = true end end
             end
-            if th then windower.send_command('gs c th on') end
+            if th and not th_all then windower.send_command('gs c th on') end
             ok, why = N.pf_pop(PF, st)
-            if th then windower.send_command('gs c th off') end
+            if th and not th_all then windower.send_command('gs c th off') end
         end
+        if th_all then windower.send_command('gs c th off') end   -- v8.64
         if not PF.on or N.PF ~= PF then break end
         PF.steps = (PF.steps or 0) + 1
         if ok then fails = 0
