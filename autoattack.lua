@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.59'
+_addon.version  = '8.60'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18199,6 +18199,14 @@ v8.59 - Stock up first, then Joachim and Horst (12-29 02:47): an Abyssea farm st
         stones, Horst's teleport). Before, the stock-up on leaving town ran in
         the middle and the trip went on from Asrahd by Dimensional Ring --
         past Joachim and Horst.
+v8.60 - Horst's teleport you took by hand is used (Mark, 12-29: "its failing to teleport
+        to Abyssea Tahrongi.. I thought we learned that already ... it was
+        captured last time I did it manually by the menu"): it was learned
+        (00:10:46) but never saved -- a true/false value made the save of
+        data/nav_learned.lua fail half way. Saving fixed; the warp's own menu
+        check now honours it too (it read "not unlocked" from Horst's menu bits
+        and cancelled); the unlock is kept per character. Shadowhammer's Abyssea -
+        Tahrongi unlock is put back.
 ]]
 
 

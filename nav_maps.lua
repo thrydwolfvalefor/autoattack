@@ -2421,6 +2421,11 @@ return T{
             end
 
             debug('zone is unlocked: '..tostring(destination_unlocked))
+            -- AutoAttack v8.60: one you took by hand at this NPC is open, whatever the bits say
+            if not destination_unlocked and aa_unlocked and aa_unlocked('abyssea', current_activity.zone) then
+                destination_unlocked = true
+                debug('zone is unlocked: true (you took it by hand before)')
+            end
 
             if not destination_unlocked then
                 packet = packets.new('outgoing', 0x05B)

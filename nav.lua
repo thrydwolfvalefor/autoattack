@@ -204,6 +204,7 @@ local ENV = setmetatable({
     wiggle_value = function(v, var) return math.max(0, v + (math.random() * 2 * var - var)) end,
     log = function(msg) say(tostring(msg)) end,
     debug = function(msg) dbg(tostring(msg)) end,
+    aa_unlocked = function(map, place) return N.unlocked_for_me and N.unlocked_for_me(map, place) end,   -- v8.60
 }, {__index = _G})
 
 local function load_maps()
@@ -710,8 +711,10 @@ local function save_learned()
                 (type(v.seq) == 'string' and v.seq ~= '') and string.format(', seq = %q', v.seq) or ''))
         elseif type(v) == 'string' then   -- v5.34: a learned walking path "x,y;x,y"
             f:write(string.format('    [%q] = %q,\n', k, v))
-        else
-            f:write(string.format('    [%q] = %d,\n', k, v))
+        elseif type(v) == 'boolean' then   -- v8.60: "unlocked:..." = true broke the whole save
+            f:write(string.format('    [%q] = %s,\n', k, tostring(v)))
+        elseif tonumber(v) then
+            f:write(string.format('    [%q] = %d,\n', k, tonumber(v)))
         end
     end
     f:write('}\n')
@@ -792,9 +795,17 @@ local function load_char()
     end
 end
 N.reload_char = load_char
+-- v8.60: "unlocked:<map>:<place>" = the characters it is open for ("Shadowhammer,Vayne"); an
+-- old true counts for everyone
+function N.unlocked_for_me(map, place)
+    local v = N.learned and map and place and N.learned['unlocked:' .. map .. ':' .. place]
+    if v == true then return true end
+    if type(v) == 'string' then return (',' .. v .. ','):find(',' .. my_name() .. ',', 1, true) ~= nil end
+    return false
+end
 local function locked(e)
     -- v8.33: a destination you took by hand at that warp NPC is open, whatever its menu bits say
-    if N.learned and e.map and e.zone_name and N.learned['unlocked:' .. e.map .. ':' .. e.zone_name] then return false end
+    if N.unlocked_for_me(e.map, e.zone_name) then return false end
     local set = N.locked[e.map]
     if not set then return nil end   -- never seen this kind of menu: unknown
     if set[e.zone_name] then return true end
@@ -3655,8 +3666,9 @@ windower.register_event('zone change', function(new_id, old_id)
         if mc and os.clock() - mc.t < 30 and new_id ~= mc.zone and N.learned then
             local via = enter_dest(mc.map, 'enter', new_id)   -- an Abyssea Maw zone -> its Abyssea
             for _, e in ipairs(BY_MAP[mc.map] or {}) do
-                if e.zone_name and (e.zone_id == new_id or (via and e.zone_id == via)) and not N.learned['unlocked:' .. mc.map .. ':' .. e.zone_name] then
-                    N.learned['unlocked:' .. mc.map .. ':' .. e.zone_name] = true
+                if e.zone_name and (e.zone_id == new_id or (via and e.zone_id == via)) and not N.unlocked_for_me(mc.map, e.zone_name) then
+                    local k0, old = 'unlocked:' .. mc.map .. ':' .. e.zone_name, N.learned['unlocked:' .. mc.map .. ':' .. e.zone_name]
+                    N.learned[k0] = (type(old) == 'string' and old ~= '') and (old .. ',' .. my_name()) or my_name()
                     pcall(save_learned)
                     dbg(string.format('learned: %s takes you to %s -- open (taken by hand)', mc.name, e.zone_name))
                     say(string.format('learned: %s -> %s is unlocked for you; AA uses it from now on.', mc.name, e.zone_name))
