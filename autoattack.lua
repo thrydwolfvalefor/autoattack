@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.49'
+_addon.version  = '8.50'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18131,6 +18131,13 @@ v8.49 - Every ??? spot fixed (Mark, 12-29: "tefnet pop failed.. ??? on DB is wro
         z from the server data -- AA read the height as the map's y, so every
         pop farm walked to the wrong spot. Tefenet's ??? is at (-128, 239), not
         (-128, 15); the same for every NM popped at a ???.
+v8.50 - No more running straight into rocks (Mark, 12-29: "getting stuck on
+        ledge/rock.. there was no attempt to go around it" / "I reloaded, and
+        tried again, and it walked around it"): when the mesh finds no way from
+        where you stand (next to Muscaliet's ??? it said "no way through"), aa
+        farm's walk to its route asks the mesh again every 3 s on the way and as
+        soon as you stop getting closer (10 tries), and takes the way round once
+        there is one.
 ]]
 
 

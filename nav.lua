@@ -14129,6 +14129,12 @@ function N.rf_loop(F)
                         local w = N.mesh_detour({x = fx, y = fy}, 'to the route', true)
                         F.approach = (w and #w > 0) and w or {{x = fx, y = fy}}
                         F.ap_i, F.ap_t, F.ap_d = 1, os.clock(), math.huge
+                        -- v8.50 (Mark, 12-29: "getting stuck on ledge/rock.. there was no attempt to go
+                        -- around it"): the mesh found no way from where you stood (01:23:09, next to
+                        -- Muscaliet's ???) and AA ran straight -- now it asks the mesh again every 3 s
+                        -- on the way, and when it stops getting closer
+                        F.ap_straight = not (w and #w > 0) and h > 20 and {x = fx, y = fy, n = 0} or nil
+                        F.ap_retry = os.clock() + 3
                         if F.reply then F.reply(string.format('%s: farm %s -- getting to the route first: %dy away, %s.', my_name(), F.name,
                             math.floor(h + 0.5), (w and #w > 0) and (#w .. ' leg' .. (#w == 1 and '' or 's') .. ' on the PlayerNav mesh') or 'straight there')) end
                     end
@@ -14213,7 +14219,21 @@ function N.rf_loop(F)
                             qd = q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
                         end
                         if q and qd < F.ap_d - 0.5 then F.ap_d, F.ap_t = qd, os.clock() end
+                        local S0 = F.ap_straight   -- v8.50: running straight: the mesh asked again
+                        if q and S0 and S0.n < 10 and qd > 8 and (os.clock() >= (F.ap_retry or 0) or os.clock() - F.ap_t > 2) then
+                            S0.n, F.ap_retry = S0.n + 1, os.clock() + 3
+                            windower.ffxi.run(false)
+                            local w2 = N.mesh_detour({x = S0.x, y = S0.y}, 'to the route (again)', true)
+                            m = windower.ffxi.get_mob_by_target('me') or m
+                            if w2 and #w2 > 0 then
+                                F.approach, F.ap_i, F.ap_t, F.ap_d, F.ap_straight = w2, 1, os.clock(), math.huge, nil
+                                if F.reply then F.reply(string.format('%s: farm %s -- found the way round now: %d leg%s on the PlayerNav mesh.', my_name(), F.name, #w2, #w2 == 1 and '' or 's')) end
+                                q = F.approach[1]
+                                qd = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
+                            end
+                        end
                         if not q or os.clock() - F.ap_t > 6 then   -- there (or stuck: the farm walk takes over)
+                            F.ap_straight = nil
                             F.approach, F.stealth = nil, nil
                             i = N.rf_nearest(pts, m)
                             prog_t, prog_d = os.clock(), math.huge
