@@ -10176,21 +10176,26 @@ function N.aby_visitant(PF, top)
     end
     -- v8.34: the answers you gave by hand (learned), the stones put in the last one;
     -- else the server project's (option 2 + stones)
-    local L = N.learned and N.learned['npcseq:surveyor:' .. (stones > 0 and 'stones' or 'reuse')]
-    local steps = type(L) == 'string' and seq_parse(L) or nil
-    if steps and #steps > 0 then
-        for i, st in ipairs(steps) do
-            coroutine.sleep(i == 1 and 0.4 or 0.7)
-            local unk = st.unk
-            if i == #steps and stones > 0 then unk = stones end
-            N.npc_answer(w, st.opt, unk, st.auto)
-        end
-    else
-        N.npc_answer(w, 2, stones, false)
+    -- v8.35 (Mark's answers, 12-29 00:20: "2001,2,0,0" to take the stored time, then
+    -- "2001,3,1,0" to add a stone once visitant): option 2 (+ stones) when you aren't
+    -- visitant yet, option 3 + stones when you are -- and his first answer came 8 s
+    -- into the menu (AA's at 0.6 s was ignored): AA waits 2 s, and sends it once more
+    -- if no status shows
+    local function lopt(k, d)
+        local L = N.learned and N.learned['npcseq:surveyor:' .. k]
+        local s = type(L) == 'string' and seq_parse(L) or nil
+        return (s and s[#s] and s[#s].opt) or d
+    end
+    local optn = real and lopt('stones', 3) or lopt('reuse', 2)
+    coroutine.sleep(2)
+    for attempt = 1, 2 do
+        N.npc_answer(w, optn, stones, false)
+        dbg(string.format('voidwalker/abyssea: Conflux Surveyor answer %d: menu %s option %d stones %d', attempt, tostring(w.got.menu), optn, stones))
+        local t1 = os.clock()
+        while os.clock() - t1 < 5 and not N.st_buff(285) do coroutine.sleep(0.3) end
+        if N.st_buff(285) then break end
     end
     N.AB_VIS_END = os.clock() + math.min(7200, cur + stones * per)   -- v8.29
-    local t1 = os.clock()
-    while os.clock() - t1 < 5 and not N.st_buff(285) do coroutine.sleep(0.3) end
     if not N.st_buff(285) then
         -- v8.34 (Mark, 12-29: "failed to get visitant status ... let me know if you need me
         -- to do it with the menu once"): no status -> stop here, LOUD; your answers are learned
@@ -10300,6 +10305,7 @@ function N.aby_prep(PF, st)
     end
     if PF.vis_zone ~= zone_id() or not N.st_buff(285) then
         if N.aby_visitant(PF) then PF.vis_zone = zone_id() end
+        if not (N.PF == PF and PF.on) then return end   -- v8.35: stopped (no status): no teleport on
     end
     -- v8.29 (Mark, 12-28: "if time is getting low in Abyssea, can we back to the
     -- visitant guy and extend more? If not ... back to joaqim for more traverser

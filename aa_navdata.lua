@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v8.34 -- built by make_release.py
--- from: GitHub aa_navdata.lua (109 + 0), aa_navdata.lua (109 + 0), nav_learned.lua (138), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v8.35 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (111 + 0), aa_navdata.lua (111 + 0), nav_learned.lua (3), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "8.34",
+version = "8.35",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -54,6 +54,7 @@ learned = {
     ["nomount:232"] = 1,
     ["nomount:243"] = 1,
     ["nomount:289"] = 1,
+    ["nomount:45"] = 1,
     ["npc:112:Trail Markings:135"] = {menu = 205, opt = 0, unk = 0, x = 573, y = -273, tx = 562, ty = -277},
     ["npc:137:Veridical Conflux:182"] = {menu = 44, opt = 99, unk = 0, x = 239, y = -248, tx = -420, ty = -32, seq = "44,999,0,1;44,99,0,0"},
     ["npc:162:Valhallan Rift:278"] = {menu = 121, opt = 2, unk = 0, x = -554, y = 54, tx = 17, ty = 0, seq = "121,1,0,1;121,2,0,0"},
@@ -90,6 +91,8 @@ learned = {
     ["npc:281:Ruspix:50"] = {menu = 71, opt = 1, unk = 0, x = -36, y = 0, tx = -19, ty = -18, seq = "71,5,0,1;71,1,0,0"},
     ["npc:291:Emporox:257"] = {menu = 9751, opt = 0, unk = 6, x = -376, y = 221, tx = -50, ty = -95},
     ["npc:94:Emhi Tchaoryo:231"] = {menu = 310, opt = 0, unk = 0, x = 11, y = 33, tx = -179, ty = 71},
+    ["npcseq:surveyor:reuse"] = "2001,2,0,0",
+    ["npcseq:surveyor:stones"] = "2001,3,1,0",
     ["path:243:Survival Guide"] = "-33,-74;-29,-74;-25,-74;-21,-74;-17,-74;-13,-74;-8,-74;-3,-74;2,-74;6,-74;10,-75;14,-75;18,-75;22,-75;25,-72;28,-68;32,-67;35,-65;35,-61;34,-57;34,-53;33,-49;32,-45;32,-41;31,-37;31,-33;33,-29;36,-26;39,-23;43,-20;47,-22;49,-26;49,-30;49,-35;49,-40;49,-44;49,-48;50,-52;50,-56;49,-60;46,-64",
     ["path:257:Waypoint"] = "-56,-136;-54,-132;-52,-128;-52,-124;-56,-122",
     ["path:25:Undulating Confluence"] = "-66,562;-63,564;-62,568;-58,569;-54,571;-50,568",

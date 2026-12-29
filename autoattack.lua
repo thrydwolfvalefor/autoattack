@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.34'
+_addon.version  = '8.35'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18023,6 +18023,14 @@ v8.34 - Visitant status: learned from you (Mark, 12-29: "failed to get visitant
         Conflux Surveyor by hand once -- AA learns your answers ("reuse" with no
         stones, "stones" with some -- the number of stones is filled in each
         time) and uses them from then on.
+v8.35 - Visitant status, from your answers (Mark, 12-29: "got visitant status,
+        reused existing time, and bought 60 more min also"): learned 2001,2,0,0
+        (take the stored time) and 2001,3,1,0 (a stone, once visitant) -- the
+        same answer AA had sent, but it went 0.6 s into the menu and was ignored;
+        yours came seconds in. Now AA waits 2 s before answering and sends it
+        once more if no status shows; option 2 (+ stones) when not visitant yet,
+        option 3 + stones when you are. A failed try no longer walks on to a
+        teleport.
 ]]
 
 
