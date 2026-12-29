@@ -9978,6 +9978,7 @@ function aa_redproc_tick()
         if not R.busy_said then R.busy_said = true; dbg('redproc: ' .. tostring(R.mname) .. ' is readying a move / casting -- WS held.') end
         return true
     end
+    if aa_ws_hold() then return true end   -- v9.07: its damage-absorbing move
     R.busy_said = nil
     R.last_ws, R.fired_t = e.name, now
     R.hp0 = t.hpp   -- v8.19
@@ -11195,6 +11196,48 @@ function N.aby_rest_wait(PF)
     if N.used then N.used['@aby_rest_end'] = nil; pcall(save_char) end
     N.pf_say(PF, 'Abyssea re-entry lockout over -- going in.')
     return true
+end
+-- v9.07 (Mark, 12-29 15:19: "I notice that Glavoid absorbs a bunch of HP.. is there a way to
+-- avoid that?"): from when Glavoid readies Gorge / Disgorge until a few s after, every hit
+-- heals it ("The Glavoid recovers 13090 hit points!", Upheaval: "recovers 41147 HP"). A move
+-- like that is learned (absorb:<mob>:<move>, shipped: a hit "recovers" within 15 s of the
+-- move) and from then on AA holds weapon skills (red proc ones too) from its "readies" until
+-- 7 s after it goes off
+N.ABS_HOLD, N.ABS_MOB = 0, nil
+windower.register_event('action', function(act)
+    if type(act) ~= 'table' or not act.actor_id then return end
+    local cat = act.category
+    if cat ~= 7 and cat ~= 11 then return end
+    local t = windower.ffxi.get_mob_by_target('t')
+    if not (t and t.id == act.actor_id and t.name) then return end
+    if cat == 7 and tonumber(act.param) == 28787 then return end   -- interrupted
+    local a1 = act.targets and act.targets[1] and act.targets[1].actions and act.targets[1].actions[1]
+    local id = cat == 7 and (a1 and a1.param) or act.param
+    local mv = aa_mab and aa_mab(id)
+    if not mv then return end
+    N.LAST_MOVE = {id = t.id, name = t.name, move = mv, t = os.clock()}
+    if N.learned and N.learned['absorb:' .. t.name .. ':' .. mv] then
+        N.ABS_HOLD, N.ABS_MOB = os.clock() + (cat == 7 and 12 or 7), t.id
+        if cat == 7 then windower.add_to_chat(207, string.format('[AA] %s: %s readies %s (your damage heals it) -- weapon skills held until it is over.', my_name(), t.name, mv)) end
+    end
+end)
+windower.register_event('incoming text', function(original)
+    local L = N.LAST_MOVE
+    if not (L and os.clock() - L.t < 15 and N.learned) then return end
+    local s = tostring(original or ''):gsub('[%z\1-\31\127]', '')
+    local me = my_name()
+    if not (s:find(me, 1, true) and s:find('recovers', 1, true) and s:find(L.name, 1, true)) then return end
+    local k = 'absorb:' .. L.name .. ':' .. L.move
+    if N.learned[k] then return end
+    N.learned[k] = true
+    pcall(save_learned)
+    N.ABS_HOLD, N.ABS_MOB = os.clock() + 7, L.id
+    windower.add_to_chat(207, string.format('[AA] %s: learned -- after %s, %s heals from your damage; weapon skills held through it from now on.', my_name(), L.move, L.name))
+end)
+function aa_ws_hold()
+    if os.clock() >= (N.ABS_HOLD or 0) then return false end
+    local t = windower.ffxi.get_mob_by_target('t')
+    return t ~= nil and t.id == N.ABS_MOB
 end
 function N.sniff_hex(s) return (tostring(s or ''):gsub('.', function(c) return string.format('%02X', c:byte()) end)) end
 windower.register_event('outgoing chunk', function(id, data, modified, injected)

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.06'
+_addon.version  = '9.07'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -6284,6 +6284,7 @@ ws_once_n = 0
 
 function use_weapon_skill()
     if not current_config.ws_list then return false end
+    if aa_ws_hold and aa_ws_hold() then return false end   -- v9.07: the mob heals from damage now
     if current_config.ws_list.enabled == false then return false end
 
     -- v4.31: ws_mode.type = "Off" -> no weapon skills on any job (and no
@@ -7346,6 +7347,7 @@ end
 -- 'wait' = nothing for us to do (JAs etc. may run).
 function gsc_tick()
     if not gsc_active() then return false end
+    if aa_ws_hold and aa_ws_hold() then return 'hold' end   -- v9.07
     ws_sc_locked = false
     if ds_state and ds_state.on then return 'wait' end
     local pl = windower.ffxi.get_player()
@@ -18538,6 +18540,11 @@ v9.05 - Visitant time topped up for real (Mark, 12-29: "can you validate that it
 v9.06 - Pots topped up to 72 (Mark, 12-29: "since I ran out of pots this run, lets up the
         TOP OFF purchase to 72 (6 stacks)"): Prism Powder and Silent Oil are bought up
         to 72 each (nav.pots_keep, was 36) at the Curio Vendor Moogle before a farm.
+v9.07 - No weapon skills into a heal (Mark, 12-29: "I notice that Glavoid absorbs a bunch of
+        HP.. is there a way to avoid that?"): from Glavoid's Gorge / Disgorge "readies"
+        until a few s after, hits heal it (an Upheaval healed 41,147). Such moves are
+        learned per mob (a hit "recovers" within 15 s; shipped; Glavoid's two seeded) and
+        weapon skills -- red proc ones too -- are held from the "readies" to 7 s after.
 ]]
 
 
