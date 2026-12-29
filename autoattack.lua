@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.22'
+_addon.version  = '8.23'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17923,6 +17923,15 @@ v8.22 - TH mode for the NM that drops what you farm (Mark, 12-28: "will the //aa
         first hit lands -- Shadowhammer_WAR.lua v1.14) and gs c th off after the
         fight / when the farm stops. nav.th_mode = false: never. A job file
         without a TH mode just ignores it.
+v8.23 - aa getempring / aa buy empring (Mark, 12-28: "drops current emperox ring,
+        navs to emperox, and then gets a new ring, puts in in wardrobe6, uses it
+        if not already have the buff, then warps out"):
+        * your Emporox's Ring (Rare: one only) comes off / out of its bag and is
+          dropped; AA travels to Emporox (Reisenjima) and takes a new one from
+          his menu -- by hand the first time (AA learns the answers, as it does
+          for key items: any item an NPC's menu gives is learned now); the ring
+          goes to wardrobe 6 (nav.empring_bag), is used if Emporox's Gift isn't
+          on (right ring, GearSwap paused for it), then aa warp.
 ]]
 
 

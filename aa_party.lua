@@ -1438,6 +1438,7 @@ local HELP = {
     'aa rest | mount [name] | dismount | pass | lot | pull [dir] | assist | ws on|off',
     'aa sneak | invis | sneak invis  (spell, else Spectral Jig, else Silent Oil / Prism Powder)',
     'aa warp | aa 299  (party: a Warp II mage warps everyone, else each uses its Warp Ring)',
+    'aa getempring | aa buy empring  (v8.23: drop your Emporox\'s Ring, get a new one from Emporox, wardrobe 6, use it, warp out)',
     'aa nav <zone or place>  (v5.06: each AA warps there its own fastest way) | aa nav cancel',
     'aa buy <item> [qty] | aa buy pots [n] | aa buy list [text] | aa buy scan  (v5.45: Curio Vendor / Green Thumb Moogle; v5.61: Asrahd; v6.08: pots)',
     'aa con <console command>  (v6.79: /t <name> aa con <cmd> or /t <name> /con <cmd> runs it on their client; /p aa con <cmd> on every party member; //x = console, /x = game command)',
@@ -2985,6 +2986,12 @@ handle_command = function(ctx, text)
                 if ctx.src == 'party' then windower.add_to_chat(207, '[AA] ' .. t) else reply(ctx, t) end
             end)
         else reply(ctx, my_name() .. ': aa drops is not loaded (nav.lua missing -- "aa update force").') end
+    elseif c == 'getempring' or c == 'empring' then   -- v8.23: a new Emporox's Ring (nav.lua)
+        if aa_getempring_command then
+            aa_getempring_command(ctx, {}, function(t)
+                if ctx.src == 'party' then windower.add_to_chat(207, '[AA] ' .. t) else reply(ctx, t) end
+            end)
+        else reply(ctx, my_name() .. ': aa getempring is not loaded (nav.lua missing -- "aa update force").') end
     elseif c == 'redproc' or c == 'rp' then   -- v7.42: aa redproc [on | off | now] (nav.lua)
         local words = {}
         for i = 2, #raw do words[#words + 1] = raw[i] end
