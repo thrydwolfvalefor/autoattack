@@ -412,7 +412,7 @@ end
 -- learned, planned or kept now. (Green Thumb Moogle really moves you: not here.)
 N.not_zoner = {['Curio Vendor Moogle'] = true, ['Asrahd'] = true, ['Gate Guard'] = true,
     ['Greeter Moogle'] = true, ['Monberaux'] = true, ['Shemo'] = true, ['Gorpa-Masorpa'] = true, ['Mighty Fist'] = true,
-    ['Joachim'] = true}   -- v8.58: Joachim gives stones / abyssites; Horst next to him moves you ("Joachim -> Port San d'Oria" learned 12-29)   -- v7.74 (Mark: "now its warping via greeter moogle?")
+    ['Joachim'] = true, ['Conflux Surveyor'] = true}   -- v8.81: "Conflux Surveyor -> Tahrongi Canyon" was learned by mistake (12-29 09:20)   -- v8.58: Joachim gives stones / abyssites; Horst next to him moves you ("Joachim -> Port San d'Oria" learned 12-29)   -- v7.74 (Mark: "now its warping via greeter moogle?")
 -- v7.74: a conquest gate guard ("Achantere, T.K.") sells, it never moves you
 function N.is_not_zoner(name)
     return name and (N.not_zoner[name] or name:find(', [TIW]%.[KMW]%.$')) and true or false
@@ -10587,6 +10587,7 @@ function N.joachim_gate(o, ctx, label, code)
             end
             local t1 = os.clock()
             while os.clock() - t1 < 4 and N.trav_held() <= have do coroutine.sleep(0.3) end
+            N.npc_done(w)   -- v8.81
         end
         local now = N.trav_held()
         tell_ctx(ctx, string.format('%s: traverser stones %d of %d%s -- on to %s.', my_name(), now, N.trav_cap(),
@@ -10633,13 +10634,21 @@ windower.register_event('incoming chunk', function(id, data)
     N.AB_EVT = {menu = data:byte(0x2D) + data:byte(0x2E) * 256, p = P, t = os.clock()}
 end)
 -- talk to npc (within 6y); w.got when its menu opened (Invisible taken off first)
-function N.npc_open(npc)
+function N.npc_open(npc, show)
     local mob = N.near_name(npc, 6)
     if not mob then return nil, npc .. ' is not within 6y' end
     windower.ffxi.run(false)
     if N.mounted and N.mounted() then N.dismount_wait() end
     N.no_invis()
     local w = {npc = mob.id, steps = {}, t = os.clock()}
+    -- v8.81 (Mark, 12-29 09:20: "failed to get visitant status.. NO proceeding until we can get
+    -- visitant status, and extension automatically bypassing menu"): your answer by hand to the
+    -- Surveyor (06:15:54) and AA's (06:15:28) were the SAME bytes, and the server took only
+    -- yours -- as with Joachim. The difference: AA let the menu be drawn on your screen and
+    -- answered under it. Everywhere AA's answers work (Horst, gates, ???s, SuperWarp) the menu
+    -- is never drawn. Now these menus aren't drawn either (show = true only for a pick by hand),
+    -- and any menu the server opens after AA's answer is hidden and closed for you
+    N.NPC_HIDE = (not show) and {npc = mob.id, t = os.clock(), w = w} or nil
     N.RT.wait_menu = w
     N.AB_EVT = nil
     N.AB_WANT = true
@@ -10678,7 +10687,22 @@ function N.npc_answer(w, opt_i, unk, auto)
     pk['_unknown2'] = 0
     pk['Zone'] = zone_id()
     pk['Menu ID'] = w.got.menu
+    local h = N.NPC_HIDE
+    if h and h.w == w then h.t, h.answered, h.reopened = os.clock(), true, false end
     packets.inject(pk)
+end
+-- v8.81: done with a hidden NPC menu: a menu the server opened after AA's last answer is
+-- closed the way your client closes it (option 0, 0x4000 -- your 06:16:06 / 09:20:13 answers)
+function N.npc_done(w)
+    local h = N.NPC_HIDE
+    if not (h and h.w == w) then return end
+    if h.reopened and w and w.got then
+        coroutine.sleep(0.5)
+        N.npc_answer(w, 0, 0x4000, false)
+        dbg('npc menu: ' .. tostring(w.got.menu) .. ' closed after the answer (option 0, 0x4000)')
+        coroutine.sleep(0.8)
+    end
+    if N.NPC_HIDE == h then N.NPC_HIDE = nil end
 end
 function N.aby_loud(PF, msg)
     for _ = 1, 3 do windower.add_to_chat(167, '[AA] !!! ' .. msg .. ' !!!') end
@@ -10719,6 +10743,7 @@ function N.aby_stones(PF)
         dbg(string.format('abyssea: Joachim stones answer %d sent (%s)', attempt, type(L) == 'string' and L or '328,6,0,0'))
         local t1 = os.clock()
         while os.clock() - t1 < 4 and N.trav_held() <= have do coroutine.sleep(0.3) end
+        N.npc_done(w)   -- v8.81
         if N.trav_held() > have then break end
         coroutine.sleep(1.5)
     end
@@ -10808,7 +10833,7 @@ function N.aby_visitant(PF, top)
     local t0 = os.clock()
     while os.clock() - t0 < 2 and not N.AB_EVT do coroutine.sleep(0.1) end
     local E = N.AB_EVT
-    if not E then N.npc_answer(w, 0, 0, false); N.pf_say(PF, 'the Conflux Surveyor menu gave no numbers -- get visitant status by hand.'); return false end
+    if not E then N.npc_answer(w, 0, 0x4000, false); N.npc_done(w); N.pf_say(PF, 'the Conflux Surveyor menu gave no numbers -- get visitant status by hand.'); return false end
     local P = E.p
     local real = P[1] == 3
     local cur = real and P[2] or P[3]
@@ -10821,14 +10846,15 @@ function N.aby_visitant(PF, top)
     end
     coroutine.sleep(0.6)
     if real and stones == 0 then
-        N.npc_answer(w, 0, 0, false)   -- enough time left: close the menu
+        N.npc_answer(w, 0, 0x4000, false)   -- enough time left: close the menu (v8.81: as your client does)
+        N.npc_done(w)
         N.pf_say(PF, string.format('visitant status: %d min left -- nothing added.', math.floor(cur / 60)))
         N.AB_VIS_END = os.clock() + cur   -- v8.29
         N.used['@visitant_end'] = os.time() + cur; pcall(save_char)   -- v8.37: kept for a reload
         return true
     end
     if not real and cur <= 0 and stones == 0 then
-        N.npc_answer(w, 0, 0, false)
+        N.npc_answer(w, 0, 0x4000, false); N.npc_done(w)
         N.aby_loud(PF, 'NO VISITANT STATUS -- no stored time and no traverser stones (Joachim, Port Jeuno)')
         return false
     end
@@ -10863,6 +10889,7 @@ function N.aby_visitant(PF, top)
         while os.clock() - t1 < 5 and not N.st_buff(285) do coroutine.sleep(0.3) end
         if N.st_buff(285) then break end
     end
+    N.npc_done(w)   -- v8.81: the menu the server opens after it (your visitant time) closed
     if N.st_buff(285) and later > 0 then   -- v8.54: then the stones, in a second talk
         coroutine.sleep(2)
         local w2 = N.npc_open('Conflux Surveyor')
@@ -10874,6 +10901,7 @@ function N.aby_visitant(PF, top)
             N.npc_answer(w2, o3, later, false)
             dbg(string.format('voidwalker/abyssea: Conflux Surveyor extend: menu %s option %d stones %d', tostring(w2.got.menu), o3, later))
             coroutine.sleep(3)
+            N.npc_done(w2)   -- v8.81
         else
             N.aby_loud(PF, string.format('visitant status taken, but the Conflux Surveyor did not answer the second time -- %d min only (add stones by hand)', math.floor(cur / 60)))
             stones = 0
@@ -10889,7 +10917,7 @@ function N.aby_visitant(PF, top)
         -- stop: the menu is opened for you, AA waits up to 3 min for visitant status (your
         -- pick, then your extension if you add stones) and carries on by itself.
         N.aby_loud(PF, 'pick visitant status in the Conflux Surveyor menu now (then talk to him again to add stones if you want) -- AA waits up to 3 min and carries on')
-        N.npc_open('Conflux Surveyor')
+        N.npc_open('Conflux Surveyor', true)   -- v8.81: drawn, for your pick
         local t3 = os.clock()
         while N.PF == PF and PF.on and os.clock() - t3 < 180 and not N.st_buff(285) do coroutine.sleep(0.5) end
         if not N.st_buff(285) then
@@ -12617,6 +12645,16 @@ end)
 windower.register_event('incoming chunk', function(id, data, modified, injected, blocked)
     if not injected and id == 0x05C then N.RT.ack = os.clock() end   -- v6.15: a same-zone move answered
     if injected or (id ~= 0x034 and id ~= 0x032) then return end
+    local h = N.NPC_HIDE   -- v8.81: Surveyor / Joachim menus: never drawn while AA answers
+    if h and os.clock() - h.t < 15 then
+        local p = packets.parse('incoming', data)
+        if p['NPC'] == h.npc then
+            if not h.w.got then h.w.got = {npc = p['NPC'], idx = p['NPC Index'], menu = p['Menu ID']}
+            else h.w.got.menu = p['Menu ID'] or h.w.got.menu end
+            if h.answered then h.reopened = true end
+            return true
+        end
+    end
     local w = N.RT.wait_menu
     if not w or w.got then return end
     local p = packets.parse('incoming', data)
@@ -12625,6 +12663,7 @@ windower.register_event('incoming chunk', function(id, data, modified, injected,
     if #w.steps > 0 then return true end   -- answered by packets: the menu is not drawn
 end)
 windower.register_event('outgoing chunk', function(id, data, modified, injected, blocked)
+    if id == 0x01A and not injected then N.NPC_HIDE = nil end   -- v8.81: you talk to someone: their menu is drawn
     local rc = N.RT.rec
     if injected or not rc or (id ~= 0x01A and id ~= 0x05B and id ~= 0x05C) then return end
     local p = packets.parse('outgoing', data)

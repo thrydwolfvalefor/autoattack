@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.80'
+_addon.version  = '8.81'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18354,6 +18354,15 @@ v8.80 - Horst straight to the Abyssea wanted (Mark, 12-29: "its asking me to pic
         #1, then -> Abyssea - Tahrongi #1" (a detour through Grauberg, never
         learned) over Horst -> Abyssea - Tahrongi, whose answers are learned. At
         Horst the way straight into the zone wanted now comes first.
+v8.81 - Visitant status and Joachim's stones without menus (Mark, 12-29: "failed to get
+        visitant status.. NO proceeding until we can get visitant status, and
+        extension automatically bypassing menu"): your answer by hand and AA's were
+        the same bytes, and the server took only yours. AA let the Surveyor's and
+        Joachim's menus be drawn and answered under them; everywhere AA's answers
+        work (Horst, gates, ???s) the menu is never drawn. Now these menus are not
+        drawn, and a menu the server opens after AA's answer is closed as your
+        client closes it (option 0, 0x4000). Only the pick-by-hand fallback shows it.
+        Also: the Conflux Surveyor is never learned as a zone-moving NPC.
 ]]
 
 
