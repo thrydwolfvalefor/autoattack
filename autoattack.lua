@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.31'
+_addon.version  = '8.32'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18000,6 +18000,14 @@ v8.31 - Into Abyssea always by Joachim and Horst (Mark, 12-28: "it should not wa
         Abyssea farm step goes to Port Jeuno first (it had picked Ivan in Port
         Bastok), claims stones from Joachim up to your cap, then takes Horst to
         the Maw -- unless you're already in the zone of that Abyssea's Maw.
+v8.32 - Horst's teleport not unlocked (Mark, 12-29: "it got stuck trying to talk to
+        HORST.. it had another NPC selected instead"): Horst answered (00:03) but
+        his menu showed Abyssea - Tahrongi's Maw teleport as not unlocked ("its
+        Maw's Abyssea quest"), so AA cancelled it and then waited on. Now: no
+        warp going and still in Port Jeuno after 15 s -> a VERY LOUD message
+        and the next best way in (that teleport is known locked from then on).
+        The cursor tries at Joachim (Game Table, Ramicharaux) stop once AA is
+        next to him -- he and Horst are talked to by packet, not the cursor.
 ]]
 
 

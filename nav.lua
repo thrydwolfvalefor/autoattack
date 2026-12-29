@@ -10068,7 +10068,7 @@ function N.aby_walk_npc(PF, z, x, y, name)
     local t0 = os.clock()
     while N.PF == PF and PF.on and os.clock() - t0 < 1200 do
         coroutine.sleep(1)
-        if N.near_name(name, 6) then coroutine.sleep(1); return true end
+        if N.near_name(name, 6) then coroutine.sleep(1); N.seek = nil; return true end   -- v8.32: no more cursor tries
     end
     return false
 end
@@ -10211,8 +10211,22 @@ function N.aby_prep(PF, st)
         if not o then return end
         N.pf_say(PF, 'going into ' .. zname(st.zone) .. '.')
         run_option(o, PF.ctx, label, q)
-        local t0 = os.clock()
-        while N.PF == PF and PF.on and zone_id() ~= st.zone and os.clock() - t0 < 1500 do coroutine.sleep(2) end
+        local t0, z0, retried = os.clock(), zone_id(), false
+        while N.PF == PF and PF.on and zone_id() ~= st.zone and os.clock() - t0 < 1500 do
+            coroutine.sleep(2)
+            -- v8.32 (Mark, 12-29: "it got stuck trying to talk to HORST"): Horst's menu said
+            -- "Destination Zone is not unlocked yet!" (00:03) and AA waited on. No warp
+            -- going and still here after 15 s: VERY LOUD, and the next best way
+            if not retried and zone_id() == z0 and os.clock() - t0 > 15 and not N.cur and not N.MW and not N.armed and not N.seek then
+                retried = true
+                if o.kind == 'device' and o.map == 'abyssea' then
+                    N.aby_loud(PF, string.format("Horst's teleport for %s is NOT UNLOCKED (its Maw's Abyssea quest) -- going another way", zname(st.zone)))
+                end
+                local o2, l2 = best_for(q)
+                if o2 then run_option(o2, PF.ctx, l2, q) end
+                t0 = os.clock()
+            end
+        end
         if zone_id() ~= st.zone then return end
         coroutine.sleep(6)
         PF.vis_zone = nil
