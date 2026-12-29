@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.78'
+_addon.version  = '8.79'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18340,6 +18340,14 @@ v8.78 - Not left defenceless (Mark, 12-29: "please review the logs, and see why 
           and whose), does the other steps, and tries it again in 3 min;
         * when aa farm stops by itself (not by you), AA keeps fighting whatever
           attacks you (assist mode) and says so loudly.
+v8.79 - NPC answers like your client sends them (Mark, 12-29: "failed to get stones
+        from Joachim. Can we learn the packets for his menus so this works?"):
+        your answer to Joachim by hand and AA's were byte for byte the same, yet
+        only yours was taken. Your client sends an "update request" (packet
+        0x016, your own index) around its answers -- the warp code does the same
+        before every answer that works. AA now sends it a moment before each
+        answer to Joachim, the Conflux Surveyor, Horst and other NPC menus it
+        answers itself, and answers Joachim 3.5 s into his menu.
 ]]
 
 

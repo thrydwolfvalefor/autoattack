@@ -10656,6 +10656,19 @@ function N.npc_open(npc)
     return w
 end
 function N.npc_answer(w, opt_i, unk, auto)
+    -- v8.79 (Mark, 12-29 09:04: "failed to get stones from Joachim. Can we learn the packets for
+    -- his menus so this works?"): your answer by hand (09:06:59) and AA's (09:04:02) are the same
+    -- bytes (5B0A.. 93600F01 0600 0000 9300 0000 F600 4801) -- the server answered yours (0x052
+    -- release) and not AA's. Your client sends an "update request" (0x016, your own index)
+    -- around its answers, as the warp code (SuperWarp) does before every answer that works --
+    -- AA sends it now too, a moment before the answer
+    local me = windower.ffxi.get_player()
+    if me and me.index then
+        local up = packets.new('outgoing', 0x016)
+        up['Target Index'] = me.index
+        packets.inject(up)
+        if coroutine.running() then coroutine.sleep(0.3) end
+    end
     local pk = packets.new('outgoing', 0x05B)
     pk['Target'] = w.got.npc
     pk['Option Index'] = opt_i
@@ -10702,7 +10715,7 @@ function N.aby_stones(PF)
     for attempt = 1, 2 do
         local w = N.npc_open('Joachim')
         if not w then N.pf_say(PF, 'Joachim did not answer -- going on with ' .. have .. '.'); return false end
-        for i, st in ipairs(steps) do coroutine.sleep(i == 1 and 2 or 0.7); N.npc_answer(w, st.opt, st.unk, st.auto) end
+        for i, st in ipairs(steps) do coroutine.sleep(i == 1 and 3.5 or 0.7); N.npc_answer(w, st.opt, st.unk, st.auto) end   -- v8.79: 3.5 s in
         dbg(string.format('abyssea: Joachim stones answer %d sent (%s)', attempt, type(L) == 'string' and L or '328,6,0,0'))
         local t1 = os.clock()
         while os.clock() - t1 < 4 and N.trav_held() <= have do coroutine.sleep(0.3) end
