@@ -10442,13 +10442,37 @@ function N.aby_visitant(PF, top)
         return o
     end
     local optn = real and lopt('stones', 3) or lopt('reuse', 2)
+    -- v8.54 (Mark, 12-29 02:22: "I had to manually get visitant status again, and had to
+    -- then extend it ... do it automatically next time without menus"): retail takes the
+    -- stored time with option 2 and NO stones (his answer "2001,2,0,0": "Traverser stones
+    -- expended: 0") -- AA sent option 2 with 1 stone, which the server ignored. Stones
+    -- go in a second talk once visitant: option 3 + stones ("2001,3,1,0": "extended by
+    -- 69 minutes"). Option 2 + stones only when there is no stored time.
+    local first = real and stones or ((cur > 0) and 0 or stones)
+    local later = (not real and cur > 0) and stones or 0
     coroutine.sleep(2)
     for attempt = 1, 2 do
-        N.npc_answer(w, optn, stones, false)
-        dbg(string.format('voidwalker/abyssea: Conflux Surveyor answer %d: menu %s option %d stones %d', attempt, tostring(w.got.menu), optn, stones))
+        N.npc_answer(w, optn, first, false)
+        dbg(string.format('voidwalker/abyssea: Conflux Surveyor answer %d: menu %s option %d stones %d', attempt, tostring(w.got.menu), optn, first))
         local t1 = os.clock()
         while os.clock() - t1 < 5 and not N.st_buff(285) do coroutine.sleep(0.3) end
         if N.st_buff(285) then break end
+    end
+    if N.st_buff(285) and later > 0 then   -- v8.54: then the stones, in a second talk
+        coroutine.sleep(2)
+        local w2 = N.npc_open('Conflux Surveyor')
+        if w2 then
+            local t2 = os.clock()
+            while os.clock() - t2 < 2 and not N.AB_EVT do coroutine.sleep(0.1) end
+            coroutine.sleep(2)
+            local o3 = lopt('stones', 3)
+            N.npc_answer(w2, o3, later, false)
+            dbg(string.format('voidwalker/abyssea: Conflux Surveyor extend: menu %s option %d stones %d', tostring(w2.got.menu), o3, later))
+            coroutine.sleep(3)
+        else
+            N.aby_loud(PF, string.format('visitant status taken, but the Conflux Surveyor did not answer the second time -- %d min only (add stones by hand)', math.floor(cur / 60)))
+            stones = 0
+        end
     end
     N.AB_VIS_END = os.clock() + math.min(7200, cur + stones * per)   -- v8.29
     N.used['@visitant_end'] = os.time() + math.min(7200, cur + stones * per); pcall(save_char)   -- v8.37

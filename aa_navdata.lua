@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v8.53 -- built by make_release.py
--- from: GitHub aa_navdata.lua (122 + 0), aa_navdata.lua (122 + 0), nav_learned.lua (11), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v8.54 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (122 + 0), aa_navdata.lua (122 + 0), nav_learned.lua (15), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "8.53",
+version = "8.54",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -35,6 +35,7 @@ learned = {
     ["escha:enter:117"] = 291,
     ["escha:enter:126"] = 288,
     ["escha:enter:25"] = 289,
+    ["kibuy:246:Joachim:1275"] = "328,6,0,0",
     ["land:abyssea:45"] = "-23,-677",
     ["land:voidwatch:4"] = "-398,-417",
     ["landz:homepoints:108"] = "26,-2,106",
@@ -50,6 +51,7 @@ learned = {
     ["nmkill:45:Minhocao"] = 1798531388,
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
+    ["nmpos:254:Assailer Chariot"] = "586,349,13",
     ["nmpos:45:Adze"] = "-89,375,28;-89,375,28;-89,375,28;-89,375,28;-89,375,28",
     ["nmpos:45:Minhocao"] = "-22,315,33;-22,315,33;56,359,41",
     ["nmpos:84:La Velue"] = "-169,-47,-26;-149,14,-11;-139,-27,-17;-170,14,-12;-177,-39,-31",
@@ -78,7 +80,7 @@ learned = {
     ["npc:246:Joachim:102"] = {menu = 328, opt = 0, unk = 0, x = -53, y = -10, tx = -561, ty = 641},
     ["npc:246:Joachim:103"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 365, ty = -120},
     ["npc:246:Joachim:104"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 244, ty = 8},
-    ["npc:246:Joachim:106"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = -73, ty = 600},
+    ["npc:246:Joachim:106"] = {menu = 328, opt = 0, unk = 0, x = -53, y = -10, tx = -73, ty = 600},
     ["npc:246:Joachim:107"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 340, ty = -675},
     ["npc:254:Conflux Surveyor:257"] = {menu = 2001, opt = 0, unk = 16384, x = -530, y = -778, tx = -50, ty = -95},
     ["npc:256:Dangueubert:280"] = {menu = 546, opt = 1, unk = 0},
@@ -102,6 +104,7 @@ learned = {
     ["npcseq:surveyor:reuse"] = "2001,2,0,0",
     ["npcseq:surveyor:stones"] = "2001,3,1,0",
     ["path:243:Survival Guide"] = "-33,-74;-29,-74;-25,-74;-21,-74;-17,-74;-13,-74;-8,-74;-3,-74;2,-74;6,-74;10,-75;14,-75;18,-75;22,-75;25,-72;28,-68;32,-67;35,-65;35,-61;34,-57;34,-53;33,-49;32,-45;32,-41;31,-37;31,-33;33,-29;36,-26;39,-23;43,-20;47,-22;49,-26;49,-30;49,-35;49,-40;49,-44;49,-48;50,-52;50,-56;49,-60;46,-64",
+    ["path:254:Veridical Conflux #01"] = "-531,-774;-528,-771;-524,-769;-522,-765;-518,-760",
     ["path:257:Waypoint"] = "-56,-136;-54,-132;-52,-128;-52,-124;-56,-122",
     ["path:25:Undulating Confluence"] = "-66,562;-63,564;-62,568;-58,569;-54,571;-50,568",
     ["resp:16822421"] = 843,

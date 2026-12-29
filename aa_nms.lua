@@ -201,7 +201,7 @@ return {
 "Asida	289	-290,-399,-43;467,140,-43		",
 "Asphyxiated Amsel	196	-80,454,-20		",
 "Aspidochelone	128	1,-36,0		",
-"Assailer Chariot	254	714,399,23		",
+"Assailer Chariot	254	714,399,23;586,349,13		",
 "Assassins Apprentice	54	546,85,-8;345,111,-3;388,275,-3		",
 "Asterion	99	-23,21,-16		",
 "Athamas	216	222,205,-16		",

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.53'
+_addon.version  = '8.54'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18160,6 +18160,13 @@ v8.53 - A warp menu left open is closed (Mark, 12-29: "something stuck in the
         menu"), so the game kept you in the menu. Warp steps that stop for 6 s
         now close the menu (cancel + release) and say so; unloading AA closes
         one left open; aa nav unstick closes the last menu by hand.
+v8.54 - Visitant status by itself, the retail way (Mark, 12-29: "I had to manually
+        get visitant status again, and had to then extend it ... do it
+        automatically next time without menus"): the stored time is taken with
+        option 2 and no stones (AA sent 1 stone with it, and the server ignored
+        the answer); once visitant, AA talks to the Conflux Surveyor again and
+        adds the stones with option 3 -- the two answers you gave by hand.
+        Option 2 + stones only when there is no stored time.
 ]]
 
 
