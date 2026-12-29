@@ -10706,6 +10706,18 @@ function N.aby_prep(PF, st)
             if ez == zone_id() and enter_dest('abyssea', 'enter', ez) == st.zone then at_maw = true end
         end
         if not at_maw then
+            -- v8.59 (12-29 02:47: the stock-up when leaving town took Shadowhammer to Asrahd in
+            -- Aht Urhgan Whitegate, then "Dim. Ring (Mea) -> Tahrongi Canyon" -- past Joachim
+            -- and Horst): in a town the stock-up comes first, then Port Jeuno: Joachim, Horst
+            if opt('stock_up') ~= false and N.TOWN and N.TOWN[zone_id()] and os.clock() - (N.STOCK_T or -9999) >= 600 then
+                local short = N.stock_short()
+                if #short > 0 then
+                    N.STOCK_T, N.STOCKING = os.clock(), true
+                    N.stock_up(PF.ctx, function(s) N.pf_say(PF, s) end, short)
+                    N.STOCKING = nil
+                    if not (N.PF == PF and PF.on) then return end
+                end
+            end
             if not N.near_name('Horst', 8) and not N.near_name('Joachim', 8) then
                 N.pf_say(PF, 'into ' .. zname(st.zone) .. ' by way of Port Jeuno: Joachim (traverser stones), then Horst to the Maw.')
                 N.aby_walk_npc(PF, 246, -53, -10, 'Joachim')

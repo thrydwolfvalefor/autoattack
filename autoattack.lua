@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.58'
+_addon.version  = '8.59'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18194,6 +18194,11 @@ v8.58 - Traverser stones from Joachim without the menu (Mark, 12-29: "I just man
         ignored it. Now 2 s in, and once more if no stone shows. Joachim is never
         learned as a zone-moving NPC any more (Horst next to him moves you; "Joachim
         -> Port San d'Oria" was learned by mistake).
+v8.59 - Stock up first, then Joachim and Horst (12-29 02:47): an Abyssea farm started
+        in a town tops up supplies first, then goes to Port Jeuno (Joachim's
+        stones, Horst's teleport). Before, the stock-up on leaving town ran in
+        the middle and the trip went on from Asrahd by Dimensional Ring --
+        past Joachim and Horst.
 ]]
 
 
