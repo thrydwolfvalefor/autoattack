@@ -4452,6 +4452,26 @@ local function buy_scan(reply)
 end
 
 -- aa buy [scan | list [text] | <item> [qty]]
+-- v8.02 (Mark, 12-28: "as needed, plan should include buying warp scroll from curio
+-- moogle"): Instant Warp scrolls topped up to nav.warp_scrolls (2) when a Curio
+-- Vendor Moogle is within reach (50y: Port San d'Oria / Bastok / Windurst --
+-- where Home Point / Instant Warp land you) -- at aa farm, and before a farm
+-- trip leaves the zone. Blocks (call it in a coroutine).
+function N.warp_restock(ctx, reply)
+    local want = tonumber(opt('warp_scrolls')) or 2
+    if want <= 0 then return false end
+    local have = EV.inv_count(4181)
+    if have >= want then return false end
+    local npc = 'Curio Vendor Moogle'
+    local cat = shop_cat()
+    if not (cat[npc] and cat[npc][4181]) then return false end
+    local mob, d = shop_mob({[npc] = true})
+    if not mob or d > (tonumber(opt('walk_range')) or 50) then return false end
+    reply(string.format('%s: %d Instant Warp scroll%s -- buying %d at the %s first.', my_name(), have, have == 1 and '' or 's', want - have, npc))
+    buy_run(ctx, npc, 4181, want - have, reply)
+    coroutine.sleep(1)
+    return true
+end
 function aa_buy_command(ctx, words, reply)
     local w = {}
     for _, x in ipairs(words or {}) do w[#w + 1] = x end
@@ -13806,6 +13826,7 @@ function N.vw_fight(V, mob, plain)
 end
 function N.vw_goto_zone(V, z)
     if zone_id() == z then return true end
+    N.warp_restock(V.ctx, V.reply or function() end)   -- v8.02: leaving a town with a Curio Vendor Moogle
     V.going = true   -- v7.90: no Trusts until there
     N.vw_say(V, 'going to ' .. zname(z) .. '.')
     local o, label = best_for('#z' .. z)
@@ -14084,6 +14105,21 @@ function N.vw_start(ctx, T, reply)
 end
 function aa_farm_command(ctx, words, reply)
     AA_TRUST_HOLD = os.clock() + 8   -- v7.90: until the farm knows whether it travels first
+    do   -- v8.02: Instant Warp scrolls first, when a Curio Vendor Moogle is right here
+        local a1 = (words and words[1] or ''):lower()
+        if not AA_WR_SKIP and a1 ~= '' and a1 ~= 'stop' and a1 ~= 'off' and a1 ~= 'history'
+           and (tonumber(opt('warp_scrolls')) or 2) > EV.inv_count(4181) then
+            local mob, d = shop_mob({['Curio Vendor Moogle'] = true})
+            if mob and d <= (tonumber(opt('walk_range')) or 50) then
+                return coroutine.schedule(function()
+                    N.warp_restock(ctx, reply)
+                    AA_WR_SKIP = true
+                    aa_farm_command(ctx, words, reply)
+                    AA_WR_SKIP = nil
+                end, 0)
+            end
+        end
+    end
     -- v7.25: "aa farm <x> stealth" (keep Sneak / Invisible up while farming, as
     -- the mobs there need) and "force" (the trip goes on without them)
     do

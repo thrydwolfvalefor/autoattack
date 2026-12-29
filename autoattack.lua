@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.01'
+_addon.version  = '8.02'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17750,6 +17750,12 @@ v8.01 - Warp Ring already on: no 11 s wait (Mark, 12-28: "when using the warp ri
         that is already on the right hand waits only what is left of its equip
         delay (from when AA put it on, else the ring's own activation / reuse
         times) -- none when it is ready: "already on and ready -- using it now".
+v8.02 - Instant Warp scrolls topped up (Mark, 12-28: "as needed, plan should include
+        buying warp scroll from curio moogle"). At aa farm, and before a
+        Voidwalker farm trip leaves the zone, AA buys Instant Warp scrolls up
+        to nav.warp_scrolls (2) when a Curio Vendor Moogle is within 50y
+        (Port San d'Oria / Bastok / Windurst -- where your Home Point warps
+        land you), then carries on. nav.warp_scrolls = 0 turns it off.
 ]]
 
 

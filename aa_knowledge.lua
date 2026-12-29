@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.01 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +0 new
+-- AutoAttack group skillchain knowledge (master) v8.02 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +2 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.01",
+version = "8.02",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -59,7 +59,7 @@ ws = {
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 2, a = 0.488, t = 1795947820},
     ["Red Lotus Blade"] = {n = 34, a = 0.810, t = 0},
-    ["Rudra's Storm"] = {n = 1773504, a = 10.904, t = 1798502723},
+    ["Rudra's Storm"] = {n = 1773505, a = 10.877, t = 1798507059},
     ["Savage Blade"] = {n = 37931, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 10, a = 0.851, t = 1796097577},
     ["Seraph Strike"] = {n = 27, a = 0.280, t = 0},
@@ -741,6 +741,7 @@ wsm = {
     ["Rudra's Storm@Demisang Deleterious"] = {n = 9, a = 5.929, t = 1797069320},
     ["Rudra's Storm@Fallen Mage"] = {n = 7, a = 7.803, t = 1798481756},
     ["Rudra's Storm@Fallen Major"] = {n = 3, a = 7.739, t = 1798480371},
+    ["Rudra's Storm@Feuerunke"] = {n = 1, a = 9.276, t = 1798507059},
     ["Rudra's Storm@Hovering Hotpot"] = {n = 2, a = 12.628, t = 1798479388},
     ["Rudra's Storm@Jagil"] = {n = 5, a = 14.709, t = 1798371038},
     ["Rudra's Storm@La Velue"] = {n = 1, a = 14.631, t = 1798443939},
@@ -1655,7 +1656,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 12},
-  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85556},
+  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85557},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 10},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 4},
@@ -2006,6 +2007,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Demisang Deleterious", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Fallen Mage", 7},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Fallen Major", 3},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Feuerunke", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Hovering Hotpot", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Jagil", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@La Velue", 1},
