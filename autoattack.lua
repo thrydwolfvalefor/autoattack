@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.12'
+_addon.version  = '8.13'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17845,6 +17845,14 @@ v8.12 - No trips back to town for supplies (Mark, 12-28: "If I am out running
         from the field is gone. Topping up happens only when a trip leaves a
         town for the field -- now also when the trip only passes through a
         town (a warp to Jeuno, then out again): the next leg waits for it
+v8.13 - Mobs that aggro though "too weak" are learned (Mark, 12-28: "bat eyes are
+        attacking me now while trying to find the voidwalker NM... is that a miss
+        on stealth, or are those true?"): Beaucedine Glacier's Bat Eyes (lv
+        40-42, sight, not true sight) attacked a 99 -- AA took them as too weak
+        to aggro, so no Invisible. Now a monster that hits you while you stand
+        idle (not engaged) is learned ("aggro:<zone>:<name>", ships with AA) and
+        Sneak / Invisible go on for it -- and /heal steps away from it --
+        whatever its level. Bat Eye in Beaucedine Glacier is built in.
 ]]
 
 

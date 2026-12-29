@@ -8365,6 +8365,40 @@ function N.st_gap(lvl)
     lvl = tonumber(lvl) or 99
     return lvl >= 90 and 20 or lvl >= 70 and 15 or 10
 end
+-- v8.13 (Mark, 12-28: "bat eyes are attacking me now while trying to find the
+-- voidwalker NM... is that a miss on stealth, or are those true?"): Beaucedine
+-- Glacier's Bat Eyes (lv 40-42, sight -- not true sight) attacked a 99 that AA
+-- took them as too weak for. Any monster that hits you while you stand idle (you
+-- didn't engage it) is learned ("aggro:<zone>:<name>", ships with AA) and from
+-- then on Sneak / Invisible go on for it, and /heal steps away from it, whatever
+-- its level
+N.AGGRO_SEED = {['111:Bat Eye'] = true}
+function N.aggro_known(z, name)
+    local k = tostring(z) .. ':' .. tostring(name)
+    return N.AGGRO_SEED[k] == true or (N.learned ~= nil and N.learned['aggro:' .. k] ~= nil)
+end
+windower.register_event('action', function(act)
+    if not act or (act.category ~= 1 and act.category ~= 11) or not act.targets then return end
+    local now = os.clock()
+    if not N.AG_ME or now - (N.AG_ME_T or 0) > 5 then
+        local pl = windower.ffxi.get_player()
+        N.AG_ME, N.AG_ME_T = pl and pl.id, now
+    end
+    local hit = false
+    for _, tg in ipairs(act.targets) do if tg and tg.id == N.AG_ME then hit = true; break end end
+    if not hit then return end
+    local p = windower.ffxi.get_player()
+    if not p or p.status ~= 0 then return end   -- engaged (you fought it) / mounted / resting: not learned
+    local a = windower.ffxi.get_mob_by_id(act.actor_id)
+    if not (a and a.spawn_type == 16 and type(a.name) == 'string' and a.name ~= '') then return end
+    local z = zone_id()
+    if N.learned and not N.aggro_known(z, a.name) then
+        N.learned['aggro:' .. z .. ':' .. a.name] = os.date('%Y-%m-%d')
+        if N.save_learned then pcall(N.save_learned) end
+        N.STZ = nil
+        dbg(string.format('learned: %s in %s aggroes you (lv %s) -- Sneak / Invisible for it from now on', a.name, zname(z), tostring(p.main_job_level)))
+    end
+end)
 function N.st_has(id)
     local p = windower.ffxi.get_player()
     for _, b in ipairs(p and p.buffs or {}) do if b == id then return true end end
@@ -8417,7 +8451,7 @@ function N.stealth_need(tx, ty, pts, skip, rad)
     end
     for _, e in ipairs(S.data.list or {}) do
         local f = e.flags or ''
-        if f:find('A') and (e.lmax or lvl) + gap >= lvl and (f:find('s') or f:find('h') or f:find('T'))
+        if f:find('A') and ((e.lmax or lvl) + gap >= lvl or N.aggro_known(z, e.name)) and (f:find('s') or f:find('h') or f:find('T'))
            and not (skip and skip[e.name:lower()]) then
             local near = false
             for _, src in ipairs({e.spots or {}, e.roam or {}, live[e.name:lower()] or {}}) do
@@ -13942,7 +13976,7 @@ function N.vw_threat()
     local agg = {}
     for _, e in ipairs(S.data and S.data.list or {}) do
         local f = e.flags or ''
-        if f:find('A') and (e.lmax or lvl) + gap >= lvl then agg[e.name:lower()] = true end
+        if f:find('A') and ((e.lmax or lvl) + gap >= lvl or N.aggro_known(z, e.name)) then agg[e.name:lower()] = true end
     end
     local best, bd
     for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
