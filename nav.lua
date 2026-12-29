@@ -15324,6 +15324,19 @@ function N.rf_loop(F)
                         F.phase = 'at the camp spot -- waiting for a target'
                     elseif not last_busy and not seeking and not F.rejoin and not F.approach and not F.hold then
                         local p = pts[i]
+                        if not p.mesh and not p.det_chk then   -- v8.86: a way round a corner kept for this leg
+                            p.det_chk = true
+                            local w = N.rtdet_get(p, m)
+                            if w then
+                                for k = 1, #w do
+                                    if dir > 0 then table.insert(pts, i + k - 1, w[k]) else table.insert(pts, i + 1, w[k]) end
+                                end
+                                if dir < 0 then i = i + #w end
+                                p.mesh_tried = true
+                                dbg(string.format('farm: kept way round the corner to (%.0f, %.0f): %d points', p.x, p.y, #w))
+                                p = pts[i]
+                            end
+                        end
                         local dx, dy = p.x - m.x, p.y - m.y
                         local d = math.sqrt(dx * dx + dy * dy)
                         if d < 1.5 then
@@ -15336,7 +15349,22 @@ function N.rf_loop(F)
                             prog_t, prog_d = os.clock(), math.huge
                         else
                             if d < prog_d - 0.5 then prog_t, prog_d = os.clock(), d end
-                            if os.clock() - prog_t > 3 and (p.ga or 0) < 2 then   -- v8.68: stuck -- round it at an angle first
+                            -- v8.86: stuck -- the mesh way round first (pushed out from the corner, kept);
+                            -- the angle tries only when the mesh has no way
+                            local mw
+                            if os.clock() - prog_t > 3 and not p.mesh_tried and not p.mesh then
+                                p.mesh_tried = true
+                                mw = N.mesh_detour(p, 'stuck', true)
+                                if mw and #mw > 1 then mw = N.corner_out(mw, m, 1.5); N.rtdet_save(p, mw) else mw = nil end
+                            end
+                            if mw then
+                                for k = 1, #mw - 1 do
+                                    local q = {x = mw[k].x, y = mw[k].y, mesh = true}
+                                    if dir > 0 then table.insert(pts, i + k - 1, q) else table.insert(pts, i + 1, q) end
+                                end
+                                if dir < 0 then i = i + #mw - 1 end
+                                prog_t, prog_d = os.clock(), math.huge
+                            elseif os.clock() - prog_t > 3 and (p.ga or 0) < 2 then   -- v8.68: stuck -- round it at an angle
                                 p.ga = (p.ga or 0) + 1
                                 N.go_around(p.x, p.y, p.ga)
                                 prog_t, prog_d = os.clock(), math.huge
@@ -15370,6 +15398,59 @@ end
 -- angle past the object (50 deg right, then left, 80, 110 ...), still heading the way you
 -- want to go, then straight at it again. In a coroutine.
 N.GA_ANG = {50, -50, 80, -80, 110, -110}
+-- v8.86 (Mark, 12-29 11:13: "its having a lot of trouble navigating at J-10, trying to make it
+-- west around the corner while farming efts ... it needs to go just a little more north to make
+-- it around that corner"): every lap the farm route's straight leg to (331, -349) hit the
+-- corner (11:08:44, 11:11:07), lost ~10 s on the angle tries, then took the mesh way round.
+-- Now: (1) the mesh way first when a route leg is stuck; (2) its turning points pushed 1.5y
+-- out from the corner (away from the wall the turn goes round); (3) the way kept (learned,
+-- ships with AA) and walked from the start the next time that leg comes up
+function N.corner_out(w, from, off)
+    off = off or 1.5
+    local out = {}
+    for k = 1, #w do
+        local p = w[k]
+        local a = (k == 1) and from or w[k - 1]
+        local b = w[k + 1]
+        local q = {x = p.x, y = p.y}
+        if a and b and k < #w then
+            local ux, uy = p.x - a.x, p.y - a.y
+            local vx, vy = b.x - p.x, b.y - p.y
+            local lu, lv = math.sqrt(ux * ux + uy * uy), math.sqrt(vx * vx + vy * vy)
+            if lu > 0.5 and lv > 0.5 then
+                ux, uy, vx, vy = ux / lu, uy / lu, vx / lv, vy / lv
+                local ix, iy = vx - ux, vy - uy   -- toward the inside of the turn
+                local li = math.sqrt(ix * ix + iy * iy)
+                if li > 0.2 then q.x, q.y = p.x - ix / li * off, p.y - iy / li * off end
+            end
+        end
+        out[k] = q
+    end
+    return out
+end
+function N.rtdet_key(p) return string.format('rtdet:%d:%d,%d', zone_id(), math.floor(p.x / 5 + 0.5) * 5, math.floor(p.y / 5 + 0.5) * 5) end
+function N.rtdet_save(p, w)
+    if not (N.learned and w and #w > 1) then return end
+    local s = {}
+    for k = 1, #w - 1 do s[#s + 1] = string.format('%d,%d', math.floor(w[k].x + 0.5), math.floor(w[k].y + 0.5)) end
+    local k = N.rtdet_key(p)
+    if N.learned[k] ~= table.concat(s, ';') then
+        N.learned[k] = table.concat(s, ';')
+        pcall(save_learned)
+        dbg(string.format('learned: the way round the corner to (%.0f, %.0f): %s', p.x, p.y, N.learned[k]))
+    end
+end
+function N.rtdet_get(p, m)   -- a kept way to p that starts on our side
+    local v = N.learned and N.learned[N.rtdet_key(p)]
+    if type(v) ~= 'string' then return nil end
+    local w = {}
+    for x, y in v:gmatch('(%-?%d+),(%-?%d+)') do w[#w + 1] = {x = tonumber(x), y = tonumber(y), mesh = true} end
+    if #w == 0 then return nil end
+    local d1 = (w[1].x - m.x) ^ 2 + (w[1].y - m.y) ^ 2
+    local dp = (p.x - m.x) ^ 2 + (p.y - m.y) ^ 2
+    if d1 >= dp or dp < 64 then return nil end
+    return w
+end
 function N.go_around(tx, ty, k)
     local m = windower.ffxi.get_mob_by_target('me')
     if not (m and m.x and tx) then return end

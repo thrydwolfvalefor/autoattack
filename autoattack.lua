@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.85'
+_addon.version  = '8.86'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18397,6 +18397,12 @@ v8.85 - aa farm status is about the loop (Mark, 12-29: "I dont care about the st
         plan for one item), the NM's key items x/y (have / to get, from whom), the
         step now and how long it usually takes, the steps still to do, and the time
         to finish the loop (each kind of step's time is kept in your file).
+v8.86 - Farm route round corners (Mark, 12-29: "its having a lot of trouble navigating at
+        J-10, trying to make it west around the corner while farming efts ... it
+        needs to go just a little more north to make it around that corner"): a
+        stuck route leg takes the mesh way round first (the angle tries only when
+        there is none), its turning points pushed 1.5y out from the corner, and the
+        way is kept (learned, ships with AA) and walked from the start next time.
 ]]
 
 

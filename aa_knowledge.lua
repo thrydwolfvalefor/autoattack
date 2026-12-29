@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.85 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +0 new
+-- AutoAttack group skillchain knowledge (master) v8.86 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +13 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.85",
+version = "8.86",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -55,7 +55,7 @@ ws = {
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 165, a = 0.877, t = 1798550801},
-    ["Full Break"] = {n = 606415, a = 4.974, t = 1798567592},
+    ["Full Break"] = {n = 606420, a = 5.002, t = 1798568078},
     ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
@@ -71,7 +71,7 @@ ws = {
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
     ["Sunburst"] = {n = 31, a = 0.603, t = 1798566043},
     ["Ukko's Fury"] = {n = 1152740, a = 14.032, t = 1798273163},
-    ["Upheaval"] = {n = 1007353, a = 17.637, t = 1798566935},
+    ["Upheaval"] = {n = 1007355, a = 18.053, t = 1798568160},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
     ["Vorpal Blade"] = {n = 3, a = 7.692, t = 1796255576},
     ["Wasp Sting"] = {n = 5, a = 3.141, t = 1796235645},
@@ -705,7 +705,7 @@ wsm = {
     ["Full Break@Cachaemic Corse"] = {n = 141, a = 3.656, t = 1798273143},
     ["Full Break@Cachaemic Ghost"] = {n = 294, a = 2.250, t = 0},
     ["Full Break@Cachaemic Skeleton"] = {n = 1, a = 2.356, t = 1796713387},
-    ["Full Break@Canyon Eft"] = {n = 5, a = 5.727, t = 1798567592},
+    ["Full Break@Canyon Eft"] = {n = 10, a = 5.484, t = 1798568078},
     ["Full Break@Carabosse"] = {n = 42, a = 4.016, t = 1798276663},
     ["Full Break@Chaos"] = {n = 89, a = 3.310, t = 0},
     ["Full Break@Cluckatrice"] = {n = 3, a = 4.672, t = 1798551677},
@@ -929,6 +929,7 @@ wsm = {
     ["Upheaval@Cachaemic Bhoot"] = {n = 1074, a = 16.820, t = 1798273058},
     ["Upheaval@Cachaemic Corse"] = {n = 132, a = 18.830, t = 0},
     ["Upheaval@Cachaemic Ghost"] = {n = 290, a = 9.550, t = 0},
+    ["Upheaval@Canyon Eft"] = {n = 1, a = 28.158, t = 1798567961},
     ["Upheaval@Carabosse"] = {n = 47, a = 15.450, t = 1798278372},
     ["Upheaval@Chaos"] = {n = 139, a = 15.220, t = 0},
     ["Upheaval@Cluckatrice"] = {n = 1, a = 18.985, t = 1798540176},
@@ -1760,7 +1761,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 33},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 3975},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 3980},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
@@ -1776,7 +1777,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
   {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 31},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7107},
-  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6624},
+  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6626},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Vorpal Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Wasp Sting", 5},
@@ -2080,7 +2081,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Cachaemic Corse", 6},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Cachaemic Ghost", 11},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Cachaemic Skeleton", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Canyon Eft", 5},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Canyon Eft", 10},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Carabosse", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Chaos", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Cluckatrice", 3},
@@ -2298,6 +2299,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Cachaemic Bhoot", 44},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Cachaemic Corse", 12},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Cachaemic Ghost", 12},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Canyon Eft", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Carabosse", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Chaos", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Cluckatrice", 1},
