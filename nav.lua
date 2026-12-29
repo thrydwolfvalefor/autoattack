@@ -10427,9 +10427,50 @@ function N.aby_visitant(PF, top)
 end
 -- in this Abyssea zone: a Veridical Conflux closer to (x, y) when that beats running;
 -- one that isn't unlocked but would be faster: VERY LOUD, once per farm
+-- v8.52 (Mark, 12-29: "#2 conflux appears to be faster to the Canyon Eft"): the walk
+-- lengths are straight lines -- from #1 (by the Maw) the Canyon Eft is 414y as the
+-- crow flies but far round the cliffs. The best few ways get the PlayerNav mesh's
+-- real walking length (walk from you, or the walk on from where a conflux lands)
+function N.mesh_len(z, a, b)
+    local M = N.mesh()
+    if not (M and M.has(z)) then return nil end
+    local w = M.detour(z, a, b, nil, true)
+    if not (w and #w > 0) then return nil end
+    local len, px, py = 0, a.x, a.y
+    for _, p in ipairs(w) do len = len + math.sqrt((p.x - px) ^ 2 + (p.y - py) ^ 2); px, py = p.x, p.y end
+    return len + math.sqrt((b.x - px) ^ 2 + (b.y - py) ^ 2)
+end
+function N.aby_mesh_times(z, opts, x, y)
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x) then return end
+    local spd = speed()
+    local n = 0
+    for _, o in ipairs(opts) do
+        if n >= 5 then break end
+        if not o.locked and o.arrive and o.arrive > 40 then
+            local a
+            if o.kind == 'here' then a = {x = me.x, y = me.y, z = tonumber(me.z) or 0}
+            elseif o.kind == 'device' and o.map == 'abyssea' then
+                local lx, ly = land_spot(o.map, o.entry)
+                if lx then a = {x = lx, y = ly, z = tonumber(o.entry and o.entry.z) or tonumber(me.z) or 0} end
+            end
+            if a then
+                n = n + 1
+                local L = N.mesh_len(z, a, {x = x, y = y})
+                if L and L > o.arrive then
+                    o.time = o.time + (L - o.arrive) / spd
+                    o.arrive = L
+                    o.meshed = true
+                end
+            end
+        end
+    end
+    table.sort(opts, function(p, q) return (p.time or 0) < (q.time or 0) end)
+end
 function N.aby_hop(PF, x, y)
     local z = zone_id()
     local opts = route(z, nil, nil, {x = x, y = y})
+    N.aby_mesh_times(z, opts, x, y)   -- v8.52
     local best = nil
     for _, o in ipairs(opts) do if not o.locked then best = o; break end end
     -- v8.41 (Mark, 12-29: "it again tried to run 959y instead of going back 50y to the
@@ -13899,7 +13940,7 @@ function N.rf_busy(F)
     if AA_NAV_REC then return 'recording a route' end
     if F.pause and os.clock() < F.pause then return 'at the ???' end   -- v7.43: the pop farm popping / fighting its NM
     -- v7.28: AA itself is running at a mob (its mesh way): the farm doesn't steer too
-    if mv and mv.active and (mv.burst or os.clock() - (mv.last or 0) < 1.5) then return 'AA running at a mob' end
+    if mv and mv.active and (mv.burst or os.clock() - (mv.last or 0) < 1.5) and t then return 'AA running at a mob' end   -- v8.52: with a mob targeted
     if t and td <= mr and (not aa_wl_ok or aa_wl_ok(t)) then
         return 'engaging ' .. tostring(t.name)
     end
@@ -14172,12 +14213,20 @@ function N.rf_loop(F)
                     F.wait_id = nil
                 end
                 if busy then
+                    -- v8.52 (Mark, 12-29: "its went to #1 and then is not walking to it"): held
+                    -- 10 s on the way to the route -- why, in chat
+                    F.busy_t = F.busy_t or os.clock()
+                    if F.approach and os.clock() - F.busy_t > 10 and F.busy_said ~= busy then
+                        F.busy_said = busy
+                        if F.reply then F.reply(string.format('%s: farm %s -- not walking yet: %s.', my_name(), F.name, tostring(busy))) end
+                    end
                     if F.running then windower.ffxi.run(false); F.running = false end
                     if not last_busy and busy == 'fighting' then F.fights = (F.fights or 0) + 1 end
                     if busy == 'fighting' then F.in_fight = true end
                     last_busy, idle_since = busy, nil
                     F.phase = busy
                 else
+                    F.busy_t, F.busy_said = nil, nil
                     if last_busy then
                         idle_since = idle_since or os.clock()
                         if os.clock() - idle_since < 3 then

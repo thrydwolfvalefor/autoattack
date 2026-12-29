@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.51'
+_addon.version  = '8.52'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18144,6 +18144,15 @@ v8.51 - No pots while farming on the route (Mark, 12-29: "it should not use pots
         Sneak / Invisible at all -- not for the walk round a wall to a mob either
         (a prism powder for "Cluckatrice" at 01:26:20). Walking to the route and
         to the next step still use them; aa farm <x> stealth still works.
+v8.52 - Abyssea teleports by real walking distance (Mark, 12-29: "#2 conflux appears
+        to be faster to the Canyon Eft. Also its went to #1 and then is not
+        walking to it"):
+        * The best 5 ways to the next step get the PlayerNav mesh's walking
+          length (from you, or from where a conflux lands) instead of a straight
+          line -- the cliffs from #1 to the Canyon Eft count now.
+        * A farm held still for 10 s on its way to the route says why in chat
+          ("not walking yet: ..."); "AA running at a mob" holds it only with a
+          mob targeted.
 ]]
 
 
