@@ -9478,12 +9478,19 @@ function N.rp_action(act)
         dbg(string.format('redproc watch: %s action cat %s param %s -> target %s, anim %s, msg %s.', tostring(R.mname), tostring(cat), tostring(act.param),
             tostring(act.targets and act.targets[1] and act.targets[1].id), tostring(a1 and a1.animation), tostring(a1 and a1.message)))
     end
+    -- v8.56 (Mark, 12-29 02:40: "looking at the red proc attempt at Ironclad, are we WSing at
+    -- the wrong time.. it seems like its holding the action a bit.. and using the WS right
+    -- when the mob is doing someting"): Ironclad Sunderer's plain swings come as category 11
+    -- (no "readies" first: anim 1815 / 1816, every few seconds), and each one held the WS
+    -- another 3 s -- so it went off as the next swing came. Only a move AA saw it ready
+    -- (category 7) or a spell it saw start (category 8) holds the WS, until it lands + 3 s.
     if cat == 7 or cat == 8 then
-        if tonumber(act.param) == 28787 then R.busy_t = nil else R.busy_t = os.clock() + 8 end
-    elseif cat == 11 or cat == 4 then
+        if tonumber(act.param) == 28787 then R.busy_t, R.readying = nil, nil
+        else R.busy_t, R.readying = os.clock() + 8, true end
+    elseif (cat == 11 or cat == 4) and R.readying then
         -- v8.55: Assailer Chariot, 12-29: Earth Crusher 1 s after Discoid (try 10) did nothing,
         -- 3 s after Discoid (try 20) staggered it -- wait nav.redproc_after_move (3) s
-        R.busy_t = os.clock() + (tonumber(opt('redproc_after_move')) or 3)
+        R.busy_t, R.readying = os.clock() + (tonumber(opt('redproc_after_move')) or 3), nil
     end
     for _, tg in ipairs(act.targets or {}) do
         for _, a in ipairs(tg.actions or {}) do
