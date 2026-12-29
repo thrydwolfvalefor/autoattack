@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v8.76 -- built by make_release.py
--- from: GitHub aa_navdata.lua (149 + 0), aa_navdata.lua (149 + 0), nav_learned.lua (38), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v8.77 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (149 + 0), aa_navdata.lua (149 + 0), nav_learned.lua (56), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "8.76",
+version = "8.77",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -59,7 +59,7 @@ learned = {
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
     ["nmpos:254:Assailer Chariot"] = "586,349,13",
-    ["nmpos:45:Adze"] = "-89,375,28;-89,375,28;-89,375,28;-90,417,23;-102,429,25",
+    ["nmpos:45:Adze"] = "-89,375,28;-89,375,28;-90,417,23;-102,429,25;-92,387,24",
     ["nmpos:45:Minhocao"] = "-22,315,33;-22,315,33;56,359,41",
     ["nmpos:84:La Velue"] = "-169,-47,-26;-149,14,-11;-139,-27,-17;-170,14,-12;-177,-39,-31",
     ["nmwin:200:Hovering Hotpot"] = 1253,
@@ -110,7 +110,7 @@ learned = {
     ["npc:291:Emporox:257"] = {menu = 9751, opt = 0, unk = 6, x = -376, y = 221, tx = -50, ty = -95},
     ["npc:94:Emhi Tchaoryo:231"] = {menu = 310, opt = 0, unk = 0, x = 11, y = 33, tx = -179, ty = 71},
     ["npcseq:surveyor:reuse"] = "2001,2,0,0",
-    ["npcseq:surveyor:stones"] = "2001,3,1,0",
+    ["npcseq:surveyor:stones"] = "2001,2,2,0",
     ["path:243:Survival Guide"] = "-33,-74;-29,-74;-25,-74;-21,-74;-17,-74;-13,-74;-8,-74;-3,-74;2,-74;6,-74;10,-75;14,-75;18,-75;22,-75;25,-72;28,-68;32,-67;35,-65;35,-61;34,-57;34,-53;33,-49;32,-45;32,-41;31,-37;31,-33;33,-29;36,-26;39,-23;43,-20;47,-22;49,-26;49,-30;49,-35;49,-40;49,-44;49,-48;50,-52;50,-56;49,-60;46,-64",
     ["path:254:Veridical Conflux #01"] = "-531,-774;-528,-771;-524,-769;-522,-765;-518,-760",
     ["path:257:Waypoint"] = "-56,-136;-54,-132;-52,-128;-52,-124;-56,-122",
@@ -123,6 +123,12 @@ learned = {
     ["resp:16961698"] = 6447,
     ["resp:16961704"] = 6447,
     ["resp:16961706"] = 6447,
+    ["resp:16961766"] = 55,
+    ["resp:16961776"] = 55,
+    ["resp:16961777"] = 55,
+    ["resp:16961779"] = 55,
+    ["resp:16961780"] = 55,
+    ["resp:16961781"] = 55,
     ["resp:16961789"] = 9617,
     ["resp:17121554"] = 302,
     ["resp:17596624"] = 301,
@@ -135,6 +141,12 @@ learned = {
     ["respn:16961698"] = 3,
     ["respn:16961704"] = 1,
     ["respn:16961706"] = 2,
+    ["respn:16961766"] = 1,
+    ["respn:16961776"] = 5,
+    ["respn:16961777"] = 2,
+    ["respn:16961779"] = 3,
+    ["respn:16961780"] = 5,
+    ["respn:16961781"] = 4,
     ["respn:16961789"] = 1,
     ["respn:17121554"] = 13,
     ["respn:17596624"] = 13,
@@ -147,6 +159,12 @@ learned = {
     ["resppos:16961698"] = "-79,76",
     ["resppos:16961704"] = "-69,64",
     ["resppos:16961706"] = "-33,31",
+    ["resppos:16961766"] = "36,264",
+    ["resppos:16961776"] = "42,271",
+    ["resppos:16961777"] = "-1,278",
+    ["resppos:16961779"] = "29,270",
+    ["resppos:16961780"] = "34,277",
+    ["resppos:16961781"] = "26,287",
     ["resppos:16961789"] = "161,235",
     ["resppos:17121554"] = "-281,-5",
     ["resppos:17596624"] = "167,20",

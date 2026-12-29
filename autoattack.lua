@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.76'
+_addon.version  = '8.77'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18320,6 +18320,17 @@ v8.76 - Walk to a farm spot that got longer (Mark, 12-29: "the nav for it was me
         (a fight dragged you off, a wrong leg), AA works out a new way from where
         you are, as when stuck. No red proc on an NM someone outside your party has
         claimed.
+v8.77 - Stuck for an hour, ejected from Abyssea (Mark, 12-29: "script got me stuck, and
+        never recovered, and then timed out inside abyssea, and didn't warp out.
+        We need better navigation for when stuck"):
+        * The stuck check on the walk to a farm route never fired: the stealth
+          step reset its timer on every pass (an hour at "208y to go, leg 1 of
+          8"). Fixed -- the side-steps at angles and new mesh ways now kick in.
+        * No headway for 90 s on the way: that step is given up (the pop farm
+          plans again / moves on) instead of standing there.
+        * Out of the route's zone (visitant ran out and Abyssea put you out in
+          Tahrongi Canyon): the step ends and the pop farm works out the way back
+          in, instead of walking on toward the Abyssea spot for an hour.
 ]]
 
 

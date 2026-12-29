@@ -14623,6 +14623,23 @@ function N.rf_loop(F)
             if not ok and tostring(err) ~= F.rs_err then F.rs_err = tostring(err); dbg('farm: respawn tracker error: ' .. tostring(err)) end   -- v7.38
         end
         if F.hold_done and pts and m and m.x then F.hold_done = nil; i = N.rf_nearest(pts, m) end
+        -- v8.77 (Mark: "then timed out inside abyssea, and didn't warp out"): visitant status ran
+        -- out at 04:59:40, Abyssea put you out in Tahrongi Canyon -- and the farm walked on for an
+        -- hour toward the Abyssea spot (1133y). Out of the route's zone: this farm ends (the pop
+        -- farm works out the way back in)
+        if pts and F.pts_zone and zone_id() ~= F.pts_zone then
+            if N.PF and N.PF.on then N.rf_stop('left ' .. zname(F.pts_zone) .. ' (now in ' .. zname(zone_id()) .. ')'); break end
+            pts, F.approach = nil, nil
+        end
+        if F.approach and m and m.x then   -- v8.77: 90 s with no headway on the way to the route -> give it up
+            local fin = F.approach[#F.approach]
+            local d = fin and math.sqrt((fin.x - m.x) ^ 2 + (fin.y - m.y) ^ 2) or 0
+            if not F.hw_d or d < F.hw_d - 10 then F.hw_d, F.hw_t = d, os.clock() end
+            if last_busy then F.hw_t = math.max(F.hw_t or 0, os.clock() - 30) end
+            if os.clock() - (F.hw_t or os.clock()) > 90 then
+                N.rf_stop(string.format('no headway for 90 s on the way (%dy left)', d)); break
+            end
+        end
         local R = N.RT
         if R.run and R.run.name == F.name and F.travel then
             -- v7.04 (Mark, 12-27: "when doing '//aa farm serra1' the goal would be
@@ -14640,6 +14657,7 @@ function N.rf_loop(F)
         else
             if not pts then
                 pts = N.rf_leg(F)
+                F.pts_zone, F.hw_d, F.hw_t = pts and zone_id() or nil, nil, nil   -- v8.77
                 if pts then
                     if F.trust_zone ~= zone_id() then   -- v7.10: Trusts first, once per zone
                         F.trust_zone = zone_id()
@@ -14752,10 +14770,14 @@ function N.rf_loop(F)
                     end
                     if F.approach and not last_busy then   -- v7.26: getting to the route: as mobs come up
                         F.stj = F.stj or {}
+                        local st0 = os.clock()
                         if N.stealth_jit_now(F.stj, F.ctx, F.force, N.st_ahead(F.approach, F.ap_i)) == 'stop' then
                             N.rf_stop('not safe without Sneak / Invisible'); break
                         end
-                        F.ap_t = math.max(F.ap_t or 0, os.clock() - 0.5)
+                        -- v8.77 (Mark, 12-29 06:14: "script got me stuck, and never recovered"): this set
+                        -- the stuck timer to "now" on every pass, so a stall on the way to the route was
+                        -- never seen (an hour at "208y to go, leg 1 of 8"). Only the time a pot took counts
+                        if os.clock() - st0 > 0.3 then F.ap_t = (F.ap_t or os.clock()) + (os.clock() - st0) end
                         m = windower.ffxi.get_mob_by_target('me') or m
                     end
                     if F.approach and not last_busy then
