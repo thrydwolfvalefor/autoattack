@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.56 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +33 new
+-- AutoAttack group skillchain knowledge (master) v8.57 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +11 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.56",
+version = "8.57",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -54,7 +54,7 @@ ws = {
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 161, a = 0.868, t = 1798536981},
-    ["Full Break"] = {n = 606384, a = 4.067, t = 1798537210},
+    ["Full Break"] = {n = 606385, a = 4.080, t = 1798537285},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 11, a = 0.836, t = 1798537031},
@@ -69,7 +69,7 @@ ws = {
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
     ["Sunburst"] = {n = 16, a = 0.586, t = 1798537084},
     ["Ukko's Fury"] = {n = 1152740, a = 14.032, t = 1798273163},
-    ["Upheaval"] = {n = 1007341, a = 17.320, t = 1798536824},
+    ["Upheaval"] = {n = 1007345, a = 17.725, t = 1798537337},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
     ["Vorpal Blade"] = {n = 3, a = 7.692, t = 1796255576},
     ["Wasp Sting"] = {n = 5, a = 3.141, t = 1796235645},
@@ -718,6 +718,7 @@ wsm = {
     ["Full Break@Heliotrope Barrier"] = {n = 5, a = 4.189, t = 1796073975},
     ["Full Break@Ibong Adarna"] = {n = 441, a = 2.750, t = 0},
     ["Full Break@Indomitable Spurned"] = {n = 3, a = 4.508, t = 1796073962},
+    ["Full Break@Ironclad Sunderer"] = {n = 1, a = 5.905, t = 1798537210},
     ["Full Break@Kam'lanaut"] = {n = 1, a = 5.448, t = 1795490362},
     ["Full Break@King Behemoth"] = {n = 64, a = 3.950, t = 1798269715},
     ["Full Break@Lightreaper"] = {n = 502, a = 2.480, t = 0},
@@ -730,6 +731,7 @@ wsm = {
     ["Full Break@Plateau Glider"] = {n = 1, a = 8.694, t = 1798277564},
     ["Full Break@Plouton"] = {n = 5, a = 3.147, t = 1796075286},
     ["Full Break@Profane Circle"] = {n = 65, a = 4.740, t = 0},
+    ["Full Break@Raja"] = {n = 1, a = 3.290, t = 1798537285},
     ["Full Break@Rancibus"] = {n = 331, a = 3.230, t = 0},
     ["Full Break@Saltopus"] = {n = 2, a = 5.479, t = 1795480087},
     ["Full Break@Scowling Vodoriga"] = {n = 3, a = 5.773, t = 1796072368},
@@ -929,6 +931,7 @@ wsm = {
     ["Upheaval@Plouton"] = {n = 22, a = 15.337, t = 1796075296},
     ["Upheaval@Profane Circle"] = {n = 65, a = 17.910, t = 0},
     ["Upheaval@Putraxia"] = {n = 12, a = 14.369, t = 1796076747},
+    ["Upheaval@Raja"] = {n = 4, a = 24.110, t = 1798537337},
     ["Upheaval@Rancibus"] = {n = 1338, a = 13.060, t = 0},
     ["Upheaval@Sextuple Razool Ja"] = {n = 25, a = 20.420, t = 0},
     ["Upheaval@Shunned Valiant"] = {n = 247, a = 5.220, t = 0},
@@ -1724,7 +1727,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 29},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 3944},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 3945},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 11},
@@ -1739,7 +1742,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
   {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 16},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7107},
-  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6612},
+  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6616},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Vorpal Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Wasp Sting", 5},
@@ -2058,6 +2061,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Heliotrope Barrier", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ibong Adarna", 16},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Indomitable Spurned", 3},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ironclad Sunderer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Kam'lanaut", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@King Behemoth", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Lightreaper", 2},
@@ -2069,6 +2073,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Perfidien", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Plateau Glider", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Plouton", 5},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Raja", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Rancibus", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Saltopus", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Scowling Vodoriga", 3},
@@ -2261,6 +2266,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Perfidien", 16},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Plouton", 22},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Putraxia", 12},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Raja", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Rancibus", 14},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Sextuple Razool Ja", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Shunned Valiant", 1},

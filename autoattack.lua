@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.56'
+_addon.version  = '8.57'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18181,6 +18181,12 @@ v8.56 - Red proc WS timing (Mark, 12-29: "looking at the red proc attempt at Iro
         each one held the WS 3 s more -- so it fired just as the next swing came.
         Now only a move the NM readies (or a spell it starts) holds the WS,
         until it lands + 3 s.
+v8.57 - Abyssite of Discernment hints (Mark, 12-29: "okay, i have the abyssite of
+        discernment now"): when the game names the element of the NM's weapon
+        skill weakness in chat during a red proc, the untried weapon skills of
+        that element go next ("abyssite hint: earth weapon skills -- trying Earth
+        Crusher next."). Every "fiend" line during a red proc goes to the debug
+        log, to pin down the exact wording.
 ]]
 
 

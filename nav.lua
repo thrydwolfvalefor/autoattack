@@ -9348,7 +9348,8 @@ function N.rp_plan()
     end
     local out = {}
     for _, r in ipairs(N.rp_red()) do
-        local e = {ws = r.ws, name = N.RP_WSNAME[r.ws] or N.pops_pretty(r.ws), skill = r.skill, level = r.level}
+        local e = {ws = r.ws, name = N.RP_WSNAME[r.ws] or N.pops_pretty(r.ws), skill = r.skill, level = r.level,
+                   element = N.RP_ELEM[r.ws] or r.element}   -- v8.57
         local ok, by, why = N.rp_ws_ok(r, job, sub, p.skills)
         e.by = by
         if not ok then e.why = why
@@ -9508,6 +9509,54 @@ function N.rp_action(act)
     end
 end
 windower.register_event('action', function(act) if N.RP then pcall(N.rp_action, act) end end)
+-- v8.57 (Mark, 12-29 02:45: "okay, i have the abyssite of discernment now"): with it the
+-- game says in chat which element the NM's weapon skill weakness is. A "fiend" line that
+-- names an element and weapon skills while a red proc runs -> the untried weapon skills of
+-- that element go next (both rounds). Every "fiend" line in a red proc goes to the debug
+-- log, to pin down the exact retail wording.
+N.RP_ELEM = {sunburst = 'light,dark', energy_drain = 'dark'}   -- the server data leaves these blank
+N.RP_ELEM_WORDS = {{'lightning', 'thunder'}, {'thunder', 'thunder'}, {'fire', 'fire'}, {'ice', 'ice'}, {'wind', 'wind'},
+    {'earth', 'earth'}, {'water', 'water'}, {'light', 'light'}, {'dark', 'dark'}}
+function N.rp_hint_text(s)
+    local R = N.RP
+    if not (R and not R.restored and not R.done) then return end
+    local low = tostring(s or ''):lower()
+    if not low:find('fiend', 1, true) then return end
+    dbg('redproc chat: ' .. tostring(s))
+    if not (low:find('weapon skill', 1, true) or low:find('weaponskill', 1, true)) then return end
+    if low:find('staggers', 1, true) then return end
+    for _, w in ipairs(N.RP_ELEM_WORDS) do
+        if low:find('%f[%a]' .. w[1] .. '%f[%A]') then
+            if R.hint ~= w[2] then
+                R.hint, R.hint_done = w[2], nil
+                dbg('redproc: hint -- ' .. w[2] .. ' weapon skills.')
+            end
+            return
+        end
+    end
+end
+windower.register_event('incoming text', function(original) if N.RP then pcall(N.rp_hint_text, original) end end)
+function N.rp_hint_apply(R)
+    if not R.hint or R.hint_done == R.hint then return end
+    R.hint_done = R.hint
+    local function has(e) return (',' .. tostring(e.element or '') .. ','):find(',' .. R.hint .. ',', 1, true) ~= nil end
+    local first, rest, seen, names = {}, {}, {}, {}
+    for k = R.k, #R.tries do
+        local e = R.tries[k]
+        if has(e) then
+            first[#first + 1] = e
+            if not seen[e.name] then seen[e.name] = true; names[#names + 1] = e.name end
+        else rest[#rest + 1] = e end
+    end
+    if #first == 0 then
+        N.rp_say(R, string.format('abyssite hint: %s weapon skills -- none of yours left to try (%s/%s).', R.hint, tostring(windower.ffxi.get_player().main_job), tostring(windower.ffxi.get_player().sub_job)))
+        return
+    end
+    local k = R.k
+    for _, e in ipairs(first) do R.tries[k] = e; k = k + 1 end
+    for _, e in ipairs(rest) do R.tries[k] = e; k = k + 1 end
+    N.rp_say(R, string.format('abyssite hint: %s weapon skills -- trying %s next.', R.hint, table.concat(names, ', ')))
+end
 -- v8.55 (Assailer Chariot, 12-29 02:24:59 -- the first retail red proc: "Shadowhammer's
 -- attack staggers the fiend!" / "The fiend is frozen in its tracks."): the weapon skill
 -- that procced is kept per NM ("rpwk:<NM>", shipped) and tried first next time; the
@@ -9603,6 +9652,7 @@ function aa_redproc_tick()
         if drop > (tonumber(opt('redproc_ws_pct')) or 5) and not R.done then N.rp_strip(R, 2, drop) end   -- v8.20 (Mark: "lets change that to if WS does over 5% dmg")
         R.k, R.fired_t = R.k + 1, nil
     end
+    pcall(N.rp_hint_apply, R)   -- v8.57: the Abyssite of Discernment's hint
     local e = R.tries[R.k]
     if not e then
         R.done = true
