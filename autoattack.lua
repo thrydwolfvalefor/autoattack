@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.17'
+_addon.version  = '8.18'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17877,6 +17877,12 @@ v8.17 - Only the mob that aggroed (Mark, 12-28: "after a mob aggros me while
         it died AA switched to the next mob of that name in range and Provoked it
         (Bat Eye, 19:37). Now AA fights that one mob (by its ID); another one
         that is really on you is still found and fought next.
+v8.18 - aa move target on while travelling / farming (Mark, 12-28: "//aa move
+        target, this should be on by default with walking.. //aa nav, //aa
+        farm"): while an aa nav trip or walk, the Voidwalker farm or the pop-item
+        farm runs, move_to_target is nav.farm_move ('melee' -- AA runs in to
+        what it fights instead of standing where it was); your setting comes
+        back when it ends. The route and beads farms already did this.
 ]]
 
 

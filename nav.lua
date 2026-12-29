@@ -3242,6 +3242,7 @@ local next_tick, next_scan = 0, 0
 windower.register_event('prerender', function()
     if N.trail_tick then N.trail_tick() end   -- v7.31: the way you came (unstick)
     if N.gate_tick then N.gate_tick() end   -- v7.78: a gate in the way
+    if N.move_tick then N.move_tick() end   -- v8.18: aa move target on while walking / farming
     if os.clock() >= (N.LP_T or 0) then   -- v7.76: where you were last (the zone line you walk through)
         N.LP_T = os.clock() + 0.2   -- v7.82: 5 times a second, not every frame
         local mp = windower.ffxi.get_mob_by_target('me')
@@ -11067,6 +11068,27 @@ function N.is_opener(name, z)
 end
 function N.walking_aa()
     return N.MW ~= nil or N.armed ~= nil or (N.RT and N.RT.run ~= nil) or (N.RF ~= nil and N.RF.on == true)
+end
+-- v8.18 (Mark, 12-28: "//aa move target, this should be on by default with
+-- walking.. //aa nav, //aa farm"): while an aa nav trip / walk or a Voidwalker /
+-- pop-item farm runs, move_to_target is nav.farm_move ('melee': run in and hit
+-- what you fight); the setting you had comes back when it ends. (The route and
+-- beads farms set it themselves, as before.) Changed by hand meanwhile: kept.
+function N.move_tick()
+    local now = os.clock()
+    if now < (N.MV_T or 0) then return end
+    N.MV_T = now + 1
+    if (N.RF and N.RF.on) or (N.FB and N.FB.on) then return end
+    local on = (N.VW ~= nil and N.VW.on) or (N.PF ~= nil and N.PF.on == true) or N.MW ~= nil or N.armed ~= nil
+        or N.goal ~= nil or (N.RT ~= nil and N.RT.run ~= nil)
+    local want = opt('farm_move') or 'melee'
+    if on and N.MV_WAS == nil then
+        N.MV_WAS = move_to_target or 'off'
+        move_to_target = want
+    elseif not on and N.MV_WAS ~= nil then
+        if move_to_target == want then move_to_target = N.MV_WAS end
+        N.MV_WAS = nil
+    end
 end
 function N.gate_tick()
     local G = N.GT

@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.17 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +9 new
+-- AutoAttack group skillchain knowledge (master) v8.18 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +1 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.17",
+version = "8.18",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -752,6 +752,7 @@ wsm = {
     ["Rudra's Storm@Gigas Flogger"] = {n = 1, a = 17.598, t = 1798514473},
     ["Rudra's Storm@Gjenganger"] = {n = 2, a = 10.313, t = 1798508505},
     ["Rudra's Storm@Gorehound"] = {n = 2, a = 17.004, t = 1798509229},
+    ["Rudra's Storm@Greater Amphiptere"] = {n = 1, a = 8.579, t = 1798514605},
     ["Rudra's Storm@Hovering Hotpot"] = {n = 2, a = 12.628, t = 1798479388},
     ["Rudra's Storm@Jagil"] = {n = 5, a = 14.709, t = 1798371038},
     ["Rudra's Storm@La Velue"] = {n = 1, a = 14.631, t = 1798443939},
@@ -2029,6 +2030,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Gigas Flogger", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Gjenganger", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Gorehound", 2},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Greater Amphiptere", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Hovering Hotpot", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Jagil", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@La Velue", 1},
