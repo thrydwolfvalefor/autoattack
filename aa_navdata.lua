@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.05 -- built by make_release.py
+-- AutoAttack: learned nav / trade data shipped with v9.06 -- built by make_release.py
 -- from: GitHub aa_navdata.lua (339 + 0), aa_navdata.lua (339 + 0), nav_learned.lua (228), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.05",
+version = "9.06",
 learned = {
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
@@ -281,10 +281,10 @@ learned = {
     ["resppos:16961598"] = "344,-476",
     ["resppos:16961599"] = "378,-417",
     ["resppos:16961600"] = "390,-415",
-    ["resppos:16961601"] = "365,-391",
+    ["resppos:16961601"] = "385,-395",
     ["resppos:16961602"] = "288,-338",
-    ["resppos:16961603"] = "378,-395",
-    ["resppos:16961604"] = "277,-337",
+    ["resppos:16961603"] = "377,-384",
+    ["resppos:16961604"] = "329,-326",
     ["resppos:16961605"] = "333,-331",
     ["resppos:16961698"] = "-92,14",
     ["resppos:16961699"] = "-56,41",
@@ -334,7 +334,7 @@ learned = {
     ["resppos:17596624"] = "167,20",
     ["resppos:17596626"] = "184,19",
     ["rpwk:Adze"] = "Freezebite",
-    ["rpwk:Alectryon"] = "Seraph Strike",
+    ["rpwk:Alectryon"] = "Seraph Blade",
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
     ["rpwk:Ironclad Sunderer"] = "Seraph Blade",
     ["rpwk:Minhocao"] = "Sunburst",

@@ -104,7 +104,7 @@ local D = {
     stealth_gap   = 'auto', -- v7.24: a mob this many levels (or more) under yours doesn't aggro (too weak); v8.07 'auto': 20 at lv 90+, 15 at 70+, else 10
     true_avoid    = true,   -- v8.09: an AA walk goes around a true-sight / true-sound mob that would aggro you (false: never)
     true_avoid_radius = 16, -- v8.09: ... kept this far from it
-    pots_keep     = 36,     -- v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off); v8.09: 36
+    pots_keep     = 72,     -- v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off); v8.09: 36; v9.06 (Mark, 12-29: "since I ran out of pots this run, lets up the TOP OFF purchase to 72 (6 stacks)"): 72
     pots_low      = 12,     -- v8.09: fewer than this (or Instant Warp under nav.warp_scrolls): the Voidwalker farm stops by a Curio Vendor Moogle before it leaves for the next zone
     restock_trip  = true,   -- v8.09: false: never that side trip
     stock_up      = true,   -- v8.10: leaving a town for the field (aa nav / aa farm): top up the list below first (false: never)
@@ -4794,8 +4794,8 @@ for _, z in ipairs({26, 48, 50, 53, 80, 87, 94, 230, 231, 232, 233, 234, 235, 23
 N.STOCK = {
     {id = 4181, key = 'warp_scrolls', def = 1},    -- Instant Warp (Rare / Ex: 1)
     {id = 6697, key = 'reraise_keep', def = 1},    -- Instant Reraise III (Rare / Ex: 1)
-    {id = 4164, key = 'pots_keep', def = 36},      -- Prism Powder
-    {id = 4165, key = 'pots_keep', def = 36},      -- Silent Oil
+    {id = 4164, key = 'pots_keep', def = 72},      -- Prism Powder (v9.06: 72)
+    {id = 4165, key = 'pots_keep', def = 72},      -- Silent Oil (v9.06: 72)
     {id = 5759, key = 'food_keep', def = 36},      -- Red Curry Bun
 }
 N.SELLER_AT = {['Curio Vendor Moogle'] = N.CURIO, ['Asrahd'] = {{50, 0, 11}}}

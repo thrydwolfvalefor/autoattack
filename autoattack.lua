@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.05'
+_addon.version  = '9.06'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18535,6 +18535,9 @@ v9.05 - Visitant time topped up for real (Mark, 12-29: "can you validate that it
         visitant on, the Surveyor's menu number is the status's full length (7200), not
         the time left -- it was read as 120 min and nothing was added (37 min left). The
         time left now comes from your status itself; the stones fill it up to 120 min.
+v9.06 - Pots topped up to 72 (Mark, 12-29: "since I ran out of pots this run, lets up the
+        TOP OFF purchase to 72 (6 stacks)"): Prism Powder and Silent Oil are bought up
+        to 72 each (nav.pots_keep, was 36) at the Curio Vendor Moogle before a farm.
 ]]
 
 
