@@ -8711,6 +8711,12 @@ end
 -- what's needed right now (nil = nothing / already on / gave up on it a while)
 function N.st_check(S, ahead, skip)
     if opt('stealth') == false then return nil end
+    -- v8.51 (Mark, 12-29: "it should not use pots when in a farming area like the
+    -- Cluckatrice, and farming them activly.. unless its done and going somewhere
+    -- else"): a farm on its route uses none -- the mesh walk to a mob behind walls
+    -- too (01:26:20, a prism powder for "Cluckatrice") -- unless aa farm <x> stealth
+    local F = N.RF
+    if F and F.on and F.in_area and not F.st_farm then return nil end
     local now = os.clock()
     if now < (S.next or 0) then return nil end
     S.next = now + 1
@@ -14183,6 +14189,8 @@ function N.rf_loop(F)
                             prog_t, prog_d = os.clock(), math.huge
                         end
                     end
+                    -- v8.51: on the farm's route (not walking to it) -- no Sneak / Invisible (N.st_check)
+                    F.in_area = (pts ~= nil) and not F.approach and zone_id() == (F.zone_here or zone_id())
                     -- v7.04: still getting to the route
                     -- v7.25 (Mark, 12-27: "once on the farming area and actively farming
                     -- mobs/NMS, only stealth if stealth command was sent"): aa farm <x>

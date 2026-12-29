@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.50'
+_addon.version  = '8.51'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18138,6 +18138,12 @@ v8.50 - No more running straight into rocks (Mark, 12-29: "getting stuck on
         farm's walk to its route asks the mesh again every 3 s on the way and as
         soon as you stop getting closer (10 tries), and takes the way round once
         there is one.
+v8.51 - No pots while farming on the route (Mark, 12-29: "it should not use pots when
+        in a farming area like the Cluckatrice, and farming them activly.. unless
+        its done and going somewhere else"): once aa farm is on its route, no
+        Sneak / Invisible at all -- not for the walk round a wall to a mob either
+        (a prism powder for "Cluckatrice" at 01:26:20). Walking to the route and
+        to the next step still use them; aa farm <x> stealth still works.
 ]]
 
 
