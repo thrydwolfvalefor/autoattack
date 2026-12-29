@@ -161,7 +161,10 @@ local function get(zone)
     local nav = f()
     local g = nav.load(path, pause)
     if not g then error('could not read ' .. path, 0) end
-    C = {zone = zone, nav = nav, g = g, t = os.clock(), kb = math.floor(collectgarbage('count') - c0)}
+    -- v8.03: reading a mesh leaves tens of MB of decoding behind -- freed right away
+    -- (one short collect) instead of sitting in AA's memory until the collector gets there
+    collectgarbage('collect')
+    C = {zone = zone, nav = nav, g = g, t = os.clock(), kb = math.max(0, math.floor(collectgarbage('count') - c0))}
     return nav, g
 end
 

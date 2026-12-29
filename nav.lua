@@ -3282,7 +3282,12 @@ windower.register_event('prerender', function()
                 end
             end
         end
-        pcall(N.MESH_M.tick, zone_id(), hold and not F.mesh_nohold)
+        -- v8.03 (Mark, 12-28: "how is memory performance?"): the Voidwalker farm walks
+        -- every half minute or so but more than 60 s apart now and then -- the zone's
+        -- mesh was dropped and read again (4-5 s, up to ~70 MB passing through Lua
+        -- while reading it) on most walks; it is kept while the farm runs here
+        local vw = N.VW ~= nil and N.VW.on and opt('farm_keep_mesh') ~= false
+        pcall(N.MESH_M.tick, zone_id(), (hold and not F.mesh_nohold) or vw)
     end
     if now >= (N.ML_NEXT or 0) then N.ML_NEXT = now + 3; pcall(N.ml_tick, now) end   -- v7.23: mob learning
     if N.STZ and (now - (N.STZ.t or 0) > 60 or N.STZ.zone ~= zone_id()) then N.STZ = nil end   -- v7.24
@@ -3360,6 +3365,9 @@ windower.register_event('prerender', function()
             walk_stop(a)
             N.armed = nil
             tell_ctx(a.ctx, my_name() .. ': gave up ' .. (a.walk and 'walking' or 'waiting') .. ' to reach the ' .. dev_name(a.o) .. '.')
+        elseif a.walk and p and p.status == 4 then   -- v8.03: still in an NPC's talk / a cutscene: wait for it
+            windower.ffxi.run(false)
+            a.best_t = now
         elseif a.walk and p and p.status ~= 0 and p.status ~= 5 and p.status ~= 85 and not N.mount_busy() then
             -- fighting / resting: stop walking, leave it to the player (v6.42: mounted is fine)
             walk_stop(a)
@@ -13902,7 +13910,8 @@ function N.vw_loop(V)
                     end
                 end
             end
-            V.phase = string.format('waiting for %s -- back in %s (%d killed)', V.target.name, N.ms(left), V.kills)
+            V.phase = string.format('waiting for %s -- back in %s (%d killed in all)', V.target.name, N.ms(left),   -- v8.03: saved total
+                tonumber(tostring(N.learned['vwkill:' .. V.target.name] or ''):match('^(%d+)')) or V.kills)
             if now - (V.last_say or 0) > 60 then N.vw_say(V, 'farm ' .. V.target.name .. ' -- ' .. V.phase .. '.') end
             -- v7.97 (Mark, 12-28: "when an aa farm is running, need to kill the mobs that
             -- attack the character/player... they are being ignored"): the hour's wait

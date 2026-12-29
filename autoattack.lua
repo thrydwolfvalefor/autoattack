@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.02'
+_addon.version  = '8.03'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17756,6 +17756,15 @@ v8.02 - Instant Warp scrolls topped up (Mark, 12-28: "as needed, plan should inc
         to nav.warp_scrolls (2) when a Curio Vendor Moogle is within 50y
         (Port San d'Oria / Bastok / Windurst -- where your Home Point warps
         land you), then carries on. nav.warp_scrolls = 0 turns it off.
+v8.03 - Review fixes (Mark, 12-28: "review aa farm xxxx performance lately ... how is
+        memory performance?"):
+        * the zone's mesh is kept while a Voidwalker farm runs -- it was read
+          again on most beam walks (4-5 s each, up to ~70 MB passing through)
+        * reading a mesh frees its decoding leftovers at once (one collect)
+        * the walk to a warp NPC waits out an NPC's talk / cutscene instead of
+          giving up (after buying the Clear Abyssite it stood at "walk to the
+          Survival Guide, then Xarcabard")
+        * the Voidwalker wait line shows kills in all (saved), not "0 killed"
 ]]
 
 
