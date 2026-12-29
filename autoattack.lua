@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.03'
+_addon.version  = '8.04'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17765,6 +17765,13 @@ v8.03 - Review fixes (Mark, 12-28: "review aa farm xxxx performance lately ... h
           giving up (after buying the Clear Abyssite it stood at "walk to the
           Survival Guide, then Xarcabard")
         * the Voidwalker wait line shows kills in all (saved), not "0 killed"
+v8.04 - Review (Mark, 12-28: "review all AA functions, looking for logic issues,
+        memory issues, failures, or features that would be beneficial"):
+        * a trip or route left behind (no arrival, no aa stop) stops holding
+          Trusts back after 15 min (v7.90's hold could stay on for good)
+        * the Voidwalker attack watch reads your party at most every 2 s and
+          looks at a monster only when it hit one of yours (fights send many
+          actions a second; each read made garbage)
 ]]
 
 

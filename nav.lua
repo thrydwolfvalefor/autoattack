@@ -6866,8 +6866,9 @@ function aa_nav_travelling()
     if AA_TRUST_HOLD and os.clock() < AA_TRUST_HOLD then return true end
     if N.cur or N.pending or N.armed then return true end
     if N.MW and N.MW.kind == 'door' then return true end
-    if N.goal and N.goal.to and zone_id() ~= N.goal.to then return true end
-    if N.RT and N.RT.resume then return true end
+    -- v8.04: a trip left behind (no aa stop, no arrival) can't keep Trusts away for good
+    if N.goal and N.goal.to and zone_id() ~= N.goal.to and os.clock() - (N.goal.t or 0) < 900 then return true end
+    if N.RT and N.RT.resume and os.clock() - (N.RT.resume.t or 0) < 900 then return true end
     if N.VW and N.VW.going then return true end
     return false
 end
@@ -13724,16 +13725,25 @@ windower.register_event('action', function(act)
     if not N.VW or type(act) ~= 'table' or not act.actor_id or not act.targets then return end
     local c = act.category
     if c ~= 1 and c ~= 4 and c ~= 7 and c ~= 8 and c ~= 11 then return end
+    if N.VW_HIT[act.actor_id] and os.clock() - N.VW_HIT[act.actor_id] < 5 then return end   -- v8.04: noted just now
+    local ids = N.VW_PIDS
+    if not ids or os.clock() - (N.VW_PIDS_T or 0) > 2 then   -- v8.04: your party's ids, every 2 s at most
+        ids = {}
+        local p = windower.ffxi.get_player()
+        if p then ids[p.id] = true end
+        local pty = windower.ffxi.get_party() or {}
+        for _, k in ipairs({'p1', 'p2', 'p3', 'p4', 'p5'}) do
+            local m = pty[k]
+            if type(m) == 'table' and m.mob and m.mob.id then ids[m.mob.id] = true end
+        end
+        N.VW_PIDS, N.VW_PIDS_T = ids, os.clock()
+    end
+    if ids[act.actor_id] then return end   -- one of yours acting
+    local hit = false
+    for _, tg in ipairs(act.targets) do if tg and ids[tg.id] then hit = true; break end end
+    if not hit then return end
     local a = windower.ffxi.get_mob_by_id(act.actor_id)
     if not (a and a.spawn_type == 16) then return end
-    local p = windower.ffxi.get_player()
-    local ids = {}
-    if p then ids[p.id] = true end
-    local pty = windower.ffxi.get_party() or {}
-    for _, k in ipairs({'p1', 'p2', 'p3', 'p4', 'p5'}) do
-        local m = pty[k]
-        if type(m) == 'table' and m.mob and m.mob.id then ids[m.mob.id] = true end
-    end
     for _, tg in ipairs(act.targets) do
         if tg and ids[tg.id] then N.VW_HIT[act.actor_id] = os.clock(); return end
     end
