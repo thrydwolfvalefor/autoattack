@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.44'
+_addon.version  = '8.45'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18096,6 +18096,15 @@ v8.44 - Red proc review fixes (Adze, 12-29 00:42-00:48):
           can't proc. Cyclone (try 18) went off as Adze readied Pandemic Nip.
         * The pop farm kept going after a step's NM died: the step's own aa stop
           ended it ("pop farm Glavoid Shell stopped (//aa stop)").
+v8.45 - Timed NM not up (Mark, 12-29: "it appeared to think that Minhocao is up,
+        went to the spot, and then just stood there with no messaging ... If NM is
+        not up yet, it would be probably best to work on other pop items / mobs /
+        nms and come back and try again later for the timed NM"):
+        * An NM counts as up only when it can be targeted (one that is gone stays
+          in the mob list with its HP -- "Minhocao is up! (109y away)").
+        * aa farm <pop item>: at a timed NM's spot 20 s with no sign of it, AA says
+          so, works on the other steps, and comes back to look in 5 min
+          (nav.pop_camp_recheck, seconds).
 ]]
 
 

@@ -7156,7 +7156,10 @@ function N.nm_tick(F, m)
     for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
         if x.spawn_type == 16 and x.id and x.x then
             if tostring(x.name):lower() == ln then
-                if (x.hpp or 0) > 0 then
+                -- v8.45 (Mark, 12-29: "it appeared to think that Minhocao is up, went to the spot,
+                -- and then just stood there"): a mob that isn't there any more stays in the list
+                -- with its HP -- up only when it can be targeted
+                if (x.hpp or 0) > 0 and x.valid_target ~= false then
                     if not G.seen[x.id] or G.dead[x.id] then   -- v7.29: up again after a kill too
                         G.seen[x.id], G.dead[x.id] = true, nil
                         if F.reply then F.reply(string.format('%s: %s is up! (%dy away)', my_name(), G.name,
@@ -10020,6 +10023,28 @@ function N.pf_resp(st)
     end
     return s or tonumber(opt('pop_camp_resp')) or 900
 end
+-- v8.45: true once you have stood near the NM's spot 20 s and it isn't there (nothing fighting)
+function N.pf_camp_absent(PF, st)
+    local F = N.RF
+    local G = F and F.nm
+    local me = windower.ffxi.get_mob_by_target('me')
+    local p = windower.ffxi.get_player()
+    if not (G and me and me.x and p) or zone_id() ~= G.zone then PF.camp_t = nil; return false end
+    if p.status == 1 then PF.camp_t = nil; return false end
+    local ln = G.name:lower()
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and tostring(x.name):lower() == ln and (x.hpp or 0) > 0 and x.valid_target ~= false
+            and (x.distance or 0) < 2500 then PF.camp_t = nil; return false end
+    end
+    local near = false
+    for _, s in ipairs(G.spots or {}) do
+        if math.sqrt((s.x - me.x) ^ 2 + (s.y - me.y) ^ 2) < 35 then near = true; break end
+    end
+    if not near then PF.camp_t = nil; return false end
+    PF.camp_t = PF.camp_t or os.clock()
+    if os.clock() - PF.camp_t >= 20 then PF.camp_wait = st.mob; return true end
+    return false
+end
 function N.pf_due(PF, st)   -- true: the NM st waits for is (nearly) back
     local due = st and PF.due and PF.due[st.mob]
     return due == nil or os.clock() >= due - 90
@@ -10534,10 +10559,21 @@ function N.pf_loop(PF)
                 end)
         elseif st.k == 'camp' then
             N.pf_say(PF, string.format('step %d: kill %s (%s) -- it spawns on its own.', (PF.steps or 0) + 1, N.pops_pretty(st.mob), zname(st.zone)))
+            -- v8.45 (Mark, 12-29: "If NM is not up yet, it would be probably best to work on
+            -- other pop items / mobs / nms and come back and try again later for the timed NM"):
+            -- at its spot for 20 s with no sign of it -> the other steps, back in 5 min
+            -- (nav.pop_camp_recheck, seconds)
+            PF.camp_wait, PF.camp_t = nil, nil
             ok, why = N.pf_farm(PF, function()
                 return N.nm_farm(PF.ctx, {N.pops_pretty(st.mob), 'once'}, PF.reply) or N.mob_farm(PF.ctx, {N.pops_pretty(st.mob)}, PF.reply)
-            end, nil)
-            if ok then   -- v7.45: killed -- when it's back; the other steps meanwhile
+            end, function() return N.pf_camp_absent(PF, st) end)
+            if ok and PF.camp_wait then
+                PF.due = PF.due or {}
+                local r = tonumber(opt('pop_camp_recheck')) or 300
+                PF.due[st.mob] = os.clock() + r
+                PF.camp_wait = nil
+                N.pf_say(PF, string.format('%s is not up at its spot -- other steps meanwhile, back to look in about %d min.', N.pops_pretty(st.mob), math.floor(r / 60 + 0.5)))
+            elseif ok then   -- v7.45: killed -- when it's back; the other steps meanwhile
                 PF.due = PF.due or {}
                 local r = N.pf_resp(st)
                 PF.due[st.mob] = os.clock() + r
