@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.48'
+_addon.version  = '8.49'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18126,6 +18126,11 @@ v8.48 - Missing mob data (Mark, 12-29: "what data is missing for Hierocosphinx? 
           the debug log, to check proc detection against retail.
         Hieracosphinx (Abyssea - Tahrongi): spot (123, 235), ID 16961789, learned
         12-29 -- in this release's mob list.
+v8.49 - Every ??? spot fixed (Mark, 12-29: "tefnet pop failed.. ??? on DB is wrong. I
+        am at the correct ??? right now"): the pop list's ??? spots are x, height,
+        z from the server data -- AA read the height as the map's y, so every
+        pop farm walked to the wrong spot. Tefenet's ??? is at (-128, 239), not
+        (-128, 15); the same for every NM popped at a ???.
 ]]
 
 

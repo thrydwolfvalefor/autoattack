@@ -8988,7 +8988,10 @@ function N.pops_read()
         for v in (line .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = v end
         if f[1] == 'N' then
             local pos = {}
-            for x, y, z in tostring(f[5] or ''):gmatch('(%-?%d+),(%-?%d+),(%-?%d+)') do pos[#pos + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(z)} end
+            -- v8.49 (Mark, 12-29: "tefnet pop failed.. ??? on DB is wrong. I am at the correct
+            -- ??? right now"): the server data gives x, height, z -- the map's y is the third
+            -- number (Tefenet's ??? "-128,15,239" is at (-128, 239), not (-128, 15))
+            for x, h, y in tostring(f[5] or ''):gmatch('(%-?%d+),(%-?%d+),(%-?%d+)') do pos[#pos + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(h)} end
             P.nm[#P.nm + 1] = {name = f[2], zone = tonumber(f[3]), qm = ids(f[4]), pos = pos, items = ids(f[6]), kis = ids(f[7])}
         elseif f[1] == 'D' or f[1] == 'W' then   -- v7.47: W = tracked drops (item:rate%)
             local d = {name = f[2], zone = tonumber(f[3]), nm = f[4] == '1', items = {}, kis = ids(f[6]), atma = ids(f[7])}
