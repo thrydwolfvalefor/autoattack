@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.09'
+_addon.version  = '8.10'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17825,6 +17825,16 @@ v8.09 - Going round true-sight mobs (Mark, 12-28: "I think Glacial Imps are TRUE
         and tops up -- pots to nav.pots_keep, now 36 each.
         Mob data check: the true sight / sound (T) and detection flags match
         the server project as of 12-26 (1,590 T entries, no changes).
+v8.10 - Stocked up before heading out (Mark, 12-28: "anytime a //aa nav, //aa
+        farm, takes the player away from towns to somewhere that adventuring
+        and fighting and stealth is needed, lets make sure we stock up on
+        Instant Warp, Instant Reraise III, 36 Pots, 36 Red Curry Bun, .. these
+        as a minumum"): a trip from a town to a zone that isn't one first tops
+        up Instant Warp (nav.warp_scrolls, 2), Prism Powder + Silent Oil
+        (nav.pots_keep, 36), Red Curry Bun (nav.food_keep, 36) at the quickest
+        Curio Vendor Moogle and Instant Reraise III (nav.reraise_keep, 2) at
+        Asrahd (Aht Urhgan Whitegate), then goes on (worked out again from
+        there). At most once per 10 min; nav.stock_up = false: never.
 ]]
 
 

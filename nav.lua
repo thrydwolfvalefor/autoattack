@@ -107,6 +107,9 @@ local D = {
     pots_keep     = 36,     -- v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off); v8.09: 36
     pots_low      = 12,     -- v8.09: fewer than this (or Instant Warp under nav.warp_scrolls): the Voidwalker farm stops by a Curio Vendor Moogle before it leaves for the next zone
     restock_trip  = true,   -- v8.09: false: never that side trip
+    stock_up      = true,   -- v8.10: leaving a town for the field (aa nav / aa farm): top up the list below first (false: never)
+    reraise_keep  = 2,      -- v8.10: Instant Reraise III (Asrahd, Aht Urhgan Whitegate)
+    food_keep     = 36,     -- v8.10: Red Curry Bun (Curio Vendor Moogle)
     trusts_first  = true,   -- v7.10: in a zone where Trusts can be called, call them before AA walks you on / farms
     menu_seconds  = {homepoints = 5, survivalguides = 6, waypoints = 5, protowaypoints = 6,
                      unity = 7, escha = 5, abyssea = 6, portals = 6, campaign = 7, voidwatch = 7},
@@ -3033,6 +3036,8 @@ end
 local function run_option(o, ctx, label, code, keep_goal)
     local p = me()
     if not p then return end
+    -- v8.10: leaving a town for the field -- stocked up first (then this trip, worked out again)
+    if o and o.to and code and not keep_goal and not N.STOCKING and N.stock_gate and N.stock_gate(o, ctx, label, code) then return end
     if code and not keep_goal then N.goal = goal_of(code, label, ctx) end
     -- v6.82: "warp to a city, then its Unity warp": the second warp is the one
     -- that was picked (the plan isn't worked out again from the city)
@@ -4531,6 +4536,99 @@ function N.restock_trip(ctx, reply, alive)
     if alive and not alive() then return false end
     coroutine.sleep(1)
     return N.warp_restock(ctx, reply)
+end
+-- v8.10 (Mark, 12-28: "anytime a //aa nav, //aa farm, takes the player away from
+-- towns to somewhere that adventuring and fighting and stealth is needed, lets
+-- make sure we stock up on Instant Warp, Instant Reraise III, 36 Pots, 36 Red
+-- Curry Bun, .. these as a minumum"): a trip from a town to a zone that isn't
+-- one tops these up first (the Curio Vendor Moogle's, then Asrahd's), at most
+-- once per 10 min; then the trip goes on from where you are
+N.TOWN = {}
+for _, z in ipairs({26, 48, 50, 53, 80, 87, 94, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246,
+                    247, 248, 249, 250, 252, 256, 257, 280, 284}) do N.TOWN[z] = true end
+N.STOCK = {
+    {id = 4181, key = 'warp_scrolls', def = 2},    -- Instant Warp
+    {id = 6697, key = 'reraise_keep', def = 2},    -- Instant Reraise III
+    {id = 4164, key = 'pots_keep', def = 36},      -- Prism Powder
+    {id = 4165, key = 'pots_keep', def = 36},      -- Silent Oil
+    {id = 5759, key = 'food_keep', def = 36},      -- Red Curry Bun
+}
+N.SELLER_AT = {['Curio Vendor Moogle'] = N.CURIO, ['Asrahd'] = {{50, 0, 11}}}
+function N.stock_short()
+    local out = {}
+    for _, s in ipairs(N.STOCK) do
+        local want = tonumber(opt(s.key)) or s.def
+        local have = EV.inv_count(s.id)
+        if want > 0 and have < want then out[#out + 1] = {id = s.id, want = want} end
+    end
+    return out
+end
+function N.stock_gate(o, ctx, label, code)
+    if opt('stock_up') == false then return false end
+    if not N.TOWN[zone_id()] or N.TOWN[o.to] then return false end
+    if os.clock() - (N.STOCK_T or -9999) < 600 then return false end
+    local short = N.stock_short()
+    if #short == 0 then return false end
+    N.STOCK_T = os.clock()
+    coroutine.schedule(function()
+        N.STOCKING = true
+        N.stock_up(ctx, function(s) tell_ctx(ctx, s) end, short)
+        N.STOCKING = nil
+        coroutine.sleep(1)
+        local o2 = best_for(code)
+        tell_ctx(ctx, string.format('%s: stocked -- on to %s.', my_name(), tostring(label)))
+        run_option(o2, ctx, label, code)
+    end, 0)
+    return true
+end
+-- in a coroutine: within reach of npc (the quickest of its spots), true when there
+function N.go_to_npc(ctx, npc)
+    local mob, d = shop_mob({[npc] = true})
+    if mob and d <= (tonumber(opt('walk_range')) or 50) then return true end
+    local best, bl, bq
+    for _, c in ipairs(N.SELLER_AT[npc] or {}) do
+        local q = string.format('#n%d:%d:%d:%s', c[1], c[2], c[3], npc)
+        local o, label = best_for(q)
+        if o and o.kind ~= 'none' and (not best or (o.time or 1e9) < (best.time or 1e9)) then best, bl, bq = o, label, q end
+    end
+    if not best then return false end
+    run_option(best, ctx, bl, bq)
+    local t0 = os.clock()
+    while os.clock() - t0 < 600 do
+        coroutine.sleep(2)
+        mob, d = shop_mob({[npc] = true})
+        if mob and d <= 8 then return true end
+    end
+    return false
+end
+function N.stock_up(ctx, reply, short)
+    short = short or N.stock_short()
+    local cat = shop_cat()
+    local by, list = {}, {}
+    for _, s in ipairs(short) do
+        local npc = nil
+        if cat['Curio Vendor Moogle'] and cat['Curio Vendor Moogle'][s.id] then npc = 'Curio Vendor Moogle'
+        else
+            for n, items in pairs(cat) do if N.SELLER_AT[n] and type(items) == 'table' and items[s.id] then npc = n end end
+        end
+        list[#list + 1] = string.format('%s %d/%d', item_name(s.id), EV.inv_count(s.id), s.want)
+        if npc then by[npc] = by[npc] or {}; table.insert(by[npc], s)
+        else reply(string.format('%s: no known seller of %s -- buy it by hand once (AA learns the shop).', my_name(), item_name(s.id))) end
+    end
+    reply(string.format('%s: stocking up before heading out -- %s.', my_name(), table.concat(list, ', ')))
+    for _, npc in ipairs({'Curio Vendor Moogle', 'Asrahd'}) do
+        if by[npc] then
+            if N.go_to_npc(ctx, npc) then
+                coroutine.sleep(1)
+                for _, s in ipairs(by[npc]) do
+                    local need = s.want - EV.inv_count(s.id)
+                    if need > 0 then buy_run(ctx, npc, s.id, need, reply); coroutine.sleep(1.5) end
+                end
+            else
+                reply(string.format('%s: could not get to the %s -- going on without.', my_name(), npc))
+            end
+        end
+    end
 end
 function N.restock_due()
     local keep = tonumber(opt('pots_keep')) or 12
@@ -14062,7 +14160,7 @@ function N.vw_goto_zone(V, z)
     if not o then N.vw_say(V, 'no way to ' .. zname(z) .. ' found.'); return false end
     run_option(o, V.ctx, label, '#z' .. z)
     local t0 = os.clock()
-    while N.VW == V and zone_id() ~= z and os.clock() - t0 < 900 do coroutine.sleep(2) end
+    while N.VW == V and zone_id() ~= z and os.clock() - t0 < (N.STOCKING and 2400 or 900) do coroutine.sleep(2) end   -- v8.10: a stock-up first takes longer
     V.going = nil
     if zone_id() ~= z then return false end
     coroutine.sleep(5)
