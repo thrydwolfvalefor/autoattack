@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.30'
+_addon.version  = '8.31'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17994,6 +17994,12 @@ v8.30 - Joachim before Horst (Mark, 12-28: "Joachim is right next to Horst, so
         traverser stones from Joachim first (no menu) when you hold fewer than
         you can (3, +1 per Abyssite of Avarice), then goes on. The Abyssea farm's
         town check now also fills up to that cap.
+v8.31 - Into Abyssea always by Joachim and Horst (Mark, 12-28: "it should not walk
+        to abyssea, lets always go through joaqim to top off traverser stones as
+        needed, then always go through horst to teleport to the Maw"): an
+        Abyssea farm step goes to Port Jeuno first (it had picked Ivan in Port
+        Bastok), claims stones from Joachim up to your cap, then takes Horst to
+        the Maw -- unless you're already in the zone of that Abyssea's Maw.
 ]]
 
 

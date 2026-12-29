@@ -10182,10 +10182,32 @@ end
 function N.aby_prep(PF, st)
     if not (st and st.zone and N.ABYSSEA_ZONES[st.zone]) or opt('aby_auto') == false then return end
     if zone_id() ~= st.zone then
-        if N.TOWN[zone_id()] then N.aby_stones(PF) end
+        -- v8.31 (Mark, 12-28: "it should not walk to abyssea, lets always go through
+        -- joaqim to top off traverser stones as needed, then always go through horst
+        -- to teleport to the Maw"): unless you're already in the zone of its Maw,
+        -- the way in is Port Jeuno: Joachim (stones up to your cap), then Horst
+        local at_maw = false
+        for _, ez in ipairs({102, 103, 104, 106, 107, 108, 112, 117, 118, 126}) do
+            if ez == zone_id() and enter_dest('abyssea', 'enter', ez) == st.zone then at_maw = true end
+        end
+        if not at_maw then
+            if not N.near_name('Horst', 8) and not N.near_name('Joachim', 8) then
+                N.pf_say(PF, 'into ' .. zname(st.zone) .. ' by way of Port Jeuno: Joachim (traverser stones), then Horst to the Maw.')
+                N.aby_walk_npc(PF, 246, -53, -10, 'Joachim')
+            end
+            if not (N.PF == PF and PF.on) then return end
+            if N.trav_held() < N.trav_cap() then N.aby_stones(PF) end
+            N.JOA_T = os.clock()   -- the Joachim stop before Horst is done
+        end
         if not (N.PF == PF and PF.on) then return end
         local q = '#z' .. st.zone
         local o, label = best_for(q)
+        -- v8.31: by Horst: his teleport (an Abyssea warp) whenever it is one of the ways
+        if N.near_name('Horst', 30) then
+            for _, oo in ipairs(route(st.zone)) do
+                if oo.kind == 'device' and oo.map == 'abyssea' and not oo.locked then o = oo; break end
+            end
+        end
         if not o then return end
         N.pf_say(PF, 'going into ' .. zname(st.zone) .. '.')
         run_option(o, PF.ctx, label, q)
