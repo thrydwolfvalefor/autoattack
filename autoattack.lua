@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.67'
+_addon.version  = '8.68'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18256,6 +18256,13 @@ v8.67 - Invisible off before talking to a warp (Mark, 12-29: "it wasn't able to
         and with visitant on but its time unknown (just reloaded) AA no longer
         walks 800y to the Surveyor for it. A menu left open ("status 4") on
         the way to a farm route is closed with Escape after 6 s.
+v8.68 - Getting round things (Mark, 12-29: "when shadow gets stuck.. it runs the
+        opposite way... instead is should try to work around the object left or
+        right a bit"): stuck, AA now runs on at an angle past the object -- 50
+        degrees right, then left, then 80, 110 -- still heading the way it wants
+        to go, then straight at it again; no more stepping back. For aa farm's
+        walk to its route and along it (before the mesh is asked), and aa nav
+        routes (50 degrees first, was 70).
 ]]
 
 

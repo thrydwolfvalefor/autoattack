@@ -12112,7 +12112,7 @@ windower.register_event('prerender', function()
     end
     if now - a.best_t > 2 then
         a.tries = a.tries + 1
-        local dt = ({{70, 1.5}, {-70, 2}, {90, 3}, {-90, 3}})[a.tries]
+        local dt = ({{50, 1.2}, {-50, 1.5}, {80, 2}, {-80, 2}, {110, 2.5}, {-110, 2.5}})[a.tries]   -- v8.68: 50 deg first
         if not dt then
             N.rt_stop()
             return tell_ctx(a.ctx, string.format('%s: route %s stopped -- stuck %dy from point %d. Walk past it and aa nav %s again.',
@@ -14623,12 +14623,7 @@ function N.rf_loop(F)
                         local fin = F.approach and F.approach[#F.approach]
                         if q and os.clock() - F.ap_t > 6 and fin and math.sqrt((fin.x - m.x) ^ 2 + (fin.y - m.y) ^ 2) > 20 and (F.ap_replans or 0) < 5 then
                             F.ap_replans = (F.ap_replans or 0) + 1
-                            local dx, dy = q.x - m.x, q.y - m.y
-                            local side = (F.ap_replans % 2 == 0) and 1 or -1
-                            windower.ffxi.run(-dy * side, dx * side)
-                            coroutine.sleep(0.8)
-                            windower.ffxi.run(-dx, -dy)
-                            coroutine.sleep(0.5)
+                            N.go_around(q.x, q.y, F.ap_replans)   -- v8.68: on past it at an angle, not back
                             windower.ffxi.run(false)
                             local w3 = N.mesh_detour({x = fin.x, y = fin.y, z = fin.z}, 'to the route (stuck, again)', true)
                             m = windower.ffxi.get_mob_by_target('me') or m
@@ -14861,7 +14856,11 @@ function N.rf_loop(F)
                             prog_t, prog_d = os.clock(), math.huge
                         else
                             if d < prog_d - 0.5 then prog_t, prog_d = os.clock(), d end
-                            if os.clock() - prog_t > 4 then   -- stuck
+                            if os.clock() - prog_t > 3 and (p.ga or 0) < 2 then   -- v8.68: stuck -- round it at an angle first
+                                p.ga = (p.ga or 0) + 1
+                                N.go_around(p.x, p.y, p.ga)
+                                prog_t, prog_d = os.clock(), math.huge
+                            elseif os.clock() - prog_t > 4 then   -- stuck
                                 local w = not p.mesh_tried and N.mesh_detour(p, 'stuck', true)   -- v7.02: the way round on the mesh (v7.08: sliced)
                                 p.mesh_tried = true
                                 if w and #w > 1 then
@@ -14885,6 +14884,23 @@ function N.rf_loop(F)
         end
     end
     if F.running then windower.ffxi.run(false) end
+end
+-- v8.68 (Mark, 12-29 03:31: "when shadow gets stuck.. it runs the opposite way... instead
+-- is should try to work around the object left or right a bit"): stuck -> run on at an
+-- angle past the object (50 deg right, then left, 80, 110 ...), still heading the way you
+-- want to go, then straight at it again. In a coroutine.
+N.GA_ANG = {50, -50, 80, -80, 110, -110}
+function N.go_around(tx, ty, k)
+    local m = windower.ffxi.get_mob_by_target('me')
+    if not (m and m.x and tx) then return end
+    local dx, dy = tx - m.x, ty - m.y
+    local a = math.rad(N.GA_ANG[((k or 1) - 1) % #N.GA_ANG + 1])
+    windower.ffxi.run(dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a))
+    coroutine.sleep(1.2)
+    m = windower.ffxi.get_mob_by_target('me') or m
+    windower.ffxi.run(tx - m.x, ty - m.y)
+    coroutine.sleep(0.6)
+    dbg(string.format('go around: %d deg toward (%d, %d)', N.GA_ANG[((k or 1) - 1) % #N.GA_ANG + 1], tx, ty))
 end
 function N.rf_start(ctx, name, words, reply)
     if N.FB and N.FB.on then return reply(my_name() .. ': farm beads is running -- aa farm stop first.') end
