@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.79'
+_addon.version  = '8.80'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18348,6 +18348,12 @@ v8.79 - NPC answers like your client sends them (Mark, 12-29: "failed to get sto
         before every answer that works. AA now sends it a moment before each
         answer to Joachim, the Conflux Surveyor, Horst and other NPC menus it
         answers itself, and answers Joachim 3.5 s into his menu.
+v8.80 - Horst straight to the Abyssea wanted (Mark, 12-29: "its asking me to pick
+        abyssea grauberg, and abyssea tahrongi, and I thought we already learned
+        this menu option like 3x"): the route picked "Horst -> Abyssea - Grauberg
+        #1, then -> Abyssea - Tahrongi #1" (a detour through Grauberg, never
+        learned) over Horst -> Abyssea - Tahrongi, whose answers are learned. At
+        Horst the way straight into the zone wanted now comes first.
 ]]
 
 

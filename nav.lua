@@ -11063,9 +11063,20 @@ function N.aby_prep(PF, st)
         local o, label = best_for(q)
         -- v8.31: by Horst: his teleport (an Abyssea warp) whenever it is one of the ways
         if N.near_name('Horst', 30) then
+            -- v8.80 (Mark, 12-29 09:14: "its asking me to pick abyssea grauberg, and abyssea tahrongi,
+            -- and I thought we already learned this menu option like 3x"): the first Abyssea way was
+            -- "Horst -> Abyssea - Grauberg #1, then ... -> Abyssea - Tahrongi #1" -- a detour through
+            -- another Abyssea that isn't learned. Horst straight to the zone wanted comes first
+            local first
             for _, oo in ipairs(route(st.zone)) do
-                if oo.kind == 'device' and oo.map == 'abyssea' and not oo.locked then o = oo; break end
+                if oo.kind == 'device' and oo.map == 'abyssea' and not oo.locked then
+                    local ez = oo.entry and (oo.entry.zone_id or oo.entry.zone)
+                    local en = oo.entry and oo.entry.zone_name
+                    if ez == st.zone or en == zname(st.zone) then o = oo; first = nil; break end
+                    first = first or oo
+                end
             end
+            if first then o = first end
         end
         if not o then return end
         N.pf_say(PF, 'going into ' .. zname(st.zone) .. '.')
