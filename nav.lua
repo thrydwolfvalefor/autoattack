@@ -13448,7 +13448,10 @@ N.VW_GROUPS = {
         {'Rummager Beetle', 'Raker Bee'}, {'Farruca Fly', 'Jyeshtha'}, {'Orcus'}},
     {key = 'Jeuno', zones = {110, 105, 120, 91, 84, 98}, t3 = 'yellow',
         {'Aither', 'Deorc', 'Eorthe', 'Puretos', 'Pruina', 'Beorht', 'Thunor', 'Lacus'}, {'Urd', 'Skuld'}, {'Verthandi'}},
-    {key = 'Northlands', zones = {111, 112, 136, 137}, t3 = 'purple',
+    -- v7.99 (Mark, 12-28: "xarcabard would be easiest because its more open, and lower
+    -- level mobs"): Xarcabard first (no aggressive mob within 10 levels of 99), then
+    -- Xarcabard [S], Beaucedine Glacier [S], Beaucedine Glacier
+    {key = 'Northlands', zones = {112, 137, 136, 111}, t3 = 'purple',
         {'Gjenganger', 'Gorehound'}, {'Feuerunke', 'Erebus'}, {'Lord Ruthven'}},
     {key = 'Crag', zones = {108, 102, 117}, t3 = 'grey',
         {'Void Hare', 'Prickly Sheep'}, {'Chesma', 'Tammuz'}, {'Dawon'}},

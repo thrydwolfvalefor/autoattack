@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v7.98 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +1 new
+-- AutoAttack group skillchain knowledge (master) v7.99 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +3 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "7.98",
+version = "7.99",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -49,7 +49,7 @@ ws = {
     ["Dancing Edge"] = {n = 35180, a = 5.999, t = 1798088632},
     ["Earth Crusher"] = {n = 31, a = 0.729, t = 1798277866},
     ["Energy Drain"] = {n = 223, a = 0.922, t = 1798278288},
-    ["Evisceration"] = {n = 2655107, a = 14.511, t = 1798480041},
+    ["Evisceration"] = {n = 2655108, a = 14.318, t = 1798502652},
     ["Exenterator"] = {n = 99930, a = 5.340, t = 0},
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
@@ -59,7 +59,7 @@ ws = {
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
     ["Raiden Thrust"] = {n = 2, a = 0.488, t = 1795947820},
     ["Red Lotus Blade"] = {n = 34, a = 0.810, t = 0},
-    ["Rudra's Storm"] = {n = 1773502, a = 11.011, t = 1798494655},
+    ["Rudra's Storm"] = {n = 1773503, a = 10.980, t = 1798498441},
     ["Savage Blade"] = {n = 37931, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 10, a = 0.851, t = 1796097577},
     ["Seraph Strike"] = {n = 27, a = 0.280, t = 0},
@@ -756,7 +756,7 @@ wsm = {
     ["Rudra's Storm@Sunderclaw"] = {n = 2, a = 6.082, t = 1798489216},
     ["Rudra's Storm@Tablilla"] = {n = 2, a = 16.953, t = 1796081846},
     ["Rudra's Storm@Tethys"] = {n = 26, a = 12.720, t = 0},
-    ["Rudra's Storm@Yacumama"] = {n = 3, a = 13.113, t = 1798494655},
+    ["Rudra's Storm@Yacumama"] = {n = 4, a = 12.129, t = 1798498441},
     ["Savage Blade@Locus Dire Bat"] = {n = 31161, a = 14.040, t = 0},
     ["Seraph Blade@Adamastor"] = {n = 2, a = 0.827, t = 1796096624},
     ["Seraph Blade@Grandgousier"] = {n = 4, a = 0.886, t = 1795949864},
@@ -1644,7 +1644,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Dancing Edge", 25134},
   {"Shadowhammer", "ws", "Shadowhammer", "Earth Crusher", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Energy Drain", 16},
-  {"Shadowhammer", "ws", "Shadowhammer", "Evisceration", 91544},
+  {"Shadowhammer", "ws", "Shadowhammer", "Evisceration", 91545},
   {"Shadowhammer", "ws", "Shadowhammer", "Exenterator", 1412},
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
@@ -1654,7 +1654,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
   {"Shadowhammer", "ws", "Shadowhammer", "Raiden Thrust", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 12},
-  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85554},
+  {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85555},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 10},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 4},
@@ -2018,7 +2018,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Smilodon", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Sunderclaw", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Tablilla", 2},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Yacumama", 3},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Rudra's Storm@Yacumama", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Savage Blade@Locus Dire Bat", 1373},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Adamastor", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Grandgousier", 4},

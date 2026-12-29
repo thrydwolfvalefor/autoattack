@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '7.98'
+_addon.version  = '7.99'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17733,6 +17733,10 @@ v7.98 - Mobs hitting your Trusts are seen (Mark, 12-28: "its not working... I ha
         fields didn't show them; every attack, TP move or spell a monster
         aims at you or a party member (Trusts too) now marks it as an attacker
         for 15 s, and the Voidwalker farm fights it -- hunting or waiting.
+v7.99 - Northlands Voidwalkers start in Xarcabard (Mark, 12-28: "xarcabard would be
+        easiest because its more open, and lower level mobs"): Xarcabard,
+        then Xarcabard [S], Beaucedine Glacier [S], Beaucedine Glacier --
+        for aa farm Feuerunke / Erebus / Gjenganger / Gorehound / Lord Ruthven.
 ]]
 
 
