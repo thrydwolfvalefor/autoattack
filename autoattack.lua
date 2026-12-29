@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.91'
+_addon.version  = '8.92'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18438,6 +18438,10 @@ v8.91 - Fights what attacks you on a farm's walk; no Sneak / Invisible items und
         the ??? / the camp) now fights a mob on you first, as the pop farm does
         (its whitelist put back after); Prism Powder / Silent Oil are never used
         while you are engaged or a mob is on you (13:45-13:47: 5 used, all wasted).
+v8.92 - A timed NM up nearby is taken (Mark, 12-29: "it just ran right by Minhocao"): in a
+        pop farm, an NM of the plan that spawns on its own (Minhocao, Adze), seen up,
+        unclaimed, within 60y while AA isn't fighting: the step on now ends and that
+        NM is next; the other step after.
 ]]
 
 

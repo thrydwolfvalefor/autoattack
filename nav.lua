@@ -3403,6 +3403,7 @@ windower.register_event('prerender', function()
     if N.gate_tick then N.gate_tick() end   -- v7.78: a gate in the way
     if N.move_tick then N.move_tick() end   -- v8.18: aa move target on while walking / farming
     if N.pf_defend_tick then N.pf_defend_tick() end   -- v8.87: fight what attacks you in a pop farm
+    if N.pf_opp_tick then N.pf_opp_tick() end   -- v8.92: a timed NM of the plan up nearby: it first
     if os.clock() >= (N.LP_T or 0) then   -- v7.76: where you were last (the zone line you walk through)
         N.LP_T = os.clock() + 0.2   -- v7.82: 5 times a second, not every frame
         local mp = windower.ffxi.get_mob_by_target('me')
@@ -10664,6 +10665,13 @@ function N.pf_wait_txt(PF, st)
 end
 function N.pf_pick(PF, steps)
     PF.due = PF.due or {}
+    if PF.prefer then   -- v8.92: a timed NM seen up nearby: it first
+        local want = PF.prefer
+        PF.prefer = nil
+        for _, s in ipairs(steps or {}) do
+            if s.k == 'camp' and s.mob == want then PF.due[s.mob] = nil; return s end
+        end
+    end
     local wait
     local popwait
     for _, s in ipairs(steps or {}) do
@@ -16306,6 +16314,47 @@ function N.pf_defend_tick()
         -- v8.91: one more on you: the next one now, not the walk
         if going() then say(tostring(mob.name) .. ' dealt with -- going on.') end
     end, 0)
+end
+-- v8.92 (Mark, 12-29 13:49: "it just ran right by Minhocao"): on the walk for Muscaliet (13:48)
+-- the farm went past Minhocao, up, its key item still needed. Now, in a pop farm, a timed NM
+-- of the plan (one that spawns on its own) seen up, unclaimed, within 60y: the step now
+-- ends and that NM is next
+function N.pf_opp_tick()
+    local PF = N.PF
+    if not (PF and PF.on == true) or N.DEFEND or not PF.P then return end
+    local now = os.clock()
+    if now < (PF.opp_t or 0) then return end
+    PF.opp_t = now + 1
+    if aa_auto_on and aa_auto_on() then return end
+    local cur = PF.cur_st
+    if now >= (PF.camp_t2 or 0) then   -- the plan's timed NMs, every 15 s
+        PF.camp_t2 = now + 15
+        local _, items, kis = N.pf_have(PF)
+        local _, _, steps = N.pops_plan(PF.P, PF.q, items, kis, PF.only)
+        local c = {}
+        for _, s in ipairs(steps or {}) do if s.k == 'camp' and s.mob then c[N.pops_norm(s.mob)] = s.mob end end
+        PF.camp_names = c
+    end
+    if not (PF.camp_names and next(PF.camp_names)) then return end
+    local me_m = windower.ffxi.get_mob_by_target('me')
+    if not (me_m and me_m.x) then return end
+    for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
+        if mb and mb.spawn_type == 16 and mb.name and (mb.hpp or 0) > 0 and mb.valid_target and mb.x and (mb.claim_id or 0) == 0 then
+            local nm = PF.camp_names[N.pops_norm(mb.name)]
+            if nm and not (cur and cur.k == 'camp' and cur.mob == nm) then
+                local d = math.sqrt((mb.x - me_m.x) ^ 2 + (mb.y - me_m.y) ^ 2)
+                if d <= 60 then
+                    PF.opp_t = now + 30
+                    PF.prefer = nm
+                    PF.due = PF.due or {}
+                    PF.due[nm] = nil
+                    N.pf_say(PF, string.format('%s is up %dy away and unclaimed -- going for it now (you need its key item); the step before after.', N.pops_pretty(nm), math.floor(d + 0.5)))
+                    if N.RF and N.RF.on then N.rf_stop('pop farm: ' .. N.pops_pretty(nm) .. ' is up nearby') end
+                    return
+                end
+            end
+        end
+    end
 end
 function N.vw_fight(V, mob, plain)
     V.fighting = true
