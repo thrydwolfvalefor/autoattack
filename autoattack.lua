@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.96'
+_addon.version  = '8.97'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18491,6 +18491,10 @@ v8.96 - NMs not killed before their items are needed (Mark, 12-29: "try VERY har
         of the plan whose key item / drop you hold is kept clear of: the way goes
         round it (35y off) on the farm's walks and walks to warps / NPCs; the pull
         never picks it unless it is on you.
+v8.97 - A needed NM in sight is taken (Mark, 12-29: "if a nm is on the to do list, and the
+        character sees it, lets get it instead of walking past it"): the v8.92 check
+        only ran with AutoAttack stopped -- on the farm's walks it runs, so it never
+        looked. Now it looks whenever you aren't in a fight, out to 75y.
 ]]
 
 

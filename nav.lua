@@ -16531,7 +16531,12 @@ function N.pf_opp_tick()
     local now = os.clock()
     if now < (PF.opp_t or 0) then return end
     PF.opp_t = now + 1
-    if aa_auto_on and aa_auto_on() then return end
+    -- v8.97 (Mark, 12-29 14:34: "if a nm is on the to do list, and the character sees it, lets
+    -- get it instead of walking past it"): this waited for AutoAttack to be stopped -- but on
+    -- the farm's walks it runs (pull mode, the farm's whitelist), so it never looked (14:32-
+    -- 14:34, Minhocao up by the walk to Muscaliet). Now: whenever you aren't in a fight
+    local pl = windower.ffxi.get_player()
+    if not pl or pl.status == 1 then return end
     local cur = PF.cur_st
     if now >= (PF.camp_t2 or 0) then   -- the plan's timed NMs, every 15 s
         PF.camp_t2 = now + 15
@@ -16549,7 +16554,7 @@ function N.pf_opp_tick()
             local nm = PF.camp_names[N.pops_norm(mb.name)]
             if nm and not (cur and cur.k == 'camp' and cur.mob == nm) then
                 local d = math.sqrt((mb.x - me_m.x) ^ 2 + (mb.y - me_m.y) ^ 2)
-                if d <= 60 then
+                if d <= 75 then   -- v8.97: was 60
                     PF.opp_t = now + 30
                     PF.prefer = nm
                     PF.due = PF.due or {}

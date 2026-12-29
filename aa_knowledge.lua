@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v8.96 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +8 new
+-- AutoAttack group skillchain knowledge (master) v8.97 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +9 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "8.96",
+version = "8.97",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -55,7 +55,7 @@ ws = {
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 167, a = 0.885, t = 1798579784},
-    ["Full Break"] = {n = 606457, a = 5.747, t = 1798579372},
+    ["Full Break"] = {n = 606460, a = 5.748, t = 1798580024},
     ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
@@ -71,7 +71,7 @@ ws = {
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
     ["Sunburst"] = {n = 35, a = 0.604, t = 1798570791},
     ["Ukko's Fury"] = {n = 1152740, a = 14.032, t = 1798273163},
-    ["Upheaval"] = {n = 1007371, a = 19.673, t = 1798579354},
+    ["Upheaval"] = {n = 1007372, a = 19.759, t = 1798580044},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
     ["Vorpal Blade"] = {n = 6, a = 7.685, t = 1798577624},
     ["Wasp Sting"] = {n = 5, a = 3.141, t = 1796235645},
@@ -675,7 +675,7 @@ wsm = {
     ["Fell Cleave@Tonberry Trailer"] = {n = 25, a = 11.470, t = 0},
     ["Flat Blade@Locus Dire Bat"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite@Adamastor"] = {n = 2, a = 0.538, t = 1796096639},
-    ["Freezebite@Adze"] = {n = 4, a = 1.034, t = 1798576659},
+    ["Freezebite@Adze"] = {n = 5, a = 1.069, t = 1798579784},
     ["Freezebite@Alectryon"] = {n = 2, a = 0.796, t = 1798539133},
     ["Freezebite@Assailer Chariot"] = {n = 2, a = 1.463, t = 1798536230},
     ["Freezebite@Baba Yaga"] = {n = 65, a = 0.735, t = 1798278305},
@@ -690,7 +690,7 @@ wsm = {
     ["Full Break@Abject Acuex"] = {n = 66, a = 4.670, t = 0},
     ["Full Break@Abject Leech"] = {n = 8083, a = 4.708, t = 1798272115},
     ["Full Break@Abject Obdella"] = {n = 442, a = 4.830, t = 0},
-    ["Full Break@Adze"] = {n = 3, a = 10.078, t = 1798576689},
+    ["Full Break@Adze"] = {n = 4, a = 9.688, t = 1798579800},
     ["Full Break@Alectryon"] = {n = 3, a = 6.435, t = 1798579023},
     ["Full Break@Alfard"] = {n = 1, a = 6.957, t = 1795850642},
     ["Full Break@Ark Angel MR"] = {n = 38, a = 3.150, t = 0},
@@ -740,7 +740,7 @@ wsm = {
     ["Full Break@King Behemoth"] = {n = 64, a = 3.950, t = 1798269715},
     ["Full Break@Lightreaper"] = {n = 502, a = 2.480, t = 0},
     ["Full Break@Locus Dire Bat"] = {n = 554572, a = 3.110, t = 0},
-    ["Full Break@Minhocao"] = {n = 4, a = 8.675, t = 1798579100},
+    ["Full Break@Minhocao"] = {n = 5, a = 8.184, t = 1798580024},
     ["Full Break@Muscaliet"] = {n = 2, a = 6.955, t = 1798566859},
     ["Full Break@Naga Raja"] = {n = 5, a = 5.692, t = 1798101303},
     ["Full Break@Naga Raja's Lamia"] = {n = 10, a = 6.362, t = 1798101240},
@@ -766,7 +766,7 @@ wsm = {
     ["Full Break@Spurned Engraver"] = {n = 1, a = 5.208, t = 1796074072},
     ["Full Break@Spurned Hexer"] = {n = 246, a = 2.730, t = 0},
     ["Full Break@Teekesselchen"] = {n = 1, a = 4.285, t = 1798536796},
-    ["Full Break@Tefenet"] = {n = 4, a = 7.523, t = 1798577097},
+    ["Full Break@Tefenet"] = {n = 5, a = 7.720, t = 1798579923},
     ["Full Break@Vermes Carnium"] = {n = 1, a = 5.026, t = 1798579372},
     ["Full Break@Yaanei"] = {n = 1, a = 4.576, t = 1798535593},
     ["Full Swing@Hieracosphinx"] = {n = 1, a = 2.347, t = 1798541253},
@@ -956,7 +956,7 @@ wsm = {
     ["Upheaval@King Behemoth"] = {n = 2, a = 16.850, t = 0},
     ["Upheaval@Lightreaper"] = {n = 1506, a = 15.800, t = 0},
     ["Upheaval@Locus Dire Bat"] = {n = 927780, a = 18.400, t = 0},
-    ["Upheaval@Minhocao"] = {n = 1, a = 18.359, t = 1798566935},
+    ["Upheaval@Minhocao"] = {n = 2, a = 16.908, t = 1798580044},
     ["Upheaval@Naga Raja"] = {n = 16, a = 26.836, t = 1798101346},
     ["Upheaval@Natrix"] = {n = 1, a = 37.449, t = 1795480117},
     ["Upheaval@Ningishzida"] = {n = 1, a = 39.630, t = 1795850576},
@@ -1768,7 +1768,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 35},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4017},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4020},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
@@ -1784,7 +1784,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
   {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 35},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7107},
-  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6642},
+  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6643},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Vorpal Blade", 6},
   {"Shadowhammer", "ws", "Shadowhammer", "Wasp Sting", 5},
@@ -2058,7 +2058,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Fell Cleave@Tonberry Trailer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Flat Blade@Locus Dire Bat", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Freezebite@Adamastor", 2},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Freezebite@Adze", 4},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Freezebite@Adze", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Freezebite@Alectryon", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Freezebite@Assailer Chariot", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Freezebite@Baba Yaga", 5},
@@ -2073,7 +2073,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Abject Acuex", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Abject Leech", 141},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Abject Obdella", 16},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Adze", 3},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Adze", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Alectryon", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Alfard", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ark Angel MR", 1},
@@ -2123,7 +2123,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@King Behemoth", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Lightreaper", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Locus Dire Bat", 3454},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Minhocao", 4},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Minhocao", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Muscaliet", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Naga Raja", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Naga Raja's Lamia", 4},
@@ -2148,7 +2148,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Spurned Engraver", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Spurned Hexer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Teekesselchen", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tefenet", 4},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tefenet", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Vermes Carnium", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Yaanei", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Swing@Hieracosphinx", 1},
@@ -2332,7 +2332,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@King Behemoth", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Lightreaper", 6},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Locus Dire Bat", 6017},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Minhocao", 1},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Minhocao", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Naga Raja", 7},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Natrix", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Ningishzida", 1},
