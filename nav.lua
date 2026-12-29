@@ -7164,7 +7164,7 @@ function N.nm_wl(F)
     for id in pairs(F.nm.ph) do ids[#ids + 1] = id end
     table.sort(ids)
     for _, id in ipairs(ids) do list[#list + 1] = tostring(id) end
-    if aa_whitelist_set then aa_whitelist_set(list); F.wl_set = true end
+    if aa_whitelist_set then aa_whitelist_set(list); F.wl_set = true; F.wl_list = list end   -- v9.02: kept
     return ids
 end
 -- v7.67 (Mark, 12-27: "can you validate the data for La Velue? the PH has one
@@ -8649,7 +8649,7 @@ function N.mob_farm(ctx, words, reply)
     local F = N.RF
     if not (F and F.on and F.name == vname) then return true end
     F.mobf = {name = e.name, zone = e.zone, ids = e.ids, resp = e.resp, timed = e.timed or 0}
-    if aa_whitelist_set then aa_whitelist_set({e.name}); F.wl_set = true end
+    if aa_whitelist_set then aa_whitelist_set({e.name}); F.wl_set = true; F.wl_list = {e.name} end   -- v9.02
     reply(string.format('%s: farming %s in %s -- %d spot%s; AA pulls it by name. %s', my_name(), e.name, zname(e.zone), #pts,
         #pts == 1 and '' or 's', N.mob_flags_text(e.flags or '')))
     return true
@@ -15847,6 +15847,7 @@ function N.rf_start(ctx, name, words, reply)
     if #names > 0 and aa_whitelist_set then
         aa_whitelist_set(names)
         F.wl_set = true
+        F.wl_list = names   -- v9.02
     end
     local nx = N.FARM_NEXT or {}   -- v7.25
     N.FARM_NEXT = nil
@@ -16589,7 +16590,12 @@ function N.pf_defend_tick()
         if PF then PF.keep_t = os.clock() + 3 end
         N.stop_guard = os.clock()
         send('aa stop')
-        if aa_whitelist_set then pcall(aa_whitelist_set, (N.RF and N.RF.on and prev and next(prev)) and prev or nil) end
+        -- v9.02 (Mark, 12-29 14:49: "the farm seems like its waiting for a specific Jaguarundi??? it should
+        -- be farming all of them by name"): the list saved when this fight began was put back -- at
+        -- 14:48:26 that was the Hieracosphinx step's, though the farm had moved on to Jaguarundi at
+        -- 14:48:23: AA pulled only Hieracosphinx. The farm's list now, whatever it is
+        local cur = N.RF and N.RF.on and N.RF.wl_list
+        if aa_whitelist_set then pcall(aa_whitelist_set, (cur and #cur > 0) and cur or ((N.RF and N.RF.on and prev and next(prev)) and prev or nil)) end
         coroutine.sleep(1)
         N.DEFEND = nil
         N.UA_T = 0

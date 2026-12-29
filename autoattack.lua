@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.01'
+_addon.version  = '9.02'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18516,6 +18516,11 @@ v9.01 - Weakness WS: 3 tries each in all (Mark, 12-29: "lets cap the total tries
         each weakness WS to 3, including the ones done before the weakness was known"):
         nav.redproc_hint_tries is now the total per matching WS (3), the tries made
         before the hint count; all done already -> full damage straight away.
+v9.02 - The farm's own mob list after a fight off the list (Mark, 12-29: "the farm seems
+        like its waiting for a specific Jaguarundi??? it should be farming all of them
+        by name"): a Hieracosphinx that attacked you was fought as the farm moved on to
+        Jaguarundi; at the end the Hieracosphinx list was put back, so AA pulled no
+        Jaguarundi. Now the farm's list at that moment is put back.
 ]]
 
 
