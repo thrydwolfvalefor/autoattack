@@ -664,11 +664,14 @@ local function path(nav, g, a, b)
         for _, q2 in ipairs(G) do
             if q2.r and q2.r ~= ra and not seen[q2.r] then
                 seen[q2.r] = true
-                local S = levels(nav, g, {x = a.x, y = a.y, z = a.z}, zref, 1, 12)
+                -- AutoAttack v8.63 (Mark, 12-29 03:01: "shadow is stuck on geometry at the edge
+                -- on a wall, in the home camp"): from the Abyssea - Tahrongi camp by the Maw
+                -- (0, -679) "no way through" -- your piece is small there; 30y around you now
+                local S = levels(nav, g, {x = a.x, y = a.y, z = a.z}, zref, 1, 30)
                 table.sort(S, function(p, q) return p.off < q.off end)
                 local tried = 0
                 for _, q in ipairs(S) do
-                    if q.r == q2.r and tried < 3 then
+                    if q.r == q2.r and tried < 6 then
                         tried = tried + 1
                         local w = path1(nav, g, {x = q.x, y = q.y, z = q.z}, {x = q2.x, y = q2.y, z = q2.z})
                         if w then

@@ -10722,6 +10722,11 @@ function N.aby_mesh_times(z, opts, x, y)
                     o.time = o.time + (L - o.arrive) / spd
                     o.arrive = L
                     o.meshed = true
+                elseif not L and o.kind == 'here' then
+                    -- v8.63: the mesh finds no way from where you stand -- walking straight
+                    -- there runs into the walls (03:00, the camp by the Maw): a conflux first
+                    o.time = o.time * 2.5 + 60
+                    o.nomesh = true
                 end
             end
         end

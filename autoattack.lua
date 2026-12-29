@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.62'
+_addon.version  = '8.63'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18221,6 +18221,13 @@ v8.62 - Visitant status: the farm waits for you instead of stopping (Mark, 12-29
         extension) and carries on by itself. Every menu packet to and from the
         Conflux Surveyor, Joachim and Horst (yours and AA's) goes to the debug log
         to find the difference.
+v8.63 - Stuck on the camp wall by the Maw (Mark, 12-29: "now shadow is stuck on
+        geometry at the edge on a wall, in the home camp"): from the camp the
+        mesh found "no way through" to the Canyon Eft (your bit of the mesh there
+        is small), so walking won the teleport check at its straight-line time
+        and AA ran into the wall. The mesh now looks 30y around you (was 12y) for
+        a way onto the rest of it, and a walk the mesh can't find counts as much
+        slower -- a Veridical Conflux wins then.
 ]]
 
 
