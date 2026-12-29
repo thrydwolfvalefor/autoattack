@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.26'
+_addon.version  = '8.27'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -17952,6 +17952,14 @@ v8.26 - aa getempring shows how it chose (Mark, 12-28: "again, it tried warp rin
         walk path to the dimensional portal?"): before it travels, the warp
         devices AA sees around you and the top 5 ways with their times go to
         chat and the log, to find why the portal isn't picked.
+v8.27 - The portal into Reisenjima, found (Mark's test, 12-28 23:37: "Escha enter
+        (26y away) -> Reisenjima (+707y walk) [77s]" against "Warp Ring ->
+        Ru'Lude Gardens [70s]"): the portal was seen and weighed, but the 707y
+        walk from where it lands to Emporox was counted in full. Into a zone
+        with its own warps that walk is one warp hop at most (30 s) -- the
+        portal wins. And the Warp Ring "did not go off" three times: it was on
+        its reuse timer. A ring / scroll on its recast (from its own data) is no
+        longer offered as a way.
 ]]
 
 

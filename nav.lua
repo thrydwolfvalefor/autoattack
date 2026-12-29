@@ -846,6 +846,29 @@ local SPELLS = {
     {name = 'Recall-Jugner', dest = 82}, {name = 'Recall-Pashh', dest = 90}, {name = 'Recall-Meriph', dest = 97},
 }
 local RING_BAGS = {0, 8, 10, 11, 12, 13, 14, 15, 16}
+-- v8.27: seconds until a usable item (ring / scroll) can be used again, from its
+-- extdata (next use time); nil = not found / not known
+function N.recast_left(name)
+    local it = aa_item_named and aa_item_named(name)
+    if not (it and it.id) then return nil end
+    local okx, ext = pcall(require, 'extdata')
+    if not (okx and ext) then return nil end
+    for _, bid in ipairs(RING_BAGS) do
+        local b = windower.ffxi.get_items(bid)
+        if type(b) == 'table' then
+            for _, e in ipairs(b) do
+                if type(e) == 'table' and e.id == it.id then
+                    local ok, info = pcall(ext.decode, e)
+                    if ok and type(info) == 'table' and tonumber(info.next_use_time) then
+                        return math.max(0, tonumber(info.next_use_time) - os.time())
+                    end
+                    return nil
+                end
+            end
+        end
+    end
+    return nil
+end
 local function have_item(name, bags)
     local it = aa_item_named and aa_item_named(name)
     if not it then return false end
@@ -890,6 +913,10 @@ end
 -- use (action packet, also by hand / aa warp) and a ring that didn't go off.
 N.used = N.used or {}
 local function item_ready(name)
+    -- v8.27: the item's own reuse timer (extdata) -- a Warp Ring on its recast isn't offered
+    -- (23:23 / 23:29 / 23:37: "Warp Ring did not go off")
+    local left = N.recast_left and N.recast_left(name)
+    if left and left > 15 then return false end
     local t = N.used[name]
     if not t then return true end
     -- v6.65: from AA's item cache (res.items:with loaded all 23,000 items each time, ~30 MB for 10 s)
@@ -1089,7 +1116,14 @@ local function options_for(T, devs, here, spd, extra, hops, via, tgt)
         local lx, ly = land_spot(o.map, o.entry)   -- v5.39
         if tgt and lx then
             o.arrive = math.sqrt((lx - tgt.x) ^ 2 + (ly - tgt.y) ^ 2)
-            o.time = o.time + o.arrive / spd
+            -- v8.27 (Mark's 23:37 test: "Escha enter (26y away) -> Reisenjima (+707y walk)
+            -- [77s]" lost to the Warp Ring [70s]): into a zone with its own warps the
+            -- walk on is one warp hop at most (Eschan Portal by Emporox) -- 30 s
+            local wt = o.arrive / spd
+            if o.sub_cmd == 'enter' and wt > 30 then
+                for _, e in ipairs(BY_MAP[o.map] or {}) do if e.zone_id == T then wt = 30; break end end
+            end
+            o.time = o.time + wt
         elseif tgt and o.entry and o.map and o.map ~= 'transport' then
             -- v5.63: lands who knows where in that zone
             -- v8.24 (Mark, 12-28: "I was already right next to the Dimensional Portal in
