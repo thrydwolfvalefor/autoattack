@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '8.46'
+_addon.version  = '8.47'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18109,6 +18109,11 @@ v8.46 - Red proc status line (Mark, 12-29: "lets try a status update like this: 
         proc attempt 14/50: Seraph Blade (sword) - (round2)"): one line per red
         proc weapon skill, in that form; the "next" line and the details (x of y
         you can do, NM HP) go to the debug log only.
+v8.47 - Gear the mob took off goes back on (Mark, 12-29: "also if gear is taken off
+        by the mob, lets put it back on"): a slot the server empties when nothing
+        here (AA, GearSwap, you) sent an equip in the 2 s before goes back on as
+        soon as you can equip again (after Encumbrance); 6 tries, then a red
+        warning. Armor a red proc took off on purpose stays off.
 ]]
 
 

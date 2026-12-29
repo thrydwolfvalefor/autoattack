@@ -9580,6 +9580,64 @@ end
 -- v8.19 (Mark, 12-28: "when trusts are called, they use job config trust set 'farm'
 -- for standard mobs/nms, and job config trust set 'redproc' for mobs/nms that need
 -- to be red proced"): an aa farm running -> 'farm' (autoattack.lua call_trusts)
+-- v8.47 (Mark, 12-29: "also if gear is taken off by the mob, lets put it back on"):
+-- a slot the server empties with no equip sent from here (AA, GearSwap, you) in the
+-- 2 s before was taken by the mob -- it goes back on once you can equip it again
+-- (Encumbrance, buff 259, gone); 6 tries. Not the armor a red proc took off.
+N.EQ_KEYS = {[0] = 'main', 'sub', 'range', 'ammo', 'head', 'body', 'hands', 'legs', 'feet', 'neck', 'waist',
+    'left_ear', 'right_ear', 'left_ring', 'right_ring', 'back'}
+N.EQ_OUT_T, N.EQ_BACK = 0, {}
+windower.register_event('outgoing chunk', function(id)
+    if id == 0x050 or id == 0x051 or id == 0x100 then N.EQ_OUT_T = os.clock() end
+end)
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x050 or os.clock() - (N.EQ_OUT_T or 0) < 2 then return end
+    local ok, pk = pcall(packets.parse, 'incoming', data)
+    if not (ok and pk) or (pk['Inventory Index'] or 0) ~= 0 then return end
+    local slot = pk['Equipment Slot']
+    local key = slot and N.EQ_KEYS[slot]
+    if not key then return end
+    local eq = (windower.ffxi.get_items() or {}).equipment or {}   -- still what was on
+    local idx, bag = eq[key] or 0, eq[key .. '_bag'] or 0
+    if idx == 0 then return end
+    local it = windower.ffxi.get_items(bag, idx)
+    local r = it and it.id and aa_item and aa_item(it.id)
+    N.EQ_BACK[slot] = {idx = idx, bag = bag, id = it and it.id, name = (r and r.en) or tostring(it and it.id), key = key, tries = 0, next = os.clock() + 1}
+    dbg(string.format('gear: %s (%s) taken off by the server, no equip sent from here -- back on when it can be.', N.EQ_BACK[slot].name, key))
+end)
+function N.eq_back_tick()
+    if not next(N.EQ_BACK) then return end
+    local p = windower.ffxi.get_player()
+    if not p then return end
+    for _, b in ipairs(p.buffs or {}) do if b == 259 then return end end   -- Encumbrance: can't yet
+    local eq = (windower.ffxi.get_items() or {}).equipment or {}
+    local now = os.clock()
+    for slot, e in pairs(N.EQ_BACK) do
+        local R = N.RP
+        local rp = R and not R.restored and (slot <= 3 or (R.armor and R.armor[slot]))   -- the red proc's own
+        if rp or (eq[e.key] or 0) > 0 or e.tries >= 6 then
+            if e.tries > 0 and (eq[e.key] or 0) > 0 and not rp then
+                windower.add_to_chat(207, string.format('[AA] %s: %s back on (%s).', my_name(), e.name, e.key))
+            elseif e.tries >= 6 then
+                windower.add_to_chat(167, string.format('[AA] %s: could not put %s back on (%s) -- gs c update or put it on by hand.', my_name(), e.name, e.key))
+            end
+            N.EQ_BACK[slot] = nil
+        elseif now >= e.next then
+            local it = windower.ffxi.get_items(e.bag, e.idx)
+            if not (it and it.id == e.id) then N.EQ_BACK[slot] = nil
+            else
+                e.tries, e.next = e.tries + 1, now + 2
+                windower.ffxi.set_equip(e.idx, slot, e.bag)
+            end
+        end
+    end
+end
+windower.register_event('prerender', function()
+    local now = os.clock()
+    if now < (N.EQ_TICK or 0) then return end
+    N.EQ_TICK = now + 0.5
+    if next(N.EQ_BACK) then pcall(N.eq_back_tick) end
+end)
 -- v8.44 (Mark, 12-29: "we don't want to use FOOD to make us stronger while redproc
 -- farming in Abyssea. This farm should have it excluded"): no food while a red proc
 -- is under way, or a farm runs in Abyssea (nav.abyssea_food = true: food as usual)
