@@ -3940,10 +3940,36 @@ function aa_nav_stop()
     if N.rt_stop and N.rt_stop() then busy = true end   -- v6.11: a route walk
     if N.fb_stop and N.fb_stop() then busy = true end   -- v6.44: aa farm beads
     if N.vw_stop and N.vw_stop('aa stop') then busy = true end   -- v7.83: a Voidwalker farm
+    if N.TB and N.TB.on then N.TB.on = false; busy = true; windower.add_to_chat(207, '[AA] farm tomb stopped.') end   -- v9.30 (Mark: "aa stop, should also stop the farm")
     if busy then windower.add_to_chat(207, '[AA] nav stopped.') end
     return busy and true or false
 end
 
+-- v9.30 (Mark, 12-30 11:23: "it said it was On the way to Jeuno, but never used the ring"):
+-- 11:19:57 the trip to Joachim was asked for while a Vermes Carnium was on you -- run_option
+-- kept the goal but said "fighting -- not travelling" and nothing started it after the fight:
+-- "on the way to Joachim (now in Abyssea - Tahrongi)" for 2 min. A goal with nothing under way
+-- (no walk, warp, zone change, seek) for 15 s, out of a fight, is started again (4 times at most)
+windower.register_event('prerender', function()
+    local now = os.clock()
+    if now < (N.GST_T or 0) then return end
+    N.GST_T = now + 3
+    local g = N.goal
+    if not g then return end
+    if N.armed or N.pending or N.cur or N.seek or N.MW or N.STOCKING or (N.RT and N.RT.run) or zone_id() == g.to then g.idle_t = nil; return end
+    local p = windower.ffxi.get_player()
+    if not p or (p.status ~= 0 and p.status ~= 5 and p.status ~= 85) then g.idle_t = nil; return end
+    g.idle_t = g.idle_t or now
+    if now - g.idle_t < 15 then return end
+    g.idle_t = nil
+    g.retries = (g.retries or 0) + 1
+    if g.retries > 4 then
+        N.goal = nil
+        return tell_ctx(g.ctx, string.format('%s: the trip to %s would not start -- given up.', my_name(), tostring(g.label)))
+    end
+    tell_ctx(g.ctx, string.format('%s: the trip to %s had not started -- starting it now.', my_name(), tostring(g.label)))
+    coroutine.schedule(function() if N.goal == g then run_option(best_for(g.code), g.ctx, g.label, g.code, true) end end, 0)
+end)
 -- ctx = {src = 'local' | 'party' | 'tell', sender}; reply(text) answers the sender
 function aa_nav_command(ctx, words, reply)
     if opt('enabled') == false then return reply(my_name() .. ': nav is off (nav.enabled = false).') end
@@ -6749,6 +6775,174 @@ function N.mesh_dense(pts, uses, why, sleep, done)
     if not r then return pts, uses, 0 end
     return r.pts, r.uses, r.added
 end
+
+-- ===========================================================================
+-- v9.30 (Mark, 12-30 11:23: "make all objects like that.. doors, gates... part of the pathway to
+-- get places"):
+--   * doors / gates: walking into one (stuck within 5y of a Door / Gate / Grate) -> AA clicks it,
+--     waits for it to open, walks on (every walk: aa nav, farms, routes' unstick);
+--   * objects that move you within the zone (the ??? in King Ranperre's Tomb that takes you
+--     downstairs): "links" -- the spot you click it from, where it puts you, its menu answers.
+--     From every shipped / recorded route's clicks, and learned whenever you click one yourself
+--     (link:<zone>:<name>:<x>,<y> in nav_learned -- shipped). A mesh way that can't get there
+--     (the other floor) goes to the link, clicks it, and on from where it puts you -- aa nav,
+--     the party's aa nav, aa farm tomb, farms getting to their route.
+-- ===========================================================================
+N.DOOR_PAT = {'door', 'gate', 'grate', 'doorway', 'portcullis'}
+function N.door_like(name)
+    local l = tostring(name or ''):lower()
+    for _, p in ipairs(N.DOOR_PAT) do if l:find(p, 1, true) then return true end end
+    return false
+end
+N.DOOR_T = N.DOOR_T or {}
+-- in a coroutine: a door / gate within r yalms -> clicked; true when one was
+function N.door_open_near(r)
+    if not coroutine.running() then return false end
+    local me_m = windower.ffxi.get_mob_by_target('me')
+    if not (me_m and me_m.x) then return false end
+    local best, bd
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.x and x.name and x.spawn_type ~= 16 and x.spawn_type ~= 1 and x.spawn_type ~= 13 and x.spawn_type ~= 14 and N.door_like(x.name) then
+            local d = math.sqrt((x.x - me_m.x) ^ 2 + (x.y - me_m.y) ^ 2)
+            if d <= (r or 5) and os.clock() - (N.DOOR_T[x.id] or -99) > 20 and (not bd or d < bd) then best, bd = x, d end
+        end
+    end
+    if not best then return false end
+    N.DOOR_T[best.id] = os.clock()
+    windower.ffxi.run(false)
+    windower.ffxi.turn(-math.atan2(best.y - me_m.y, best.x - me_m.x))
+    set_target(best.index)
+    coroutine.sleep(0.2)
+    packets.inject(packets.new('outgoing', 0x01A, {['Target'] = best.id, ['Target Index'] = best.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
+    dbg(string.format('door: %s %.1fy away -- clicked to open it.', best.name, bd))
+    coroutine.sleep(2.5)
+    return true
+end
+-- links: {name, idx, a = {x, y, z}, b = {x, y, z}, seq}
+function N.links(z)
+    N.LINKS = N.LINKS or {}
+    local c = N.LINKS[z]
+    if c and os.clock() - c.t < 60 then return c.l end
+    local l, seen = {}, {}
+    local function add(L) local k = string.format('%s:%d,%d', L.name, math.floor(L.a.x + 0.5), math.floor(L.a.y + 0.5)); if not seen[k] then seen[k] = true; l[#l + 1] = L end end
+    local ok, R = pcall(N.rt_load)
+    for _, r in pairs(ok and type(R) == 'table' and R or {}) do
+        for _, leg in ipairs(type(r) == 'table' and r.legs or {}) do
+            if leg.zone == z and type(leg.uses) == 'table' and leg.pts then
+                local pts = N.rt_pts(leg.pts)
+                for i, u in pairs(leg.uses) do
+                    local cx, cy, cz = tostring(u.seq or ''):match('c:(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+)')
+                    if cx and pts[i] then add({name = u.name, idx = u.idx, seq = u.seq, a = {x = pts[i].x, y = pts[i].y}, b = {x = tonumber(cx), y = tonumber(cy), z = tonumber(cz)}}) end
+                end
+            end
+        end
+    end
+    for k, v in pairs(N.learned or {}) do
+        if type(k) == 'string' and type(v) == 'string' and k:sub(1, #('link:' .. z .. ':')) == 'link:' .. z .. ':' then
+            local name = k:match('^link:%d+:(.-):%-?%d+,%-?%d+$')
+            local idx, ax, ay, az, bx, by, bz, seq = v:match('^(%d+)|(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+)|(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+)|(.*)$')
+            if name and idx then add({name = name, idx = tonumber(idx), seq = seq, a = {x = tonumber(ax), y = tonumber(ay), z = tonumber(az)}, b = {x = tonumber(bx), y = tonumber(by), z = tonumber(bz)}}) end
+        end
+    end
+    N.LINKS[z] = {t = os.clock(), l = l}
+    return l
+end
+-- a mesh way that runs through a link's spot (the mesh has the ??? drop as floor: 12-30, the way
+-- down in King Ranperre's Tomb went (-81, -100) -> (-81, -111) -> (-80, -128), into the wall):
+-- that stretch is the link -- to its click spot, clicked, on from where it puts you
+function N.link_splice(w, z)
+    if not w or #w < 2 then return w end
+    for _, L in ipairs(N.links(z)) do
+        local i0, j0
+        for i, q in ipairs(w) do
+            if not i0 and (q.x - L.a.x) ^ 2 + (q.y - L.a.y) ^ 2 <= 49 then i0 = i end
+            if i0 and i > i0 and (q.x - L.b.x) ^ 2 + (q.y - L.b.y) ^ 2 <= 64 then j0 = i; break end
+        end
+        if i0 and j0 then
+            local out = {}
+            for k = 1, i0 - 1 do out[#out + 1] = w[k] end
+            out[#out + 1] = {x = L.a.x, y = L.a.y, z = L.a.z, use = L}
+            out[#out + 1] = {x = L.b.x, y = L.b.y, z = L.b.z}
+            for k = j0 + 1, #w do out[#out + 1] = w[k] end
+            dbg(string.format('mesh: the way runs through the %s at (%.0f, %.0f) -- by it (click) instead.', L.name, L.a.x, L.a.y))
+            return out
+        end
+    end
+    return w
+end
+-- in a coroutine: the mesh way from a to b by a link (nil when none gets there)
+function N.link_way(M, z, a, b)
+    local best
+    for _, L in ipairs(N.links(z)) do
+        local w1 = M.detour(z, a, {x = L.a.x, y = L.a.y, z = L.a.z}, nil, true)
+        if w1 then
+            local w2 = M.detour(z, {x = L.b.x, y = L.b.y, z = L.b.z or 0}, b, nil, true)
+            if w2 then
+                local n = #w1 + #w2
+                if not best or n < best.n then best = {w1 = w1, w2 = w2, L = L, n = n} end
+            end
+        end
+    end
+    if not best then return nil end
+    local out = {}
+    for _, q in ipairs(best.w1) do out[#out + 1] = q end
+    out[#out + 1] = {x = best.L.a.x, y = best.L.a.y, z = best.L.a.z, use = best.L}
+    for _, q in ipairs(best.w2) do out[#out + 1] = q end
+    dbg(string.format('mesh: by the %s at (%.0f, %.0f) -> (%.0f, %.0f): %d legs.', best.L.name, best.L.a.x, best.L.a.y, best.L.b.x, best.L.b.y, #out))
+    return out
+end
+-- in a coroutine: click the link and answer it (the route walker's click, v6.15)
+function N.link_use(L, ctx)
+    local prev = N.RT.run
+    local m = windower.ffxi.get_mob_by_target('me')
+    local a = {name = 'way by the ' .. tostring(L.name), ctx = ctx, pi = 1, pts = {{x = L.a.x, y = L.a.y}}, uses = {}, used = {},
+               r = {legs = {{zone = zone_id()}}}, li = 1, busy = true, busy_t = os.clock(), link = true}
+    N.RT.run = a
+    windower.ffxi.run(false)
+    local r = N.rt_use(a, {name = L.name, idx = L.idx, seq = L.seq})
+    if N.RT.run == a then N.RT.run = prev end
+    local m2 = windower.ffxi.get_mob_by_target('me')
+    local moved = m and m2 and m.x and m2.x and math.sqrt((m2.x - m.x) ^ 2 + (m2.y - m.y) ^ 2) or 0
+    dbg(string.format('link: %s used -- %.1fy moved (%s).', tostring(L.name), moved, tostring(r)))
+    return moved >= 4
+end
+-- learning: an object you click that moves you within the zone
+N.LK = nil
+windower.register_event('outgoing chunk', function(id, data, modified, injected)
+    if injected or (id ~= 0x01A and id ~= 0x05B and id ~= 0x05C) then return end
+    local ok, p = pcall(packets.parse, 'outgoing', data)
+    if not ok or not p then return end
+    if id == 0x01A then
+        if p['Category'] ~= 0 then return end
+        local mob = windower.ffxi.get_mob_by_index(p['Target Index'] or 0)
+        local m = windower.ffxi.get_mob_by_target('me')
+        if mob and m and m.x and mob.spawn_type ~= 16 and mob.spawn_type ~= 1 and mob.spawn_type ~= 13 and mob.spawn_type ~= 14 then
+            N.LK = {idx = mob.index, name = mob.name, a = {x = m.x, y = m.y, z = m.z}, seq = {}, t = os.clock(), z = zone_id()}
+        end
+        return
+    end
+    local L = N.LK
+    if not L or os.clock() - L.t > 30 or (p['Target Index'] or -1) ~= L.idx then return end
+    if id == 0x05B then
+        L.seq[#L.seq + 1] = string.format('%d,%d,%d,%d', p['Menu ID'] or 0, p['Option Index'] or 0, p['_unknown1'] or 0, p['Automated Message'] and 1 or 0)
+    else
+        L.seq[#L.seq + 1] = string.format('c:%.3f,%.3f,%.3f,%d,%d', p['X'] or 0, p['Y'] or 0, p['Z'] or 0, p['_unknown1'] or 0, p['Rotation'] or 0)
+        L.moved = os.clock()
+        coroutine.schedule(function()
+            if N.LK ~= L or zone_id() ~= L.z then return end
+            local m = windower.ffxi.get_mob_by_target('me')
+            if not (m and m.x) or math.sqrt((m.x - L.a.x) ^ 2 + (m.y - L.a.y) ^ 2) < 4 or not N.learned then return end
+            local k = string.format('link:%d:%s:%d,%d', L.z, L.name, math.floor(L.a.x + 0.5), math.floor(L.a.y + 0.5))
+            N.learned[k] = string.format('%d|%.1f,%.1f,%.1f|%.1f,%.1f,%.1f|%s', L.idx, L.a.x, L.a.y, L.a.z or 0, m.x, m.y, m.z or 0, table.concat(L.seq, ';'))
+            pcall(save_learned)
+            if N.LINKS then N.LINKS[L.z] = nil end
+            dbg('link learned: ' .. k .. ' = ' .. N.learned[k])
+            windower.add_to_chat(207, string.format('[AA] %s: the %s here moves you (%d, %d) -> (%d, %d) -- learned; ways use it from now on.', my_name(), L.name,
+                math.floor(L.a.x + 0.5), math.floor(L.a.y + 0.5), math.floor(m.x + 0.5), math.floor(m.y + 0.5)))
+            N.LK = nil
+        end, 4)
+    end
+end)
 function N.mesh_detour(p, why, sleep, done)
     local M = N.mesh()
     local z = zone_id()
@@ -6758,9 +6952,13 @@ function N.mesh_detour(p, why, sleep, done)
         return nil
     end
     local a, b = {x = me.x, y = me.y, z = tonumber(me.z) or 0}, {x = p.x, y = p.y, z = tonumber(p.z)}
+    -- v9.30: a spot with no height given is taken on your own floor (King Ranperre's Tomb: the camps
+    -- downstairs lie over rooms upstairs -- the way went to the room above)
+    if b.z == nil and N.links and #N.links(z) > 0 then b.z = a.z end
     local function fin(w, e)
         dbg(string.format('mesh: %s -- way to (%.0f, %.0f): %s (%s)', why or 'stuck', p.x, p.y,
             w and (#w .. ' legs') or tostring(e), mesh_note(M)))
+        if w and N.link_splice then w = N.link_splice(w, z) end   -- v9.30: through an object that moves you
         if w then
             -- v9.21 (Mark, 12-30 08:16, the SE of Abyssea - Tahrongi): 08:21-08:22 the way west went
             -- by an escape point learned at (133, -660) -- off the mesh, in a pocket north of the
@@ -6787,11 +6985,21 @@ function N.mesh_detour(p, why, sleep, done)
         end
         return w
     end   -- v7.14: the goal's height when known
+    -- v9.30: no way on the mesh (another floor): by a door / object that moves you, if one does
+    local has_links = #N.links(z) > 0
     if done then
-        M.detour(z, a, b, function(w, e) done(fin(w, e)) end)
+        M.detour(z, a, b, function(w, e)
+            if w or not has_links then return done(fin(w, e)) end
+            coroutine.schedule(function() done(N.link_way(M, z, a, b) or fin(w, e)) end, 0)
+        end)
         return nil
     end
-    return fin(M.detour(z, a, b, nil, sleep))
+    local w, e = M.detour(z, a, b, nil, sleep)
+    if not w and has_links and coroutine.running() then
+        local lw = N.link_way(M, z, a, b)
+        if lw then return lw end
+    end
+    return fin(w, e)
 end
 -- v7.08: a route walk's points filled in from the mesh in the background
 -- (nearest = the new leg's nearest point, else where rt_start would begin)
@@ -7149,6 +7357,15 @@ function N.mw_tick(now)
     local stop_at = W.stop_at or (W.kind == 'npc' and 4 or W.kind == 'door' and 1.5 or 3)
     local q = W.pts[W.i]
     while q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2) < (W.i == #W.pts and stop_at or 1.5) do
+        if q.use and not q.used then   -- v9.30: the object that moves you: click it, then on from there
+            q.used, W.wait = true, true
+            if W.running then windower.ffxi.run(false); W.running = false end
+            coroutine.schedule(function()
+                N.link_use(q.use, W.ctx)
+                if N.MW == W then W.wait, W.i, W.best, W.bt = nil, W.i + 1, math.huge, os.clock() end
+            end, 0)
+            return
+        end
         W.i = W.i + 1; q = W.pts[W.i]; W.best, W.bt = math.huge, now
     end
     if not q then
@@ -7171,6 +7388,15 @@ function N.mw_tick(now)
     end
     local d = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
     if d < W.best - 0.5 then W.best, W.bt = d, now end
+    if now - W.bt > 3 and not W.door_try then   -- v9.30: a door / gate in the way: open it
+        W.door_try, W.wait = true, true
+        if W.running then windower.ffxi.run(false); W.running = false end
+        coroutine.schedule(function()
+            local opened = N.door_open_near(5)
+            if N.MW == W then W.wait, W.best, W.bt = nil, math.huge, os.clock(); if not opened then W.door_try = 'none' end end
+        end, 0)
+        return
+    end
     if now - W.bt > 3 then
         local last = W.pts[#W.pts]
         local M = N.mesh()
@@ -11297,7 +11523,21 @@ function N.aby_stones(PF)
     local need = math.min(tonumber(opt('aby_stones')) or 99, N.trav_cap())   -- v8.30: as many as you can hold
     local have = N.trav_held()
     if have >= need then return true end
-    N.pf_say(PF, string.format('%d traverser stone%s -- claiming more from Joachim (Port Jeuno) first.', have, have == 1 and '' or 's'))
+    -- v9.30 (Mark, 12-30 11:23: "do the stock up first and then the traverser stones last, since
+    -- it's right next to Horus where you're going to teleport back out"): what is short is bought
+    -- first (the trip there and back), then Joachim, then Horst
+    if opt('stock_up') ~= false and N.stock_short and os.clock() - (N.STOCK_T or -9999) >= 600 then
+        local short = N.stock_short()
+        if #short > 0 then
+            N.pf_say(PF, 'stocking up first -- Joachim (next to Horst) last.')
+            N.STOCK_T = os.clock()
+            N.STOCKING = true
+            N.stock_up(PF.ctx, function(s) N.pf_say(PF, tostring(s):gsub('^' .. my_name() .. ': ', '')) end, short)
+            N.STOCKING = nil
+            coroutine.sleep(1)
+        end
+    end
+    N.pf_say(PF, string.format('%d traverser stone%s -- claiming more from Joachim (Port Jeuno).', have, have == 1 and '' or 's'))
     if not N.aby_walk_npc(PF, 246, -53, -10, 'Joachim') then N.pf_say(PF, 'did not get to Joachim -- going on with ' .. have .. '.'); return false end
     -- v8.58 (Mark, 12-29 02:46: "I just manually claimed a traverser stone from Joachim ...
     -- please capture that so it can be done without menus in the future"): his answer is
@@ -15976,7 +16216,7 @@ function N.tb_loop(T)
                 end
                 coroutine.sleep(3)
             end
-            if T.on then N.tb_prun('aa stop'); coroutine.sleep(3) end
+            if T.on then N.stop_guard = os.clock(); N.tb_prun('aa stop'); coroutine.sleep(3) end   -- v9.30: its own stop doesn't end it
         end
     end
 end
@@ -16447,6 +16687,13 @@ function N.rf_loop(F)
                     if F.approach and not last_busy then
                         local q = F.approach[F.ap_i]
                         local qd = q and math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
+                        if q and qd < 1.5 and q.use and not q.used then   -- v9.30: the object that moves you
+                            q.used = true
+                            if F.running then windower.ffxi.run(false); F.running = false end
+                            N.link_use(q.use, nil)
+                            m = windower.ffxi.get_mob_by_target('me') or m
+                            qd = 0
+                        end
                         if q and qd < 1.5 then
                             F.ap_i, F.ap_t, F.ap_d = F.ap_i + 1, os.clock(), math.huge
                             q = F.approach[F.ap_i]
@@ -16976,6 +17223,7 @@ end
 function N.unstick(goal, why)
     local m0 = windower.ffxi.get_mob_by_target('me')
     if not (m0 and m0.x and goal and goal.x) or not coroutine.running() then return false end
+    if N.door_open_near and N.door_open_near(5) then return true end   -- v9.30: a door / gate in the way
     local sx, sy = m0.x, m0.y
     local d0 = math.sqrt((goal.x - sx) ^ 2 + (goal.y - sy) ^ 2)
     if d0 < 3 then return false end

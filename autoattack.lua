@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.29'
+_addon.version  = '9.30'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18687,6 +18687,17 @@ v9.29 - aa buy stockup, also aa buy topoff (Mark, 12-30 11:14: "buy up till we h
         Vendor Moogle and Asrahd, only what is missing; not while a farm runs or you fight.
         manifest.txt: the sizes are the real ones again (aa update refused nav.lua since v9.20
         or earlier).
+v9.30 - Mark, 12-30 11:23:
+        * Doors, gates and objects that move you are part of the way: stuck at a Door / Gate /
+          Grate -> AA clicks it and walks on; an object that moves you within the zone (the
+          King Ranperre's Tomb ??? downstairs) is a "link" -- from every route's recorded clicks
+          and learned whenever you click one (shipped) -- and a mesh way that can't get there
+          goes to it, clicks it, answers it and walks on from where it puts you (aa nav, the
+          party's aa nav, aa farm tomb, farms).
+        * aa stop ends aa farm tomb too.
+        * A trip that never started ("on the way to Joachim" for 2 min, no Warp Ring: asked for
+          during a fight) is started again after 15 s with nothing under way.
+        * Out for traverser stones: what is short is bought first, Joachim (next to Horst) last.
 ]]
 
 
