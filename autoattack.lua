@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.28'
+_addon.version  = '9.29'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18682,6 +18682,11 @@ v9.28 - aa farm tomb (Mark, 12-30 11:01: "a command for Farm Tomb ... find a gro
         are on; a camp someone takes, or with no bats for 4 min: the next one. Camps of Locus
         Dire Bats (nav.camp_mobs) are learned as you pass and ship. aa farm tomb scan | camps |
         stop.
+v9.29 - aa buy stockup, also aa buy topoff (Mark, 12-30 11:14: "buy up till we have 36 pots, 36
+        red curry buns, 1 instant warp, and 1 Reraise III"): from wherever you are to the Curio
+        Vendor Moogle and Asrahd, only what is missing; not while a farm runs or you fight.
+        manifest.txt: the sizes are the real ones again (aa update refused nav.lua since v9.20
+        or earlier).
 ]]
 
 

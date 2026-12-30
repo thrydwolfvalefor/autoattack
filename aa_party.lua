@@ -1440,7 +1440,7 @@ local HELP = {
     'aa warp | aa 299  (party: a Warp II mage warps everyone, else each uses its Warp Ring)',
     'aa getempring | aa buy empring  (v8.23: drop your Emporox\'s Ring, get a new one from Emporox, wardrobe 6, use it, warp out)',
     'aa nav <zone or place>  (v5.06: each AA warps there its own fastest way) | aa nav cancel',
-    'aa buy <item> [qty] | aa buy pots [n] | aa buy list [text] | aa buy scan  (v5.45: Curio Vendor / Green Thumb Moogle; v5.61: Asrahd; v6.08: pots)',
+    'aa buy <item> [qty] | aa buy pots [n] | aa buy stockup | aa buy list [text] | aa buy scan  (v5.45: Curio Vendor / Green Thumb Moogle; v5.61: Asrahd; v6.08: pots)',
     'aa con <console command>  (v6.79: /t <name> aa con <cmd> or /t <name> /con <cmd> runs it on their client; /p aa con <cmd> on every party member; //x = console, /x = game command)',
     'aa find <item> [all]  (v6.73: every character on this PC; /t <name> aa find <item> asks their PC; /p aa find <item>: each member for themselves)',
     "aa trade seals | crests (every seal + crest, stored with Shami) | rems (Rem's Tales to Monisette) | trade list | trade swap <from> <to> [n] | trade rate 2|3|auto  (v5.49)",

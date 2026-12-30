@@ -4850,7 +4850,7 @@ function N.go_to_npc(ctx, npc)
     end
     return false
 end
-function N.stock_up(ctx, reply, short)
+function N.stock_up(ctx, reply, short, what)
     short = short or N.stock_short()
     local cat = shop_cat()
     local by, list = {}, {}
@@ -4864,7 +4864,7 @@ function N.stock_up(ctx, reply, short)
         if npc then by[npc] = by[npc] or {}; table.insert(by[npc], s)
         else reply(string.format('%s: no known seller of %s -- buy it by hand once (AA learns the shop).', my_name(), item_name(s.id))) end
     end
-    reply(string.format('%s: stocking up before heading out -- %s.', my_name(), table.concat(list, ', ')))
+    reply(string.format('%s: %s -- %s.', my_name(), what or 'stocking up before heading out', table.concat(list, ', ')))
     for _, npc in ipairs({'Curio Vendor Moogle', 'Asrahd'}) do
         if by[npc] then
             if N.go_to_npc(ctx, npc) then
@@ -4884,15 +4884,46 @@ function N.restock_due()
     return (N.keep_n(4181, tonumber(opt('warp_scrolls')) or 1)) > EV.inv_count(4181)
         or (keep > 0 and (EV.inv_count(4164) < keep or EV.inv_count(4165) < keep))
 end
+-- v9.29 (Mark, 12-30: "a button for Top Off, which will buy up till we have 36 pots, 36 red
+-- curry buns, 1 instant warp, and 1 Reraise III ... (//aa buy topoff)"): goes to the Curio
+-- Vendor Moogle and Asrahd from wherever you are, and buys only what is missing
+N.TOPOFF = {{id = 4164, want = 36}, {id = 4165, want = 36}, {id = 5759, want = 36}, {id = 4181, want = 1}, {id = 6697, want = 1}}
+function N.topoff(ctx, reply)
+    if N.STOCKING then return reply(my_name() .. ': already stocking up.') end
+    if (N.PF and N.PF.on) or (N.RF and N.RF.on) or (N.VW and N.VW.on) or (N.FB and N.FB.on) or (N.TB and N.TB.on) then
+        return reply(my_name() .. ': a farm is running -- aa farm stop first, then aa buy stockup.')
+    end
+    local p = windower.ffxi.get_player()
+    if not p or p.status == 1 then return reply(my_name() .. ': fighting -- aa buy stockup after that.') end
+    local short, have = {}, {}
+    local function count()
+        have = {}
+        for _, s in ipairs(N.TOPOFF) do have[#have + 1] = string.format('%s %d/%d', item_name(s.id), EV.inv_count(s.id), s.want) end
+        return table.concat(have, ', ')
+    end
+    for _, s in ipairs(N.TOPOFF) do
+        if EV.inv_count(s.id) < s.want then short[#short + 1] = {id = s.id, want = s.want} end
+    end
+    if #short == 0 then return reply(my_name() .. ': stocked up already -- ' .. count() .. '.') end
+    N.STOCKING, N.STOCK_T = true, os.clock()
+    coroutine.schedule(function()
+        N.stock_up(ctx, reply, short, 'stocking up')
+        N.STOCKING = nil
+        local left = 0
+        for _, s in ipairs(N.TOPOFF) do if EV.inv_count(s.id) < s.want then left = left + 1 end end
+        reply(string.format('%s: %s -- %s.', my_name(), left == 0 and 'stocked up' or 'stock up ended, still short', count()))
+    end, 0)
+end
 function aa_buy_command(ctx, words, reply)
     local w = {}
     for _, x in ipairs(words or {}) do w[#w + 1] = x end
     local first = (w[1] or ''):lower()
     if first == '' then
-        return reply('aa buy <item or part of its name> [qty] | aa buy pots [n] (Prism Powder + Silent Oil up to n each) | aa buy list [text] | aa buy scan (at a Curio Vendor Moogle) | Asrahd: buy an item from him by hand once')
+        return reply('aa buy <item or part of its name> [qty] | aa buy pots [n] (Prism Powder + Silent Oil up to n each) | aa buy stockup (36 Prism Powder, Silent Oil, Red Curry Bun, 1 Instant Warp, 1 Instant Reraise III) | aa buy list [text] | aa buy scan (at a Curio Vendor Moogle) | Asrahd: buy an item from him by hand once')
     end
     if B.run then return reply(my_name() .. ': a purchase is already running.') end
     if first == 'scan' then return coroutine.schedule(function() buy_scan(reply) end, 0) end
+    if first == 'stockup' or first == 'stock_up' or first == 'topoff' or (first == 'stock' and (w[2] or ''):lower() == 'up') or (first == 'top' and (w[2] or ''):lower() == 'off') then return N.topoff(ctx, reply) end   -- v9.29
     if first == 'empring' or first == 'emporox' then return aa_getempring_command(ctx, w, reply) end   -- v8.23
     -- v6.08 (Mark, 2026-12-14: "aa buy pots 36 ... buy up silent oils and prism
     -- powders until you have 36 of each. So if I have 0 powders and 10 oils, it
