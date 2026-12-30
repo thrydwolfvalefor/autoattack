@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.32'
+_addon.version  = '9.33'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18713,6 +18713,13 @@ v9.30 - Mark, 12-30 11:23:
         * A trip that never started ("on the way to Joachim" for 2 min, no Warp Ring: asked for
           during a fight) is started again after 15 s with nothing under way.
         * Out for traverser stones: what is short is bought first, Joachim (next to Horst) last.
+v9.33 - Every PC's learning back to the release (Mark, 12-30 16:28: "get all the learnings from Joe
+        and Bugsy's PCs for auto attack back to my PC ... mob locations, NM spawn timers, and IDs
+        ... navigation points and tricks to get out of stuck areas"): a PC without the sync folder
+        keeps it in autoattack/data/sync/ (the Bridge bot v1.16.0+ posts it to #aa-learnings once an
+        hour; the release PC's bot takes it into its sync folder); the whole nav learning and the
+        recorded routes go there too (navlearn_<you>.lua, routes_<you>.lua) -- the release adds
+        what it doesn't have yet.
 ]]
 
 

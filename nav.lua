@@ -719,6 +719,7 @@ local function save_learned()
     end
     f:write('}\n')
     f:close()
+    if N.sync_files then pcall(N.sync_files) end   -- v9.33
 end
 N.save_learned = save_learned   -- v7.82: for code above this line (N.door_learn)
 -- v6.36 (Mark, 12-19: "I want the full functionality shipping with AA ...
@@ -6532,6 +6533,8 @@ function N.rt_save()
     end
     f:write('}\n')
     f:close()
+    N.SYNCF_T = nil   -- v9.33: a new route goes to the sync folder now
+    if N.sync_files then pcall(N.sync_files) end
     return true
 end
 function N.rt_here()
@@ -13087,7 +13090,31 @@ function N.sync_dir()
     local d = opt('sync_dir')
     if type(d) ~= 'string' or d == '' then return nil end
     if not d:find('[/\\]$') then d = d .. '\\' end
+    -- v9.33 (Mark, 12-30 16:28: the learnings from Joe's and Bugzi's PCs back to the release PC):
+    -- no such folder on this PC (only Mark's PCs have the OneDrive one) -> autoattack/data/sync/,
+    -- which the Bridge bot posts to #aa-learnings once an hour
+    if windower.dir_exists and not windower.dir_exists(d) then
+        d = windower.addon_path .. 'data/sync/'
+        if not windower.dir_exists(d) and windower.create_dir then pcall(windower.create_dir, d) end
+    end
     return d
+end
+-- v9.33: the whole of this PC's nav learning (stuck spots, escapes, doors and objects that move
+-- you, camps, NM sightings, moves) and its recorded routes, copied to the sync folder (2 min apart
+-- at most) -- merged at release (make_release: what the release PC doesn't have yet)
+function N.sync_files()
+    if os.clock() < (N.SYNCF_T or 0) then N.SYNCF_DUE = true; return end
+    N.SYNCF_T, N.SYNCF_DUE = os.clock() + 120, nil
+    local d = N.sync_dir()
+    if not d then return end
+    for src, dst in pairs({['nav_learned.lua'] = 'navlearn_', ['nav_routes.lua'] = 'routes_'}) do
+        local f = io.open(data_file(src), 'rb')
+        if f then
+            local s = f:read('*a'); f:close()
+            local o = io.open(d .. dst .. my_name() .. '.lua', 'wb')
+            if o then o:write(s); o:close() end
+        end
+    end
 end
 function N.sync_write(name, text)
     local d = N.sync_dir()
