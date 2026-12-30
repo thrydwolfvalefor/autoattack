@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.20'
+_addon.version  = '9.21'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18628,6 +18628,11 @@ v9.20 - Mesh ways keep off the corridor's edges (Mark, 12-30 08:16: "its having 
         conflux trip's "ended without a teleport" check (v9.18) is gone -- 08:09:31 it fired
         between reaching the conflux and talking to it, and the step's walk started under the
         teleport; the walk is now called off after 30 s without headway.
+v9.21 - Learned escape / wedge points only on the mesh (12-30 08:21-08:22, the same SE corridor,
+        walking west): the way went by an escape point learned at (133, -660) -- off the mesh,
+        in a pocket north of the corridor -- and stuck there. A corner moved wider or an escape
+        point put into a mesh way is kept only where the mesh has floor; an escape is learned
+        only when its point is on the mesh. The bad ones there are taken out.
 ]]
 
 

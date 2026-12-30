@@ -249,6 +249,16 @@ M.clear_line = clear
 -- 08:15). A straightened leg now also needs M.clearance (1y) of floor on both sides of it --
 -- it keeps to the corridor's middle (more legs, none hugging an edge). 0 = as before
 M.clearance = 1.0
+-- v9.21: is (x, y) at height z on the floor of the mesh held now? true / false; nil = not known
+-- (that zone's mesh isn't in memory). Quick, no job: for checking a point AA moved itself
+function M.floor_ok(zone, x, y, z)
+    if not (C and C.zone == zone and C.nav and C.g and x and y) then return nil end
+    local ok, h = pcall(C.nav.probe, C.g, {x = x, y = y, z = tonumber(z) or 0}, pause)
+    if not ok or not h then return nil end
+    if h.id then return true end
+    if h.nearest and h.z and z and math.abs(h.z - z) < M.zdev then return true end
+    return false
+end
 local function wide(nav, g, a, b)
     local ok, z = clear(nav, g, a, b)
     if not ok then return false end

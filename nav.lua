@@ -6728,8 +6728,30 @@ function N.mesh_detour(p, why, sleep, done)
     local function fin(w, e)
         dbg(string.format('mesh: %s -- way to (%.0f, %.0f): %s (%s)', why or 'stuck', p.x, p.y,
             w and (#w .. ' legs') or tostring(e), mesh_note(M)))
-        if w then w = N.wedge_widen(w, a) end   -- v8.95: wider round the corners walks wedged at
-        if w then w = N.esc_apply(w, a) end     -- v9.09: by the point that got you past a stuck spot
+        if w then
+            -- v9.21 (Mark, 12-30 08:16, the SE of Abyssea - Tahrongi): 08:21-08:22 the way west went
+            -- by an escape point learned at (133, -660) -- off the mesh, in a pocket north of the
+            -- corridor -- and stuck there. A corner moved wider (v8.95) or an escape point put in
+            -- (v9.09) is kept only where the mesh has floor; else the mesh's own point
+            local w0 = w
+            local ww = N.wedge_widen(w, a)   -- v8.95: wider round the corners walks wedged at
+            if ww and ww ~= w0 and #ww == #w0 and M.floor_ok then
+                for k = 1, #ww do
+                    local q, q0 = ww[k], w0[k]
+                    if (q.x - q0.x) ^ 2 + (q.y - q0.y) ^ 2 > 0.01 and M.floor_ok(z, q.x, q.y, q.z or q0.z) == false then ww[k] = q0 end
+                end
+            end
+            w = N.esc_apply(ww or w, a)   -- v9.09: by the point that got you past a stuck spot
+            if w and M.floor_ok then
+                local keep, drop = {}, 0
+                for k, q in ipairs(w) do
+                    local zq = q.z or (w[k + 1] and w[k + 1].z) or a.z
+                    if q.esc and M.floor_ok(z, q.x, q.y, zq) == false then drop = drop + 1 else keep[#keep + 1] = q end
+                end
+                if drop > 0 then dbg(string.format('mesh: %d learned escape point%s off the mesh -- left out.', drop, drop == 1 and '' or 's')) end
+                w = keep
+            end
+        end
         return w
     end   -- v7.14: the goal's height when known
     if done then
@@ -11817,7 +11839,17 @@ function N.aby_hop(PF, x, y)
 end
 -- v9.18: the wedges / escapes learned 12-30 01:02-01:17 while two walks fought over one
 -- character (see above) -- not real; taken out once
+function N.purge_921()
+    if not N.learned or N.learned['@purge921'] then return end
+    for _, s in ipairs({'132,-668', '137,-661', '133,-665', '133,-666', '128,-666', '138,-660'}) do
+        N.learned['wedge:45:' .. s], N.learned['esc:45:' .. s] = nil, nil
+    end
+    N.ESC_V = (N.ESC_V or 0) + 1
+    N.learned['@purge921'] = true
+    pcall(save_learned)
+end
 function N.purge_920()
+    if N.purge_921 then pcall(N.purge_921) end
     if not N.learned or N.learned['@purge920'] then return end
     for _, s in ipairs({'133,-665', '138,-660', '133,-666', '137,-661', '128,-666', '122,-671'}) do
         N.learned['wedge:45:' .. s], N.learned['esc:45:' .. s] = nil, nil
@@ -16367,7 +16399,10 @@ function N.unstick(goal, why)
         windower.ffxi.run(false)
         if ok then
             dbg(string.format('unstick: out by %s (%.0f, %.0f) -- kept for the next time.', c.k, c.x, c.y))
-            if N.learned then
+            local Mf = N.mesh and N.mesh()
+            local on = not (Mf and Mf.floor_ok) or Mf.floor_ok(zone_id(), c.x, c.y, m0.z) ~= false   -- v9.21: only a point on the mesh
+            if N.learned and not on then dbg('unstick: that point is off the mesh -- not kept.') end
+            if N.learned and on then
                 N.learned[string.format('esc:%d:%d,%d', zone_id(), math.floor(sx + 0.5), math.floor(sy + 0.5))] = string.format('%d,%d', math.floor(c.x + 0.5), math.floor(c.y + 0.5))
                 N.ESC_V = (N.ESC_V or 0) + 1
                 pcall(save_learned)
