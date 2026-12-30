@@ -11260,6 +11260,92 @@ function aa_ws_hold()
     local t = windower.ffxi.get_mob_by_target('t')
     return t ~= nil and t.id == N.ABS_MOB
 end
+-- v9.11 (Mark, 12-29 18:38: "Can we build some integration where Claude can reload and restart
+-- AA, and the restart the farm? I'm not at home"): a remote inbox. Every 3 s AA reads
+-- data/remote/<you>.txt (or data/remote/cmd.txt): one command a line --
+--   aa <anything>          an AA command (aa farm Glavoid Shell, aa stop, aa farm status ...)
+--   lua r autoattack       reload AA (the lines after it run in the new AA)
+--   gs <anything>          a GearSwap command
+--   wait <seconds>         a pause
+-- Anything else is refused. The file is emptied as it is read; what ran (and what AA said in
+-- chat for 20 s after) goes to data/remote/<you>_out.txt, for the one who sent it
+N.RMT = {t = 0}
+function N.rmt_dir() return windower.addon_path .. 'data/remote/' end
+function N.rmt_out(s)
+    local f = io.open(N.rmt_dir() .. my_name() .. '_out.txt', 'a')
+    if f then f:write(os.date('%Y-%m-%d %H:%M:%S ') .. s .. '\n'); f:close() end
+end
+function N.rmt_ok(l)
+    l = l:lower()
+    return l:match('^aa%s') or l == 'aa' or l:match('^lua r autoattack$') or l:match('^lua reload autoattack$')
+        or l:match('^gs%s') or l:match('^wait%s+%d+%.?%d*$')
+end
+function N.rmt_read()
+    for _, nm in ipairs({my_name() .. '.txt', 'cmd.txt'}) do
+        local p = N.rmt_dir() .. nm
+        local f = io.open(p, 'r')
+        if f then
+            local s = f:read('*a') or ''
+            f:close()
+            if s:find('%S') then
+                local w = io.open(p, 'w'); if w then w:close() end   -- emptied: run once
+                local lines = {}
+                for l in s:gmatch('[^\r\n]+') do l = l:gsub('^%s+', ''):gsub('%s+$', ''); if l ~= '' and not l:match('^#') then lines[#lines + 1] = l end end
+                return lines, p
+            end
+        end
+    end
+end
+function N.rmt_run(lines, path)
+    N.RMT.busy = true
+    coroutine.schedule(function()
+        for i, l in ipairs(lines) do
+            if not N.rmt_ok(l) then
+                N.rmt_out('REFUSED: ' .. l)
+            elseif l:lower():match('^wait') then
+                coroutine.sleep(math.min(tonumber(l:match('(%d+%.?%d*)')) or 1, 600))
+            elseif l:lower():match('^lua r') then
+                -- the rest after the reload: back into the file for the new AA
+                local rest = {}
+                for k = i + 1, #lines do rest[#rest + 1] = lines[k] end
+                if #rest > 0 then
+                    local f = io.open(path, 'w'); if f then f:write(table.concat(rest, '\n') .. '\n'); f:close() end
+                end
+                N.rmt_out('ran: lua r autoattack' .. (#rest > 0 and string.format(' (%d line%s after it run in the new AA)', #rest, #rest == 1 and '' or 's') or ''))
+                windower.add_to_chat(207, '[AA] remote: reloading AA.')
+                coroutine.sleep(0.5)
+                windower.send_command('lua r autoattack')
+                return
+            else
+                windower.add_to_chat(207, '[AA] remote: ' .. l)
+                N.rmt_out('ran: ' .. l)
+                N.RMT.echo = os.clock() + 20
+                windower.send_command(l)
+                coroutine.sleep(1)
+            end
+        end
+        N.RMT.busy = nil
+    end, 0)
+end
+windower.register_event('prerender', function()
+    local now = os.clock()
+    if now < (N.RMT.t or 0) or N.RMT.busy then return end
+    N.RMT.t = now + 3
+    if not N.RMT.ready then   -- the folder, and a few s after load first
+        N.RMT.ready = now + 5
+        if windower.create_dir and not (windower.dir_exists and windower.dir_exists(N.rmt_dir())) then pcall(windower.create_dir, N.rmt_dir()) end
+        return
+    end
+    if now < N.RMT.ready then return end
+    local lines, p = N.rmt_read()
+    if lines then N.rmt_run(lines, p) end
+end)
+-- what AA says in chat for 20 s after a remote command goes to the out file too
+windower.register_event('incoming text', function(text)
+    if not (N.RMT.echo and os.clock() < N.RMT.echo) then return end
+    local s = tostring(text or ''):gsub('[%z\1-\31\127]', '')
+    if s:find('[AA]', 1, true) and not s:find('remote:', 1, true) then N.rmt_out('  ' .. s) end
+end)
 function N.sniff_hex(s) return (tostring(s or ''):gsub('.', function(c) return string.format('%02X', c:byte()) end)) end
 windower.register_event('outgoing chunk', function(id, data, modified, injected)
     if id ~= 0x05B and id ~= 0x05C and id ~= 0x01A and id ~= 0x016 then return end

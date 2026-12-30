@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.10'
+_addon.version  = '9.11'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18565,6 +18565,12 @@ v9.10 - No pop without everything it pops with (12-29 17:34: with Minhocao respa
         filler step was "pop Glavoid" with 3 of its 4 key items -- 3 tries, "Glavoid did not
         pop", the farm stopped): a pop step is picked only when all its key items / pop
         items are held; until then the other steps, or the wait for the timed NM.
+v9.11 - Remote inbox (Mark, 12-29: "Can we build some integration where Claude can reload
+        and restart AA, and the restart the farm? I'm not at home"): every 3 s AA reads
+        data/remote/<you>.txt (or cmd.txt), one command a line: aa ..., lua r autoattack
+        (the lines after it run in the new AA), gs ..., wait N; anything else refused.
+        The file is emptied as it is read; what ran and what AA said after goes to
+        data/remote/<you>_out.txt.
 ]]
 
 

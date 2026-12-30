@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v9.10 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +107 new
+-- AutoAttack group skillchain knowledge (master) v9.11 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +0 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "9.10",
+version = "9.11",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -55,7 +55,7 @@ ws = {
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 174, a = 0.901, t = 1798589537},
-    ["Full Break"] = {n = 606512, a = 6.393, t = 1798594403},
+    ["Full Break"] = {n = 606513, a = 6.400, t = 1798594776},
     ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
@@ -769,7 +769,7 @@ wsm = {
     ["Full Break@Spurned Hexer"] = {n = 246, a = 2.730, t = 0},
     ["Full Break@Teekesselchen"] = {n = 1, a = 4.285, t = 1798536796},
     ["Full Break@Tefenet"] = {n = 9, a = 7.609, t = 1798589356},
-    ["Full Break@Vermes Carnium"] = {n = 10, a = 6.903, t = 1798594063},
+    ["Full Break@Vermes Carnium"] = {n = 11, a = 6.942, t = 1798594403},
     ["Full Break@Yaanei"] = {n = 1, a = 4.576, t = 1798535593},
     ["Full Swing@Hieracosphinx"] = {n = 1, a = 2.347, t = 1798541253},
     ["Full Swing@Nematocera"] = {n = 1, a = 7.512, t = 1798541153},
@@ -1772,7 +1772,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 42},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4072},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4073},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
@@ -2155,7 +2155,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Spurned Hexer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Teekesselchen", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tefenet", 9},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Vermes Carnium", 10},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Vermes Carnium", 11},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Yaanei", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Swing@Hieracosphinx", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Swing@Nematocera", 1},
