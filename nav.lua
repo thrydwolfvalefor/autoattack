@@ -17585,6 +17585,10 @@ function N.death_tick()
             return
         end
         local wait = tonumber(opt('death_wait')) or 20
+        -- v9.25: aa farm beads / di -- a dragon fight is full of players and Trusts that raise, and the
+        -- beads farm carries on by itself from the Home Point (v6.67): 2 min for a raise first
+        -- (nav.death_wait_di), and no aa farm sent after
+        if (N.FB and N.FB.on) or D.fb then D.fb = true; wait = tonumber(opt('death_wait_di')) or 120 end
         if now - D.t >= wait and not (D.raise and now - D.raise < 15) and now - (D.hp_t or -99) >= 15 then
             D.hp_t = now
             D.hp_n = (D.hp_n or 0) + 1

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.24'
+_addon.version  = '9.25'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18654,6 +18654,9 @@ v9.24 - KO'd: raise or home point, then the farm again (Mark, 12-30 08:59: "can 
         camping a killed timed NM says when it is back ("Adze spawns in at least 12 more min
         (about 09:11)"), at the start and every 2 min, and in aa farm status; places an NM was
         seen: up to 20 more camp spots (was 4).
+v9.25 - KO'd in aa farm beads / di: 2 min for a raise (nav.death_wait_di) before the Home Point --
+        Domain Invasion fights are full of players and Trusts that raise -- and no aa farm
+        sent after (the beads farm carries on by itself from the Home Point).
 ]]
 
 
