@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.11'
+_addon.version  = '9.12'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18571,6 +18571,9 @@ v9.11 - Remote inbox (Mark, 12-29: "Can we build some integration where Claude c
         (the lines after it run in the new AA), gs ..., wait N; anything else refused.
         The file is emptied as it is read; what ran and what AA said after goes to
         data/remote/<you>_out.txt.
+v9.12 - A step left for a timed NM in sight isn't a failure (12-29 20:25: "step did not work:
+        stopped on the way" right after "Minhocao is up ... going for it now"; three of
+        those in a row would have stopped the farm).
 ]]
 
 

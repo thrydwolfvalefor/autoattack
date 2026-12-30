@@ -11922,6 +11922,10 @@ function N.pf_loop(PF)
             for _, s2 in ipairs(nxt or {}) do if N.pf_step_key(s2) == N.pf_step_key(st) then still = true end end
             if not still then N.pf_step_done(st, os.clock() - (PF.cur_t or os.clock())); PF.cur_st = nil end
         end
+        -- v9.12 (20:25:40 "step did not work: stopped on the way -- trying again" right after
+        -- "Minhocao is up ... going for it now"): a step left for a timed NM seen nearby (v8.92) is
+        -- not a failure -- 3 of those in a row stopped the farm
+        if not ok and PF.prefer then ok = true end
         if ok then fails = 0
         else
             fails = fails + 1
