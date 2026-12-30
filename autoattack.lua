@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.25'
+_addon.version  = '9.26'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18657,6 +18657,17 @@ v9.24 - KO'd: raise or home point, then the farm again (Mark, 12-30 08:59: "can 
 v9.25 - KO'd in aa farm beads / di: 2 min for a raise (nav.death_wait_di) before the Home Point --
         Domain Invasion fights are full of players and Trusts that raise -- and no aa farm
         sent after (the beads farm carries on by itself from the Home Point).
+v9.26 - aa farm beads / di (Mark, 12-30 09:43):
+        * KO'd there: the game's free raise is waited for and taken -- never the Home Point.
+        * When each dragon is due: the time from a kill to the next dragon being on, and from
+          kill to kill, are learned (farm_beads.lua); aa farm status / the start say which is
+          next and about when; long after the last kill the turns are counted on.
+        * Stall watch: travelling, walking to the NPC / the spot, at the Elvorseal menu and not
+          3y further in 3 min -> logged, called off, started again.
+        * Status for Bridge (<you>_farm.txt) while it runs; totals of beads, dragons and NMs
+          killed per Escha zone: a record read at the NPCs / books is the base, each kill after
+          it is added (data/kills_<you>.lua; aa farm totals [set <name> <n>]); the lines read
+          there go to data/escha_records_raw.txt.
 ]]
 
 

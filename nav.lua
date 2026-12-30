@@ -11551,6 +11551,14 @@ windower.register_event('prerender', function()
     N.FST_T = now + 30
     local PF = N.PF
     local nm = my_name()
+    if nm ~= '' and N.FB and N.FB.on and N.fb_status then   -- v9.26: aa farm beads / di
+        local bl = {os.date('%Y-%m-%d %H:%M:%S') .. ' running beads'}
+        if pcall(N.fb_status, function(s) bl[#bl + 1] = tostring(s):gsub('^%[AA%]%s*', '') end) then
+            local f = io.open(N.rmt_dir() .. nm .. '_farm.txt', 'w')
+            if f then f:write(table.concat(bl, '\n') .. '\n'); f:close() end
+        end
+        return
+    end
     if not (PF and PF.P and nm ~= '') then return end
     local lines = {os.date('%Y-%m-%d %H:%M:%S') .. (PF.on and ' running' or ' not running')}
     local ok = pcall(N.pf_status, PF, function(s) lines[#lines + 1] = tostring(s):gsub('^%[AA%]%s*', '') end)
@@ -15065,6 +15073,7 @@ function N.fb_guard(F)
         coroutine.sleep(15)
         if N.FB ~= F or not F.on then return end
         N.fb_link(F)
+        pcall(N.fb_stall, F)   -- v9.26
         if F.lost then F.beat, F.prog_t = os.clock(), os.clock() end
         if AA_NAV_REC then F.prog_t = os.clock() end
         if os.clock() - (F.beat or 0) > 900 then
@@ -15290,7 +15299,9 @@ function N.fb_hist()
     local t = read_table(data_file('farm_beads.lua'))
     if type(t) ~= 'table' then t = {} end
     N.FB_H = {zone = tonumber(t.zone), wall = tonumber(t.wall), active = type(t.active) == 'table' and t.active or nil,
-              history = type(t.history) == 'table' and t.history or {}}
+              history = type(t.history) == 'table' and t.history or {},
+              gaps = type(t.gaps) == 'table' and t.gaps or {}, periods = type(t.periods) == 'table' and t.periods or {},   -- v9.26
+              on_for = tonumber(t.on_for)}
     if #N.FB_H.history == 0 and N.FB_H.zone and N.FB_H.wall then
         N.FB_H.history[1] = {zone = N.FB_H.zone, wall = N.FB_H.wall}
     end
@@ -15304,6 +15315,10 @@ function N.fb_hist_save()
     f:write('-- a start or reload goes for the zone after it (288 Zi\'Tah > 289 Ru\'Aun > 291 Reisenjima)\nreturn {\n')
     if H.zone and H.wall then f:write(string.format('    zone = %d, wall = %d,\n', H.zone, H.wall)) end
     if H.active then f:write(string.format('    active = {zone = %d, wall = %d},\n', H.active.zone, H.active.wall)) end
+    -- v9.26: seconds from a kill to the next dragon being on (gaps) and to the next kill (periods)
+    local function nums(l) local o = {}; for _, v in ipairs(l or {}) do o[#o + 1] = tostring(math.floor(tonumber(v) or 0)) end; return table.concat(o, ', ') end
+    f:write('    gaps = {' .. nums(H.gaps) .. '},\n    periods = {' .. nums(H.periods) .. '},\n')
+    if H.on_for then f:write(string.format('    on_for = %d,\n', H.on_for)) end
     f:write('    history = {\n')
     for _, h in ipairs(H.history) do
         f:write(string.format('        {zone = %d, wall = %d, boss = %q, time = %q%s},\n', h.zone, h.wall, N.FB_BOSS[h.zone] or '?',
@@ -15318,6 +15333,10 @@ function N.fb_killed(z, how)
     N.FB_HEARD[z] = {stage = 'dead', wall = now}
     if F.target and F.target.zone == z and not F.target.dead then F.target.dead = os.clock() end
     if H.zone == z and H.wall and now - H.wall < 300 then return end   -- the same kill
+    if H.zone and H.wall and z == N.fb_next_zone(H.zone) and now - H.wall > 120 and now - H.wall < 3600 then   -- v9.26
+        table.insert(H.periods, 1, now - H.wall)
+        while #H.periods > 20 do table.remove(H.periods) end
+    end
     H.zone, H.wall, H.active = z, now, nil
     table.insert(H.history, 1, {zone = z, wall = now})
     while #H.history > 20 do table.remove(H.history) end
@@ -15333,6 +15352,15 @@ function N.fb_hist_beads(n)
 end
 function N.fb_set_active(z)
     local H = N.fb_hist()
+    -- v9.26: the first word that the dragon after the last kill is on: how long that took
+    if H.zone and H.wall and z == N.fb_next_zone(H.zone) and H.on_for ~= H.wall then
+        local g = os.time() - H.wall
+        if g > 30 and g < 3600 then
+            H.on_for = H.wall
+            table.insert(H.gaps, 1, g)
+            while #H.gaps > 20 do table.remove(H.gaps) end
+        end
+    end
     if H.active and H.active.zone == z and os.time() - H.active.wall < 60 then return end
     H.active = {zone = z, wall = os.time()}
     N.fb_hist_save()
@@ -15416,6 +15444,15 @@ function N.fb_guess()
     if not F.last_dead then F.last_dead = {zone = H.zone, wall = H.wall, t = os.clock()} end
     local age = math.max(0, os.time() - H.wall)
     if age < 1400 then return N.fb_next_zone(H.zone) end
+    -- v9.26 (Mark, 12-30 09:43): too long ago for "the next one" -- but the dragons keep their
+    -- turn: with the time a turn takes (learned: kill to kill) the turns since the last kill are
+    -- counted on (up to 6 h; the NPC still says whether it is on)
+    local P = N.fb_med(H.periods)
+    if P and P >= 300 and age < 6 * 3600 then
+        local z = H.zone
+        for _ = 1, math.floor(age / P) + 1 do z = N.fb_next_zone(z) end
+        return z, true
+    end
     return nil   -- v6.69: too long ago to know: looked for zone by zone (fb_loop)
 end
 function N.fb_hist_line(h)
@@ -15442,6 +15479,207 @@ function N.fb_goto(z, why)
     if N.RT.run then N.rt_stop(true) end
     N.fb_fight_off()
     N.fb_say(string.format('%s -- going for %s in %s.', why, tostring(N.FB_BOSS[z]), zname(z)))
+end
+
+-- ===========================================================================
+-- v9.26 (Mark, 12-30 09:43): aa farm beads / di --
+--   1. "Learn when each dragon is due": the time from a kill to the next dragon being on (the
+--      first Apururu line or Elvorseal for it) and from kill to kill are kept (farm_beads.lua,
+--      gaps / periods); aa farm status says which is next and about when; a start long after the
+--      last kill counts the turns on instead of looking zone by zone.
+--   2. "A watchdog for getting stuck": travelling, walking to the NPC, to the spot or at the
+--      Elvorseal menu and not 3y further in 3 min -> what it was doing goes to the log, the walk /
+--      menu is called off and that part starts again.
+--   3. Status for Bridge, and totals: beads, dragons and NMs killed per zone -- "all available at
+--      3 seperate NPCs, or the books next to them": a record read there (a line with one dragon /
+--      NM of that zone, one number, a count word) is the base, every kill after it is added
+--      (data/kills_<you>.lua); the lines read there go to data/escha_records_raw.txt to check the
+--      wording. aa farm totals [set <name> <n>].
+-- ===========================================================================
+function N.fb_med(l)
+    local t = {}
+    for _, v in ipairs(l or {}) do if tonumber(v) then t[#t + 1] = tonumber(v) end end
+    if #t == 0 then return nil end
+    table.sort(t)
+    return t[math.floor((#t + 1) / 2)]
+end
+-- which dragon is next, and about when it is on (wall time), how sure
+function N.fb_due()
+    local H = N.fb_hist()
+    if H.active and N.fb_active(H.active.zone) then return H.active.zone, H.active.wall, 'on now' end
+    if not (H.zone and H.wall) then return nil end
+    local g = N.fb_med(H.gaps) or 600
+    local z, projected = N.fb_guess()
+    if not z then return nil end
+    if projected then
+        local P = N.fb_med(H.periods)
+        local n = math.floor((os.time() - H.wall) / P)
+        return z, H.wall + n * P + g, 'counted on from the last kill seen'
+    end
+    return z, H.wall + g, #H.gaps > 0 and string.format('learned from %d', #H.gaps) or 'a guess'
+end
+function N.fb_due_line()
+    local z, at, how = N.fb_due()
+    if not z then return 'next dragon: not known (no kill seen yet) -- looked for zone by zone.' end
+    local left = at - os.time()
+    return string.format('next: %s in %s -- %s (%s).', tostring(N.FB_BOSS[z]), zname(z),
+        how == 'on now' and 'on now' or (left > 0 and string.format('on in about %d min (%s)', math.floor(left / 60 + 0.5), os.date('%H:%M', at)) or
+        string.format('due since %s', os.date('%H:%M', at))), how)
+end
+-- totals
+function N.kt_file() return data_file('kills_' .. my_name() .. '.lua') end
+function N.kt()
+    if N.KT and N.KT.who == my_name() then return N.KT end
+    local t = read_table(N.kt_file())
+    N.KT = {who = my_name(), dragons = type(t) == 'table' and type(t.dragons) == 'table' and t.dragons or {},
+            nms = type(t) == 'table' and type(t.nms) == 'table' and t.nms or {}, beads = type(t) == 'table' and tonumber(t.beads) or 0}
+    return N.KT
+end
+function N.kt_save()
+    local K = N.kt()
+    local f = io.open(N.kt_file(), 'w')
+    if not f then return end
+    f:write('-- AutoAttack: kills kept (v9.26). base = the number a record NPC / book gave (when), since = kills after it\nreturn {\n')
+    f:write(string.format('    beads = %d,\n    dragons = {\n', K.beads or 0))
+    for n, e in pairs(K.dragons) do f:write(string.format('        [%q] = {base = %d, base_t = %d, since = %d},\n', n, e.base or 0, e.base_t or 0, e.since or 0)) end
+    f:write('    },\n    nms = {\n')
+    for z, l in pairs(K.nms) do
+        f:write(string.format('        [%d] = {\n', tonumber(z) or 0))
+        for n, e in pairs(l) do f:write(string.format('            [%q] = {base = %d, base_t = %d, since = %d},\n', n, e.base or 0, e.base_t or 0, e.since or 0)) end
+        f:write('        },\n')
+    end
+    f:write('    },\n}\n')
+    f:close()
+end
+function N.kt_entry(kind, name, z)
+    local K = N.kt()
+    if kind == 'dragon' then K.dragons[name] = K.dragons[name] or {base = 0, base_t = 0, since = 0}; return K.dragons[name] end
+    z = tonumber(z) or 0
+    K.nms[z] = K.nms[z] or {}
+    K.nms[z][name] = K.nms[z][name] or {base = 0, base_t = 0, since = 0}
+    return K.nms[z][name]
+end
+function N.kt_add(kind, name, z)
+    local e = N.kt_entry(kind, name, z)
+    e.since = (e.since or 0) + 1
+    pcall(N.kt_save)
+end
+N.NMN = {}
+function N.nm_names_for(z)   -- [norm] = name, the NMs of zone z in aa_nms.lua (+ the dragon)
+    if N.NMN[z] then return N.NMN[z] end
+    local out = {}
+    local ok, list = pcall(function() local c = loadfile(windower.addon_path .. 'aa_nms.lua'); return c and c() end)
+    if ok and type(list) == 'table' then
+        for _, line in ipairs(list) do
+            local n, zz = tostring(line):match('^([^\t]+)\t(%d+)')
+            if n and tonumber(zz) == z then out[N.pops_norm(n)] = n end
+        end
+    end
+    if N.FB_BOSS[z] then out[N.pops_norm(N.FB_BOSS[z])] = N.FB_BOSS[z] end
+    collectgarbage('step', 200)
+    N.NMN[z] = out
+    return out
+end
+-- a record read at the NPC / book: "<one name of the zone> ... <number> ... <count word>"
+N.KT_WORDS = {'defeat', 'vanquish', 'slain', 'slay', 'killed', 'times', 'total', 'count', 'record'}
+windower.register_event('incoming text', function(original)
+    local z = zone_id()
+    if not N.FB_BOSS[z] or type(original) ~= 'string' then return end
+    if not (in_event and in_event()) then return end
+    local s = original:gsub('[%z\1-\31\127]', ' ')
+    pcall(function()
+        local f = io.open(data_file('escha_records_raw.txt'), 'a')
+        if f then f:write(os.date('%Y-%m-%d %H:%M:%S') .. '\t' .. z .. '\t' .. s .. '\n'); f:close() end
+    end)
+    local low = s:lower()
+    local hit, hn
+    for nn, name in pairs(N.nm_names_for(z)) do
+        if low:find(name:lower(), 1, true) then
+            if hit and hit ~= name then return end   -- two names: not a record line
+            hit, hn = name, nn
+        end
+    end
+    if not hit then return end
+    local i0, i1 = low:find(hit:lower(), 1, true)
+    local rest = low:sub(1, i0 - 1) .. ' ' .. low:sub(i1 + 1)
+    local nums = {}
+    for d in rest:gmatch('%d[%d,]*') do nums[#nums + 1] = tonumber((d:gsub(',', ''))) end
+    if #nums ~= 1 then return end
+    local word = false
+    for _, w in ipairs(N.KT_WORDS) do if low:find(w, 1, true) then word = true; break end end
+    if not word then return end
+    local kind = hit == N.FB_BOSS[z] and 'dragon' or 'nm'
+    local e = N.kt_entry(kind, hit, z)
+    e.base, e.base_t, e.since = nums[1], os.time(), 0
+    pcall(N.kt_save)
+    dbg(string.format('totals: %s -- %d (read at the record, %s)', hit, nums[1], zname(z)))
+end)
+-- your dragon kills (you were evaluated) and beads
+windower.register_event('incoming text', function(original)
+    local z = zone_id()
+    local boss = N.FB_BOSS[z]
+    if not boss or type(original) ~= 'string' then return end
+    if original:find('Overall evaluation: %d') and os.clock() - (N.KT_EV or -999) > 120 then
+        N.KT_EV = os.clock()
+        N.kt_add('dragon', boss, z)
+    end
+    local n = original:match('You obtain (%d+) escha beads')
+    if n then local K = N.kt(); K.beads = (K.beads or 0) + tonumber(n); pcall(N.kt_save) end
+end)
+function N.kt_lines(reply)
+    local K = N.kt()
+    local d = {}
+    for _, z in ipairs(N.FB_ZONES) do
+        local b = N.FB_BOSS[z]
+        local e = K.dragons[b]
+        if e then d[#d + 1] = string.format('%s %d%s', b, (e.base or 0) + (e.since or 0), (e.base or 0) > 0 and '' or ' (since AA kept count)') end
+    end
+    reply(string.format('   dragons: %s; escha beads kept: %d.', #d > 0 and table.concat(d, ', ') or 'none kept yet', K.beads or 0))
+    for _, z in ipairs(N.FB_ZONES) do
+        local l = K.nms[z] or K.nms[tostring(z)]
+        if l then
+            local p, tot = {}, 0
+            for n, e in pairs(l) do local c = (e.base or 0) + (e.since or 0); tot = tot + c; p[#p + 1] = string.format('%s %d', n, c) end
+            table.sort(p)
+            reply(string.format('   NMs in %s: %d -- %s.', zname(z), tot, table.concat(p, ', ')))
+        end
+    end
+end
+function N.fb_status(reply)
+    local F = N.FB
+    local hrs = math.max((os.clock() - (F.t0 or os.clock())) / 3600, 1 / 60)
+    reply(string.format('%s: farm beads %s -- %s; %d escha beads from %d dragon%s (%.0f/h).', my_name(), F.on and 'running' or 'not running',
+        tostring(F.phase or 'starting'), F.beads or 0, F.kills or 0, (F.kills or 0) == 1 and '' or 's', (F.beads or 0) / hrs))
+    if F.target then reply(string.format('   going for: %s in %s (%s).', tostring(F.target.boss), zname(F.target.zone), tostring(F.target.stage))) end
+    reply('   ' .. N.fb_due_line())
+    local h1 = N.fb_hist().history[1]
+    if h1 then reply('   last kill: ' .. N.fb_hist_line(h1) .. '.') end
+    N.kt_lines(reply)
+    return true
+end
+-- the stall watch (from fb_guard, every 15 s)
+function N.fb_stall(F)
+    local m, p = windower.ffxi.get_mob_by_target('me'), windower.ffxi.get_player()
+    if not (m and m.x and p) then return end
+    local ph = tostring(F.phase or '')
+    local moving = ph:find('^going to') or ph:find('^walking to') or ph == 'to the spot' or ph == 'Elvorseal + teleport'
+    local W = F.wd
+    if not moving or p.status == 1 or N.fb_dead() or F.lost or AA_NAV_REC or not W or W.ph ~= ph or (m.x - W.x) ^ 2 + (m.y - W.y) ^ 2 > 9 then
+        F.wd = {x = m.x, y = m.y, t = os.clock(), ph = ph}
+        return
+    end
+    if os.clock() - W.t < 180 then return end
+    F.wd = nil
+    F.stalls = (F.stalls or 0) + 1
+    dbg(string.format('farm beads watchdog: "%s" stood 3 min at (%.0f, %.0f) in %s -- target %s, route walk %s, nav armed %s, nav trip %s, event %s, at spot %s, prepped %s (%d).',
+        ph, m.x, m.y, zname(zone_id()), F.target and (tostring(F.target.boss) .. '/' .. tostring(F.target.stage)) or 'none', tostring(N.RT.run ~= nil),
+        tostring(N.armed ~= nil), tostring(N.goal ~= nil or N.cur ~= nil), tostring(in_event and in_event() or false), tostring(F.at_spot), tostring(F.prepped), F.stalls))
+    N.fb_say(string.format('stood still 3 min (%s) -- calling that off and starting it again.', ph))
+    if N.RT.run then pcall(N.rt_stop, true) end
+    if aa_nav_stop then pcall(aa_nav_stop) end
+    if in_event and in_event() then pcall(release_menu, nil) end
+    windower.ffxi.run(false)
+    F.at_spot, F.walk_fail, F.elvo_fail, F.next_ask = nil, nil, nil, nil
 end
 
 -- ===========================================================================
@@ -17499,6 +17737,13 @@ function N.nmw_dead(r, ours)
     -- every NM watched (its record may be older than the farm: Adze 08:24:53, farm 08:25)
     local k = '@nmk:' .. r.nn
     if t - (tonumber(N.used[k]) or 0) > 60 then N.used[k] = t; pcall(save_char) end
+    do   -- v9.26: totals / the beads farm's history
+        local z = zone_id()
+        if N.FB_BOSS and N.FB_BOSS[z] then
+            if r.name == N.FB_BOSS[z] then pcall(N.fb_killed, z, 'NM watch')
+            elseif r.mine and N.kt_add then pcall(N.kt_add, 'nm', r.name, z) end
+        end
+    end
     if not r.plan and PF and PF.P then local _, plan = N.nmw_names(); r.plan = plan and plan[r.nn] end
     if not (r.plan and PF and PF.P) then return end
     if PF.due then for kk in pairs(PF.due) do if N.pops_norm(kk) == r.nn then PF.due[kk] = nil end end end
@@ -17588,7 +17833,14 @@ function N.death_tick()
         -- v9.25: aa farm beads / di -- a dragon fight is full of players and Trusts that raise, and the
         -- beads farm carries on by itself from the Home Point (v6.67): 2 min for a raise first
         -- (nav.death_wait_di), and no aa farm sent after
-        if (N.FB and N.FB.on) or D.fb then D.fb = true; wait = tonumber(opt('death_wait_di')) or 120 end
+        if (N.FB and N.FB.on) or D.fb then
+            -- v9.26 (Mark, 12-30 09:43: "in DI farms, you get free raise by the system/game, so death
+            -- should wait for that to happen"): never the Home Point there (nav.death_wait_di = N s:
+            -- after N s after all) -- the raise is taken when the game offers it
+            D.fb = true
+            wait = tonumber(opt('death_wait_di')) or 0
+            if wait <= 0 then return end
+        end
         if now - D.t >= wait and not (D.raise and now - D.raise < 15) and now - (D.hp_t or -99) >= 15 then
             D.hp_t = now
             D.hp_n = (D.hp_n or 0) + 1
@@ -18245,6 +18497,27 @@ function aa_farm_command(ctx, words, reply)
         for i = 1, math.min(#H, 6) do reply(string.format('%s: %d. %s', my_name(), i, N.fb_hist_line(H[i]))) end
         return
     end
+    if (a == 'status' or a == 'st') and N.FB and N.FB.on then return N.fb_status(reply) end   -- v9.26
+    if a == 'totals' or a == 'total' or a == 'kills' then   -- v9.26
+        local w2, nm, num = (words[2] or ''):lower(), nil, nil
+        if w2 == 'set' then
+            num = tonumber(words[#words])
+            nm = table.concat(words, ' ', 3, #words - 1)
+            if not (num and nm ~= '') then return reply(my_name() .. ': aa farm totals set <dragon / NM name> <number>') end
+            local kind, zz = 'nm', zone_id()
+            for z, b in pairs(N.FB_BOSS) do if b:lower() == nm:lower() then kind, zz, nm = 'dragon', z, b end end
+            if kind == 'nm' then
+                for _, z in ipairs(N.FB_ZONES) do local x = N.nm_names_for(z)[N.pops_norm(nm)]; if x then zz, nm = z, x end end
+            end
+            local e = N.kt_entry(kind, nm, zz)
+            e.base, e.base_t, e.since = num, os.time(), 0
+            pcall(N.kt_save)
+            reply(string.format('%s: %s set to %d (kills from now on are added).', my_name(), nm, num))
+        end
+        reply(my_name() .. ': kills kept --')
+        N.kt_lines(reply)
+        return true
+    end
     if (a == 'status' or a == 'st') then   -- v8.83; v8.90: errors said, the last farm when none runs
         if not (N.PF and N.PF.P) then return reply(my_name() .. ': no pop farm this session -- aa farm <item> starts one.') end
         if not N.PF.on then reply(string.format('%s: (pop farm %s is not running -- where its loop stands now)', my_name(), tostring(N.PF.label))) end
@@ -18318,6 +18591,7 @@ function aa_farm_command(ctx, words, reply)
         reply(my_name() .. ': farm beads -- Domain Invasion dragons (Azi Dahaka, Naga Raja, Quetzalcoatl); aa farm stop ends it.')
         local F2 = N.FB
         local h1, nz = N.fb_hist().history[1], N.fb_guess()   -- v6.64
+        if h1 then reply(my_name() .. ': ' .. N.fb_due_line()) end   -- v9.26
         if h1 and nz then
             reply(string.format('%s: last kill: %s -> next: %s in %s.', my_name(), N.fb_hist_line(h1), tostring(N.FB_BOSS[nz]), zname(nz)))
         elseif h1 then
