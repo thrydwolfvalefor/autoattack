@@ -11678,6 +11678,16 @@ function N.aby_hop(PF, x, y)
         math.sqrt((me_p.x - x) ^ 2 + (me_p.y - y) ^ 2)) or '?'
     dbg('aby hop: ' .. where .. ' -- ' .. table.concat(lines, ' | '))
     N.pf_say(PF, 'ways (' .. where .. '): ' .. (#lines > 0 and table.concat(lines, ' | ') or 'none'))
+    -- v9.18: the last step failed on the way (stuck): a conflux this time, if there is one
+    if PF.force_hop and not (best and best.kind == 'device' and best.map == 'abyssea') then
+        for _, o in ipairs(opts) do
+            if not o.locked and o.kind == 'device' and o.map == 'abyssea' then
+                N.pf_say(PF, string.format('the last walk got stuck -- %s this time instead of walking.', opt_how(o)))
+                best = o
+                break
+            end
+        end
+    end
     -- the nearest conflux beats running by its own sums (walk to it + its menu + walk on)
     if not (best and best.kind == 'device' and best.map == 'abyssea') then
         local spd = speed()
@@ -11711,13 +11721,51 @@ function N.aby_hop(PF, x, y)
     N.no_invis()
     local q = string.format('#n%d:%d:%d', z, x, y)
     run_option(best, PF.ctx, 'the next step', q)
-    local t0 = os.clock()
-    while N.PF == PF and PF.on and os.clock() - t0 < 40 do
+    -- v9.18 (Mark, 12-30 01:16: "the farm just stalled ... see if we can fix any of those stalls so
+    -- I can self-recover"): 01:02:00 "teleport: Abyssea 394y away" -- the walk to the conflux
+    -- was still going when this gave up (60y from the start counted as "teleported": walked in
+    -- 14 s), so the step's own walk to Adze started too. Two walks steering one character:
+    -- "stuck" over and over from 01:02 to 01:17, 20 wedges learned that weren't there, 3 steps
+    -- "stopped on the way", the farm stopped. Now: a teleport is a jump (30y+ in a second);
+    -- the walk to the conflux is waited for while it gets on (5 min at most, 45 s without
+    -- headway = given up); given up, the walk is called off before the step starts
+    local t0, lt = os.clock(), os.clock()
+    local hp, lp = {x = m0.x, y = m0.y}, {x = m0.x, y = m0.y}
+    while N.PF == PF and PF.on and os.clock() - t0 < 300 do
         coroutine.sleep(1)
         local m = windower.ffxi.get_mob_by_target('me')
-        if m and m.x and math.sqrt((m.x - m0.x) ^ 2 + (m.y - m0.y) ^ 2) > 60 then coroutine.sleep(2); return true end
+        if m and m.x then
+            if math.sqrt((m.x - hp.x) ^ 2 + (m.y - hp.y) ^ 2) > 30 then coroutine.sleep(2); PF.force_hop = nil; return true end
+            hp.x, hp.y = m.x, m.y
+            if math.sqrt((m.x - lp.x) ^ 2 + (m.y - lp.y) ^ 2) >= 3 then lp.x, lp.y, lt = m.x, m.y, os.clock() end
+        end
+        if os.clock() - lt > 45 then
+            N.pf_say(PF, 'the walk to the conflux made no headway for 45 s -- called off; the step goes on from here.')
+            break
+        end
+        if os.clock() - t0 > 10 and not (N.armed or N.cur or N.goal or N.pending or N.seek or N.MW) then
+            N.pf_say(PF, 'the trip to the conflux ended without a teleport -- the step goes on from here.')
+            break
+        end
     end
+    if aa_nav_stop then pcall(aa_nav_stop) end
+    windower.ffxi.run(false)
     return false
+end
+-- v9.18: the wedges / escapes learned 12-30 01:02-01:17 while two walks fought over one
+-- character (see above) -- not real; taken out once
+function N.purge_918()
+    if not N.learned or N.learned['@purge918'] then return end
+    local n = 0
+    for _, s in ipairs({'286,-566', '246,-572', '243,-581', '236,-590', '213,-627', '216,-625', '209,-626', '213,-626', '220,-624',
+                        '206,-631', '176,-636', '142,-665', '138,-671', '118,-671', '124,-672', '122,-671', '180,-633', '179,-633', '176,-632'}) do
+        for _, k in ipairs({'wedge:45:' .. s, 'esc:45:' .. s}) do
+            if N.learned[k] ~= nil then N.learned[k] = nil; n = n + 1 end
+        end
+    end
+    N.learned['@purge918'] = true
+    pcall(save_learned)
+    dbg(string.format('NAV: v9.18 -- %d wedge / escape spots from 12-30 01:02-01:17 (two walks at once) taken out.', n))
 end
 -- where a step happens (x, y) in its zone
 function N.aby_step_xy(st)
@@ -11733,6 +11781,7 @@ end
 -- trip in, visitant status, a teleport toward it
 function N.aby_prep(PF, st)
     if not (st and st.zone and N.ABYSSEA_ZONES[st.zone]) or opt('aby_auto') == false then return end
+    if N.purge_918 then pcall(N.purge_918) end   -- v9.18
     if zone_id() ~= st.zone then
         -- v8.31 (Mark, 12-28: "it should not walk to abyssea, lets always go through
         -- joaqim to top off traverser stones as needed, then always go through horst
@@ -12026,11 +12075,27 @@ function N.pf_loop(PF)
         -- "Minhocao is up ... going for it now"): a step left for a timed NM seen nearby (v8.92) is
         -- not a failure -- 3 of those in a row stopped the farm
         if not ok and PF.prefer then ok = true end
-        if ok then fails = 0
+        if ok then fails = 0; PF.walk_fails = 0
         else
             fails = fails + 1
-            N.pf_say(PF, string.format('step did not work: %s%s', tostring(why or '?'), fails < 3 and ' -- trying again.' or ''))
-            if fails >= 3 then N.pf_stop('3 steps in a row did not work'); break end
+            -- v9.18 (Mark, 12-30 01:16: "so I can self-recover"): a step that failed on the way
+            -- (stuck, no headway) is the way's fault, not the step's: the next one goes by
+            -- conflux if it can, the second in a row puts that step back 5 min (other steps
+            -- meanwhile), and it takes 5 of those in a row (not 3) to stop the farm
+            local walk = tostring(why or ''):find('on the way', 1, true) ~= nil
+            local lim = 3
+            if walk then
+                PF.walk_fails = (PF.walk_fails or 0) + 1
+                PF.force_hop = true
+                lim = 5
+                if PF.walk_fails >= 2 and st then
+                    PF.due = PF.due or {}
+                    PF.due[st.mob or st.nm or '?'] = os.clock() + 300
+                end
+            end
+            N.pf_say(PF, string.format('step did not work: %s%s', tostring(why or '?'),
+                fails < lim and (walk and (PF.walk_fails >= 2 and ' -- that step waits 5 min, the others meanwhile; the next walk by conflux if one is near.' or ' -- trying again, by conflux if one is near.') or ' -- trying again.') or ''))
+            if fails >= lim then N.pf_stop(fails .. ' steps in a row did not work'); break end
             coroutine.sleep(5)
         end
         coroutine.sleep(1)
@@ -14657,7 +14722,7 @@ end
 -- loaded back. The list is in data/farm_lean.lua, so a reload of AA, aa update or
 -- a game restart in between still brings them back.
 N.LN = {FILE = data_file('farm_lean.lua')}
-N.LN_KEEP = {'AutoAttack', 'GearSwap', 'ConsoleBG', 'Logger', 'timestamp', 'Silence', 'FastCS', 'SetTarget'}
+N.LN_KEEP = {'AutoAttack', 'GearSwap', 'ConsoleBG', 'Logger', 'timestamp', 'Silence', 'FastCS', 'SetTarget', 'Bridge'}
 function N.ln_folder(name)   -- 'XIV Bar' -> xivbar
     local base = windower.windower_path .. 'addons/'
     for _, c in ipairs({name, (name:gsub('%s', ''))}) do
@@ -14719,7 +14784,7 @@ function N.ln_start()
         N.LN.busy = false
         return
     end
-    local keep = {autoattack = true, gearswap = true}
+    local keep = {autoattack = true, gearswap = true, bridge = true}   -- v9.17: Bridge always stays
     for _, n in ipairs(N.fb_cfg('lean_keep', N.LN_KEEP)) do keep[tostring(n):lower()] = true end
     local A = N.LN.active or {addons = {}}   -- from before a reload: added to
     local had, off = {}, {}

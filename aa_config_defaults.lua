@@ -2332,7 +2332,7 @@ local cancel_on_move = {[405] = 5}
 -- ===========================================================================
 local farm = {
 	lean          = true,   -- unload the addons not in lean_keep while farming (loaded back after)
-	lean_keep     = {'AutoAttack', 'GearSwap', 'ConsoleBG', 'Logger', 'timestamp', 'Silence', 'FastCS', 'SetTarget'},
+	lean_keep     = {'AutoAttack', 'GearSwap', 'ConsoleBG', 'Logger', 'timestamp', 'Silence', 'FastCS', 'SetTarget', 'Bridge'},
 	lean_drawdistance         = 1,    -- while farming (false = leave it)
 	lean_drawdistance_restore = 10,   -- after
 	lean_end_delay            = 60,   -- s after the farm stops

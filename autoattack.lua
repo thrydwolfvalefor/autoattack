@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.16'
+_addon.version  = '9.18'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18598,6 +18598,17 @@ v9.16 - Sneak before Invisible on a way that needs both (Mark, 12-29 22:28: "I h
         Sneak isn't on, the way's next 150y (nav.stealth_both_ahead) is looked at too; a mob
         there that hears: Sneak, then Invisible, right then -- not a Silent Oil later that
         takes the Invisible off (and a second Prism Powder to put it back).
+v9.17 - Lean mode keeps Bridge loaded (Mark, 12-29 23:18: "lets keep BRIDGE addon loaded when
+    doing scheduled and activities from another other addon"): aa farm beads unloaded every addon
+    not in farm.lean_keep; Bridge now always stays, also with an older list in aa_config.lua.
+v9.18 - Farm stalls (Mark, 12-30 01:16: "the farm just stalled ... fix any of those stalls so I
+        can self-recover"): a conflux teleport counted as done once you were 60y from where it
+        started -- walked in 14 s -- so the step's own walk started while the walk to the
+        conflux went on: two walks on one character, "stuck" for 15 min, the farm stopped. Now
+        a teleport is a jump (30y+ in a second), the walk to the conflux is waited for while it
+        gets on, and called off when it doesn't. A step that fails on the way: the next one by
+        conflux if one is near, the second in a row puts that step back 5 min, 5 (not 3) to
+        stop. The 19 wedge / escape spots learned in that fight are taken out.
 ]]
 
 
