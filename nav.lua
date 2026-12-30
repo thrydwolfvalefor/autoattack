@@ -10858,8 +10858,28 @@ function N.pf_wait_txt(PF, st)
     if not (w and PF.due and PF.due[w.mob]) then return '' end
     return string.format(' -- while %s respawns (~%d min)', N.pops_pretty(w.mob), math.max(0, math.floor((PF.due[w.mob] - os.clock()) / 60 + 0.5)))
 end
+-- v9.10 (Mark, 12-29 18:35: "How's the farm going?" -- it stopped at 17:34): with Minhocao
+-- respawning (Sodden Sandworm Husk missing) "while Minhocao respawns" picked "pop Glavoid" --
+-- 3 tries at the ??? with 3 of its 4 key items, "Glavoid did not pop", the farm stopped. A pop
+-- step is only picked once everything its NM pops with is held
+function N.pf_pop_ready(PF, s)
+    if s.k ~= 'pop' or not s.nm then return true end
+    local P = PF.P or {}
+    local e
+    for _, x in ipairs(P.nm or {}) do if N.pops_norm(x.name) == N.pops_norm(s.nm) then e = x; break end end
+    if not e then return true end
+    local _, items, kis = N.pf_have(PF)
+    for _, k in ipairs(e.kis or {}) do if not kis[k] then return false end end
+    for _, i in ipairs(e.items or {}) do if not (items[i] and items[i].n > 0) then return false end end
+    return true
+end
 function N.pf_pick(PF, steps)
     PF.due = PF.due or {}
+    do   -- v9.10: pops not ready yet left out
+        local keep = {}
+        for _, s in ipairs(steps or {}) do if N.pf_pop_ready(PF, s) then keep[#keep + 1] = s end end
+        steps = keep
+    end
     for _, s in ipairs(steps or {}) do if s.k == 'camp' then N.pf_due(PF, s) end end   -- v8.98: kept kills first
     if PF.prefer then   -- v8.92: a timed NM seen up nearby: it first
         local want = PF.prefer

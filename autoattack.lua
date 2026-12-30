@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.09'
+_addon.version  = '9.10'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18561,6 +18561,10 @@ v9.09 - A real unstick, learned (Mark, 12-29: "it got stuck again in abyssea tah
         point that worked is learned (esc:<zone>:<x>,<y>, ships with AA): every mesh way
         through that spot goes by it from then on. Also: the fight with a mob on you
         gives up after 45 s with no harm done to it (16:09: the farm stood 15+ min).
+v9.10 - No pop without everything it pops with (12-29 17:34: with Minhocao respawning, the
+        filler step was "pop Glavoid" with 3 of its 4 key items -- 3 tries, "Glavoid did not
+        pop", the farm stopped): a pop step is picked only when all its key items / pop
+        items are held; until then the other steps, or the wait for the timed NM.
 ]]
 
 
