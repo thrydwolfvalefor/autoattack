@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.30'
+_addon.version  = '9.31'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18687,6 +18687,14 @@ v9.29 - aa buy stockup, also aa buy topoff (Mark, 12-30 11:14: "buy up till we h
         Vendor Moogle and Asrahd, only what is missing; not while a farm runs or you fight.
         manifest.txt: the sizes are the real ones again (aa update refused nav.lua since v9.20
         or earlier).
+v9.31 - aa update works again (Mark, 12-30 14:42: "see the error when updating...
+        FIX and publish": "aa_knowledge.lua is 161299 bytes, expected 161300").
+        * manifest.txt of v9.30 had 4 wrong sizes (aa_knowledge, nav, aa_mobs,
+          aa_navdata), so every PC refused it. Corrected.
+        * aa update no longer refuses a release over a wrong size in the
+          manifest: it reads one exact commit / version from GitHub, checks
+          that every file arrived whole, and that it compiles.
+        * tools/release_sizes.py writes and checks every size; run it last.
 v9.30 - Mark, 12-30 11:23:
         * Doors, gates and objects that move you are part of the way: stuck at a Door / Gate /
           Grate -> AA clicks it and walks on; an object that moves you within the zone (the

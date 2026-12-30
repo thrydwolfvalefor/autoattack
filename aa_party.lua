@@ -2471,11 +2471,15 @@ local function http_get(url, extra)
     local out = {}
     local hdr = {['User-Agent'] = 'AutoAttack/' .. tostring(_addon.version), ['Cache-Control'] = 'no-cache'}
     for k, v in pairs(extra or {}) do hdr[k] = v end
-    local ok, r, code = pcall(https.request, {url = url, sink = ltn12.sink.table(out), headers = hdr})
+    local ok, r, code, rh = pcall(https.request, {url = url, sink = ltn12.sink.table(out), headers = hdr})
     if not ok then return nil, tostring(r) end
     if not r then return nil, tostring(code) end
     if code ~= 200 then return nil, 'HTTP ' .. tostring(code) end
-    return table.concat(out)
+    local body = table.concat(out)
+    -- v9.31: GitHub says how long the file is: a download that was cut off is caught here
+    local len = type(rh) == 'table' and not rh['content-encoding'] and tonumber(rh['content-length'])
+    if len and len ~= #body then return nil, 'the download was cut off (' .. #body .. ' of ' .. len .. ' bytes)' end
+    return body
 end
 -- v7.46: nav_mesh.lua downloads zone meshes / its reader from the same place
 aa_http_get = http_get
@@ -2548,6 +2552,36 @@ function aa_upd_resolve(sel)
     local near = {}
     for i = 1, math.min(#list, 8) do near[#near + 1] = list[i] end
     return nil, 'v' .. want .. ' is not on GitHub. Newest: ' .. table.concat(near, ', ') .. ' ("aa update list").'
+end
+
+-- v9.31 (Mark, 12-30: "see the error when updating... FIX": "aa_knowledge.lua is
+-- 161299 bytes, expected 161300"): manifest.txt had wrong sizes in v9.20-v9.28 and
+-- v9.30, and every PC refused those releases. A release file and what went wrong:
+-- the size still has to match on .../main/ (GitHub may serve an old copy there for
+-- 5 minutes); then the file is read from the release's own branch. An address that
+-- can't be stale (one commit, or a vX.YY branch) is right even when the manifest's
+-- size isn't: http_get has checked that all of it arrived, and it must compile.
+function aa_release_file(base, name, size, ver)
+    local body, e = http_get(base .. name)
+    if not body then return nil, name .. ': ' .. tostring(e) end
+    if size and #body ~= size then
+        local ref = base:match('^https://raw%.githubusercontent%.com/[^/]+/[^/]+/([^/]+)/$')
+        local pinned = ref and (ref:match('^%x+$') and #ref >= 7 or ref:match('^v?%d+%.%d'))
+        if not pinned then
+            local o, r = aa_upd_repo()
+            local b2 = o and ver and http_get('https://raw.githubusercontent.com/' .. o .. '/' .. r .. '/v' .. ver .. '/' .. name)
+            if not b2 then
+                return nil, name .. ' is ' .. #body .. ' bytes, expected ' .. size .. ' (GitHub may still be serving the old copy -- try again in a few minutes).'
+            end
+            body = b2
+        end
+        if #body ~= size then dbg('UPDATE: ' .. name .. ' is ' .. #body .. ' bytes, the manifest says ' .. size .. ' -- the manifest is wrong, the file is complete.') end
+    end
+    if name:match('%.lua$') then
+        local chunk, perr = (loadstring or load)(body, '=' .. name)
+        if not chunk then return nil, name .. ' does not load: ' .. tostring(perr) end
+    end
+    return body
 end
 
 local function do_update(ctx, force, ref)
@@ -2653,22 +2687,25 @@ local function do_update(ctx, force, ref)
     if not repair then say('UPDATE: downloading v' .. ver .. ' (have v' .. have .. ', ' .. #files .. ' files).') end
     local got = {}
     for _, f in ipairs(files) do
-        local body, e2 = http_get(base .. f.name)
-        if not body then return bad(f.name .. ': ' .. tostring(e2)) end
-        if f.size and #body ~= f.size then
-            return bad(f.name .. ' is ' .. #body .. ' bytes, expected ' .. f.size .. ' (GitHub may still be serving the old copy -- try again in a few minutes).')
-        end
-        if f.name:match('%.lua$') then
-            local chunk, perr = (loadstring or load)(body, '=' .. f.name)
-            if not chunk then return bad(f.name .. ' does not load: ' .. tostring(perr)) end
-        end
+        local body, e2 = aa_release_file(base, f.name, f.size, ver)   -- v9.31
+        if not body then return bad(e2) end
         if f.name == 'autoattack.lua' and not body:find("_addon%.version%s*=%s*'" .. ver:gsub('%.', '%%.') .. "'") then
             return bad('autoattack.lua is not v' .. ver .. ' (GitHub may still be serving the old copy -- try again in a few minutes).')
         end
-        got[#got + 1] = {name = f.name, data = body}
+        local same = false
+        if repair then   -- v9.31: the same file already (only the manifest's size is off): leave it
+            local fh = io.open(windower.addon_path .. f.name, 'rb')
+            if fh then same = fh:read('*a') == body; fh:close() end
+        end
+        if not same then got[#got + 1] = {name = f.name, data = body} end
         -- v4.64: no coroutine.sleep here -- do_update runs inside pcall, and
         -- Lua 5.1 can't yield inside pcall ('attempt to yield across
         -- metamethod/C-call boundary'). Nothing in do_update may yield.
+    end
+    if #got == 0 then   -- v9.31
+        reply(ctx, me_n .. ': already on v' .. have .. ', every shipped file matches GitHub.')
+        if aa_mesh_validate then coroutine.schedule(function() aa_mesh_validate(function(t) reply(ctx, me_n .. ': ' .. t) end) end, 1) end
+        return
     end
     -- v4.85: no "a fight started" refusal -- the reload resumes the fight (v4.82)
     -- back up the current files, then write the new ones
@@ -2716,12 +2753,8 @@ function aa_nav_fetch()
     local dir, n = windower.addon_path, 0
     for name, size in man:gmatch('nav%s*=%s*([%w_%.%-]+)%s+(%d+)') do
         if UPDATE_FILES[name] then
-            local body, e2 = http_get(base .. name)
-            if not body or #body ~= tonumber(size) then
-                say('NAV: ' .. name .. ' did not download (' .. tostring(e2 or (#body .. ' bytes')) .. ').')
-                return false
-            end
-            if not (loadstring or load)(body, '=' .. name) then say('NAV: ' .. name .. ' does not load.'); return false end
+            local body, e2 = aa_release_file(base, name, tonumber(size), man:match('version%s*=%s*([%d%.]+)'))   -- v9.31
+            if not body then say('NAV: ' .. tostring(e2)); return false end
             local fh = io.open(dir .. name, 'wb')
             if not fh then say('NAV: could not write ' .. name .. '.'); return false end
             fh:write(body); fh:close()
@@ -2744,12 +2777,8 @@ function aa_shops_fetch(key, tag, what)
     if not man then say(tag .. ': could not read GitHub (' .. tostring(e) .. ').'); return false end
     for name, size in man:gmatch(key .. '%s*=%s*([%w_%.%-]+)%s+(%d+)') do
         if UPDATE_FILES[name] then
-            local body, e2 = http_get(base .. name)
-            if not body or #body ~= tonumber(size) then
-                say(tag .. ': ' .. name .. ' did not download (' .. tostring(e2 or (#body .. ' bytes')) .. ').')
-                return false
-            end
-            if not (loadstring or load)(body, '=' .. name) then say(tag .. ': ' .. name .. ' does not load.'); return false end
+            local body, e2 = aa_release_file(base, name, tonumber(size), man:match('version%s*=%s*([%d%.]+)'))   -- v9.31
+            if not body then say(tag .. ': ' .. tostring(e2)); return false end
             local fh = io.open(windower.addon_path .. name, 'wb')
             if not fh then say(tag .. ': could not write ' .. name .. '.'); return false end
             fh:write(body); fh:close()
