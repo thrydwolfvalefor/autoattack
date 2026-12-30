@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v9.26 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +16 new
+-- AutoAttack group skillchain knowledge (master) v9.27 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +1 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "9.26",
+version = "9.27",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -706,7 +706,7 @@ wsm = {
     ["Full Break@Cachaemic Corse"] = {n = 141, a = 3.656, t = 1798273143},
     ["Full Break@Cachaemic Ghost"] = {n = 294, a = 2.250, t = 0},
     ["Full Break@Cachaemic Skeleton"] = {n = 1, a = 2.356, t = 1796713387},
-    ["Full Break@Canyon Eft"] = {n = 35, a = 5.555, t = 1798645112},
+    ["Full Break@Canyon Eft"] = {n = 36, a = 5.542, t = 1798649022},
     ["Full Break@Carabosse"] = {n = 42, a = 4.016, t = 1798276663},
     ["Full Break@Chaos"] = {n = 89, a = 3.310, t = 0},
     ["Full Break@Cluckatrice"] = {n = 21, a = 5.806, t = 1798648840},
@@ -2098,7 +2098,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Cachaemic Corse", 6},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Cachaemic Ghost", 11},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Cachaemic Skeleton", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Canyon Eft", 35},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Canyon Eft", 36},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Carabosse", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Chaos", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Cluckatrice", 21},

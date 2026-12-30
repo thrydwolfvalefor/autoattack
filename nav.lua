@@ -8667,6 +8667,8 @@ end
 function N.mob_farm(ctx, words, reply)
     local ws = {}
     for _, w in ipairs(words) do ws[#ws + 1] = tostring(w) end
+    local every = false   -- v9.27: aa farm <mob> all = every spot
+    if #ws > 1 and ws[#ws]:lower() == 'all' then every = true; table.remove(ws) end
     local q = table.concat(ws, ' ')
     local e = N.mob_find(q)
     if not e or #e.spots == 0 then return false end
@@ -8676,6 +8678,36 @@ function N.mob_farm(ctx, words, reply)
     for _, p in ipairs(e.spots) do pool[#pool + 1] = p end
     local me = windower.ffxi.get_mob_by_target('me')
     local cur = (me and zone_id() == e.zone) and {x = me.x, y = me.y} or pool[1]
+    -- v9.27 (Mark, 12-30 09:48: "when farming a mob, for instance Canyon Eft, please go to the
+    -- largest concentration of them instead of trying to farm off the outskirts / straglers"):
+    -- the route began at the spot nearest you and took in every spot. Now the spot with the most
+    -- others within 50y is the heart; the spots within nav.farm_core_r (70y) of the middle of that
+    -- bunch are the route, when they are 4+ and a third of them or more -- the route starts there.
+    -- aa farm <mob> all (or nav.farm_core = false): every spot, as before
+    local core_txt = ''
+    if not every and opt('farm_core') ~= false and #pool >= 6 then
+        local bi, bn = nil, 0
+        for i, p in ipairs(pool) do
+            local n = 0
+            for _, q2 in ipairs(pool) do if (q2.x - p.x) ^ 2 + (q2.y - p.y) ^ 2 <= 2500 then n = n + 1 end end
+            if n > bn then bi, bn = i, n end
+        end
+        local cx, cy, cn = 0, 0, 0
+        for _, q2 in ipairs(pool) do
+            if (q2.x - pool[bi].x) ^ 2 + (q2.y - pool[bi].y) ^ 2 <= 2500 then cx, cy, cn = cx + q2.x, cy + q2.y, cn + 1 end
+        end
+        cx, cy = cx / cn, cy / cn
+        local r2 = (tonumber(opt('farm_core_r')) or 70) ^ 2
+        local core = {}
+        for _, q2 in ipairs(pool) do if (q2.x - cx) ^ 2 + (q2.y - cy) ^ 2 <= r2 then core[#core + 1] = q2 end end
+        if #core >= 4 and #core * 3 >= #pool and #core < #pool then
+            core_txt = string.format(' -- the busiest area: %d of its %d spots around (%d, %d); the outlying %d left out (aa farm %s all: every spot)',
+                #core, #pool, math.floor(cx + 0.5), math.floor(cy + 0.5), #pool - #core, q)
+            dbg('farm: ' .. e.name .. core_txt)
+            pool = core
+            cur = {x = cx, y = cy}
+        end
+    end
     local pts = {}
     while #pool > 0 and #pts < 25 do
         local bi, bd = 1, nil
@@ -8694,8 +8726,8 @@ function N.mob_farm(ctx, words, reply)
     if not (F and F.on and F.name == vname) then return true end
     F.mobf = {name = e.name, zone = e.zone, ids = e.ids, resp = e.resp, timed = e.timed or 0}
     if aa_whitelist_set then aa_whitelist_set({e.name}); F.wl_set = true; F.wl_list = {e.name} end   -- v9.02
-    reply(string.format('%s: farming %s in %s -- %d spot%s; AA pulls it by name. %s', my_name(), e.name, zname(e.zone), #pts,
-        #pts == 1 and '' or 's', N.mob_flags_text(e.flags or '')))
+    reply(string.format('%s: farming %s in %s -- %d spot%s%s; AA pulls it by name. %s', my_name(), e.name, zname(e.zone), #pts,
+        #pts == 1 and '' or 's', core_txt, N.mob_flags_text(e.flags or '')))
     return true
 end
 

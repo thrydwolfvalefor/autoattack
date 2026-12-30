@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.26'
+_addon.version  = '9.27'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18668,6 +18668,11 @@ v9.26 - aa farm beads / di (Mark, 12-30 09:43):
           killed per Escha zone: a record read at the NPCs / books is the base, each kill after
           it is added (data/kills_<you>.lua; aa farm totals [set <name> <n>]); the lines read
           there go to data/escha_records_raw.txt.
+v9.27 - Mob farms go where the mob is thickest (Mark, 12-30 09:48: "go to the largest
+        concentration of them instead of trying to farm off the outskirts / straglers"): the
+        spot with the most others within 50y is the heart; the spots within 70y of it
+        (nav.farm_core_r) are the route when they are 4+ and a third of all or more; the route
+        starts there. aa farm <mob> all (or nav.farm_core = false): every spot.
 ]]
 
 
