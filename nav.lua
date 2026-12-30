@@ -11298,6 +11298,7 @@ function N.rmt_ok(l)
     l = l:lower()
     return l:match('^aa%s') or l == 'aa' or l:match('^lua r autoattack$') or l:match('^lua reload autoattack$')
         or l:match('^gs%s') or l:match('^wait%s+%d+%.?%d*$')
+        or l:match('^lua [lr] bridge$') or l:match('^lua load bridge$') or l:match('^lua reload bridge$')   -- v9.14: the Bridge addon
 end
 function N.rmt_read()
     for _, nm in ipairs({my_name() .. '.txt', 'cmd.txt'}) do
@@ -11358,6 +11359,22 @@ windower.register_event('prerender', function()
     if now < N.RMT.ready then return end
     local lines, p = N.rmt_read()
     if lines then N.rmt_run(lines, p) end
+end)
+-- v9.14 (Mark, 12-29 21:39: "let's build bridge"): the farm status for the Bridge addon (and
+-- anything else outside the game) -- data/remote/<you>_farm.txt, every 30 s while a pop farm
+-- is known: the lines of aa farm status (pf_status does not sleep)
+windower.register_event('prerender', function()
+    local now = os.clock()
+    if now < (N.FST_T or 0) then return end
+    N.FST_T = now + 30
+    local PF = N.PF
+    local nm = my_name()
+    if not (PF and PF.P and nm ~= '') then return end
+    local lines = {os.date('%Y-%m-%d %H:%M:%S') .. (PF.on and ' running' or ' not running')}
+    local ok = pcall(N.pf_status, PF, function(s) lines[#lines + 1] = tostring(s):gsub('^%[AA%]%s*', '') end)
+    if not ok then return end
+    local f = io.open(N.rmt_dir() .. nm .. '_farm.txt', 'w')
+    if f then f:write(table.concat(lines, '\n') .. '\n'); f:close() end
 end)
 -- what AA says in chat for 20 s after a remote command goes to the out file too
 windower.register_event('incoming text', function(text)

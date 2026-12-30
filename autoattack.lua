@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.13'
+_addon.version  = '9.14'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18580,6 +18580,9 @@ v9.13 - A loop under way needs only what is left of it (12-29 21:41: restarted w
         the loop's remaining steps + 5 min. Also: a pop farm step that stands still for 3
         min (not moving, not fighting, not waiting at a respawn spot) logs what it waited
         on and starts again (21:28: the Alectryon step stood 12+ min without a word).
+v9.14 - Farm status for outside apps (Mark, 12-29: "let's build bridge"): every 30 s while a
+        pop farm is known, its status (the aa farm status lines) goes to
+        data/remote/<you>_farm.txt -- the Bridge addon puts it in its status file.
 ]]
 
 
