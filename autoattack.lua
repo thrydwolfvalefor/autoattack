@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.15'
+_addon.version  = '9.16'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18593,6 +18593,11 @@ v9.15 - NMs watched (Mark, 12-29 22:25: "someone else just popped and killed aba
         lists the NMs seen. A ??? that takes nothing from a trade (the items still held) is
         "did not answer": other steps meanwhile, back in 3 min -- not a failed step (22:18-
         22:19: three such trades for Abas stopped the farm).
+v9.16 - Sneak before Invisible on a way that needs both (Mark, 12-29 22:28: "I have seen it put
+        on invis, then sneak later, which removes the invis"): when Invisible is needed and
+        Sneak isn't on, the way's next 150y (nav.stealth_both_ahead) is looked at too; a mob
+        there that hears: Sneak, then Invisible, right then -- not a Silent Oil later that
+        takes the Invisible off (and a second Prism Powder to put it back).
 ]]
 
 

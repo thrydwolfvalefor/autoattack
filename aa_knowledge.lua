@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v9.15 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +77 new
+-- AutoAttack group skillchain knowledge (master) v9.16 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +3 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "9.15",
+version = "9.16",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -71,7 +71,7 @@ ws = {
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
     ["Sunburst"] = {n = 50, a = 0.622, t = 1798607345},
     ["Ukko's Fury"] = {n = 1152740, a = 14.032, t = 1798273163},
-    ["Upheaval"] = {n = 1007386, a = 21.428, t = 1798606374},
+    ["Upheaval"] = {n = 1007387, a = 21.530, t = 1798608476},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
     ["Vorpal Blade"] = {n = 6, a = 7.685, t = 1798577624},
     ["Wasp Sting"] = {n = 5, a = 3.141, t = 1796235645},
@@ -728,7 +728,7 @@ wsm = {
     ["Full Break@Fetid Ixion"] = {n = 2, a = 1.149, t = 1797491048},
     ["Full Break@Fetid Veela"] = {n = 2, a = 1.230, t = 1796454389},
     ["Full Break@Ghatjot"] = {n = 250, a = 2.620, t = 0},
-    ["Full Break@Glavoid"] = {n = 10, a = 6.335, t = 1798606356},
+    ["Full Break@Glavoid"] = {n = 11, a = 6.473, t = 1798608434},
     ["Full Break@Gyvewrapped Vampyr"] = {n = 1, a = 2.502, t = 1798273401},
     ["Full Break@Hadal Gigas"] = {n = 9, a = 5.931, t = 1796097358},
     ["Full Break@Heliotrope Barrier"] = {n = 5, a = 4.189, t = 1796073975},
@@ -950,7 +950,7 @@ wsm = {
     ["Upheaval@Esurient Botulus"] = {n = 32, a = 13.650, t = 0},
     ["Upheaval@Fetid Veela"] = {n = 137, a = 12.360, t = 0},
     ["Upheaval@Garazu-Horeizu"] = {n = 36, a = 11.690, t = 0},
-    ["Upheaval@Glavoid"] = {n = 17, a = 27.106, t = 1798606374},
+    ["Upheaval@Glavoid"] = {n = 18, a = 27.129, t = 1798608476},
     ["Upheaval@Hadal Gigas"] = {n = 2, a = 19.985, t = 1796097301},
     ["Upheaval@Heliotrope Barrier"] = {n = 3, a = 12.205, t = 1796073943},
     ["Upheaval@Hieracosphinx"] = {n = 1, a = 17.775, t = 1798572250},
@@ -1788,7 +1788,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
   {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 50},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7107},
-  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6657},
+  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 6658},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Vorpal Blade", 6},
   {"Shadowhammer", "ws", "Shadowhammer", "Wasp Sting", 5},
@@ -2115,7 +2115,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Fetid Ixion", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Fetid Veela", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ghatjot", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Glavoid", 10},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Glavoid", 11},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Gyvewrapped Vampyr", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Hadal Gigas", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Heliotrope Barrier", 5},
@@ -2330,7 +2330,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Disdained One", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Esurient Botulus", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Fetid Veela", 3},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Glavoid", 17},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Glavoid", 18},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Hadal Gigas", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Heliotrope Barrier", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Hieracosphinx", 1},

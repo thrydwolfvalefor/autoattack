@@ -8886,6 +8886,7 @@ end
 function N.st_ahead(list, i, dir, dist)
     local me = windower.ffxi.get_mob_by_target('me')
     if not (me and me.x and list) then return nil end
+    if not dist then N.ST_WAY = {list = list, i = i, dir = dir, t = os.clock()} end   -- v9.16: the way, for the long look
     dist = dist or tonumber(opt('stealth_ahead')) or 15
     local out, px, py, left = {}, me.x, me.y, dist
     local k = i or 1
@@ -8925,6 +8926,25 @@ function N.st_check(S, ahead, skip)
         if #new > 0 then S.tell = string.format('%s: careful -- %s up ahead see / hear through Sneak and Invisible.', my_name(), table.concat(new, ', ')) end
     end
     if not mode or N.stealth_ok(mode) then return nil end
+    -- v9.16 (Mark, 12-29 22:28: "if a route is going to go through an area that needs sneak,
+    -- and an area that needs invis, then do both (sneak, then invis), instead of doing them at
+    -- the mob, because I have seen it put on invis, then sneak later, which removes the
+    -- invis"): Invisible needed now and no Sneak on -- the way further on (nav.stealth_both_ahead,
+    -- 150y) is looked at too; a sound mob there: Sneak first, then Invisible, now (one Silent
+    -- Oil + one Prism Powder, not a second Powder after the Oil took the first off)
+    if mode == 'invis' and not N.st_has(71) and N.ST_WAY and now - (N.ST_WAY.t or 0) < 3 then
+        local far = N.st_ahead(N.ST_WAY.list, N.ST_WAY.i, N.ST_WAY.dir, tonumber(opt('stealth_both_ahead')) or 150)
+        local fl = far and far[#far]
+        if fl then
+            local m2, why2, _, info2 = N.stealth_need(fl.x, fl.y, far, skip, tonumber(opt('stealth_radius')) or 22)
+            if m2 and m2:find('sneak') then
+                mode = 'sneak invis'
+                why = tostring(why) .. '; further on: ' .. tostring(info2 and info2.sneak_who or why2) .. ' (sound) -- Sneak first, so it does not take Invisible off later'
+                info = info or {}
+                info.sneak, info.sneak_who = info2 and info2.sneak or 0, info2 and info2.sneak_who
+            end
+        end
+    end
     if S.fail_mode == mode and now < (S.fail_t or 0) then return nil end   -- couldn't, going on
     return mode, why, info
 end
