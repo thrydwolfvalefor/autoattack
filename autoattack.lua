@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.21'
+_addon.version  = '9.22'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18633,6 +18633,13 @@ v9.21 - Learned escape / wedge points only on the mesh (12-30 08:21-08:22, the s
         in a pocket north of the corridor -- and stuck there. A corner moved wider or an escape
         point put into a mesh way is kept only where the mesh has floor; an escape is learned
         only when its point is on the mesh. The bad ones there are taken out.
+v9.22 - NM kills kept, for Adze / Minhocao too (Mark, 12-30 08:33: "it tried to fight Adze after
+        the reload ... but we just killed Adze"): the kept kill times (v8.98, for after a
+        reload) were never written for the timed NMs -- the pop data doesn't flag Adze or
+        Minhocao as NMs. Now any NM of the zone's NM list counts (the chat line and the NM
+        watch), farm running or not. Also: purged nav spots stay purged -- the shipped
+        aa_navdata.lua filled them back in at every load; they are kept as false now, and the
+        release leaves them out of the shipped file.
 ]]
 
 

@@ -10907,16 +10907,24 @@ windower.register_event('incoming text', function(original)
     if not mob then who, mob = s:match('^(.-) defeats (.-)%.') end
     if not mob then return end
     local PF = N.PF
-    if not (PF and PF.P and N.used) then return end
+    if not N.used then return end
     local nm = N.pops_norm(mob)
     local hit = false
-    for _, e in ipairs(PF.P.nm or {}) do if N.pops_norm(e.name) == nm then hit = true; break end end
-    if not hit then for _, d in ipairs(PF.P.drop or {}) do if d.nm and N.pops_norm(d.name) == nm then hit = true; break end end end
+    -- v9.22 (Mark, 12-30 08:33: "it tried to fight Adze after the reload ... but we just killed
+    -- Adze, so the system should have known adze wont be up for 15m"): this never fired for Adze
+    -- or Minhocao -- the pop data doesn't flag those timed NMs as NMs ("Adze drops it", not
+    -- "(NM)"), so their kills weren't kept and a reload forgot them. Now an NM of the zone's NM
+    -- list (aa_nms.lua) counts too, with or without a farm running
+    if PF and PF.P then
+        for _, e in ipairs(PF.P.nm or {}) do if N.pops_norm(e.name) == nm then hit = true; break end end
+        if not hit then for _, d in ipairs(PF.P.drop or {}) do if d.nm and N.pops_norm(d.name) == nm then hit = true; break end end end
+    end
+    if not hit and N.nmw_names then local zn = N.nmw_names(); if zn and zn[nm] then hit = true end end
     if not hit then return end
     N.used['@nmk:' .. nm] = os.time()
     pcall(save_char)
     dbg(string.format('pop farm: %s killed (%s) at %s -- kept for its respawn wait.', mob, tostring(who), os.date('%H:%M')))
-    if PF.on then
+    if PF and PF.on then
         PF.due = PF.due or {}
         for k in pairs(PF.due) do if N.pops_norm(k) == nm then PF.due[k] = nil end end   -- worked out again from the kill
     end
@@ -11839,7 +11847,24 @@ function N.aby_hop(PF, x, y)
 end
 -- v9.18: the wedges / escapes learned 12-30 01:02-01:17 while two walks fought over one
 -- character (see above) -- not real; taken out once
+-- v9.22: a purged spot came back -- the shipped aa_navdata.lua has it, and what isn't in your own
+-- file is filled in from there at each load (12-30 08:21: esc:45:132,-668 again). Purged spots are
+-- now kept as false ("not here"): nothing fills them in, and the release leaves them out of the
+-- shipped file too
+function N.purge_922()
+    if not N.learned or N.learned['@purge922'] then return end
+    local list = {'286,-566', '246,-572', '243,-581', '236,-590', '213,-627', '216,-625', '209,-626', '213,-626', '220,-624',
+                  '206,-631', '176,-636', '142,-665', '138,-671', '118,-671', '124,-672', '122,-671', '180,-633', '179,-633',
+                  '176,-632', '133,-665', '138,-660', '133,-666', '137,-661', '128,-666', '132,-668'}
+    for _, s in ipairs(list) do
+        for _, p in ipairs({'wedge:45:', 'esc:45:'}) do N.learned[p .. s] = false end
+    end
+    N.WEDGE_V, N.ESC_V = (N.WEDGE_V or 0) + 1, (N.ESC_V or 0) + 1
+    N.learned['@purge922'] = true
+    pcall(save_learned)
+end
 function N.purge_921()
+    if N.purge_922 then pcall(N.purge_922) end
     if not N.learned or N.learned['@purge921'] then return end
     for _, s in ipairs({'132,-668', '137,-661', '133,-665', '133,-666', '128,-666', '138,-660'}) do
         N.learned['wedge:45:' .. s], N.learned['esc:45:' .. s] = nil, nil
@@ -17324,7 +17349,7 @@ function N.nmw_names()
     local P = N.PF and N.PF.P
     if P then
         for _, e in ipairs(P.nm or {}) do plan[N.pops_norm(e.name)] = e.name end
-        for _, d in ipairs(P.drop or {}) do if d.nm then plan[N.pops_norm(d.name)] = d.name end end
+        for _, d in ipairs(P.drop or {}) do if d.nm or W.znames[N.pops_norm(d.name)] then plan[N.pops_norm(d.name)] = d.name end end   -- v9.22
     end
     return W.znames, plan
 end
@@ -17431,10 +17456,13 @@ function N.nmw_dead(r, ours)
     rc.dead, rc.by, rc.mine, rc.upfor = t, by, r.mine, t - (r.up or t)
     W.recent[r.nn] = rc
     local PF = N.PF
-    if not (r.plan and PF and PF.P and N.used) then return end
-    -- as the chat line does for your own kills (v8.98): the kill time kept on disk
+    if not N.used then return end
+    -- as the chat line does for your own kills (v8.98): the kill time kept on disk -- v9.22: for
+    -- every NM watched (its record may be older than the farm: Adze 08:24:53, farm 08:25)
     local k = '@nmk:' .. r.nn
     if t - (tonumber(N.used[k]) or 0) > 60 then N.used[k] = t; pcall(save_char) end
+    if not r.plan and PF and PF.P then local _, plan = N.nmw_names(); r.plan = plan and plan[r.nn] end
+    if not (r.plan and PF and PF.P) then return end
     if PF.due then for kk in pairs(PF.due) do if N.pops_norm(kk) == r.nn then PF.due[kk] = nil end end end
     if PF.on and not r.mine then
         N.pf_say(PF, string.format('%s was killed by %s at %s (it was up %s) -- kept for planning; its step is worked out again.',
