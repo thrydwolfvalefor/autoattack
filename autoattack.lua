@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.31'
+_addon.version  = '9.32'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18687,6 +18687,13 @@ v9.29 - aa buy stockup, also aa buy topoff (Mark, 12-30 11:14: "buy up till we h
         Vendor Moogle and Asrahd, only what is missing; not while a farm runs or you fight.
         manifest.txt: the sizes are the real ones again (aa update refused nav.lua since v9.20
         or earlier).
+v9.32 - Short walks go by the mesh (Mark, 12-30 14:50: "I ran "stock up" from Discord
+        and scrachee is walking into a wall instead of mesh naving").
+        * A seller within 50y was run at in a straight line (aa buy, aa buy
+          stockup, aa trade), and so were the Mog House door, an NPC you trade
+          to, and an NPC a friend used (follow). All of them use the mesh now;
+          stuck: a door is opened, else a new way from there.
+        * aa stop ends these walks and a stock-up.
 v9.31 - aa update works again (Mark, 12-30 14:42: "see the error when updating...
         FIX and publish": "aa_knowledge.lua is 161299 bytes, expected 161300").
         * manifest.txt of v9.30 had 4 wrong sizes (aa_knowledge, nav, aa_mobs,

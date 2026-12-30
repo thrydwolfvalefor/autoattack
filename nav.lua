@@ -3098,18 +3098,10 @@ local function enter_mh(ctx, label)
         return tell_ctx(ctx, string.format('%s: %s -- walk to the %s (%dy); AA presses it when you are close.', my_name(), tostring(label), e.name, math.floor(d + 0.5)))
     end
     tell_ctx(ctx, string.format('%s: %s -- to the %s (%dy), into your Mog House.', my_name(), tostring(label), e.name, math.floor(d + 0.5)))
-    local t0 = os.clock()
-    while os.clock() - t0 < 30 do
-        mob = named_mob(e.name)
-        me_m = windower.ffxi.get_mob_by_target('me')
-        if not me_m then break end
-        local tx, ty = (mob and mob.x) or e.x, (mob and mob.y) or e.y
-        local dd = math.sqrt((me_m.x - tx) ^ 2 + (me_m.y - ty) ^ 2)
-        if dd <= 3 and mob then break end
-        windower.ffxi.run(tx - me_m.x, ty - me_m.y)
-        coroutine.sleep(0.1)
-    end
-    windower.ffxi.run(false)
+    N.walk_goal(e.name, function()   -- v9.32: on the mesh
+        local q = named_mob(e.name)
+        return q and {x = q.x, y = q.y, z = q.z} or e.x and {x = e.x, y = e.y} or nil
+    end, 3, 60)
     mob = named_mob(e.name)
     if not mob or math.sqrt(mob.distance or 999) > 6 then
         N.mh_enter = {t = os.clock(), name = e.name, L = e.L, ctx = ctx, wait = true}
@@ -3929,7 +3921,8 @@ end
 function aa_nav_guarded() return N.stop_guard ~= nil and os.clock() - N.stop_guard < 3 end
 function aa_nav_stop()
     if N.stop_guard and os.clock() - N.stop_guard < 3 then return false end
-    local busy = N.armed or N.cur or N.goal or N.seek or N.pending
+    local busy = N.armed or N.cur or N.goal or N.seek or N.pending or N.STOCKING
+    N.WALK_ABORT = os.clock()   -- v9.32: the short walks and a stock-up too
     walk_stop(N.armed)
     N.armed = nil
     if N.cur then release_menu(N.cur); N.cur = nil end
@@ -4493,20 +4486,58 @@ local function wait_for(cond, secs)
     while not cond() and os.clock() - t0 < secs do coroutine.sleep(0.1) end
     return cond()
 end
+-- v9.32 (Mark, 12-30: "I ran "stock up" ... scrachee is walking into a wall instead
+-- of mesh naving"): the short walks (to a shop, a trade NPC, the Mog House, an NPC a
+-- friend used) ran straight at it. One walk for all of them, on the mesh: straight only
+-- within 8y on your own level; no headway for 1.5s: a door in the way is opened, else a
+-- new way from there (4 times). In an AA coroutine, never inside pcall (the mesh pauses).
+--   get() -> {x, y, z} of the goal now (nil: gone); near = stop at; each() every step
+function N.walk_goal(name, get, near, tmax, each)
+    local t0, W, pi, tries = os.clock(), nil, 1, 0
+    local best, bt, ask = math.huge, os.clock(), nil
+    local function done(ok) windower.ffxi.run(false); return ok end
+    while os.clock() - t0 < (tmax or 60) do
+        if N.WALK_ABORT and N.WALK_ABORT >= t0 then return done(false) end   -- aa stop
+        local g, m = get(), windower.ffxi.get_mob_by_target('me')
+        if not (g and g.x and m and tonumber(m.x)) then return done(false) end
+        if each then each() end
+        local d = math.sqrt((g.x - m.x) ^ 2 + (g.y - m.y) ^ 2)
+        local dz = g.z and m.z and math.abs(g.z - m.z) or 0
+        if d <= near and dz < 4 then return done(true) end
+        if ask == nil then ask = d > 8 or dz > 2 end
+        if ask then
+            ask = false
+            windower.ffxi.run(false)
+            local w = N.mesh_detour({x = g.x, y = g.y, z = g.z}, 'to ' .. tostring(name), true)
+            W, pi = (w and #w > 0) and w or nil, 1
+            best, bt = math.huge, os.clock()
+        else
+            local q = W and W[pi]
+            while q and (q.x - m.x) ^ 2 + (q.y - m.y) ^ 2 < (pi < #W and 1.44 or 1) do
+                if q.use and N.link_use then N.link_use(q.use); m = windower.ffxi.get_mob_by_target('me') or m end   -- an object that moves you
+                pi = pi + 1; q = W[pi]; best = math.huge
+            end
+            q = q or g
+            local dq = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
+            if dq < best - 0.4 then best, bt = dq, os.clock() end
+            if os.clock() - bt > 1.5 then   -- no headway
+                tries = tries + 1
+                dbg(string.format('walk to %s: stuck at (%.0f, %.0f), %.0fy to go (%d).', tostring(name), m.x, m.y, d, tries))
+                if tries > 4 then return done(false) end
+                windower.ffxi.run(false)
+                if not (N.door_open_near and N.door_open_near(5)) and tries > 1 then aa_trail_back(3, 'walk to ' .. tostring(name)) end
+                ask, best, bt = true, math.huge, os.clock()
+            else
+                windower.ffxi.run(q.x - m.x, q.y - m.y)
+                coroutine.sleep(0.1)
+            end
+        end
+    end
+    return done(false)
+end
 -- walk to a moogle 6-50y away (the nav walk is for warps; this one is short)
 local function walk_to(mob, reply)
-    local t0 = os.clock()
-    while os.clock() - t0 < 25 do
-        local m = windower.ffxi.get_mob_by_index(mob.index)
-        local me_m = windower.ffxi.get_mob_by_target('me')
-        if not (m and me_m) then break end
-        local d = math.sqrt(m.distance or 0)
-        if d <= 4 then windower.ffxi.run(false); return true end
-        windower.ffxi.run(m.x - me_m.x, m.y - me_m.y)
-        coroutine.sleep(0.1)
-    end
-    windower.ffxi.run(false)
-    return false
+    return N.walk_goal(mob.name, function() return windower.ffxi.get_mob_by_index(mob.index) end, 4, 60)
 end
 local function poke(mob)
     windower.ffxi.run(false)
@@ -4871,6 +4902,7 @@ function N.go_to_npc(ctx, npc)
     local t0 = os.clock()
     while os.clock() - t0 < 600 do
         coroutine.sleep(2)
+        if N.WALK_ABORT and N.WALK_ABORT >= t0 then return false end   -- v9.32
         mob, d = shop_mob({[npc] = true})
         if mob and d <= 8 then return true end
     end
@@ -4878,6 +4910,8 @@ function N.go_to_npc(ctx, npc)
 end
 function N.stock_up(ctx, reply, short, what)
     short = short or N.stock_short()
+    local t_go = os.clock()   -- v9.32: aa stop ends it
+    local function off() return N.WALK_ABORT ~= nil and N.WALK_ABORT >= t_go end
     local cat = shop_cat()
     local by, list = {}, {}
     for _, s in ipairs(short) do
@@ -4892,10 +4926,11 @@ function N.stock_up(ctx, reply, short, what)
     end
     reply(string.format('%s: %s -- %s.', my_name(), what or 'stocking up before heading out', table.concat(list, ', ')))
     for _, npc in ipairs({'Curio Vendor Moogle', 'Asrahd'}) do
-        if by[npc] then
+        if by[npc] and not off() then
             if N.go_to_npc(ctx, npc) then
                 coroutine.sleep(1)
                 for _, s in ipairs(by[npc]) do
+                    if off() then break end
                     local need = s.want - EV.inv_count(s.id)
                     if need > 0 then buy_run(ctx, npc, s.id, need, reply); coroutine.sleep(1.5) end
                 end
@@ -5798,17 +5833,10 @@ end
 function T.pt_one(target, offer, reply)
     local tm = windower.ffxi.get_mob_by_name(target)
     if not tm then return false, target .. ' is not in sight.' end
-    -- close enough (6y): walk up to 15s
-    local t0 = os.clock()
-    while math.sqrt(tm.distance or 0) > 5 and os.clock() - t0 < 15 do
-        local me_m = windower.ffxi.get_mob_by_target('me')
-        if not (me_m and tonumber(me_m.x)) then break end
-        windower.ffxi.run(tm.x - me_m.x, tm.y - me_m.y)
-        coroutine.sleep(0.2)
-        tm = windower.ffxi.get_mob_by_name(target)
-        if not tm then windower.ffxi.run(false); return false, target .. ' went out of sight.' end
-    end
-    windower.ffxi.run(false)
+    -- close enough (6y): walk to it (v9.32: on the mesh)
+    if math.sqrt(tm.distance or 0) > 5 then N.walk_goal(target, function() return windower.ffxi.get_mob_by_name(target) end, 5, 45) end
+    tm = windower.ffxi.get_mob_by_name(target)
+    if not tm then return false, target .. ' went out of sight.' end
     if math.sqrt(tm.distance or 0) > 6 then return false, string.format('%s is %dy away -- come closer.', target, math.floor(math.sqrt(tm.distance or 0))) end
     T.ptx = {target = tm.id, state = 'asked', t = os.clock()}
     packets.inject(packets.new('outgoing', 0x032, {['Target'] = tm.id, ['Target Index'] = tm.index}))
@@ -14195,19 +14223,8 @@ function N.fm_use(u)
     end
     if not mob then return say1(u.from .. ' used ' .. u.name .. ' -- not here for me.') end
     AA_FOLLOW_BUSY = os.clock()   -- aa_party.lua: follow movement waits
-    -- walk to it (up to 15s)
-    local t0 = os.clock()
-    while os.clock() - t0 < 15 do
-        local m = windower.ffxi.get_mob_by_index(mob.index)
-        local me_m = windower.ffxi.get_mob_by_target('me')
-        if not (m and me_m and tonumber(me_m.x)) then break end
-        local d = math.sqrt(m.distance or 0)
-        if d <= 4.5 then break end
-        windower.ffxi.run(m.x - me_m.x, m.y - me_m.y)
-        AA_FOLLOW_BUSY = os.clock()
-        coroutine.sleep(0.2)
-    end
-    windower.ffxi.run(false)
+    -- walk to it (v9.32: on the mesh)
+    N.walk_goal(u.name, function() return windower.ffxi.get_mob_by_index(mob.index) end, 4.5, 45, function() AA_FOLLOW_BUSY = os.clock() end)
     local steps = {}
     for tok in tostring(u.seq or ''):gmatch('[^;]+') do
         local cx, cy, cz, cu, cr = tok:match('^c:(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+),(%-?%d+),(%-?%d+)$')
