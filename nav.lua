@@ -11804,12 +11804,10 @@ function N.aby_hop(PF, x, y)
             hp.x, hp.y = m.x, m.y
             if math.sqrt((m.x - lp.x) ^ 2 + (m.y - lp.y) ^ 2) >= 3 then lp.x, lp.y, lt = m.x, m.y, os.clock() end
         end
-        if os.clock() - lt > 45 then
-            N.pf_say(PF, 'the walk to the conflux made no headway for 45 s -- called off; the step goes on from here.')
-            break
-        end
-        if os.clock() - t0 > 10 and not (N.armed or N.cur or N.goal or N.pending or N.seek or N.MW) then
-            N.pf_say(PF, 'the trip to the conflux ended without a teleport -- the step goes on from here.')
+        -- v9.20: no "trip ended" check -- 12-30 08:09:31 it fired between reaching Conflux #06 and
+        -- talking to it; the step's walk started and the teleport went off under it 4 s later
+        if os.clock() - lt > 30 then
+            N.pf_say(PF, 'the walk to the conflux made no headway for 30 s -- called off; the step goes on from here.')
             break
         end
     end
@@ -11819,7 +11817,16 @@ function N.aby_hop(PF, x, y)
 end
 -- v9.18: the wedges / escapes learned 12-30 01:02-01:17 while two walks fought over one
 -- character (see above) -- not real; taken out once
+function N.purge_920()
+    if not N.learned or N.learned['@purge920'] then return end
+    for _, s in ipairs({'133,-665', '138,-660', '133,-666', '137,-661', '128,-666', '122,-671'}) do
+        N.learned['wedge:45:' .. s], N.learned['esc:45:' .. s] = nil, nil
+    end
+    N.learned['@purge920'] = true
+    pcall(save_learned)
+end
 function N.purge_918()
+    if N.purge_920 then pcall(N.purge_920) end
     if not N.learned or N.learned['@purge918'] then return end
     local n = 0
     for _, s in ipairs({'286,-566', '246,-572', '243,-581', '236,-590', '213,-627', '216,-625', '209,-626', '213,-626', '220,-624',

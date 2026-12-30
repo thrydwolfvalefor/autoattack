@@ -242,6 +242,34 @@ local function clear(nav, g, a, b)
     return true, z
 end
 M.clear_line = clear
+-- v9.20 (Mark, 12-30 08:16: "its having a tough time walking through the SE area, on the way to
+-- the canyon efts"): Abyssea - Tahrongi, Conflux #01 -> the efts: the mesh's corridor dips south
+-- to (124, -680) round a rock; the straightened leg (113, -672) -> (129, -674) was "clear" but ran
+-- 2y from the mesh's edge, and the character stuck on the rock at (122, -671) (01:08, 08:10,
+-- 08:15). A straightened leg now also needs M.clearance (1y) of floor on both sides of it --
+-- it keeps to the corridor's middle (more legs, none hugging an edge). 0 = as before
+M.clearance = 1.0
+local function wide(nav, g, a, b)
+    local ok, z = clear(nav, g, a, b)
+    if not ok then return false end
+    local w = M.clearance or 0
+    local dx, dy = b.x - a.x, b.y - a.y
+    local d = math.sqrt(dx * dx + dy * dy)
+    if w <= 0 or d < 2 then return ok, z end
+    local nx, ny = -dy / d * w, dx / d * w
+    local n = math.max(1, math.ceil(d / 1.5))
+    local za, zb = tonumber(a.z) or 0, tonumber(b.z) or tonumber(a.z) or 0
+    for k = 1, n - 1 do
+        local t = k / n
+        local x, y, zz = a.x + dx * t, a.y + dy * t, za + (zb - za) * t
+        for _, s in ipairs({1, -1}) do
+            local h = nav.probe(g, {x = x + nx * s, y = y + ny * s, z = zz}, pause)
+            if not h.id or math.abs((h.z or zz) - zz) > M.zdev then return false end
+        end
+        pause()
+    end
+    return ok, z
+end
 -- v7.09: a spot just off the mesh (an NPC by a wall, you in a doorway -- the
 -- mesh keeps a margin from walls): the nearest covered spot within 8y
 -- v7.57: any = no height known / none near yours: whatever level is there
@@ -303,7 +331,7 @@ local function path1(nav, g, a, b)
     local out, i = {}, 1
     while i < #raw do
         local j = math.min(#raw, i + 16)
-        while j > i + 1 and not clear(nav, g, raw[i], raw[j]) do j = j - 1 end
+        while j > i + 1 and not wide(nav, g, raw[i], raw[j]) do j = j - 1 end   -- v9.20: with room either side
         out[#out + 1] = raw[j]
         i = j
     end

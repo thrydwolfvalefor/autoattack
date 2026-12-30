@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.19'
+_addon.version  = '9.20'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18619,6 +18619,15 @@ v9.19 - Gaze moves: back turned (Mark, 12-30 07:57: "find out why Shadow died in
         Death Gaze; or learned gaze:<move>), AA stops, turns its back until the move goes off
         (6 s at most), holds weapon skills and its own facing, then faces the mob again.
         nav.gaze_turn = false: off.
+v9.20 - Mesh ways keep off the corridor's edges (Mark, 12-30 08:16: "its having a tough time
+        walking through the SE area, on the way to the canyon efts"): Conflux #01 -> the efts,
+        the mesh corridor dips south to (124, -680) round a rock; the straightened leg cut
+        across 2y from the mesh's edge and the character stuck on the rock at (122, -671)
+        (01:08, 08:10, 08:15). A straightened leg now needs 1y of floor on both sides
+        (nav_mesh M.clearance). The wedge spots learned there today are taken out. Also: the
+        conflux trip's "ended without a teleport" check (v9.18) is gone -- 08:09:31 it fired
+        between reaching the conflux and talking to it, and the step's walk started under the
+        teleport; the walk is now called off after 30 s without headway.
 ]]
 
 
