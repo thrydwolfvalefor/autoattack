@@ -7203,7 +7203,7 @@ function N.nm_pos_note(G, x)
     local list = {}
     for a, b, c in tostring(N.learned[k] or ''):gmatch('(%-?%d+),(%-?%d+),?(%-?%d*)') do list[#list + 1] = a .. ',' .. b .. ',' .. (c ~= '' and c or '0') end
     list[#list + 1] = string.format('%d,%d,%d', math.floor(x.x + 0.5), math.floor(x.y + 0.5), math.floor((tonumber(x.z) or 0) + 0.5))
-    while #list > 5 do table.remove(list, 1) end
+    while #list > 8 do table.remove(list, 1) end   -- v9.23: the last 8 sightings (was 5)
     N.learned[k] = table.concat(list, ';')
     pcall(save_learned)
     pcall(N.sync_nav_save)
@@ -7211,14 +7211,33 @@ function N.nm_pos_note(G, x)
     for _, s in ipairs(G.spots or {}) do if (s.x - x.x) ^ 2 + (s.y - x.y) ^ 2 < 400 then near = true end end
     dbg(string.format('farm: %s seen at (%.0f, %.0f) -- kept as its spot%s.', G.name, x.x, x.y, near and '' or ' (20y+ from the listed spots: added for the next aa farm)'))
 end
+-- v9.23 (Mark, 12-30 08:53: "it just found what I would think is a new spawn point or living
+-- position for Adze. Will that go into the DB so that it and other clients will check there for
+-- Adze now?"): it was kept -- "Adze seen at (-141, 475) -- kept as its spot (20y+ from the listed
+-- spots: added for the next aa farm)" -- but the next farm didn't add it: every sighting was
+-- AVERAGED into one point, (-115, 419), right on a listed spot. Now each place it was seen
+-- (sightings within 20y of each other count as one place) that is 20y+ from the listed spots
+-- is a spot of its own on the camp route (4 more at most, the most seen first)
 function N.nm_pos_spots(e)
     local k = 'nmpos:' .. tostring(e.zone) .. ':' .. e.name
-    local sx, sy, n = 0, 0, 0
-    for a, b in tostring(N.learned[k] or ''):gmatch('(%-?%d+),(%-?%d+)') do sx, sy, n = sx + tonumber(a), sy + tonumber(b), n + 1 end
-    if n == 0 then return end
-    local x, y = sx / n, sy / n
-    for _, s in ipairs(e.spots) do if (s.x - x) ^ 2 + (s.y - y) ^ 2 < 400 then return end end
-    e.spots[#e.spots + 1] = {x = math.floor(x + 0.5), y = math.floor(y + 0.5)}
+    local cl = {}
+    for a, b in tostring(N.learned[k] or ''):gmatch('(%-?%d+),(%-?%d+)') do
+        local x, y = tonumber(a), tonumber(b)
+        local hit
+        for _, c in ipairs(cl) do if (c.x - x) ^ 2 + (c.y - y) ^ 2 < 400 then hit = c; break end end
+        if hit then hit.x, hit.y, hit.n = (hit.x * hit.n + x) / (hit.n + 1), (hit.y * hit.n + y) / (hit.n + 1), hit.n + 1
+        else cl[#cl + 1] = {x = x, y = y, n = 1} end
+    end
+    table.sort(cl, function(p, q) return p.n > q.n end)
+    local added = 0
+    for _, c in ipairs(cl) do
+        local near = false
+        for _, s in ipairs(e.spots) do if (s.x - c.x) ^ 2 + (s.y - c.y) ^ 2 < 400 then near = true; break end end
+        if not near and added < 4 then
+            e.spots[#e.spots + 1] = {x = math.floor(c.x + 0.5), y = math.floor(c.y + 0.5)}
+            added = added + 1
+        end
+    end
 end
 -- v7.68 (Mark, 12-27: "we can add the time to NM spawn to the hearbeat, and of
 -- course when the spawn time is up we need to patrol to the NM spawn location,

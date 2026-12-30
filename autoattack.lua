@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.22'
+_addon.version  = '9.23'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18640,6 +18640,12 @@ v9.22 - NM kills kept, for Adze / Minhocao too (Mark, 12-30 08:33: "it tried to 
         watch), farm running or not. Also: purged nav spots stay purged -- the shipped
         aa_navdata.lua filled them back in at every load; they are kept as false now, and the
         release leaves them out of the shipped file.
+v9.23 - Where an NM was seen goes on its camp route (Mark, 12-30 08:53: "it just found what I
+        would think is a new spawn point or living position for Adze. Will that go into the DB
+        so that it and other clients will check there"): Adze at (-141, 475) was kept, but the
+        next farm averaged every sighting into one point on a listed spot. Now each place it
+        was seen 20y+ from the listed spots is a spot of its own on the route (4 more at most),
+        and the last 8 sightings are kept (was 5). They ship in aa_navdata.lua.
 ]]
 
 
