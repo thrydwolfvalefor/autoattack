@@ -3405,6 +3405,7 @@ windower.register_event('prerender', function()
     if N.pf_defend_tick then N.pf_defend_tick() end   -- v8.87: fight what attacks you in a pop farm
     if N.pf_opp_tick then N.pf_opp_tick() end   -- v8.92: a timed NM of the plan up nearby: it first
     if N.nmw_tick then N.nmw_tick() end   -- v9.15: NMs in sight: up / claimed / killed
+    if N.death_tick then N.death_tick() end   -- v9.24: KO'd: raise / home point, the farm again
     if os.clock() >= (N.LP_T or 0) then   -- v7.76: where you were last (the zone line you walk through)
         N.LP_T = os.clock() + 0.2   -- v7.82: 5 times a second, not every frame
         local mp = windower.ffxi.get_mob_by_target('me')
@@ -7217,7 +7218,7 @@ end
 -- spots: added for the next aa farm)" -- but the next farm didn't add it: every sighting was
 -- AVERAGED into one point, (-115, 419), right on a listed spot. Now each place it was seen
 -- (sightings within 20y of each other count as one place) that is 20y+ from the listed spots
--- is a spot of its own on the camp route (4 more at most, the most seen first)
+-- is a spot of its own on the camp route (20 more at most since v9.24, the most seen first)
 function N.nm_pos_spots(e)
     local k = 'nmpos:' .. tostring(e.zone) .. ':' .. e.name
     local cl = {}
@@ -7233,7 +7234,7 @@ function N.nm_pos_spots(e)
     for _, c in ipairs(cl) do
         local near = false
         for _, s in ipairs(e.spots) do if (s.x - c.x) ^ 2 + (s.y - c.y) ^ 2 < 400 then near = true; break end end
-        if not near and added < 4 then
+        if not near and added < 20 then   -- v9.24: 20 (was 4; Mark 12-30 08:59)
             e.spots[#e.spots + 1] = {x = math.floor(c.x + 0.5), y = math.floor(c.y + 0.5)}
             added = added + 1
         end
@@ -10533,6 +10534,10 @@ function N.pf_status(PF, reply)
     else
         reply('   now: ' .. tostring(PF.phase or 'starting') .. '.')
     end
+    do   -- v9.24: a camped NM's respawn
+        local left = cur and cur.k == 'camp' and N.pf_kill_left and N.pf_kill_left(cur)
+        if left then reply(string.format('   %s spawns in at least %d more min (about %s).', N.pops_pretty(cur.mob), math.max(1, math.floor(left / 60 + 0.5)), os.date('%H:%M', os.time() + left))) end
+    end
     if #okl > 0 or #miss > 0 then
         reply('   ' .. (#okl > 0 and ('have: ' .. table.concat(okl, ', ')) or 'have: none yet') .. (#miss > 0 and ('; to get: ' .. table.concat(miss, ', ')) or '') .. '.')
     end
@@ -10599,9 +10604,23 @@ function N.pf_farm(PF, start, until_fn)
     local F = N.RF
     if not F.on then return false, 'the farm did not start' end
     PF.rf = true
+    PF.kl_t = nil
     while PF.on and N.RF == F and F.on do
         coroutine.sleep(2)
         if until_fn and until_fn() then N.rf_stop('pop farm: got it'); break end
+        -- v9.24 (Mark, 12-30 09:00: "its messaging to the player on farming Adze right now doesn't say
+        -- anything about 'will spawn in at least 12 more minutes'"): camping a timed NM that was
+        -- killed: when it is back, said at the start and every 2 min
+        do
+            local cs = PF.cur_st
+            local left = cs and cs.k == 'camp' and N.pf_kill_left and N.pf_kill_left(cs)
+            if left and os.clock() >= (PF.kl_t or 0) then
+                PF.kl_t = os.clock() + 120
+                N.pf_say(PF, string.format('%s spawns in at least %d more min (about %s) -- killed at %s; camping its spots meanwhile.',
+                    N.pops_pretty(cs.mob), math.max(1, math.floor(left / 60 + 0.5)), os.date('%H:%M', os.time() + left),
+                    os.date('%H:%M', tonumber(N.used['@nmk:' .. N.pops_norm(cs.mob)]) or os.time())))
+            end
+        end
         if N.pf_vis_low(PF) then   -- v8.88
             N.pf_say(PF, 'visitant time is low -- leaving this step to top it up; back to it after.')
             N.rf_stop('pop farm: visitant time low'); break
@@ -17502,6 +17521,91 @@ function N.nmw_status(reply)
         end
     end
     if #parts > 0 then reply('   NMs seen here: ' .. table.concat(parts, '; ') .. '.') end
+end
+
+-- ===========================================================================
+-- v9.24 (Mark, 12-30 08:59: "when taking a death like what happened last night, can we make it
+-- choose 'go back to home point' instead of waiting an hour... and then can we have the farm
+-- continue, or restart?"): 06:46:36 KO'd by Tefenet -- the pop farm went on stepping while you lay
+-- there ("not walking yet: status 3", Trusts called, a watchdog restart) until the game's own
+-- home point an hour later. Now, KO'd:
+--   * the farm stops (what it was is kept);
+--   * a raise offered (Reraise, a Trust / player Raise: the game's raise menu) is taken;
+--   * else after nav.death_wait (20 s) "return to home point" is sent (packet 0x01A, action
+--     0x0B -- what the death menu sends), again every 15 s while you're still down;
+--   * up again (and the zone loaded): 10 s later the farm starts again (aa farm <the same>);
+--     in Abyssea that is the way back in (stones, Horst, the lockout) as usual.
+-- nav.death_home = false: none of this (wait for the menu yourself); nav.death_restart = false:
+-- the farm isn't started again.
+-- ===========================================================================
+N.DEATH = nil
+function N.death_send(cat)
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.id and me.index) then return false end
+    local ok = pcall(function()
+        packets.inject(packets.new('outgoing', 0x01A, {['Target'] = me.id, ['Target Index'] = me.index, ['Category'] = cat, ['Param'] = 0}))
+    end)
+    return ok
+end
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x0F9 or not N.DEATH or opt('death_home') == false then return end
+    local cat = data:byte(0x0A + 1)
+    if cat == 1 then N.DEATH.raise = os.clock() end   -- the raise menu is up
+end)
+function N.death_tick()
+    local now = os.clock()
+    if now < (N.DEATH_T or 0) then return end
+    N.DEATH_T = now + 1
+    if opt('death_home') == false then return end
+    local p = windower.ffxi.get_player()
+    if not p then return end
+    local D = N.DEATH
+    local dead = p.status == 2 or p.status == 3
+    if dead then
+        if not D then
+            D = {t = now, zone = zone_id()}
+            N.DEATH = D
+            local PF = N.PF
+            if PF and PF.on then
+                D.cmd = 'aa farm ' .. tostring(PF.q) .. (PF.want and (' ' .. tostring(PF.want)) or '')
+                D.label = PF.label
+                pcall(N.pf_stop, "you were KO'd")
+            elseif N.RF and N.RF.on then
+                pcall(N.rf_stop, "you were KO'd")
+            end
+            windower.add_to_chat(167, string.format("[AA] %s: KO'd -- %s.", my_name(),
+                opt('death_restart') == false and 'a raise is taken if offered, else home point' or
+                ('a raise is taken if offered, else home point; then ' .. (D.cmd or 'nothing to restart'))))
+            dbg('DEATH: KO\'d in ' .. tostring(zone_id()) .. (D.cmd and (' -- restart after: ' .. D.cmd) or ''))
+            return
+        end
+        if D.raise and now - D.raise >= 2 and not D.raised then
+            D.raised = now
+            if N.death_send(0x0D) then dbg('DEATH: raise taken.') end
+            return
+        end
+        local wait = tonumber(opt('death_wait')) or 20
+        if now - D.t >= wait and not (D.raise and now - D.raise < 15) and now - (D.hp_t or -99) >= 15 then
+            D.hp_t = now
+            D.hp_n = (D.hp_n or 0) + 1
+            if N.death_send(0x0B) then
+                dbg('DEATH: home point sent (' .. D.hp_n .. ').')
+                if D.hp_n == 1 then windower.add_to_chat(167, string.format('[AA] %s: no raise -- back to your home point.', my_name())) end
+            end
+        end
+        return
+    end
+    if not D then return end
+    -- up again: wait for the zone to settle, then the farm again
+    if p.status ~= 0 then return end
+    D.up = D.up or now
+    if now - D.up < 10 then return end
+    N.DEATH = nil
+    if D.cmd and opt('death_restart') ~= false then
+        windower.add_to_chat(167, string.format('[AA] %s: up again -- %s.', my_name(), D.cmd))
+        dbg('DEATH: up again -- ' .. D.cmd)
+        windower.send_command(D.cmd)
+    end
 end
 function N.vw_fight(V, mob, plain)
     V.fighting = true

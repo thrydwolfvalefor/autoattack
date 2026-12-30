@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.23'
+_addon.version  = '9.24'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18646,6 +18646,14 @@ v9.23 - Where an NM was seen goes on its camp route (Mark, 12-30 08:53: "it just
         next farm averaged every sighting into one point on a listed spot. Now each place it
         was seen 20y+ from the listed spots is a spot of its own on the route (4 more at most),
         and the last 8 sightings are kept (was 5). They ship in aa_navdata.lua.
+v9.24 - KO'd: raise or home point, then the farm again (Mark, 12-30 08:59: "can we make it choose
+        'go back to home point' instead of waiting an hour... and then can we have the farm
+        continue, or restart?"): the farm stops; a raise offered is taken; else after 20 s
+        (nav.death_wait) "return to home point" is sent; 10 s after you're up the farm starts
+        again with the same aa farm (nav.death_home / nav.death_restart = false: off). Also:
+        camping a killed timed NM says when it is back ("Adze spawns in at least 12 more min
+        (about 09:11)"), at the start and every 2 min, and in aa farm status; places an NM was
+        seen: up to 20 more camp spots (was 4).
 ]]
 
 
