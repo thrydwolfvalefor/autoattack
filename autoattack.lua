@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.14'
+_addon.version  = '9.15'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18583,6 +18583,16 @@ v9.13 - A loop under way needs only what is left of it (12-29 21:41: restarted w
 v9.14 - Farm status for outside apps (Mark, 12-29: "let's build bridge"): every 30 s while a
         pop farm is known, its status (the aa farm status lines) goes to
         data/remote/<you>_farm.txt -- the Bridge addon puts it in its status file.
+v9.15 - NMs watched (Mark, 12-29 22:25: "someone else just popped and killed abas ... it should
+        have known it was popped (not by the character), and then was claimed, and then
+        killed, and logged that timing"): every NM in sight (the pop farm's and every NM of
+        aa_nms.lua in the zone) is watched once a second -- up, claimed (by whom), killed
+        (when, by whom) -- one line each in data/nm_log/<zone>.txt. Someone else's NM of the
+        plan up: its step waits until it dies (other steps meanwhile); its kill time is kept
+        as for your own kills (a timed NM's respawn wait counts from it). aa farm status
+        lists the NMs seen. A ??? that takes nothing from a trade (the items still held) is
+        "did not answer": other steps meanwhile, back in 3 min -- not a failed step (22:18-
+        22:19: three such trades for Abas stopped the farm).
 ]]
 
 

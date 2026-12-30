@@ -3404,6 +3404,7 @@ windower.register_event('prerender', function()
     if N.move_tick then N.move_tick() end   -- v8.18: aa move target on while walking / farming
     if N.pf_defend_tick then N.pf_defend_tick() end   -- v8.87: fight what attacks you in a pop farm
     if N.pf_opp_tick then N.pf_opp_tick() end   -- v8.92: a timed NM of the plan up nearby: it first
+    if N.nmw_tick then N.nmw_tick() end   -- v9.15: NMs in sight: up / claimed / killed
     if os.clock() >= (N.LP_T or 0) then   -- v7.76: where you were last (the zone line you walk through)
         N.LP_T = os.clock() + 0.2   -- v7.82: 5 times a second, not every frame
         local mp = windower.ffxi.get_mob_by_target('me')
@@ -10492,6 +10493,7 @@ function N.pf_status(PF, reply)
         line = line .. string.format('; all %d: about %s', PF.want, N.pf_mins(eta + loop * math.max(0, PF.want - have - 1)))
     end
     reply(line .. '.')
+    if N.nmw_status then N.nmw_status(reply) end   -- v9.15
     return true
 end
 function N.pf_have(PF)
@@ -10684,6 +10686,7 @@ function N.pf_pop(PF, st)
             set_target(qm.index)
             coroutine.sleep(0.3)
             N.no_invis()   -- v8.28: no trade with Invisible on
+            do local it0 = N.pops_have(); PF.trade_n0 = {}; for _, i in ipairs(pop.items) do PF.trade_n0[i] = it0[i] and it0[i].n or 0 end end
             N.pf_trade(qm, stacks)
             dbg(string.format('pop farm: traded %d item%s to the ??? (%d) for %s.', #stacks, #stacks == 1 and '' or 's', qm.id, nm))
         else
@@ -10707,6 +10710,32 @@ function N.pf_pop(PF, st)
         end
         local t1 = os.clock()
         while PF.on and os.clock() - t1 < 12 and not up do coroutine.sleep(0.5); up = N.pf_mob(nm, 30) end
+        if not up and PF.on and PF.trade_n0 and #pop.items > 0 then
+            -- v9.15 (Mark, 12-29 22:25: "someone else just popped and killed abas"): 22:18-22:19
+            -- three trades of the Eft Egg, no answer, the egg still held -- "Abas did not pop"
+            -- three times and the farm stopped. A ??? that took nothing didn't answer (its NM is
+            -- up for someone, or just died): as for key-item ???s (v8.78), the other steps
+            -- meanwhile, back in 3 min, not a failed step
+            local it1, kept = N.pops_have(), true
+            for i, n0 in pairs(PF.trade_n0) do if (it1[i] and it1[i].n or 0) < n0 then kept = false end end
+            PF.trade_n0 = nil
+            if kept then
+                local up2 = N.pf_mob(nm, 80)
+                local who = up2 and (tonumber(up2.claim_id) or 0) ~= 0 and windower.ffxi.get_mob_by_id(up2.claim_id)
+                local w = N.nmw_get and N.nmw_get(nm)
+                PF.due = PF.due or {}
+                PF.due[st.nm] = os.clock() + 180
+                PF.rf = nil
+                N.rf_stop('pop farm: the ??? did not take the items')
+                if N.RP and not N.RP.restored and not N.RP.mob then N.rp_restore(N.RP, nm .. ' did not pop') end
+                N.pf_say(PF, string.format('the ??? for %s took nothing%s -- other steps meanwhile, back to try at about %s.', nm,
+                    up2 and string.format(' (%s is up%s)', nm, who and (' -- ' .. who.name .. ' has it') or '')
+                    or (w and w.dead and string.format(' (%s was just killed by %s at %s)', nm, w.by or 'someone', os.date('%H:%M', w.dead)))
+                    or ' (popped by someone else, or not back yet)', os.date('%H:%M', os.time() + 180)))
+                return true
+            end
+        end
+        PF.trade_n0 = nil
         if not up then
             PF.rf = nil
             N.rf_stop('pop farm: no pop')
@@ -17066,6 +17095,174 @@ function N.pf_opp_tick()
             end
         end
     end
+end
+
+-- ===========================================================================
+-- v9.15 (Mark, 12-29 22:25: "If AA is constantly aware of all MOBS in range, then it should
+-- have known it was popped (not by the character), and then was claimed, and then killed,
+-- and logged that timing ... lets increase the awareness of AA Farm to track all mobs within
+-- range for understanding of what is where, when, and killed when, for proper planning").
+-- Where every mob spawns / roams / respawns was learned already (mob learning, data/mobs/).
+-- New: the NMs -- the pop farm's NMs and every NM of aa_nms.lua in this zone -- are watched
+-- once a second: up (popped / spawned), claimed (by whom), killed (when, by whom). Each
+-- event goes to data/nm_log/<zone>.txt (one line, appended -- nothing kept in memory but
+-- the few NMs in sight). For the farm:
+--   * someone else's NM of the plan up: its step waits (other steps meanwhile) until it dies;
+--   * it died: its kill time is kept (@nmk:, as for your own kills) -- a timed NM's respawn
+--     wait counts from it, a pop NM's ??? is free again;
+--   * aa farm status says what was seen ("Abas: killed by Foo 22:17 (up 2 min)").
+-- A kill is "seen" when its HP hits 0, or it vanishes with you within 40y (in sight).
+-- ===========================================================================
+N.NMW = N.NMW or {zone = 0, ids = {}, recent = {}, t = 0}
+function N.nmw_names()
+    local z = zone_id()
+    local W = N.NMW
+    if W.names_z ~= z then   -- the zone's NMs from aa_nms.lua (read once per zone, names only)
+        W.names_z, W.znames = z, {}
+        local ok, list = pcall(function() local c = loadfile(windower.addon_path .. 'aa_nms.lua'); return c and c() end)
+        if ok and type(list) == 'table' then
+            for _, line in ipairs(list) do
+                local n, zz = tostring(line):match('^([^\t]+)\t(%d+)')
+                if n and tonumber(zz) == z then W.znames[N.pops_norm(n)] = n end
+            end
+        end
+        collectgarbage('step', 200)
+    end
+    local plan = {}
+    local P = N.PF and N.PF.P
+    if P then
+        for _, e in ipairs(P.nm or {}) do plan[N.pops_norm(e.name)] = e.name end
+        for _, d in ipairs(P.drop or {}) do if d.nm then plan[N.pops_norm(d.name)] = d.name end end
+    end
+    return W.znames, plan
+end
+function N.nmw_ours()
+    local o = {}
+    local pt = windower.ffxi.get_party() or {}
+    for _, k in ipairs({'p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'a10', 'a11', 'a12', 'a13', 'a14', 'a15', 'a20', 'a21', 'a22', 'a23', 'a24', 'a25'}) do
+        local m = pt[k] and pt[k].mob
+        if m and m.id then o[m.id] = true; if m.pet_index then local pm = windower.ffxi.get_mob_by_index(m.pet_index); if pm then o[pm.id] = true end end end
+    end
+    return o
+end
+function N.nmw_log(rec, ev, who)
+    local W = N.NMW
+    local line = string.format('%s\t%s\t%d\t%s\t%s\t%d,%d', os.date('%Y-%m-%d %H:%M:%S'), rec.name, rec.id, ev, who or '', math.floor((rec.x or 0) + 0.5), math.floor((rec.y or 0) + 0.5))
+    local dir = windower.addon_path .. 'data/nm_log/'
+    if not W.dir_ok then
+        W.dir_ok = true
+        if windower.create_dir and not (windower.dir_exists and windower.dir_exists(dir)) then pcall(windower.create_dir, dir) end
+    end
+    local f = io.open(dir .. tostring(W.zone) .. '.txt', 'a')
+    if f then f:write(line .. '\n'); f:close() end
+    dbg('NM WATCH: ' .. line)
+end
+function N.nmw_get(name)   -- the latest seen of an NM: {up=, claim=, by=, dead=, mine=}
+    return N.NMW.recent[N.pops_norm(name)]
+end
+function N.nmw_tick()
+    local now = os.clock()
+    local W = N.NMW
+    if now < (W.t or 0) then return end
+    W.t = now + 1
+    local z = zone_id()
+    if W.zone ~= z then W.zone, W.ids, W.recent = z, {}, {} end
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x) then return end
+    local znames, plan = N.nmw_names()
+    if not (next(znames) or next(plan)) then return end
+    local ours = N.nmw_ours()
+    local PF = N.PF
+    local seen = {}
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and x.id and x.name and x.x then
+            local nn = N.pops_norm(x.name)
+            local pname = plan[nn]
+            if pname or znames[nn] then
+                local r = W.ids[x.id]
+                if (x.hpp or 0) > 0 then
+                    seen[x.id] = true
+                    if not r then
+                        r = {id = x.id, name = x.name, nn = nn, up = os.time(), claim = 0, plan = pname}
+                        W.ids[x.id] = r
+                        r.x, r.y = x.x, x.y
+                        N.nmw_log(r, 'up', (x.claim_id or 0) ~= 0 and 'claimed' or 'unclaimed')
+                        W.recent[nn] = {up = r.up, id = x.id}
+                    end
+                    r.x, r.y, r.hpp, r.seen = x.x, x.y, x.hpp, now
+                    r.d = math.sqrt((x.x - me.x) ^ 2 + (x.y - me.y) ^ 2)
+                    local c = tonumber(x.claim_id) or 0
+                    if c ~= r.claim then
+                        r.claim = c
+                        if c ~= 0 then
+                            local cm = windower.ffxi.get_mob_by_id(c)
+                            r.by, r.mine = cm and cm.name or tostring(c), ours[c] or false
+                            N.nmw_log(r, 'claimed', r.by .. (r.mine and ' (you/party)' or ''))
+                            local rc = W.recent[nn] or {}
+                            rc.claim, rc.by, rc.mine, rc.dead = os.time(), r.by, r.mine, nil
+                            W.recent[nn] = rc
+                            if pname and not r.mine and PF and PF.on then
+                                N.pf_say(PF, string.format('%s is up and %s has it (%dy away) -- its step waits until it dies; other steps meanwhile.', N.pops_pretty(pname), r.by, math.floor(r.d + 0.5)))
+                            end
+                        end
+                    end
+                    if pname and r.claim ~= 0 and not r.mine and PF and PF.on then   -- someone else's: its step waits
+                        PF.due = PF.due or {}
+                        PF.due[pname] = os.clock() + 120
+                    end
+                elseif r and not r.dead then
+                    r.dead = true
+                    N.nmw_dead(r, ours)
+                end
+            end
+        end
+    end
+    for id, r in pairs(W.ids) do
+        if not seen[id] and not r.dead then
+            if (r.d or 99) <= 40 and now - (r.seen or 0) < 5 then   -- vanished in sight: killed
+                r.dead = true
+                N.nmw_dead(r, ours)
+            elseif now - (r.seen or 0) > 600 then
+                W.ids[id] = nil   -- out of sight 10 min: let go
+            end
+        elseif r.dead and now - (r.seen or 0) > 60 then
+            W.ids[id] = nil
+        end
+    end
+end
+function N.nmw_dead(r, ours)
+    local W = N.NMW
+    local t = os.time()
+    local by = r.by or 'unknown'
+    N.nmw_log(r, 'killed', by .. (r.mine and ' (you/party)' or '') .. string.format(' up %ds', t - (r.up or t)))
+    local rc = W.recent[r.nn] or {}
+    rc.dead, rc.by, rc.mine, rc.upfor = t, by, r.mine, t - (r.up or t)
+    W.recent[r.nn] = rc
+    local PF = N.PF
+    if not (r.plan and PF and PF.P and N.used) then return end
+    -- as the chat line does for your own kills (v8.98): the kill time kept on disk
+    local k = '@nmk:' .. r.nn
+    if t - (tonumber(N.used[k]) or 0) > 60 then N.used[k] = t; pcall(save_char) end
+    if PF.due then for kk in pairs(PF.due) do if N.pops_norm(kk) == r.nn then PF.due[kk] = nil end end end
+    if PF.on and not r.mine then
+        N.pf_say(PF, string.format('%s was killed by %s at %s (it was up %s) -- kept for planning; its step is worked out again.',
+            N.pops_pretty(r.plan), by, os.date('%H:%M', t), N.pf_mins(rc.upfor)))
+    end
+end
+function N.nmw_status(reply)
+    local W = N.NMW
+    local parts = {}
+    for nn, rc in pairs(W.recent or {}) do
+        local nm = (W.znames and W.znames[nn]) or nn
+        if rc.dead then
+            parts[#parts + 1] = string.format('%s killed %s by %s', N.pops_pretty(nm), os.date('%H:%M', rc.dead), rc.mine and 'you' or tostring(rc.by))
+        elseif rc.claim then
+            parts[#parts + 1] = string.format('%s up, %s has it (since %s)', N.pops_pretty(nm), rc.mine and 'you' or tostring(rc.by), os.date('%H:%M', rc.claim))
+        elseif rc.up then
+            parts[#parts + 1] = string.format('%s up, unclaimed (since %s)', N.pops_pretty(nm), os.date('%H:%M', rc.up))
+        end
+    end
+    if #parts > 0 then reply('   NMs seen here: ' .. table.concat(parts, '; ') .. '.') end
 end
 function N.vw_fight(V, mob, plain)
     V.fighting = true
