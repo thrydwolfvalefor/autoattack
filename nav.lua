@@ -10543,7 +10543,26 @@ function N.pf_farm(PF, start, until_fn)
             N.pf_say(PF, 'visitant time is low -- leaving this step to top it up; back to it after.')
             N.rf_stop('pop farm: visitant time low'); break
         end
+        -- v9.13 (12-29 21:28-21:40: the Alectryon step stood 12+ min, no walk, no word): not moving
+        -- 3y and not fighting for 3 min (waiting at a respawn spot aside) -> what it waited on
+        -- goes to the log, and the step starts again
+        local wm, pl = windower.ffxi.get_mob_by_target('me'), windower.ffxi.get_player()
+        if wm and wm.x and pl then
+            local now = os.clock()
+            local W = PF.wd
+            if not W or (wm.x - W.x) ^ 2 + (wm.y - W.y) ^ 2 > 9 or pl.status == 1 or F.hold or N.DEFEND or N.TRAIL_PAUSE then
+                PF.wd = {x = wm.x, y = wm.y, t = now}
+            elseif now - W.t > 180 then
+                dbg(string.format('pop farm watchdog: %s stood 3 min at (%.0f, %.0f) -- approach %s (leg %s of %s), hold %s, rejoin %s, seek %s, busy since %s, running %s, defend %s, status %s.',
+                    tostring(F.name), wm.x, wm.y, tostring(F.approach ~= nil), tostring(F.ap_i), tostring(F.approach and #F.approach), tostring(F.hold ~= nil),
+                    tostring(F.rejoin), tostring(F.seek_t), tostring(F.busy_t and math.floor(now - F.busy_t)), tostring(F.running), tostring(N.DEFEND), tostring(pl.status)))
+                N.pf_say(PF, 'this step has stood still for 3 min -- starting it again.')
+                PF.wd = nil
+                N.rf_stop('pop farm: stood still 3 min'); break
+            end
+        end
     end
+    PF.wd = nil
     PF.rf = nil
     return PF.on
 end
@@ -11766,6 +11785,21 @@ function N.aby_prep(PF, st)
         PF.loop_have, PF.loop_start = PF.have, os.clock()
     end
     local need = math.max((tonumber(opt('aby_loop_min')) or 45) * 60, PF.loop_secs or 0)
+    -- v9.13 (12-29 21:41: restarted with 3 of 4 key items held -- 2 steps left, ~8 min -- and 0
+    -- stones, the farm warped out for stones because "a loop takes about 45"): a loop already
+    -- under way needs only what is left of it (each step's usual time, 4 min for one never
+    -- timed) + 5 min
+    if boundary and PF.P then
+        local _, it, ki = N.pf_have(PF)
+        local _, _, lft = N.pops_plan(PF.P, PF.q, it, ki, PF.only)
+        local _, _, full = N.pops_plan(PF.P, PF.q, {}, {}, PF.only)
+        if lft and full and #lft < #full then
+            local eta = 0
+            for _, s in ipairs(lft) do eta = eta + (N.pf_step_avg(s) or 240) end
+            need = eta + 300
+            dbg(string.format('visitant: a loop under way -- %d of %d steps left, about %d min to finish it.', #lft, #full, math.floor(eta / 60)))
+        end
+    end
     local vmin = (tonumber(opt('aby_vis_min')) or 15) * 60   -- v8.88: was 10 min
     if left and ((boundary and left < need) or left < vmin) then
         N.pf_say(PF, string.format('visitant status: %d min left, a loop takes about %d -- %s.', math.floor(left / 60), math.floor(need / 60),

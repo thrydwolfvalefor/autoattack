@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.12'
+_addon.version  = '9.13'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18574,6 +18574,12 @@ v9.11 - Remote inbox (Mark, 12-29: "Can we build some integration where Claude c
 v9.12 - A step left for a timed NM in sight isn't a failure (12-29 20:25: "step did not work:
         stopped on the way" right after "Minhocao is up ... going for it now"; three of
         those in a row would have stopped the farm).
+v9.13 - A loop under way needs only what is left of it (12-29 21:41: restarted with 3 of 4
+        key items held and 0 stones, the farm warped out for stones -- "a loop takes about
+        45" -- with ~8 min of the loop left): the visitant time wanted is the time to finish
+        the loop's remaining steps + 5 min. Also: a pop farm step that stands still for 3
+        min (not moving, not fighting, not waiting at a respawn spot) logs what it waited
+        on and starts again (21:28: the Alectryon step stood 12+ min without a word).
 ]]
 
 
