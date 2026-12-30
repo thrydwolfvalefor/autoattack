@@ -3406,6 +3406,7 @@ windower.register_event('prerender', function()
     if N.pf_opp_tick then N.pf_opp_tick() end   -- v8.92: a timed NM of the plan up nearby: it first
     if N.nmw_tick then N.nmw_tick() end   -- v9.15: NMs in sight: up / claimed / killed
     if N.death_tick then N.death_tick() end   -- v9.24: KO'd: raise / home point, the farm again
+    if N.camp_tick then N.camp_tick() end   -- v9.28: mob camps learned (aa farm tomb)
     if os.clock() >= (N.LP_T or 0) then   -- v7.76: where you were last (the zone line you walk through)
         N.LP_T = os.clock() + 0.2   -- v7.82: 5 times a second, not every frame
         local mp = windower.ffxi.get_mob_by_target('me')
@@ -15715,6 +15716,258 @@ function N.fb_stall(F)
 end
 
 -- ===========================================================================
+-- v9.28 (Mark, 12-30 11:01 / 11:13): aa farm tomb -- Master Level camps in King Ranperre's Tomb
+-- (190), the Locus Dire Bats downstairs ("these bats don't aggr or link"). The party's leader
+-- (who sends it) syncs to the party member with the lowest Master Level, takes the party down
+-- (/p aa nav king1: book, ???, downstairs), looks for a camp nobody is on, takes the party to its
+-- middle (/p aa nav #n190:x:y) and starts the fight with aa fight (again until all are on).
+-- Camps are learned as you pass: the bats of one camp up within 15y of each other ->
+-- camp:<zone>:<mob> in nav_learned (shipped). A camp is open when 2+ of its bats are up, none
+-- claimed by anyone outside the party, and no player outside the party within 20y of it.
+--   aa farm tomb          the farm        aa farm tomb scan   what the camps in sight look like
+--   aa farm tomb camps    the camps known  nav.camp_mobs = "Locus Dire Bat" (others: "A, B")
+-- ===========================================================================
+N.PML = N.PML or {}   -- party Master Levels, by name (0x0DD)
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x0DD then return end
+    local ok, p = pcall(packets.parse, 'incoming', data)
+    if ok and p and p.Name and p.Name ~= '' and p['Master Level'] then N.PML[p.Name] = tonumber(p['Master Level']) end
+end)
+function N.tb_party()   -- players in the party, in this zone: {name, id, ml}
+    local out, pt = {}, windower.ffxi.get_party() or {}
+    for _, k in ipairs({'p0', 'p1', 'p2', 'p3', 'p4', 'p5'}) do
+        local m = pt[k]
+        if m and m.name and (not m.mob or m.mob.spawn_type == 13 or m.mob.spawn_type == 1 or k == 'p0') and not (m.mob and m.mob.is_npc) then
+            local ml = N.PML[m.name]
+            if k == 'p0' and not ml then local pl = windower.ffxi.get_player(); ml = pl and tonumber(rawget(pl, 'master_level') or nil) end
+            out[#out + 1] = {name = m.name, id = m.mob and m.mob.id, ml = ml, zone = m.zone, mob = m.mob}
+        end
+    end
+    return out
+end
+function N.camp_names()
+    local s = tostring(opt('camp_mobs') or 'Locus Dire Bat')
+    local t = {}
+    for n in s:gmatch('[^,]+') do t[#t + 1] = (n:gsub('^%s+', ''):gsub('%s+$', '')) end
+    return t
+end
+function N.camps(z, name)
+    local out = {}
+    for x, y, n in tostring(N.learned and N.learned['camp:' .. z .. ':' .. name] or ''):gmatch('(%-?[%d.]+),(%-?[%d.]+),(%d+)') do
+        out[#out + 1] = {x = tonumber(x), y = tonumber(y), n = tonumber(n)}
+    end
+    return out
+end
+function N.camps_save(z, name, list)
+    local t = {}
+    for _, c in ipairs(list) do t[#t + 1] = string.format('%d,%d,%d', math.floor(c.x + 0.5), math.floor(c.y + 0.5), c.n) end
+    N.learned['camp:' .. z .. ':' .. name] = table.concat(t, ';')
+    pcall(save_learned)
+end
+-- learning, every 3 s: the named mobs up in sight, bunched (15y)
+function N.camp_tick()
+    local now = os.clock()
+    if now < (N.CAMP_T or 0) or not N.learned then return end
+    N.CAMP_T = now + 3
+    local z = zone_id()
+    local want = {}
+    for _, n in ipairs(N.camp_names()) do want[n] = true end
+    local by = {}
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and want[x.name] and (x.hpp or 0) > 0 and x.x then
+            by[x.name] = by[x.name] or {}
+            table.insert(by[x.name], {x = x.x, y = x.y})
+        end
+    end
+    for name, pts in pairs(by) do
+        local groups = {}
+        for _, p in ipairs(pts) do
+            local into
+            for _, g in ipairs(groups) do
+                for _, q in ipairs(g) do if (p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 <= 225 then into = g; break end end
+                if into then break end
+            end
+            if into then into[#into + 1] = p else groups[#groups + 1] = {p} end
+        end
+        local list, changed = N.camps(z, name), false
+        for _, g in ipairs(groups) do
+            if #g >= 2 then
+                local cx, cy = 0, 0
+                for _, p in ipairs(g) do cx, cy = cx + p.x, cy + p.y end
+                cx, cy = cx / #g, cy / #g
+                local hit
+                for _, c in ipairs(list) do if (c.x - cx) ^ 2 + (c.y - cy) ^ 2 <= 400 then hit = c; break end end
+                if hit then
+                    if #g >= hit.n then
+                        if math.abs(hit.x - cx) > 1 or math.abs(hit.y - cy) > 1 or #g > hit.n then
+                            hit.x, hit.y, hit.n, changed = (hit.x + cx) / 2, (hit.y + cy) / 2, #g, true
+                        end
+                    end
+                else
+                    list[#list + 1] = {x = cx, y = cy, n = #g}
+                    changed = true
+                    dbg(string.format('camp: %s -- a camp of %d at (%.0f, %.0f) learned (%s, %d known).', name, #g, cx, cy, zname(z), #list))
+                    windower.add_to_chat(207, string.format('[AA] %s: %s camp of %d at (%d, %d) learned -- %d known here.', my_name(), name, #g, math.floor(cx + 0.5), math.floor(cy + 0.5), #list))
+                end
+            end
+        end
+        if changed then N.camps_save(z, name, list) end
+    end
+end
+-- a camp seen from here: 'open', 'taken', 'empty' or 'far' (out of sight), and why
+function N.camp_eval(c, name, ours)
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x) then return 'far', '' end
+    local d = math.sqrt((c.x - me.x) ^ 2 + (c.y - me.y) ^ 2)
+    if d > 45 then return 'far', string.format('%dy away', math.floor(d + 0.5)) end
+    ours = ours or {}
+    local up, claimed, pcs = 0, 0, {}
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.x and (x.x - c.x) ^ 2 + (x.y - c.y) ^ 2 <= 400 then
+            if x.spawn_type == 16 and x.name == name and (x.hpp or 0) > 0 then
+                up = up + 1
+                local cl = tonumber(x.claim_id) or 0
+                if cl ~= 0 and not ours[cl] then claimed = claimed + 1 end
+            elseif (x.spawn_type == 1 or x.spawn_type == 13) and not ours[x.id] and x.id ~= me.id and x.name ~= my_name() then
+                pcs[#pcs + 1] = x.name
+            end
+        end
+    end
+    if #pcs > 0 then return 'taken', 'players there: ' .. table.concat(pcs, ', ') end
+    if claimed > 0 then return 'taken', claimed .. ' bats claimed by someone else' end
+    if up >= 2 then return 'open', up .. ' up' end
+    return 'empty', up .. ' up'
+end
+function N.tb_ours()
+    local o = N.nmw_ours and N.nmw_ours() or {}
+    return o
+end
+function N.tb_down()   -- downstairs in the tomb (the bat floor)
+    local m = windower.ffxi.get_mob_by_target('me')
+    return zone_id() == 190 and m and m.x and m.y <= -110 and (m.z or 0) >= 3
+end
+function N.tb_scan(reply)
+    local z, name = zone_id(), N.camp_names()[1]
+    local list = N.camps(z, name)
+    if #list == 0 then return reply(string.format('%s: no %s camps known in %s yet -- walk past them with AA on and they are learned.', my_name(), name, zname(z))) end
+    local ours = N.tb_ours()
+    for i, c in ipairs(list) do
+        local st, why = N.camp_eval(c, name, ours)
+        reply(string.format('%s: camp %d (%d, %d), %d bats -- %s%s.', my_name(), i, math.floor(c.x + 0.5), math.floor(c.y + 0.5), c.n, st, why ~= '' and (' (' .. why .. ')') or ''))
+    end
+end
+N.TB = N.TB or {on = false}
+-- a party line: said in party chat (the others' AA run it) and run here too
+function N.tb_prun(s) if aa_party_run then aa_party_run(s) else send(s) end end
+function N.tb_say(s) local T = N.TB; if T.reply then T.reply(my_name() .. ': ' .. s) else windower.add_to_chat(207, '[AA] ' .. my_name() .. ': ' .. s) end end
+function N.tb_loop(T)
+    local name = N.camp_names()[1]
+    -- 1. the sync: the lowest Master Level in the party
+    local low
+    for _, m in ipairs(N.tb_party()) do if m.ml and (not low or m.ml < low.ml) then low = m end end
+    if low and #N.tb_party() > 1 then
+        N.tb_say(string.format('Level Sync to %s (Master Level %d, the lowest).', low.name, low.ml))
+        send('aa sync ' .. low.name)
+        coroutine.sleep(4)
+    elseif #N.tb_party() > 1 then
+        N.tb_say('no Master Levels known for the party yet -- no sync (aa sync <name> by hand).')
+    end
+    -- 2. down to the bats
+    if not N.tb_down() then
+        N.tb_say('taking the party down: aa nav king1 (book, ???, downstairs).')
+        N.tb_prun('aa nav king1')
+        local t0 = os.clock()
+        while T.on and N.TB == T and not N.tb_down() and os.clock() - t0 < 900 do coroutine.sleep(2) end
+        if not N.tb_down() then N.tb_say('not downstairs after 15 min -- stopped.'); T.on = false; return end
+        coroutine.sleep(3)
+    end
+    -- 3. camps: the nearest one nobody is on
+    while T.on and N.TB == T do
+        local list = N.camps(190, name)
+        if #list == 0 then
+            N.tb_say('no camps known yet -- walk past the bats once with AA on (they are learned as you go). Stopped.')
+            T.on = false; return
+        end
+        local me = windower.ffxi.get_mob_by_target('me')
+        table.sort(list, function(a, b) return (a.x - me.x) ^ 2 + (a.y - me.y) ^ 2 < (b.x - me.x) ^ 2 + (b.y - me.y) ^ 2 end)
+        local pick
+        for i, c in ipairs(list) do
+            if not (T.skip[i .. ''] and os.clock() < T.skip[i .. '']) and not (T.bad[string.format('%d,%d', c.x, c.y)] and os.clock() < T.bad[string.format('%d,%d', c.x, c.y)]) then
+                T.phase = string.format('looking at the camp at (%d, %d)', math.floor(c.x + 0.5), math.floor(c.y + 0.5))
+                local st, why = N.camp_eval(c, name, N.tb_ours())
+                if st == 'far' then
+                    N.tb_prun(string.format('aa nav #n190:%d:%d:camp', math.floor(c.x + 0.5), math.floor(c.y + 0.5)))
+                    local t0 = os.clock()
+                    repeat coroutine.sleep(1); st, why = N.camp_eval(c, name, N.tb_ours()) until st ~= 'far' or os.clock() - t0 > 120 or not T.on
+                end
+                if st == 'open' then pick = c; break end
+                N.tb_say(string.format('camp at (%d, %d): %s (%s) -- the next one.', math.floor(c.x + 0.5), math.floor(c.y + 0.5), st, why))
+                T.bad[string.format('%d,%d', c.x, c.y)] = os.clock() + (st == 'taken' and 300 or 120)
+            end
+            if not T.on then return end
+        end
+        if not pick then
+            T.phase = 'every camp taken -- looking again in 1 min'
+            N.tb_say('no open camp right now -- looking again in a minute.')
+            coroutine.sleep(60)
+        else
+            -- 4. the party to its middle; the fight
+            local cx, cy = math.floor(pick.x + 0.5), math.floor(pick.y + 0.5)
+            N.tb_say(string.format('camp at (%d, %d) is free -- the party to its middle, then aa fight.', cx, cy))
+            N.tb_prun(string.format('aa nav #n190:%d:%d:camp', cx, cy))
+            local t0 = os.clock()
+            while T.on and os.clock() - t0 < 60 do
+                local m = windower.ffxi.get_mob_by_target('me')
+                if m and (m.x - cx) ^ 2 + (m.y - cy) ^ 2 < 9 then break end
+                coroutine.sleep(1)
+            end
+            T.phase = string.format('fighting at the camp at (%d, %d)', cx, cy)
+            local quiet_t = os.clock()
+            local next_fight = 0
+            while T.on and N.TB == T do
+                -- everyone on: aa fight again until all are
+                local all = true
+                for _, m in ipairs(N.tb_party()) do
+                    if m.mob and m.mob.status ~= 1 and m.zone == 190 then all = false end
+                end
+                if not all and os.clock() >= next_fight then N.tb_prun('aa fight'); next_fight = os.clock() + 20 end
+                local st, why = N.camp_eval(pick, name, N.tb_ours())
+                if st == 'taken' then
+                    N.tb_say('the camp is not ours any more (' .. why .. ') -- the next one.')
+                    T.bad[string.format('%d,%d', pick.x, pick.y)] = os.clock() + 600
+                    break
+                end
+                if st == 'open' then quiet_t = os.clock() end
+                if os.clock() - quiet_t > 240 then
+                    N.tb_say('no bats here for 4 min -- the next camp.')
+                    T.bad[string.format('%d,%d', pick.x, pick.y)] = os.clock() + 300
+                    break
+                end
+                coroutine.sleep(3)
+            end
+            if T.on then N.tb_prun('aa stop'); coroutine.sleep(3) end
+        end
+    end
+end
+function N.tb_command(words, reply)
+    local w = (words[2] or ''):lower()
+    if w == 'scan' then return N.tb_scan(reply) end
+    if w == 'camps' then
+        local name = N.camp_names()[1]
+        local l = N.camps(190, name)
+        reply(string.format('%s: %d %s camp%s known in King Ranperre\'s Tomb.', my_name(), #l, name, #l == 1 and '' or 's'))
+        for i, c in ipairs(l) do reply(string.format('   %d. (%d, %d) -- %d seen together', i, math.floor(c.x + 0.5), math.floor(c.y + 0.5), c.n)) end
+        return
+    end
+    if w == 'stop' or w == 'off' then N.TB.on = false; return reply(my_name() .. ': farm tomb stopped.') end
+    if N.TB.on then return reply(my_name() .. ': farm tomb is running (' .. tostring(N.TB.phase or '?') .. ') -- aa farm tomb stop.') end
+    local T = {on = true, reply = reply, skip = {}, bad = {}, t0 = os.clock()}
+    N.TB = T
+    reply(my_name() .. ': farm tomb -- you lead: sync to the lowest Master Level, down to the bats, the first free camp, aa fight. aa farm tomb stop ends it.')
+    coroutine.schedule(function() N.tb_loop(T) end, 0)
+end
+
+-- ===========================================================================
 -- v6.91: aa farm <route> (Mark, 12-26: "i need a farm [route] function where
 -- the LUA script has the player go back and forth on a route, looking for
 -- mobs on a whitelist, and then attacking them when found, then going back to
@@ -18530,6 +18783,8 @@ function aa_farm_command(ctx, words, reply)
         return
     end
     if (a == 'status' or a == 'st') and N.FB and N.FB.on then return N.fb_status(reply) end   -- v9.26
+    if a == 'tomb' then return N.tb_command(words, reply) end   -- v9.28
+    if a == 'stop' and N.TB and N.TB.on then N.TB.on = false end   -- v9.28
     if a == 'totals' or a == 'total' or a == 'kills' then   -- v9.26
         local w2, nm, num = (words[2] or ''):lower(), nil, nil
         if w2 == 'set' then

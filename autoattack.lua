@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.27'
+_addon.version  = '9.28'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18673,6 +18673,15 @@ v9.27 - Mob farms go where the mob is thickest (Mark, 12-30 09:48: "go to the la
         spot with the most others within 50y is the heart; the spots within 70y of it
         (nav.farm_core_r) are the route when they are 4+ and a third of all or more; the route
         starts there. aa farm <mob> all (or nav.farm_core = false): every spot.
+v9.28 - aa farm tomb (Mark, 12-30 11:01: "a command for Farm Tomb ... find a group of 4 bats there
+        in the tomb that are not taken ... Leader should be the character sending the command.
+        Sync should be the lowest ML. All players follow leader through the tomb"): the leader
+        syncs to the lowest Master Level in the party (from the party packets), takes the party
+        down (/p aa nav king1), looks for a free camp (2+ bats up, none claimed outside the party,
+        no other player within 20y), takes the party to its middle and runs aa fight until all
+        are on; a camp someone takes, or with no bats for 4 min: the next one. Camps of Locus
+        Dire Bats (nav.camp_mobs) are learned as you pass and ship. aa farm tomb scan | camps |
+        stop.
 ]]
 
 
