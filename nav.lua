@@ -11323,7 +11323,72 @@ windower.register_event('incoming text', function(original)
     N.ABS_HOLD, N.ABS_MOB = os.clock() + 7, L.id
     windower.add_to_chat(207, string.format('[AA] %s: learned -- after %s, %s heals from your damage; weapon skills held through it from now on.', my_name(), L.move, L.name))
 end)
+-- ===========================================================================
+-- v9.19 (Mark, 12-30 07:57: "find out why Shadow died in abyssea, see if there is a fix"):
+-- 06:46:35 "[Tefenet] Mortal Blast" readied, 06:46:36 "Shadowhammer was defeated by Tefenet" --
+-- at full HP. Mortal Blast is a gaze: instant KO for whoever faces Tefenet; turning around
+-- avoids it (the first one in 23 Tefenet fights). Now: a mob that is your target or is on you
+-- (25y) readies a gaze move -> AA stops running and turns its back to it until the move goes
+-- off (6 s at most), weapon skills held, AA's own facing (and "Unable to see" re-facing)
+-- held; then it faces the mob again. Gaze moves: N.GAZE_MOVES (shipped) + learned
+-- gaze:<move> = true (nav_learned). nav.gaze_turn = false: off.
+-- ===========================================================================
+N.GAZE_MOVES = {['Mortal Blast'] = true, ['Blink of Peril'] = true, ['Chaotic Eye'] = true, ['Mortal Ray'] = true,
+                ['Petro Eyes'] = true, ['Blank Gaze'] = true, ['Baleful Gaze'] = true, ['Death Gaze'] = true}
+N.GAZE_UNTIL, N.GAZE_MOB = 0, nil
+function aa_gaze_hold() return os.clock() < (N.GAZE_UNTIL or 0) end
+function N.is_gaze(mv)
+    return mv and (N.GAZE_MOVES[mv] or (N.learned and N.learned['gaze:' .. mv])) and true or false
+end
+function N.gaze_turn(mob_id, secs)
+    N.GAZE_UNTIL, N.GAZE_MOB = os.clock() + secs, mob_id
+    if N.GAZE_BUSY then return end
+    N.GAZE_BUSY = true
+    coroutine.schedule(function()
+        windower.ffxi.run(false)
+        local m
+        while os.clock() < (N.GAZE_UNTIL or 0) do
+            local me = windower.ffxi.get_mob_by_target('me')
+            m = windower.ffxi.get_mob_by_id(N.GAZE_MOB)
+            if not (m and me and m.x and me.x) or (m.hpp or 0) <= 0 or (me.hpp or 0) <= 0 then break end
+            windower.ffxi.turn(-math.atan2(m.y - me.y, m.x - me.x) + math.pi)
+            coroutine.sleep(0.15)
+        end
+        N.GAZE_UNTIL, N.GAZE_BUSY = 0, nil
+        local me = windower.ffxi.get_mob_by_target('me')
+        m = windower.ffxi.get_mob_by_id(N.GAZE_MOB)
+        if m and me and m.x and me.x and (m.hpp or 0) > 0 then windower.ffxi.turn(-math.atan2(m.y - me.y, m.x - me.x)) end
+    end, 0)
+end
+windower.register_event('action', function(act)
+    if type(act) ~= 'table' or not act.actor_id or opt('gaze_turn') == false then return end
+    local cat = act.category
+    if cat ~= 7 and cat ~= 11 then return end
+    if cat == 11 and act.actor_id == N.GAZE_MOB and aa_gaze_hold() then   -- it went off: face back in a moment
+        N.GAZE_UNTIL = math.min(N.GAZE_UNTIL, os.clock() + 0.6)
+        return
+    end
+    if cat ~= 7 then return end
+    if tonumber(act.param) == 28787 then   -- interrupted
+        if act.actor_id == N.GAZE_MOB then N.GAZE_UNTIL = 0 end
+        return
+    end
+    local a1 = act.targets and act.targets[1] and act.targets[1].actions and act.targets[1].actions[1]
+    local mv = aa_mab and aa_mab(a1 and a1.param)
+    if not N.is_gaze(mv) then return end
+    local me = windower.ffxi.get_mob_by_target('me')
+    local mob = windower.ffxi.get_mob_by_id(act.actor_id)
+    if not (me and mob and me.x and mob.x) or mob.spawn_type ~= 16 then return end
+    local t = windower.ffxi.get_mob_by_target('t')
+    local on_me = act.targets[1] and act.targets[1].id == me.id
+    local d = math.sqrt((mob.x - me.x) ^ 2 + (mob.y - me.y) ^ 2)
+    if not ((t and t.id == mob.id) or (on_me and d <= 25)) then return end
+    N.gaze_turn(mob.id, 6)
+    windower.add_to_chat(207, string.format('[AA] %s: %s readies %s (gaze) -- turning away until it is over.', my_name(), mob.name, mv))
+    dbg(string.format('GAZE: %s readies %s (%.1fy) -- back turned.', mob.name, mv, d))
+end)
 function aa_ws_hold()
+    if aa_gaze_hold() then return true end   -- v9.19: back turned to a gaze
     if os.clock() >= (N.ABS_HOLD or 0) then return false end
     local t = windower.ffxi.get_mob_by_target('t')
     return t ~= nil and t.id == N.ABS_MOB

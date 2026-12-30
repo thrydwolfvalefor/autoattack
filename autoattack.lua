@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.18'
+_addon.version  = '9.19'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -1645,6 +1645,7 @@ end
 -- Turn toward a mob without targeting it (no 0x058 packet -- safe inside
 -- the quiet window).
 function face_mob_direct(m)
+    if aa_gaze_hold and aa_gaze_hold() then return false end   -- v9.19
     local me = windower.ffxi.get_mob_by_target('me')
     if not me or not me.x or not m or not m.x then return false end
     windower.ffxi.turn(-math.atan2(m.y - me.y, m.x - me.x))
@@ -1673,7 +1674,7 @@ function native_target_try(want_id, want_name)
         debug_msg('TARGET-NATIVE-MISS ' .. want_name .. ' (' .. want_id .. '): gone or dead.')
         return false
     end
-    if m.x and m.y and me.x and me.y then
+    if m.x and m.y and me.x and me.y and not (aa_gaze_hold and aa_gaze_hold()) then   -- v9.19
         windower.ffxi.turn(-math.atan2(m.y - me.y, m.x - me.x))
     end
     cmd('input /targetbnpc')
@@ -2322,6 +2323,7 @@ local FACE_DIRECTIONS = {
 }
 -- Global (not local) on purpose: the main loop is at Lua 5.1's 60-upvalue limit.
 function face(dir)
+    if aa_gaze_hold and aa_gaze_hold() then return false end   -- v9.19: back turned to a gaze move
     dir = dir and tostring(dir):lower() or 'f'
     local me = windower.ffxi.get_mob_by_target('me')
     if not me or not me.x or not me.y then return false end
@@ -18609,6 +18611,14 @@ v9.18 - Farm stalls (Mark, 12-30 01:16: "the farm just stalled ... fix any of th
         gets on, and called off when it doesn't. A step that fails on the way: the next one by
         conflux if one is near, the second in a row puts that step back 5 min, 5 (not 3) to
         stop. The 19 wedge / escape spots learned in that fight are taken out.
+v9.19 - Gaze moves: back turned (Mark, 12-30 07:57: "find out why Shadow died in abyssea"):
+        06:46:35 Tefenet readied Mortal Blast, 06:46:36 "Shadowhammer was defeated by Tefenet"
+        at full HP -- Mortal Blast is a gaze, instant KO for whoever faces it; turning around
+        avoids it. Now when your target (or a mob on you, 25y) readies a gaze move (Mortal
+        Blast, Blink of Peril, Chaotic Eye, Mortal Ray, Petro Eyes, Blank Gaze, Baleful Gaze,
+        Death Gaze; or learned gaze:<move>), AA stops, turns its back until the move goes off
+        (6 s at most), holds weapon skills and its own facing, then faces the mob again.
+        nav.gaze_turn = false: off.
 ]]
 
 
