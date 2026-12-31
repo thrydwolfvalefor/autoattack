@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.36'
+_addon.version  = '9.37'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -179,6 +179,7 @@ do
     end
     local function fin(t, what, src, ...)
         local dt = clock() - t
+        if dt > (aa_ff.max or 0) then aa_ff.max, aa_ff.max_at = dt, src end   -- v9.37
         if dt > aa_ff.ms / 1000 then note(what, src, dt) end
         return ...
     end
@@ -198,6 +199,7 @@ do
         local c = co and aa_ff.co[co]
         if c then
             local dt = clock() - c.t
+            if dt > (aa_ff.max or 0) then aa_ff.max, aa_ff.max_at = dt, 'task to ' .. short(debug.getinfo(2, 'Sl')) end   -- v9.37
             if dt > aa_ff.ms / 1000 then note('a task', short(c.i) .. ' -> ' .. short(debug.getinfo(2, 'Sl')), dt) end
         end
         csleep(s)
@@ -18816,6 +18818,10 @@ v9.36 - The freeze finder: v9.35's timing showed the ways to a step are weighed 
         minutes during farms. Every event handler (every AA file) and every AA task between two
         waits is now timed; one holding the game over 250 ms is logged with where it is in the
         code ("TIMING: FREEZE 2.93s in a task (nav.lua:12150 -> nav.lua:12190)"), to fix next.
+v9.37 - Freeze finder, part 2: v9.36 found no AA handler or task over 250 ms -- yet the game
+        stalled 3-5 s each time a walk mesh was read (Jeuno, back into Tahrongi, after a reload).
+        A frame stall line now also shows AA's Lua memory before / after the stall (a big drop =
+        Lua's garbage collector ran in it) and the longest piece of AA work since the last frame.
 ]]
 
 
@@ -19757,10 +19763,16 @@ windower.register_event('prerender', function()
         local _gap = now - aa_frame_last
         if aa_frame_last > 0 and _gap > DEBUG_FRAME_STALL and now >= aa_stall_next then
             aa_stall_next = now + 2
-            debug_msg(string.format('TIMING: client frame stall %.2fs (loop stage \'%s\'%s).', _gap, tostring(aa_tick_stage),
-                aa_nav_stage and (', AA was working out: ' .. tostring(aa_nav_stage)) or ''))   -- v9.35
+            -- v9.37: AA's Lua memory just before the stall and now (a big drop = Lua's garbage collector
+            -- ran in the stall, outside AA's own code); the longest AA piece of work since the last frame
+            local _kb = collectgarbage('count')
+            debug_msg(string.format('TIMING: client frame stall %.2fs (loop stage \'%s\'%s) | AA lua %.0f KB before, %.0f KB now | longest AA work in it %d ms (%s).',
+                _gap, tostring(aa_tick_stage), aa_nav_stage and (', AA was working out: ' .. tostring(aa_nav_stage)) or '',
+                aa_frame_kb or 0, _kb, (aa_ff.max or 0) * 1000, tostring(aa_ff.max_at or '-')))
         end
         aa_frame_last = now
+        aa_frame_kb = collectgarbage('count')   -- v9.37
+        aa_ff.max, aa_ff.max_at = 0, nil
     end
     pcall(aa_cancel_on_move)   -- v6.05
     -- v5.92: pol.exe memory every AA_POLMEM_MINS
