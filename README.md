@@ -2,7 +2,7 @@
 
 AutoAttack is a Windower 4 Lua addon that runs your character's fight loop for you: it can assist your party's target or pull mobs on its own, then keeps your weapon skills, job abilities, spells, healing, food and EXP/CP rings going while you fight.
 
-Current version: **9.34** (see the changelog block at the bottom of `autoattack.lua`).
+Current version: **9.35** (see the changelog block at the bottom of `autoattack.lua`).
 
 > **Read this first.** Automating gameplay may be against the game's Terms of Service. You use this addon at your own risk. The authors are not responsible for warnings, suspensions or lost items.
 
@@ -743,6 +743,7 @@ Any job, any weapon: if Shadow comes as THF with daggers, everyone's AutoAttack 
   * `aa fight` members never block the leader's mob after a targeting miss (it cost a member about 20s on every other mob in a tight pack); an existing block on it is lifted. Members' `PARTY-STATS` now include `target give-ups N (leader's mob M)`.
   * The group skillchain's look-ahead only counts on a teammate under 1000 TP when their TP gain gets them there in time (same `tp_project` check as v5.04), so a closer isn't spent on a weaker skillchain betting on a WS that won't come (THF: Shark Bite's Fragmentation instead of Rudra's Storm's Darkness).
 * **v5.78:** `aa fight` members: when the target packet misses the leader's mob, the engage packet (names the mob by ID, no cursor needed) goes first, twice per mob; then `/assist <leader>` and the target packet take turns. `engage_direct = false` in `party` turns the first part off. `ENGAGE-STUCK` now times from when the member was last engaged (no more false "48s" reports when the bats respawn) and its short line has the player status (`s<status>` after the distance).
+* **v9.35:** Farm plans kept on disk (remade when the lists change), walking lengths kept and shipped, the ways to a step weighed in parts; timing in the log.
 * **v9.34:** Learned walking paths and recorded routes are walked smooth: loops / back-and-forth taken out, straight where the mesh is clear.
 * **v9.33:** Every PC's learning (mob spots, NM timers, nav tricks, routes) reaches the release PC: kept in data/sync/ where there is no OneDrive folder, posted hourly to #aa-learnings by the Bridge bot (v1.16.0), merged at release.
 * **v9.32:** The short walks to shops, trade NPCs, the Mog House and NPCs a friend used go by the mesh (they ran straight, into walls); `aa stop` ends them and a stock-up

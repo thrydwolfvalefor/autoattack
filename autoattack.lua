@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.34'
+_addon.version  = '9.35'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18729,6 +18729,22 @@ v9.34 - Smooth ways (Mark, 12-30 18:08: "once it does find its way around and it
         they're used. Recorded routes (aa nav king1 & co.) are walked the same smooth way (the
         recording stays as it is; clicks and the point after them stay). nav.nav_smooth = false:
         off.
+v9.35 - Plans without the freeze (Mark, 12-30 18:18: "sometimes it takes like 20 seconds for it
+        to come up with a plan and the game is frozen ... something it learned about building the
+        plan could help it build the plan next time"; "Could that data be stored in a farm plan in
+        storage"):
+        * farm plan kept: aa farm <item> keeps what doesn't change -- the NMs that drop it, their
+          pop items, the mobs that drop those, zones, ??? spots, rates -- in data/farmplan_<item>.lua
+          and reads that next time instead of the whole NM pop list; made again by itself when the
+          lists change (another version, the drops crawl, your own lines). What you have, kill
+          times, who's up: always fresh. nav.farm_plan_keep = false: off;
+        * walking lengths kept: each length worked out on the mesh (a conflux's landing spot -> a
+          step's spot) is kept (wl: keys in nav_learned, shipped) and looked up next time;
+          nav.wl_keep = false: off;
+        * the ways to a step are weighed in parts with a frame between them; a mob in another zone
+          is searched for in the 1.2 MB mob list once (remembered 10 min);
+        * timed: "TIMING: ways -- ...", "TIMING: farm step plan -- ...", "TIMING: farm plan for
+          ..." in the log, and a frame stall names what AA was working out.
 ]]
 
 
@@ -19670,7 +19686,8 @@ windower.register_event('prerender', function()
         local _gap = now - aa_frame_last
         if aa_frame_last > 0 and _gap > DEBUG_FRAME_STALL and now >= aa_stall_next then
             aa_stall_next = now + 2
-            debug_msg(string.format('TIMING: client frame stall %.2fs (loop stage \'%s\').', _gap, tostring(aa_tick_stage)))
+            debug_msg(string.format('TIMING: client frame stall %.2fs (loop stage \'%s\'%s).', _gap, tostring(aa_tick_stage),
+                aa_nav_stage and (', AA was working out: ' .. tostring(aa_nav_stage)) or ''))   -- v9.35
         end
         aa_frame_last = now
     end

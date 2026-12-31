@@ -8932,6 +8932,15 @@ function N.mob_find(q)
     local here = N.ml_zone().data
     local e = here.by[q]
     if e then return e, {e} end
+    -- v9.35: a mob in another zone -- the 1.2 MB mob list searched once, then remembered 10 min
+    N.MFC = N.MFC or {}
+    local mc = N.MFC[q .. '|' .. tostring(here.zone)]
+    if mc and os.clock() - mc.t < 600 then return mc.e, mc.l end
+    local r1, r2 = N.mob_find2(q, here)
+    N.MFC[q .. '|' .. tostring(here.zone)] = {e = r1, l = r2, t = os.clock()}
+    return r1, r2
+end
+function N.mob_find2(q, here)
     local list = N.mob_matches(function(n) return n:lower() == q end, 20)
     if #list == 0 then list = N.mob_matches(function(n) return n:lower():find(q, 1, true) ~= nil end, 20) end
     if #list == 0 then return nil, {} end
@@ -12103,14 +12112,40 @@ end
 -- lengths are straight lines -- from #1 (by the Maw) the Canyon Eft is 414y as the
 -- crow flies but far round the cliffs. The best few ways get the PlayerNav mesh's
 -- real walking length (walk from you, or the walk on from where a conflux lands)
-function N.mesh_len(z, a, b)
+-- v9.35 (Mark, 12-30 18:18: "something it learned about building the plan could help it build
+-- the plan next time"): a walking length worked out on the mesh is kept (wl:<zone>:<from>:<to>,
+-- both ends to the nearest 5y, in nav_learned -- shipped with AA): the ground doesn't change, so
+-- the next time the same way is weighed (a conflux's landing spot -> a step's spot) it's looked
+-- up, not walked through the mesh again. keep_none: "no way" is kept too (from a fixed spot only)
+function N.wl_key(z, a, b)
+    local function g(v) return math.floor((tonumber(v) or 0) / 5 + 0.5) * 5 end
+    return string.format('wl:%d:%d,%d:%d,%d', z, g(a.x), g(a.y), g(b.x), g(b.y))
+end
+function N.mesh_len(z, a, b, keep_none)
     local M = N.mesh()
     if not (M and M.has(z)) then return nil end
+    local key = N.wl_key(z, a, b)
+    local c = N.learned and N.learned[key]
+    if type(c) == 'string' and opt('wl_keep') ~= false then
+        local v = tonumber(c)
+        N.WL_HIT = (N.WL_HIT or 0) + 1
+        if v and v >= 0 then return v end
+        return nil
+    end
+    N.WL_NEW = (N.WL_NEW or 0) + 1
     local w = M.detour(z, a, b, nil, true)
-    if not (w and #w > 0) then return nil end
-    local len, px, py = 0, a.x, a.y
-    for _, p in ipairs(w) do len = len + math.sqrt((p.x - px) ^ 2 + (p.y - py) ^ 2); px, py = p.x, p.y end
-    return len + math.sqrt((b.x - px) ^ 2 + (b.y - py) ^ 2)
+    local len
+    if w and #w > 0 then
+        local px, py = a.x, a.y
+        len = 0
+        for _, p in ipairs(w) do len = len + math.sqrt((p.x - px) ^ 2 + (p.y - py) ^ 2); px, py = p.x, p.y end
+        len = len + math.sqrt((b.x - px) ^ 2 + (b.y - py) ^ 2)
+    end
+    if N.learned and (len or keep_none) then
+        N.learned[key] = len and tostring(math.floor(len + 0.5)) or '-1'
+        N.WL_DIRTY = true
+    end
+    return len
 end
 function N.aby_mesh_times(z, opts, x, y)
     local me = windower.ffxi.get_mob_by_target('me')
@@ -12128,7 +12163,7 @@ function N.aby_mesh_times(z, opts, x, y)
             end
             if a then
                 n = n + 1
-                local L = N.mesh_len(z, a, {x = x, y = y})
+                local L = N.mesh_len(z, a, {x = x, y = y}, o.kind ~= 'here')   -- v9.35: kept
                 if L and L > o.arrive then
                     o.time = o.time + (L - o.arrive) / spd
                     o.arrive = L
@@ -12143,10 +12178,28 @@ function N.aby_mesh_times(z, opts, x, y)
         end
     end
     table.sort(opts, function(p, q) return (p.time or 0) < (q.time or 0) end)
+    if N.WL_DIRTY then N.WL_DIRTY = nil; pcall(save_learned) end
 end
+-- v9.35: what AA is working out right now (the frame-stall line names it); a frame between parts
+function N.stage(s) aa_nav_stage = s end
+function N.breathe() if coroutine.running() then coroutine.sleep(0) end end
 function N.aby_hop(PF, x, y)
     local z = zone_id()
-    local opts = route(z, nil, nil, {x = x, y = y})
+    -- v9.35 (Mark, 12-30 18:18: "sometimes it takes like 20 seconds for it to come up with a
+    -- plan and the game is frozen during that time"): the ways weighed in parts, a frame between
+    -- them, each timed (the log's TIMING line); walk lengths looked up when known (N.mesh_len)
+    local t0 = os.clock()
+    N.stage('ways: warps near you')
+    local devs = devices_here()
+    local t1 = os.clock()
+    N.breathe()
+    N.stage('ways: every way there')
+    local t2 = os.clock()
+    local opts = route(z, nil, devs, {x = x, y = y})
+    local t3 = os.clock()
+    N.breathe()
+    N.stage('ways: walking lengths')
+    local h0, n0, t4 = N.WL_HIT or 0, N.WL_NEW or 0, os.clock()
     -- v9.03 (Mark, 12-29 14:56: "use the Veridical Conflux #08 is not working"): the hop picked
     -- "-> Abyssea - Tahrongi - Cavernous Maw" (14:42 at #06, 14:56 at #08) -- in the conflux menu
     -- that is the way OUT of Abyssea (the warp data's exit, a zone change), not a spot inside;
@@ -12161,6 +12214,9 @@ function N.aby_hop(PF, x, y)
         opts = keep
     end
     N.aby_mesh_times(z, opts, x, y)   -- v8.52
+    N.stage(nil)
+    dbg(string.format('TIMING: ways -- warps near you %d ms, every way there %d ms, walking lengths %d ms (%d looked up, %d worked out on the mesh)',
+        (t1 - t0) * 1000, (t3 - t2) * 1000, (os.clock() - t4) * 1000, (N.WL_HIT or 0) - h0, (N.WL_NEW or 0) - n0))
     local best = nil
     for _, o in ipairs(opts) do if not o.locked then best = o; break end end
     -- v8.41 (Mark, 12-29: "it again tried to run 959y instead of going back 50y to the
@@ -12506,8 +12562,15 @@ function N.pf_loop(PF)
             N.pf_say(PF, string.format('%s: %d%s now.', PF.label, have, PF.want and (' of ' .. PF.want) or ''))
         end
         PF.last_have = have
+        local tp0 = os.clock()
+        N.stage('farm: the plan')
         local _, _, steps = N.pops_plan(PF.P, PF.q, items, kis, PF.only)
+        local tp1 = os.clock()
+        N.stage('farm: the next step')
         local st = N.pf_pick(PF, steps)   -- v7.45
+        N.stage(nil)
+        dbg(string.format('TIMING: farm step plan -- plan %d ms, picking the step %d ms', (tp1 - tp0) * 1000, (os.clock() - tp1) * 1000))
+        N.breathe()
         if not st then N.pf_stop(PF.nodata and next(PF.nodata) and 'nothing left that AA has spots for -- see the message above'
             or ('nothing in the plan to do (aa pops ' .. PF.q .. ')')); break end
         local mh = N.pf_mh_items(PF.P, {st})
@@ -12638,6 +12701,66 @@ end
 -- (about 3.9 MB) for as long as it ran. Now it keeps only the part its plan
 -- can reach -- the item / key item, every mob and NM that drops it, their ???
 -- pops, those pop items' / key items' droppers, and so on (a few KB).
+-- v9.35 (Mark, 12-30 18:18: "once that's a known value, that doesn't really change ... Could that
+-- data be stored in a farm plan in storage"): a farm's plan data -- the item, the NMs that drop it,
+-- their pop items, the mobs that drop those, their zones / ??? spots / rates -- kept in
+-- data/farmplan_<item>.lua; aa farm <item> reads that instead of the whole NM pop list. Made again
+-- by itself when the lists it came from change (another AA version, the drops crawl, your own
+-- lines) -- what you have, kill times, who's up are never kept: always read fresh.
+function N.fp_sig()
+    local parts = {_addon and _addon.version or '?'}
+    for _, f in ipairs({'aa_pops.lua', 'data/pops_extra.lua', 'data/pops_web.lua'}) do
+        local fh = io.open(windower.addon_path .. f, 'rb')
+        parts[#parts + 1] = fh and tostring(fh:seek('end')) or '-'
+        if fh then fh:close() end
+    end
+    return table.concat(parts, '/')
+end
+function N.fp_file(q, from)
+    local k = N.pops_norm(q) .. ((from and from ~= '') and ('_' .. N.pops_norm(from)) or '')
+    return windower.addon_path .. 'data/farmplan_' .. k:sub(1, 60) .. '.lua'
+end
+function N.fp_ser(v, out)
+    local t = type(v)
+    if t == 'number' then out[#out + 1] = tostring(v)
+    elseif t == 'boolean' then out[#out + 1] = v and 'true' or 'false'
+    elseif t == 'string' then out[#out + 1] = string.format('%q', v)
+    elseif t == 'table' then
+        out[#out + 1] = '{'
+        for k, x in pairs(v) do
+            if type(k) == 'number' then out[#out + 1] = '[' .. k .. ']='
+            else out[#out + 1] = '[' .. string.format('%q', tostring(k)) .. ']=' end
+            N.fp_ser(x, out)
+            out[#out + 1] = ','
+        end
+        out[#out + 1] = '}'
+    else out[#out + 1] = 'nil' end
+end
+function N.fp_save(q, from, S)
+    local out = {'-- AutoAttack: a farm plan (made from the NM pop list; made again when that changes)\nreturn '}
+    N.fp_ser({sig = N.fp_sig(), nm = S.nm, drop = S.drop, red = S.red, iname = S.iname, kname = S.kname}, out)
+    local fh = io.open(N.fp_file(q, from), 'w')
+    if not fh then return end
+    fh:write(table.concat(out))
+    fh:write('\n')
+    fh:close()
+end
+function N.fp_load(q, from)
+    if opt('farm_plan_keep') == false then return nil end
+    local c = loadfile(N.fp_file(q, from))
+    if not c then return nil end
+    setfenv(c, {})
+    local ok, t = pcall(c)
+    if not (ok and type(t) == 'table' and t.sig == N.fp_sig() and type(t.drop) == 'table' and #t.drop > 0) then return nil end
+    local P = {nm = t.nm or {}, drop = t.drop, red = t.red or {}, iname = t.iname or {}, kname = t.kname or {}, by_item = {}, by_ki = {}}
+    for _, d in ipairs(P.drop) do
+        d.items, d.kis = d.items or {}, d.kis or {}
+        for _, it in ipairs(d.items) do local l = P.by_item[it.id] or {}; l[#l + 1] = {d = d, ch = it.ch, tr = it.tr, kills = it.kills}; P.by_item[it.id] = l end
+        for _, k in ipairs(d.kis) do local l = P.by_ki[k] or {}; l[#l + 1] = {d = d}; P.by_ki[k] = l end
+    end
+    for _, n in ipairs(P.nm) do n.qm, n.pos, n.items, n.kis = n.qm or {}, n.pos or {}, n.items or {}, n.kis or {} end
+    return P
+end
 function N.pops_subset(P, kind, id)
     local S = {nm = {}, drop = {}, red = P.red, iname = {}, kname = {}, by_item = {}, by_ki = {}}
     local seen_i, seen_k, seen_d, seen_n = {}, {}, {}, {}
@@ -12688,11 +12811,25 @@ function N.pf_start(ctx, words, reply)
     local want = tonumber(ws[#ws])
     if want then ws[#ws] = nil end
     local q = table.concat(ws, ' ')
-    local P = N.pops_read()
-    if not P then return false end
+    local tf0 = os.clock()
     local items, kis = N.pops_have()
-    local lines, order, steps, kind, id = N.pops_plan(P, q, items, kis)
-    if not lines or (kind ~= 'item' and kind ~= 'ki') then return false end
+    -- v9.35: the farm plan kept from last time (still matching the lists), else the whole list
+    local P, kept = N.fp_load(q, from), true
+    local lines, order, steps, kind, id
+    if P then
+        lines, order, steps, kind, id = N.pops_plan(P, q, items, kis)
+        if not lines or (kind ~= 'item' and kind ~= 'ki') then P = nil end
+    end
+    if not P then
+        kept = false
+        P = N.pops_read()
+        if not P then return false end
+        lines, order, steps, kind, id = N.pops_plan(P, q, items, kis)
+        if not lines or (kind ~= 'item' and kind ~= 'ki') then return false end
+        if #ws > 0 then pcall(N.fp_save, q, from, N.pops_subset(P, kind, id)) end
+    end
+    dbg(string.format('TIMING: farm plan for %s -- %d ms (%s)', q, (os.clock() - tf0) * 1000,
+        kept and 'the kept farm plan' or 'from the whole NM pop list -- kept for next time'))
     -- v7.47: more than one mob / NM drops it -- the player picks (a list with the rates)
     local only
     if kind == 'item' then
