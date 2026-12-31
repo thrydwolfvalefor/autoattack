@@ -9035,24 +9035,62 @@ function N.mob_farm(ctx, words, reply)
         end
     end
     local pts = {}
-    while #pool > 0 and #pts < 25 do
-        local bi, bd = 1, nil
-        for k, p in ipairs(pool) do
-            local d = (p.x - cur.x) ^ 2 + (p.y - cur.y) ^ 2
-            if not bd or d < bd then bi, bd = k, d end
+    -- v9.41 (Mark, 12-30 22:43: "build a circle loop that goes around in circles around the most dense
+    -- spawn area... sometimes it chooses a small 5' or 10' line and go back and forth ... that looks
+    -- VERY botty"): the spots taken round in a loop (in order of their angle round the middle of
+    -- them) and walked round and round, never back and forth; spots too close together (under 8y
+    -- from the middle) get a ring 12y out round them. nav.farm_loop = false: back and forth as before
+    local loop = opt('farm_loop') ~= false
+    if loop then
+        local cx, cy, n = 0, 0, 0
+        for _, p in ipairs(pool) do cx, cy, n = cx + p.x, cy + p.y, n + 1 end
+        cx, cy = cx / n, cy / n
+        local far = 0
+        for _, p in ipairs(pool) do far = math.max(far, math.sqrt((p.x - cx) ^ 2 + (p.y - cy) ^ 2)) end
+        local ring = {}
+        if #pool < 3 or far < 8 then
+            local r = math.max(12, far + 4)
+            for k = 0, 7 do
+                local a = k * math.pi / 4
+                ring[#ring + 1] = {x = cx + r * math.cos(a), y = cy + r * math.sin(a)}
+            end
+        else
+            for _, p in ipairs(pool) do ring[#ring + 1] = p end
+            table.sort(ring, function(a, b) return math.atan2(a.y - cy, a.x - cx) < math.atan2(b.y - cy, b.x - cx) end)
+            while #ring > 24 do table.remove(ring, math.floor(#ring / 2)) end
         end
-        cur = table.remove(pool, bi)
-        pts[#pts + 1] = string.format('%d,%d', math.floor(cur.x + 0.5), math.floor(cur.y + 0.5))
+        -- start at the one nearest you, round from there, and back to it (closed)
+        local si, sd = 1, nil
+        local me2 = windower.ffxi.get_mob_by_target('me')
+        for k, p in ipairs(ring) do
+            local d = me2 and me2.x and ((p.x - me2.x) ^ 2 + (p.y - me2.y) ^ 2) or 0
+            if not sd or d < sd then si, sd = k, d end
+        end
+        for k = 0, #ring do
+            local p = ring[(si - 1 + k) % #ring + 1]
+            pts[#pts + 1] = string.format('%d,%d', math.floor(p.x + 0.5), math.floor(p.y + 0.5))
+        end
+        core_txt = core_txt .. string.format(' -- walked round in a loop (%d points)', #ring)
+    else
+        while #pool > 0 and #pts < 25 do
+            local bi, bd = 1, nil
+            for k, p in ipairs(pool) do
+                local d = (p.x - cur.x) ^ 2 + (p.y - cur.y) ^ 2
+                if not bd or d < bd then bi, bd = k, d end
+            end
+            cur = table.remove(pool, bi)
+            pts[#pts + 1] = string.format('%d,%d', math.floor(cur.x + 0.5), math.floor(cur.y + 0.5))
+        end
+        if #pts == 1 then pts[2] = string.format('%d,%d', math.floor(cur.x + 4.5), math.floor(cur.y + 0.5)) end
     end
-    if #pts == 1 then pts[2] = string.format('%d,%d', math.floor(cur.x + 4.5), math.floor(cur.y + 0.5)) end
     local vname = 'mob:' .. e.name
-    N.RT_VIRT[vname] = {by = 'aa_mobs', legs = {{zone = e.zone, pts = table.concat(pts, ';')}}}
+    N.RT_VIRT[vname] = {by = 'aa_mobs', loop = loop or nil, legs = {{zone = e.zone, pts = table.concat(pts, ';')}}}
     N.rf_start(ctx, vname, {vname}, reply)
     local F = N.RF
     if not (F and F.on and F.name == vname) then return true end
     F.mobf = {name = e.name, zone = e.zone, ids = e.ids, resp = e.resp, timed = e.timed or 0}
     if aa_whitelist_set then aa_whitelist_set({e.name}); F.wl_set = true; F.wl_list = {e.name} end   -- v9.02
-    reply(string.format('%s: farming %s in %s -- %d spot%s%s; AA pulls it by name. %s', my_name(), e.name, zname(e.zone), #pts,
+    reply(string.format('%s: farming %s in %s -- %d spot%s%s; AA pulls any of them by name within 50y. %s', my_name(), e.name, zname(e.zone), #pts,
         #pts == 1 and '' or 's', core_txt, N.mob_flags_text(e.flags or '')))
     return true
 end
@@ -16594,7 +16632,12 @@ function N.rf_seek(F, pts, m)
                 local o = (mob.x - q.x) ^ 2 + (mob.y - q.y) ^ 2
                 if o < off then off = o end
             end
-            if math.sqrt(off) <= reach and d > 3 and d <= reach + pr + 10 then   -- v6.99: in pull range too
+            -- v9.41 (Mark, 12-30 22:43: "scan up to the full 50' for any of the mobs named the name of the
+            -- mob being farmed ... it ignore mobs that are UP because they are not the specific ID or
+            -- location mob that its hunting.. when any Canyon Eft will do"): one more than 30y off the
+            -- route was left alone. Now any of them within nav.farm_scan (50y) of you counts too
+            local scan = tonumber(opt('farm_scan')) or 50
+            if (math.sqrt(off) <= reach or d <= scan) and d > 3 and d <= math.max(reach + pr + 10, scan) then   -- v6.99: in pull range too
                 local better = not best
                 if best then better = aa_wl_better and aa_wl_better(mob, d, best, bd) or (not aa_wl_better and d < bd) end
                 if better then best, bd = mob, d end
@@ -16648,7 +16691,15 @@ function N.rf_leg(F)
         if l.zone == z then
             local pts = N.rt_pts(l.pts)
             if pts and #pts >= 2 then
-                local c = N.rf_clean(pts)   -- v6.98
+                F.loop = r.loop or nil   -- v9.41
+                local c
+                if r.loop then   -- v9.41: a loop: only points under 3y apart merged (no U-turns to cut)
+                    c = {pts[1]}
+                    for k = 2, #pts do
+                        local a, b = c[#c], pts[k]
+                        if (b.x - a.x) ^ 2 + (b.y - a.y) ^ 2 >= 9 or k == #pts then c[#c + 1] = b end
+                    end
+                else c = N.rf_clean(pts) end   -- v6.98
                 if #c >= 2 then
                     if #c < #pts and not F.cleaned then
                         F.cleaned = true
@@ -17277,7 +17328,10 @@ function N.rf_loop(F)
                         local d = math.sqrt(dx * dx + dy * dy)
                         if d < 1.5 then
                             i = i + dir
-                            if i > #pts or i < 1 then
+                            if (i > #pts or i < 1) and F.loop and #pts >= 3 then   -- v9.41: round again (last = first)
+                                i = i > #pts and 2 or (#pts - 1)
+                                F.laps = (F.laps or 0) + 1
+                            elseif i > #pts or i < 1 then
                                 dir = -dir
                                 i = math.max(1, math.min(#pts, i + 2 * dir))
                                 F.laps = (F.laps or 0) + 1

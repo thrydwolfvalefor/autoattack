@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.40 -- built by make_release.py
--- from: GitHub aa_navdata.lua (571 + 0), aa_navdata.lua (571 + 0), nav_learned.lua (520), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.41 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (577 + 0), aa_navdata.lua (577 + 0), nav_learned.lua (523), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.40",
+version = "9.41",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -335,16 +335,16 @@ learned = {
     ["resppos:16961592"] = "373,-408",
     ["resppos:16961593"] = "398,-443",
     ["resppos:16961594"] = "384,-423",
-    ["resppos:16961595"] = "364,-434",
+    ["resppos:16961595"] = "361,-437",
     ["resppos:16961596"] = "383,-415",
     ["resppos:16961597"] = "363,-448",
-    ["resppos:16961598"] = "380,-449",
-    ["resppos:16961599"] = "376,-412",
+    ["resppos:16961598"] = "368,-452",
+    ["resppos:16961599"] = "380,-428",
     ["resppos:16961600"] = "372,-467",
     ["resppos:16961601"] = "367,-387",
-    ["resppos:16961602"] = "377,-384",
-    ["resppos:16961603"] = "287,-324",
-    ["resppos:16961604"] = "281,-325",
+    ["resppos:16961602"] = "322,-322",
+    ["resppos:16961603"] = "353,-351",
+    ["resppos:16961604"] = "368,-373",
     ["resppos:16961605"] = "384,-395",
     ["resppos:16961697"] = "-82,34",
     ["resppos:16961698"] = "-108,17",
@@ -359,7 +359,7 @@ learned = {
     ["resppos:16961707"] = "-23,61",
     ["resppos:16961708"] = "-68,64",
     ["resppos:16961709"] = "-125,5",
-    ["resppos:16961710"] = "-137,17",
+    ["resppos:16961710"] = "-98,13",
     ["resppos:16961711"] = "-122,13",
     ["resppos:16961712"] = "-88,15",
     ["resppos:16961713"] = "-97,27",
@@ -435,6 +435,7 @@ learned = {
     ["wedge:45:-32,269"] = 1,
     ["wedge:45:-34,236"] = 1,
     ["wedge:45:-35,240"] = 1,
+    ["wedge:45:-40,-14"] = 1,
     ["wedge:45:-57,151"] = 1,
     ["wedge:45:-62,235"] = 1,
     ["wedge:45:-62,239"] = 1,
@@ -543,6 +544,7 @@ learned = {
     ["wl:45:-65,40:-110,420"] = "462",
     ["wl:45:-85,370:80,280"] = "234",
     ["wl:45:-85,375:0,-680"] = "1269",
+    ["wl:45:-85,60:370,-435"] = "844",
     ["wl:45:-95,380:0,245"] = "202",
     ["wl:45:10,-635:0,-680"] = "48",
     ["wl:45:10,-635:370,-435"] = "549",
@@ -557,6 +559,7 @@ learned = {
     ["wl:45:120,155:245,290"] = "229",
     ["wl:45:120,155:370,-435"] = "934",
     ["wl:45:120,155:80,280"] = "159",
+    ["wl:45:150,-280:370,-435"] = "356",
     ["wl:45:155,220:0,245"] = "183",
     ["wl:45:160,385:125,235"] = "182",
     ["wl:45:175,260:-110,420"] = "352",

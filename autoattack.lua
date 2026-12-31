@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.40'
+_addon.version  = '9.41'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18847,6 +18847,15 @@ v9.40 - Farms keep AutoAttack on (Mark, 12-30 22:29: "chat log says Cluckatrice 
         fought off, and that fight ended with "aa stop" -- which stopped the farm's own AutoAttack:
         it walked and chased with nothing pulling. Now a fight fought off during a farm turns the
         farm's AutoAttack back on, and a farm finding AutoAttack off for 5 s turns it on again.
+v9.41 - Any of them within 50y, and round in a loop (Mark, 12-30 22:43: "scan up to the full 50'
+        for any of the mobs named the name of the mob being farmed ... when any Canyon Eft will do"
+        / "build a circle loop that goes around in circles around the most dense spawn area ... a
+        small 5' or 10' line and go back and forth ... looks VERY botty"):
+        * the farm goes for any mob of the farmed name within 50y of you (nav.farm_scan) -- one more
+          than 30y off the route was left alone;
+        * aa farm <mob> walks its busiest area round in a loop (its spots in order round the middle,
+          last back to the first) and keeps going round -- never back and forth; spots bunched
+          within 8y get a ring 12y out. nav.farm_loop = false: back and forth as before.
 ]]
 
 
