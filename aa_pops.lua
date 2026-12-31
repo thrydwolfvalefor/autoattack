@@ -5,6 +5,7 @@
 -- D name zone nm item:chance,... ki,... atma_ki,...           (what a mob drops; KI base 20%, red proc: always)
 -- R ws skill element level jobs                                 (red proc weapon skills)
 -- I id key / K id key                                           (item / key item names)
+-- S item|ki id text                                            (where a pop item / key item comes from when no mob drops it, v9.78)
 return [==[
 N	Geush_Urvan	5	16798097	576,-38,125	1824		qm_geush_urvan
 N	Golden-Tongued_Culberry	9	16814434	-270,31,257	18014,18016		qm_culberry
@@ -9358,6 +9359,74 @@ I	15054	beacon_cuffs
 I	15428	ocelot_trousers
 I	16380	entois_trousers
 I	18829	blustery_dagger
+S	item	2572	not a drop: Sanraku (Aht Urhgan Whitegate, E-8) -- for the Tier V ZNM (Pandemonium Warden) once you hold its seals
+S	item	2573	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2574	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2575	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2576	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2577	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2578	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2579	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2580	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2581	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2582	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2583	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2584	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2585	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2586	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2587	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2588	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2589	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2590	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2591	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2592	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2593	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2594	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2595	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2596	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2597	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2598	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2599	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2600	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2601	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	2602	not a drop: buy it from Sanraku (Aht Urhgan Whitegate, E-8) for Zeni (ZNM pop item)
+S	item	3341	not a drop: Gobbie Mystery Box (Special Dial), Mog Garden or login points (Repeat Login Campaign); tradeable
+S	item	3343	not a drop: Gobbie Mystery Box (Special Dial), Mog Garden or login points (Repeat Login Campaign); tradeable
+S	item	3339	not a drop: login points (Repeat Login Campaign) or the event "Early Bird Catches the Wyrm" (Balga's Dais); tradeable
+S	item	5210	not a drop: Cooking, or the Auction House
+S	item	4365	not a drop: sold by NPC vendors / the Auction House
+S	item	4541	not a drop: the Auction House / vendors
+S	item	18014	not a drop: a dagger -- the Auction House
+S	item	18016	not a drop: a dagger -- the Auction House
+S	item	12359	not a drop: Woodworking, or the Auction House
+S	item	12370	not a drop: the Auction House
+S	item	1824	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1827	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	15066	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1851	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1854	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1870	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	613	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	2385	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	2386	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1266	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1183	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1184	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1298	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1139	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	16575	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	1190	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	item	6011	not dropped by any monster in the data -- a quest / shop / crafted / event item (look it up on BG-Wiki)
+S	ki	1085	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	1086	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	1087	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	1088	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	1089	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	1090	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	1106	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	470	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	220	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+S	ki	221	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
 W	Ab'xzomit	15	0	2490:1.8	6915
 W	Abraxas	24	0	842:64.7,843:9.9,4106:0.0	12459
 W	Abxzomit	15	0	2490:1.8	6915

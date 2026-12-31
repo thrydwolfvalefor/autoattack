@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.77'
+_addon.version  = '9.78'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19116,6 +19116,11 @@ v9.77 - Abyssea - Vunkerl and Abyssea - Uleguerand pops (Mark, 12-31 16:05: "ple
         * Uleguerand (14): Ironclad Triturator, Dhorme Khimaira, Blanga, Yaguarogui, Koghatu, Upas-Kamuy,
           Veri Selen, Anemic Aloysius, Chillwing Hwitti, Audumbla, Pantokrator, Apademak, Isgebind, Resheph.
         Every pop item and key item they need has a dropper in the data. Now every Abyssea zone has its pops.
+v9.78 - Where a pop item comes from when no monster drops it (Mark, 12-31 16:22: the "where to get it"
+        notes): the 12-31 audit found 68 pop items and key items that no mob drops, so aa pops said only
+        "(no known source)". Now it names the source: the ToAU ZNM pop items (Zeni, Sanraku in Aht Urhgan
+        Whitegate), the HNM pop items (Gobbie Mystery Box / Mog Garden / login points), foods and gear
+        from the Auction House or a craft; quest / event items say so. (aa_pops.lua "S" lines.)
 ]]
 
 

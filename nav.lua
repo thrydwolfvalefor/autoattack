@@ -9966,7 +9966,11 @@ function N.pops_read()
             else P.drop[#P.drop + 1] = d end
         elseif f[1] == 'R' then P.red[#P.red + 1] = {ws = f[2], skill = f[3], element = f[4], level = tonumber(f[5]), jobs = f[6]}
         elseif f[1] == 'I' then P.iname[tonumber(f[2])] = P.iname[tonumber(f[2])] or f[3]
-        elseif f[1] == 'K' then P.kname[tonumber(f[2])] = f[3] end
+        elseif f[1] == 'K' then P.kname[tonumber(f[2])] = f[3]
+        elseif f[1] == 'S' then   -- v9.78: where it comes from when no mob drops it
+            P.src = P.src or {}
+            P.src[f[2] .. ':' .. tostring(tonumber(f[3]))] = f[4]
+        end
     end
     -- v7.47: tracked drops take over the server's grades for the same mob; mobs not listed are added
     local at = {}
@@ -10070,7 +10074,7 @@ function N.pops_plan(P, q, items, kis, only)   -- v7.47: only = the source picke
             add(depth + 1, string.format('key item %s: %s', N.pops_pretty(P.kname[k]), ok and 'HAVE' or 'MISSING'))
             if not ok then
                 local src = P.by_ki[k] or {}
-                if #src == 0 then add(depth + 2, '(no known source)') end
+                if #src == 0 then add(depth + 2, (P.src and P.src['ki:' .. k]) or '(no known source)') end   -- v9.78
                 for _, s in ipairs(src) do
                     add(depth + 2, string.format('<- %s drops it (key item: 20%%, red proc: always)', N.pops_pretty(s.d.name)))
                     nm_step(s.d.name, s.d.zone, depth + 3)
@@ -10098,7 +10102,7 @@ function N.pops_plan(P, q, items, kis, only)   -- v7.47: only = the source picke
             for _, s in ipairs(src) do if N.pops_norm(s.d.name) == only then keep[#keep + 1] = s end end
             if #keep > 0 then src = keep end
         end
-        if #src == 0 then add(depth + 1, '(no known source)') end
+        if #src == 0 then add(depth + 1, (P.src and P.src['item:' .. i]) or '(no known source)') end   -- v9.78
         local shown = {}
         for _, s in ipairs(src) do
             if not shown[s.d.name] and #shown < 3 then
