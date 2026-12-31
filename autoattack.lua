@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.76'
+_addon.version  = '9.77'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19107,6 +19107,15 @@ v9.76 - Abyssea - Misareaux pops (Mark, 12-31 15:56: "50 Cirein-croin's Lanterns
         Sirrush, Funereal Apkallu, Manohra, Ironclad Observer, Nehebkau, Avalerion, Karkatakam, Nonno,
         Tuskertrap, Npfundlwa -- ??? spots from LSB, pop items from Gamer Escape / FFXIclopedia / BG-Wiki.
         Boartrap drops the Spotted Flyfrond (Tuskertrap's pop). tools/build_pops.py keeps them.
+v9.77 - Abyssea - Vunkerl and Abyssea - Uleguerand pops (Mark, 12-31 16:05: "please do a check of all zones
+        and all Abyssia zones and all zone mobs and NMs and look for any gaps for their data of pops, spawns,
+        and drops"): the audit of every zone found the same hole as Misareaux in two more Abyssea zones --
+        their ??? scripts in LandSandBoat are empty, so none of their NMs had a pop line. Added:
+        * Vunkerl (16): Khalkotaur, Quasimodo, Iku-Turso, Dvalinn, Kadraeth the Hatespawn, Rakshas, Seps,
+          Xan, Chhir Batti, Armillaria, Pascerpot, Gnawtooth Gary, Bukhis, Sedna, Durinn, Karkadann;
+        * Uleguerand (14): Ironclad Triturator, Dhorme Khimaira, Blanga, Yaguarogui, Koghatu, Upas-Kamuy,
+          Veri Selen, Anemic Aloysius, Chillwing Hwitti, Audumbla, Pantokrator, Apademak, Isgebind, Resheph.
+        Every pop item and key item they need has a dropper in the data. Now every Abyssea zone has its pops.
 ]]
 
 
