@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.42'
+_addon.version  = '9.43'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18862,6 +18862,14 @@ v9.42 - The nearest on foot (Mark, 12-30 23:11: "it seems really picky at which 
         for a different one -- back and forth between the two. Now the farm weighs the ones of
         the farmed name by how far they really are on foot (the mesh way round the walls), and
         keeps going for the one it chose unless another is 8y+ nearer.
+v9.43 - Your walks first (Mark, 12-30 23:14: "when there are particularly tricky areas.. can we just
+        have AA monitor as I walk all around, showing what pathways work in that area?"): walks
+        recorded with aa nav mesh rec ... aa nav mesh stop (kept per zone, shipped with AA) were
+        used only where the walking mesh had no way at all. Where the mesh is wrong (cactus,
+        plants, small walls it doesn't know) its way is there but bad -- now, where you've walked,
+        AA goes along your walks (the mesh only to get onto them, within 25y, and off them near the
+        goal) whenever that isn't more than 1.5x the mesh's way + 10y. Trips under 15y stay on the
+        mesh. nav.prefer_walks = false: off.
 ]]
 
 

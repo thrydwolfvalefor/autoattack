@@ -6689,6 +6689,7 @@ function N.mesh()
         end
         N.MESH_M = f and f() or false
         if N.MESH_M then N.MESH_M.links = function(z) return N.mrec_links(z) end end   -- v7.64: recorded walks
+        if N.MESH_M and opt('prefer_walks') == false then N.MESH_M.prefer_walks = false end   -- v9.43
     end
     return N.MESH_M or nil
 end

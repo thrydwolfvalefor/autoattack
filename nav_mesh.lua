@@ -529,7 +529,95 @@ local function levels(nav, g, b, zref, r0, r1)
     end
     return out
 end
-local function path(nav, g, a, b)
+local function walks(nav, g, a, b, smax)
+    -- v7.64 (Mark, 12-27: "is there a command where I can walk around the give POS
+    -- data to fill in the mesh map?"): walks recorded with aa nav mesh rec (M.links)
+    -- join pieces the mesh doesn't: the mesh way to the walk's point nearest you
+    -- (on your piece), along the walk to its point nearest the goal, then the mesh
+    -- (or straight) on to the goal
+    -- v7.65 (Mark, 12-27: "ran all around the upper jueno Chocobo stable and the
+    -- ramp down to it"): the walks are one net -- every point joined to the next
+    -- one and to any point of any walk within 3y (same height) -- and the shortest
+    -- way through it is taken (v7.64 followed the walk in the order it was walked,
+    -- loops and all)
+    if M.links then
+        local smax2 = smax and smax * smax
+        local ok, list = pcall(M.links, M.zone_now)
+        local P = {}
+        for _, wk in ipairs(ok and list or {}) do
+            local first = #P + 1
+            for i, p in ipairs(wk) do P[#P + 1] = {x = p.x, y = p.y, z = p.z, prev = (i > 1) and (#P) or nil} end
+            if #P < first then P = P end
+        end
+        if #P >= 2 then
+            local n = #P
+            local adj = {}
+            for i = 1, n do adj[i] = {} end
+            local function link(i, j)
+                local d = math.sqrt((P[i].x - P[j].x) ^ 2 + (P[i].y - P[j].y) ^ 2)
+                adj[i][#adj[i] + 1] = {j, d}
+                adj[j][#adj[j] + 1] = {i, d}
+            end
+            for i = 1, n do
+                if P[i].prev then link(i, P[i].prev) end
+                for j = i + 1, n do
+                    if j ~= (P[i].prev or 0) and math.abs(P[i].z - P[j].z) < 1.5 and (P[i].x - P[j].x) ^ 2 + (P[i].y - P[j].y) ^ 2 <= 9 then link(i, j) end
+                end
+                if i % 50 == 0 then pause() end
+            end
+            -- the goal end: the point nearest the goal (15y at most)
+            local gi, gd = nil, 15 ^ 2
+            for i, p in ipairs(P) do
+                local d = (p.x - b.x) ^ 2 + (p.y - b.y) ^ 2
+                if d < gd then gi, gd = i, d end
+            end
+            if gi then
+                -- the start end: the nearest points to you that the mesh can reach (3 tries)
+                local order = {}
+                for i = 1, n do order[i] = i end
+                table.sort(order, function(i, j) return (P[i].x - a.x) ^ 2 + (P[i].y - a.y) ^ 2 < (P[j].x - a.x) ^ 2 + (P[j].y - a.y) ^ 2 end)
+                for t = 1, math.min(3, n) do
+                    local si = order[t]
+                    if smax2 and (P[si].x - a.x) ^ 2 + (P[si].y - a.y) ^ 2 > smax2 then break end   -- v9.43
+                    if si ~= gi then
+                        local sd = (P[si].x - a.x) ^ 2 + (P[si].y - a.y) ^ 2
+                        local w1 = (sd <= 4) and {} or path1(nav, g, a, P[si])
+                        if w1 then
+                            -- shortest way through the net si -> gi
+                            local dist, from, done = {[si] = 0}, {}, {}
+                            while true do
+                                local u, ud = nil, math.huge
+                                for k, d in pairs(dist) do if not done[k] and d < ud then u, ud = k, d end end
+                                if not u or u == gi then break end
+                                done[u] = true
+                                for _, e in ipairs(adj[u]) do
+                                    local v, nd = e[1], ud + e[2]
+                                    if not dist[v] or nd < dist[v] then dist[v], from[v] = nd, u end
+                                end
+                            end
+                            if dist[gi] then
+                                local chainp, v = {}, gi
+                                while v do table.insert(chainp, 1, v); v = from[v] end
+                                local out = {}
+                                for _, q in ipairs(w1) do out[#out + 1] = q end
+                                for _, k in ipairs(chainp) do out[#out + 1] = {x = P[k].x, y = P[k].y, z = P[k].z, rec = true} end
+                                local e = P[gi]
+                                if (b.x - e.x) ^ 2 + (b.y - e.y) ^ 2 > 1 then
+                                    local w2 = path1(nav, g, {x = e.x, y = e.y, z = e.z}, b)
+                                    if w2 then for _, q in ipairs(w2) do out[#out + 1] = q end
+                                    else out[#out + 1] = {x = b.x, y = b.y, z = e.z} end
+                                end
+                                return out
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+local function path0(nav, g, a, b)
     local why
     if b.z then   -- height known: straight as before; joined pieces only when there's no way
         local w
@@ -607,88 +695,9 @@ local function path(nav, g, a, b)
             end
         end
     end
-    -- v7.64 (Mark, 12-27: "is there a command where I can walk around the give POS
-    -- data to fill in the mesh map?"): walks recorded with aa nav mesh rec (M.links)
-    -- join pieces the mesh doesn't: the mesh way to the walk's point nearest you
-    -- (on your piece), along the walk to its point nearest the goal, then the mesh
-    -- (or straight) on to the goal
-    -- v7.65 (Mark, 12-27: "ran all around the upper jueno Chocobo stable and the
-    -- ramp down to it"): the walks are one net -- every point joined to the next
-    -- one and to any point of any walk within 3y (same height) -- and the shortest
-    -- way through it is taken (v7.64 followed the walk in the order it was walked,
-    -- loops and all)
-    if M.links then
-        local ok, list = pcall(M.links, M.zone_now)
-        local P = {}
-        for _, wk in ipairs(ok and list or {}) do
-            local first = #P + 1
-            for i, p in ipairs(wk) do P[#P + 1] = {x = p.x, y = p.y, z = p.z, prev = (i > 1) and (#P) or nil} end
-            if #P < first then P = P end
-        end
-        if #P >= 2 then
-            local n = #P
-            local adj = {}
-            for i = 1, n do adj[i] = {} end
-            local function link(i, j)
-                local d = math.sqrt((P[i].x - P[j].x) ^ 2 + (P[i].y - P[j].y) ^ 2)
-                adj[i][#adj[i] + 1] = {j, d}
-                adj[j][#adj[j] + 1] = {i, d}
-            end
-            for i = 1, n do
-                if P[i].prev then link(i, P[i].prev) end
-                for j = i + 1, n do
-                    if j ~= (P[i].prev or 0) and math.abs(P[i].z - P[j].z) < 1.5 and (P[i].x - P[j].x) ^ 2 + (P[i].y - P[j].y) ^ 2 <= 9 then link(i, j) end
-                end
-                if i % 50 == 0 then pause() end
-            end
-            -- the goal end: the point nearest the goal (15y at most)
-            local gi, gd = nil, 15 ^ 2
-            for i, p in ipairs(P) do
-                local d = (p.x - b.x) ^ 2 + (p.y - b.y) ^ 2
-                if d < gd then gi, gd = i, d end
-            end
-            if gi then
-                -- the start end: the nearest points to you that the mesh can reach (3 tries)
-                local order = {}
-                for i = 1, n do order[i] = i end
-                table.sort(order, function(i, j) return (P[i].x - a.x) ^ 2 + (P[i].y - a.y) ^ 2 < (P[j].x - a.x) ^ 2 + (P[j].y - a.y) ^ 2 end)
-                for t = 1, math.min(3, n) do
-                    local si = order[t]
-                    if si ~= gi then
-                        local sd = (P[si].x - a.x) ^ 2 + (P[si].y - a.y) ^ 2
-                        local w1 = (sd <= 4) and {} or path1(nav, g, a, P[si])
-                        if w1 then
-                            -- shortest way through the net si -> gi
-                            local dist, from, done = {[si] = 0}, {}, {}
-                            while true do
-                                local u, ud = nil, math.huge
-                                for k, d in pairs(dist) do if not done[k] and d < ud then u, ud = k, d end end
-                                if not u or u == gi then break end
-                                done[u] = true
-                                for _, e in ipairs(adj[u]) do
-                                    local v, nd = e[1], ud + e[2]
-                                    if not dist[v] or nd < dist[v] then dist[v], from[v] = nd, u end
-                                end
-                            end
-                            if dist[gi] then
-                                local chainp, v = {}, gi
-                                while v do table.insert(chainp, 1, v); v = from[v] end
-                                local out = {}
-                                for _, q in ipairs(w1) do out[#out + 1] = q end
-                                for _, k in ipairs(chainp) do out[#out + 1] = {x = P[k].x, y = P[k].y, z = P[k].z, rec = true} end
-                                local e = P[gi]
-                                if (b.x - e.x) ^ 2 + (b.y - e.y) ^ 2 > 1 then
-                                    local w2 = path1(nav, g, {x = e.x, y = e.y, z = e.z}, b)
-                                    if w2 then for _, q in ipairs(w2) do out[#out + 1] = q end
-                                    else out[#out + 1] = {x = b.x, y = b.y, z = e.z} end
-                                end
-                                return out
-                            end
-                        end
-                    end
-                end
-            end
-        end
+    do   -- v9.43: as its own function (walks) -- the mesh had no way: your walks
+        local w = walks(nav, g, a, b)
+        if w then return w end
     end
     -- v7.66 (Mark, 12-27: "The navigation up the stairs from the upper jueno mog house
     -- was not great... running along the stair walls most of the way up"): Upper
@@ -745,6 +754,32 @@ local function path(nav, g, a, b)
         end
     end
     return nil, why or 'no way through'
+end
+-- v9.43 (Mark, 12-30 23:14: "when there are particularly tricky areas.. can we just have AA monitor
+-- as I walk all around, showing what pathways work in that area?" / 23:20 "yes"): walks recorded
+-- with aa nav mesh rec were used only where the mesh had no way at all. In places the mesh gets
+-- wrong (cactus, plants, small walls it doesn't know), its way is there but bad. Now, where you've
+-- walked: the way along your walks (the mesh only to get onto them, within 25y of you, and off at
+-- the end, within 15y of the goal) is taken whenever it is no more than 1.5x the mesh's way + 10y.
+-- Trips under 15y stay on the mesh. M.prefer_walks = false (nav.prefer_walks = false): off.
+local function wlen(a, w)
+    local l, px, py = 0, a.x, a.y
+    for _, p in ipairs(w) do l = l + math.sqrt((p.x - px) ^ 2 + (p.y - py) ^ 2); px, py = p.x, p.y end
+    return l
+end
+local function path(nav, g, a, b)
+    local w, e = path0(nav, g, a, b)
+    if w and M.links and M.prefer_walks ~= false then
+        local lm = wlen(a, w)
+        if lm >= 15 then
+            local ww = walks(nav, g, a, b, 25)   -- sliced: no pcall
+            if ww and #ww > 0 then
+                local lw = wlen(a, ww)
+                if lw <= lm * 1.5 + 10 then M.walks_used = (M.walks_used or 0) + 1; return ww end
+            end
+        end
+    end
+    return w, e
 end
 M.path_in = path
 
