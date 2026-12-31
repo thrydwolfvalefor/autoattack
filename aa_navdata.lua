@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.53 -- built by make_release.py
--- from: GitHub aa_navdata.lua (608 + 0), aa_navdata.lua (609 + 0), nav_learned.lua (555), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.55 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (609 + 0), aa_navdata.lua (609 + 0), nav_learned.lua (555), other PCs (5), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.53",
+version = "9.55",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -175,9 +175,14 @@ learned = {
     ["npc:281:Ruspix:262"] = {menu = 75, opt = 0, unk = 0, x = -36, y = 0, tx = -192, ty = -252},
     ["npc:281:Ruspix:50"] = {menu = 71, opt = 1, unk = 0, x = -36, y = 0, tx = -19, ty = -18, seq = "71,5,0,1;71,1,0,0"},
     ["npc:291:Emporox:257"] = {menu = 9751, opt = 0, unk = 6, x = -376, y = 221, tx = -50, ty = -95},
+    ["npc:50:Ironbound Gate:51"] = {menu = 131, opt = 1, unk = 0, x = -43, y = -56, tx = 690, ty = 220},
+    ["npc:50:Ironbound Gate:52"] = {menu = 130, opt = 1, unk = 0, x = -43, y = 56, tx = 565, ty = 140},
+    ["npc:51:Postern:50"] = {menu = 502, opt = 1, unk = 0, x = 693, y = 220, tx = -41, ty = -56, seq = "502,0,0,1;502,1,0,0"},
+    ["npc:52:Kamih Mapokhalam:72"] = {menu = 121, opt = 1, unk = 0, x = 20, y = 598, tx = 325, ty = -620, seq = "121,0,0,1;121,1,0,0"},
     ["npc:94:Emhi Tchaoryo:231"] = {menu = 310, opt = 0, unk = 0, x = 11, y = 33, tx = -179, ty = 71},
     ["npcseq:surveyor:reuse"] = "2001,2,0,0",
     ["npcseq:surveyor:stones"] = "2001,2,2,0",
+    ["path:232:Home Point #1"] = "-17,-46;-18,-50;-18,-54;-18,-50;-19,-46;-18,-50;-18,-54;-18,-50;-18,-46;-18,-50;-18,-54;-18,-58;-18,-62;-19,-66;-22,-70;-26,-69;-30,-68;-34,-66",
     ["path:243:Survival Guide"] = "s;-33,-74;25,-72;35,-61;34,-57;31,-33;39,-23;43,-20;47,-22;50,-52;46,-64",
     ["path:254:Veridical Conflux #01"] = "-531,-774;-528,-771;-524,-769;-522,-765;-518,-760",
     ["path:257:Waypoint"] = "-56,-136;-54,-132;-52,-128;-52,-124;-56,-122",

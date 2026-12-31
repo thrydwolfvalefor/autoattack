@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.53'
+_addon.version  = '9.55'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18926,6 +18926,16 @@ v9.53 - "You no longer sense the monster's presence" ends that dragon (Mark, 12-
         "is no more" line came for Quetzalcoatl). The farm stood at Shiftrix asking every 30 s; now
         that line in a Domain Invasion zone is taken as that dragon's end (no kill counted) and the
         farm goes on to the next one.
+v9.54 - The lean farm keeps your addons (Mark, 12-31 02:07: "Farm DI should no longer unload GH ML
+        Findall Autoattack, or Bridge"): GardenHelper, MuleLogger and findAll now always stay loaded
+        with AutoAttack, GearSwap and Bridge (on top of farm.lean_keep).
+v9.55 - The DI farm moves on from a dragon nobody saw die (Mark, 12-31 02:10: "it still thinks
+        quetzalcoatl is in reisem, even though Naga in Ru'ann it thinks was killed 34 min ago.. there
+        is only like 10-15 min for the next dragon to pop after the last one was killed"): its adds came
+        at 01:48:58, nothing more was heard, and the farm said "on now" for 25 min. Now 15 min with no
+        more word after the adds (20 after "he's appeared") is that dragon's end, kept for the timing,
+        and the farm goes to the next one. aa nav unstick also closes the Escha NPCs' menus when you
+        stand by them (Affi / Dremi / Shiftrix, the Register of Deeds).
 ]]
 
 

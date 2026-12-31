@@ -4147,6 +4147,18 @@ function aa_nav_command(ctx, words, reply)
     if opt('enabled') == false then return reply(my_name() .. ': nav is off (nav.enabled = false).') end
     if tostring(words and words[1] or ''):lower() == 'unstick' then   -- v8.53: aa nav unstick
         N.menu_release_last('aa nav unstick')
+        -- v9.55 (12-31 02:07-02:12, Reisenjima: stuck in an event by Shiftrix after a reload -- every
+        -- click answered "busy" (0x052) and AA had seen no menu to close): the event menus of the
+        -- Escha NPCs close too when you stand by them -- Affi / Dremi / Shiftrix 9701, the Register
+        -- of Deeds 9708
+        local EV = {['Affi'] = 9701, ['Dremi'] = 9701, ['Shiftrix'] = 9701, ['Register of Deeds'] = 9708}
+        for nm, menu in pairs(EV) do
+            local mb = windower.ffxi.get_mob_by_name(nm)
+            if mb and mb.id and mb.index and (mb.distance or 999) < 400 then
+                release_menu({menu = menu, npc_id = mb.id, npc_index = mb.index})
+                dbg(string.format('menu released: %s (menu %d) too', nm, menu))
+            end
+        end
         return reply(my_name() .. ': sent the menu close / release -- try moving now (if still stuck: zone or /logout).')
     end
     -- v7.25: "aa nav <place> force" -- go on without Sneak / Invisible whatever is on the way
@@ -15731,7 +15743,7 @@ end
 -- loaded back. The list is in data/farm_lean.lua, so a reload of AA, aa update or
 -- a game restart in between still brings them back.
 N.LN = {FILE = data_file('farm_lean.lua')}
-N.LN_KEEP = {'AutoAttack', 'GearSwap', 'ConsoleBG', 'Logger', 'timestamp', 'Silence', 'FastCS', 'SetTarget', 'Bridge'}
+N.LN_KEEP = {'AutoAttack', 'GearSwap', 'ConsoleBG', 'Logger', 'timestamp', 'Silence', 'FastCS', 'SetTarget', 'Bridge', 'GardenHelper', 'MuleLogger', 'findAll'}
 function N.ln_folder(name)   -- 'XIV Bar' -> xivbar
     local base = windower.windower_path .. 'addons/'
     for _, c in ipairs({name, (name:gsub('%s', ''))}) do
@@ -15794,6 +15806,9 @@ function N.ln_start()
         return
     end
     local keep = {autoattack = true, gearswap = true, bridge = true}   -- v9.17: Bridge always stays
+    -- v9.54 (Mark, 12-31 02:07: "Farm DI should no longer unload GH ML Findall Autoattack, or Bridge"):
+    -- GardenHelper, MuleLogger and findAll always stay too, whatever lean_keep says
+    keep.gardenhelper, keep.mulelogger, keep.findall = true, true, true
     for _, n in ipairs(N.fb_cfg('lean_keep', N.LN_KEEP)) do keep[tostring(n):lower()] = true end
     local A = N.LN.active or {addons = {}}   -- from before a reload: added to
     local had, off = {}, {}
@@ -16201,7 +16216,22 @@ function N.fb_set_active(z)
 end
 function N.fb_active(z)
     local a = N.fb_hist().active
-    return a and a.zone == z and os.time() - a.wall < 1500 and true or false
+    if not (a and a.zone == z) then return false end
+    -- v9.55 (Mark, 12-31 02:10: "it still thinks quetzalcoatl is in reisem, even though Naga in Ru'ann
+    -- it thinks was killed 34 min ago.. there is only like 10-15 min for the next dragon to pop after
+    -- the last one was killed"): Quetzalcoatl's adds came at 01:48:58 and nothing more was heard --
+    -- the farm kept "on now" for 25 min. After its adds the dragon comes in minutes and is killed in
+    -- minutes: 15 min with no more word (20 after "he's appeared") = over; kept as its end, the next one
+    local h = N.FB_HEARD[z]
+    local lim = (h and h.stage == 'adds') and 900 or (h and h.stage == 'boss') and 1200 or 1500
+    local since = os.time() - ((h and h.wall) or a.wall)
+    if since < lim then return true end
+    if h and h.stage ~= 'dead' and (h.stage == 'adds' or h.stage == 'boss') then
+        pcall(N.fb_killed, z, string.format('no word for %d min after "%s" -- taken as over', math.floor(since / 60), h.stage))
+        if N.FB and N.FB.on then pcall(N.fb_say, string.format('%s: no word for %d min since its %s -- taken as over (killed or gone); on to the next dragon.',
+            tostring(N.FB_BOSS[z]), math.floor(since / 60), h.stage == 'adds' and 'adds came' or 'appearance')) end
+    end
+    return false
 end
 -- it is on for sure: Apururu said so, the Elvorseal was taken there, or its mobs are up
 function N.fb_told(z)
