@@ -15231,13 +15231,21 @@ function N.fb_walk_npc(z)
     -- weird"): the Domain Invasion Trusts are called first, all of them, standing still; then the NPC
     if aa_di_set then pcall(aa_di_set, true) end
     if N.trust_gate then pcall(N.trust_gate, N.FB.ctx) end
-    local o, label = best_for(name)
+    -- v9.75 (Mark, 12-31 14:02: "review stability and low memory usage ... some people ... have older
+    -- laptops"): the walk to Affi / Dremi / Shiftrix froze the game 0.3-0.5 s once per dragon on Mark's PC
+    -- ("FREEZE 0.42s in a task (nav.lua:16261 -> nav.lua:15250)", 16 times on 12-31): best_for() and
+    -- code_for() each searched every NPC of every zone for the name. The NPC's code (#n<zone>:x:y:name)
+    -- is looked up once and kept; the way is then worked out from the code (no search)
+    N.FB_CODE = N.FB_CODE or {}
+    local code = N.FB_CODE[name] or code_for(name)
+    N.FB_CODE[name] = code
+    local o, label = best_for(code or name)
     if not o or o.kind == 'none' then
         N.fb_say('no way to ' .. name .. ' known here -- walk to ' .. name .. ' for the Elvorseal.')
         return false
     end
     N.fb_say((N.fb_has_buff(603) and 'Elvorseal on, but not at the Domain Invasion -- walking to ' or 'no Elvorseal yet -- walking to ') .. name .. '.')
-    run_option(o, N.FB.ctx, label, code_for(name))
+    run_option(o, N.FB.ctx, label, code)
     -- v9.59 (Mark, 12-31 03:17: "character is still walking around very funky in escha r-uann"): the
     -- walk to Dremi that run_option starts waits for the Trusts first; the farm reached Dremi, took the
     -- Elvorseal and the teleport -- and 40 s later that walk set off back to Dremi (03:16:15) while the

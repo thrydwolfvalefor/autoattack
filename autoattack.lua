@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.74'
+_addon.version  = '9.75'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19093,6 +19093,11 @@ v9.74 - From a review of the 12-31 logs (Mark, 11:53: "evaluation the recent FAR
           known, and the lowest is worked out when everyone is there;
         * warp rings: waits 25 s for the zone change (was 15), so "did not go off -- trying once more"
           no longer comes when the ring worked.
+v9.75 - Lighter on slow PCs (Mark, 12-31 14:02: "review stability and low memory usage and garbage
+        collection and errors ... some people like scratcheebrat/ Bugzi have older laptops"): the DI
+        farm's walk to the Elvorseal NPC froze the game 0.3-0.5 s once per dragon (16 times on 12-31 on
+        Mark's PC -- longer on an older laptop): the NPC's name was searched through every NPC of every
+        zone twice. It is now looked up once per NPC and kept.
 ]]
 
 

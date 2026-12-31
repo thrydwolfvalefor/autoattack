@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.73 -- built by make_release.py
--- from: GitHub aa_navdata.lua (630 + 0), aa_navdata.lua (630 + 0), nav_learned.lua (563), other PCs (10), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.75 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (630 + 0), aa_navdata.lua (630 + 0), nav_learned.lua (565), other PCs (11), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.73",
+version = "9.75",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -14,6 +14,7 @@ learned = {
     ["absorb:Glavoid:Slaverous Gale"] = true,
     ["absorb:Minhocao:Disgorge"] = true,
     ["absorb:Minhocao:Gorge"] = true,
+    ["absorb:Monberaux:Max. Potion"] = true,
     ["abyssea:enter:117"] = 45,
     ["aggro:102:Chesma"] = "2026-12-28",
     ["aggro:102:Tammuz"] = "2026-12-28",
@@ -34,8 +35,10 @@ learned = {
     ["aggro:190:Locus Dire Bat"] = "2026-12-31",
     ["aggro:190:Locus Hati"] = "2026-12-31",
     ["aggro:254:Stygian Djinn"] = "2026-12-29",
+    ["aggro:288:Azi Dahaka"] = "2026-12-31",
     ["aggro:288:Eschan Corse"] = "2026-12-31",
     ["aggro:288:Eschan Warrior"] = "2026-12-31",
+    ["aggro:291:Quetzalcoatl"] = "2026-12-31",
     ["aggro:45:Adze"] = "2026-12-30",
     ["aggro:45:Alectryon"] = "2026-12-29",
     ["aggro:45:Bhumi"] = "2026-12-29",
@@ -51,7 +54,7 @@ learned = {
     ["aggro:45:Tefenet"] = "2026-12-29",
     ["aggro:45:Vermes Carnium"] = "2026-12-29",
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
-    ["camp:190:Locus Dire Bat"] = "-134,-158,5;-126,-177,4;-63,-188,3;-66,-233,4;-25,-208,6;-13,-188,4;21,-209,3;48,-183,3;59,-223,3;110,-228,7;81,-259,4;132,-231,5;140,-246,4;46,-336,6;-16,-330,3;-62,-300,3;-133,-260,8;-200,-293,7;-196,-222,4;-217,-298,4;-124,-143,4;-84,-179,2;-181,-281,3;16,-338,2;-43,-218,3",
+    ["camp:190:Locus Dire Bat"] = "-134,-158,5;-126,-177,4;-68,-185,6;-67,-231,4;-25,-208,6;-13,-188,4;21,-209,3;48,-183,3;59,-223,3;110,-228,7;81,-259,4;132,-231,5;140,-246,4;46,-336,6;-16,-330,3;-61,-302,3;-133,-260,8;-200,-293,7;-196,-222,4;-217,-298,4;-124,-143,4;-81,-178,2;-181,-281,3;16,-338,2;-43,-219,3;-154,-258,3;-79,-299,2;-113,-255,4;-53,-303,3;-59,-204,2",
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
     ["elvo:289"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:0.000,-238.000,-43.600,12,191;9701,12,0,0"},
     ["elvo:291"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:640.000,-921.000,-372.000,12,95;9701,12,0,0"},
