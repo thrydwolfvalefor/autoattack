@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.58'
+_addon.version  = '9.59'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18963,6 +18963,13 @@ v9.58 - DI farm after a crash (Mark, 12-31 03:10: "I crashed, loaded up and miss
         last word (crash, reload, logout, lost connection), the dragon is taken as over 15 min after
         a warning / "he's appeared" (12 after its adds) and the farm goes on to the next one -- by
         Warp Ring / scroll as usual. The last word's stage is kept in data/farm_beads.lua with it.
+v9.59 - DI farm: no walk back to the NPC (Mark, 12-31 03:17: "character is still walking around very
+        funky in escha r-uann, are you sure you got ride of all the old Nav Points, and only kept the
+        last oen?"): the old route points are gone (only its last point is walked to on the mesh), but
+        the walk to Dremi for the Elvorseal waits for the Trusts first, and it set off 40 s later
+        (03:16:15) -- after the Elvorseal and the teleport -- while the farm walked you back to the
+        Naga Raja spot: the two pulled you back and forth. That walk now ends once the farm is at the
+        NPC (or has stopped waiting for it).
 ]]
 
 

@@ -15163,13 +15163,21 @@ function N.fb_walk_npc(z)
     end
     N.fb_say((N.fb_has_buff(603) and 'Elvorseal on, but not at the Domain Invasion -- walking to ' or 'no Elvorseal yet -- walking to ') .. name .. '.')
     run_option(o, N.FB.ctx, label, code_for(name))
+    -- v9.59 (Mark, 12-31 03:17: "character is still walking around very funky in escha r-uann"): the
+    -- walk to Dremi that run_option starts waits for the Trusts first; the farm reached Dremi, took the
+    -- Elvorseal and the teleport -- and 40 s later that walk set off back to Dremi (03:16:15) while the
+    -- farm kept pulling you to the Naga Raja spot. The walk is ended as soon as this is done with it
+    local function drop_walk()
+        if N.MW and N.MW.name == name then windower.ffxi.run(false); N.MW = nil end
+    end
     local t0 = os.clock()
     while N.FB.on and os.clock() - t0 < 240 and not N.fb_moved(z) and not AA_NAV_REC do
         coroutine.sleep(1)
         local mob, d = find_npc({name})
-        if mob and d and d <= 40 then return true end
+        if mob and d and d <= 40 then drop_walk(); return true end
         if os.clock() - t0 > 10 and not (N.cur or N.pending or N.armed or N.goal or N.seek or N.RT.run) then break end
     end
+    drop_walk()
     local mob = find_npc({name})
     return mob ~= nil
 end
