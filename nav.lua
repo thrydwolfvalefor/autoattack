@@ -17029,7 +17029,7 @@ function N.tb_busy()
 end
 -- v9.68: before walking to a camp: everyone's HP up (the Hati and skeletons come for you at low HP).
 -- You rest (/heal) until 95%; party members (their Trusts heal them) are waited for until 80% (2 min)
-function N.tb_hp_wait(T)
+function N.tb_hp_wait(T, who)
     local function low()
         local pt, out = windower.ffxi.get_party() or {}, {}
         for _, k in ipairs({'p0', 'p1', 'p2', 'p3', 'p4', 'p5'}) do
@@ -17043,7 +17043,7 @@ function N.tb_hp_wait(T)
     local l = low()
     if #l == 0 then return end
     T.phase = 'resting: ' .. table.concat(l, ', ')
-    N.tb_say('HP low (' .. table.concat(l, ', ') .. ') -- resting before walking (the Hati and skeletons come for you at low HP).')
+    N.tb_say('HP low (' .. table.concat(l, ', ') .. ') -- resting before walking past ' .. tostring(who or 'low-HP aggro mobs') .. ' (they come for you at low HP).')
     local t0, healing = os.clock(), false
     while T.on and N.TB == T and os.clock() - t0 < 120 do
         local p = windower.ffxi.get_player()
@@ -17054,6 +17054,43 @@ function N.tb_hp_wait(T)
     end
     local p = windower.ffxi.get_player()
     if p and p.status == 33 then send('input /heal off'); coroutine.sleep(1.5) end
+end
+-- v9.71 (Mark, 12-31 04:23: "This would ONLY be required if getting within Low HP Aggro range from
+-- undead mobs"): the rest before a walk only when the way to the camp (straight, 20y either side)
+-- passes a mob that aggroes low HP (aggressive + low-HP flag: Locus Hati, the Locus Spartoi)
+function N.lowhp_on_way(tx, ty)
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x and N.mob_zone_read) then return nil end
+    local z = zone_id()
+    local S = N.STZ
+    if not (S and S.zone == z) then S = {zone = z, data = N.mob_zone_read(z)}; N.STZ = S end
+    local way, d = {}, math.sqrt((tx - me.x) ^ 2 + (ty - me.y) ^ 2)
+    local k = math.max(1, math.ceil(d / 8))
+    for i = 0, k do way[#way + 1] = {x = me.x + (tx - me.x) * i / k, y = me.y + (ty - me.y) * i / k} end
+    local live = {}
+    for _, mb in pairs(windower.ffxi.get_mob_array() or {}) do
+        if mb and mb.spawn_type == 16 and mb.x and mb.name and (mb.hpp or 0) > 0 then
+            live[mb.name:lower()] = live[mb.name:lower()] or {}
+            table.insert(live[mb.name:lower()], {x = mb.x, y = mb.y})
+        end
+    end
+    for _, e in ipairs((S.data and S.data.list) or {}) do
+        local f = e.flags or ''
+        if f:find('A') and f:find('l') then
+            for _, src in ipairs({e.spots or {}, e.roam or {}, live[e.name:lower()] or {}}) do
+                for _, sp in ipairs(src) do
+                    for _, w in ipairs(way) do
+                        if (sp.x - w.x) ^ 2 + (sp.y - w.y) ^ 2 <= 400 then return e.name end
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+function N.tb_hp_for(T, tx, ty)
+    local who = N.lowhp_on_way(tx, ty)
+    if who then N.tb_hp_wait(T, who) end
 end
 function N.tb_wait_free(T, why)
     if not N.tb_busy() then return end
@@ -17116,8 +17153,7 @@ function N.tb_loop(T)
         end
         N.tb_wait_free(T, 'looking for a camp')   -- v9.66: no walking off mid-fight
         if not T.on then return end
-        N.tb_hp_wait(T)   -- v9.68: HP up before walking
-        if not T.on then return end
+
         local me = windower.ffxi.get_mob_by_target('me')
         for _, c in ipairs(list) do c.tier = N.camp_tier(c, name) end   -- v9.46: the quiet camps first
         table.sort(list, function(a, b)
@@ -17130,6 +17166,7 @@ function N.tb_loop(T)
                 T.phase = string.format('looking at the camp at (%d, %d)', math.floor(c.x + 0.5), math.floor(c.y + 0.5))
                 local st, why = N.camp_eval(c, name, N.tb_ours())
                 if st == 'far' then
+                    N.tb_hp_for(T, c.x, c.y)   -- v9.71: rest first only if the way passes low-HP aggro mobs
                     N.tb_prun(string.format('aa nav #n190:%d:%d:camp', math.floor(c.x + 0.5), math.floor(c.y + 0.5)))
                     local t0 = os.clock()
                     repeat coroutine.sleep(1); st, why = N.camp_eval(c, name, N.tb_ours()) until st ~= 'far' or os.clock() - t0 > 120 or not T.on
@@ -17148,6 +17185,7 @@ function N.tb_loop(T)
             -- 4. the party to its middle; the fight
             local cx, cy = math.floor(pick.x + 0.5), math.floor(pick.y + 0.5)
             N.tb_say(string.format('camp at (%d, %d) is free -- the party to its middle, then aa fight.', cx, cy))
+            N.tb_hp_for(T, cx, cy)   -- v9.71
             N.tb_prun(string.format('aa nav #n190:%d:%d:camp', cx, cy))
             local t0 = os.clock()
             while T.on and os.clock() - t0 < 60 do

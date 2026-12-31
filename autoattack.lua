@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.70'
+_addon.version  = '9.71'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19056,6 +19056,10 @@ v9.70 - aa farm tomb: Level Sync only when needed, and before the Trusts (Mark, 
           Spartoi detect by sound and low HP (BG-Wiki / Made to Raid / a Locus camp guide), not sight --
           Sneak for them, no Invisible, as AA's data had. The Locus Dire Bats are passive (BG-Wiki):
           they stay out of it.
+v9.71 - aa farm tomb: rest only when it matters (Mark, 12-31 04:23: "This would ONLY be required if
+        getting within Low HP Aggro range from undead mobs"): the rest before walking to a camp (v9.68)
+        happens only when the way there passes within 20y of a mob that aggroes at low HP (Locus Hati,
+        the Locus Spartoi); otherwise the party walks on at once.
 ]]
 
 
