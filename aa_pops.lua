@@ -221,6 +221,22 @@ N	Supernal_Chapuli	261	17846831	160,0,-400	6012		qm_supernal
 N	Taxet	261	17846834	-280,0,-290	6015		qm_taxet
 N	Transcendent_Scorpion	261	17846832	-230,-0,36	6013		qm_transcendent_s
 N	Unfettered_Twitherym	261	17846830	278,0,-129	6011		qm_unfettered
+N	Minax_Bugard	216	17662556	521,16,-271	3085		qm1
+N	Sirrush	216	17662557	347,16,-438	3086		qm2
+N	Funereal_Apkallu	216	17662558	180,-23,287	3087		qm3
+N	Manohra	216	17662559	121,-8,-121	3088		qm4
+N	Cep-Kamuy	216	17662560	-161,-16,639	3089		qm5
+N	Ironclad_Observer	216	17662561	-199,-32,77	3090		qm6
+N	Nehebkau	216	17662562	321,24,-354	3091		qm7
+N	Avalerion	216	17662563	41,-16,80	3092		qm8
+N	Karkatakam	216	17662564	201,-16,521	3093,3094		qm9
+N	Nonno	216	17662565	718,1,-485	3095		qm10
+N	Tuskertrap	216	17662566	-23,-24,657	3096		qm11
+N	Npfundlwa	216	17662567	411,-8,49	3097		qm12
+N	Cirein-croin	216	17662568,17662572,17662576	39,-16,520;54,-16,520;39,-16,535		1504,1505	qm13
+N	Amhuluk	216	17662569,17662573,17662577	0,-16,-50;15,-16,-50;0,-16,-35		1501,1502,1503	qm14
+N	Sobek	216	17662570,17662574,17662578	429,24,-376;443,24,-370;416,23,-384		1498,1499,1500	qm15
+N	Ironclad_Pulverizer	216	17662571,17662575,17662579	-199,-32,160;-214,-31,160;-199,-32,145		1506,1507	qm16
 D	Aipaloovik	1	1	868:U		
 D	Fishtrap	1	0	1727:U,1617:VR		
 D	Flytrap	1	0	1617:R		
@@ -5855,6 +5871,7 @@ D	Asanbosam	216	1	18967:C	1503
 D	Athamas	216	1	11752:R		
 D	Atrociraptor	216	0	3091:U,853:R		
 D	Avalerion	216	1	11648:U		1326
+D	Boartrap	216	0	3096:U		
 D	Brine_Crab	216	0	2954:U		
 D	Buzzfly	216	0	846:C		
 D	Cep-Kamuy	216	1	11696:U	1504	
@@ -7207,6 +7224,7 @@ I	3092	mocking_beak
 I	3093	slice_of_high-quality_crab_meat
 I	3094	chunk_of_high-quality_rock_salt
 I	3095	worm-eaten_bud
+I	3096	spotted_flyfrond
 I	3097	black_rabbit_tail
 I	3098	gnarled_taurus_horn
 I	3099	gargouille_stone

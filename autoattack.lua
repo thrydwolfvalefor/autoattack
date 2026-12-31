@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.75'
+_addon.version  = '9.76'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19098,6 +19098,15 @@ v9.75 - Lighter on slow PCs (Mark, 12-31 14:02: "review stability and low memory
         farm's walk to the Elvorseal NPC froze the game 0.3-0.5 s once per dragon (16 times on 12-31 on
         Mark's PC -- longer on an older laptop): the NPC's name was searched through every NPC of every
         zone twice. It is now looked up once per NPC and kept.
+v9.76 - Abyssea - Misareaux pops (Mark, 12-31 15:56: "50 Cirein-croin's Lanterns ... I'm being told by
+        users that the farm isn't starting, so I'm expecting that there's some missing information for
+        the NMs and mobs in that zone"): no NM of Abyssea - Misareaux had a pop line -- the LandSandBoat
+        ??? scripts there are empty -- so aa farm had no plan. All 16 ??? NMs added (aa_pops.lua):
+        Cirein-croin (??? at H-5, Glistening Orobon Liver from Cep-Kamuy + Doffed Poroggo Hat from Heqet),
+        Cep-Kamuy (Orobon Cheekmeat, Ancient Orobon), Amhuluk, Sobek, Ironclad Pulverizer, Minax Bugard,
+        Sirrush, Funereal Apkallu, Manohra, Ironclad Observer, Nehebkau, Avalerion, Karkatakam, Nonno,
+        Tuskertrap, Npfundlwa -- ??? spots from LSB, pop items from Gamer Escape / FFXIclopedia / BG-Wiki.
+        Boartrap drops the Spotted Flyfrond (Tuskertrap's pop). tools/build_pops.py keeps them.
 ]]
 
 
