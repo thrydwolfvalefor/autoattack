@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.46'
+_addon.version  = '9.47'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18888,6 +18888,10 @@ v9.46 - Tomb camps by how quiet they are (Mark, 12-31 00:28: "camps not near any
         other mob within 30y, 2 = others within 30y but none close enough to aggro (12y), 3 = an
         aggressive one within 12y or an undead (low-HP aggro) within 30y. aa farm tomb takes camps
         tier first, then the nearest; aa farm tomb scan shows each camp's tier and why.
+v9.47 - Camps near the skeletons are tier 3 (Mark, 12-31 00:33: "There was also skeletons down there.
+        We want to put the camps near skeletons in the tier 3"): undead (low-HP aggro: Locus Spartoi
+        Warrior / Sorcerer, Locus Hati) now count out to 40y (nav.camp_undead_r) -- the camps at
+        (46, -336), (87, -257) and (140, -246) sat 34-39y from the skeletons and were tier 1.
 ]]
 
 

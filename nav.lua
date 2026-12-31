@@ -16549,10 +16549,15 @@ function N.camp_tier(c, name)
                 local d = math.sqrt((s.x - c.x) ^ 2 + (s.y - c.y) ^ 2)
                 if not md or d < md then md = d end
             end
-            if md and md <= 30 then
-                local f = e.flags or ''
+            -- v9.47 (Mark, 12-31 00:33: "There was also skeletons down there. We want to put the camps near
+            -- skeletons in the tier 3"): the undead (Locus Spartoi Warrior / Sorcerer, low-HP aggro) count
+            -- out to nav.camp_undead_r (40y) -- three camps sat 34-39y from them and were tier 1
+            local f = e.flags or ''
+            local und = f:find('A') and f:find('l')
+            local ur = tonumber(opt('camp_undead_r')) or 40
+            if md and (md <= 30 or (und and md <= ur)) then
                 local aggro = f:find('A') ~= nil
-                if aggro and f:find('l') then tier, why = 3, string.format('%s (low-HP aggro) %dy off', e.name, math.floor(md + 0.5))
+                if und then tier, why = 3, string.format('%s (undead, low-HP aggro) %dy off', e.name, math.floor(md + 0.5))
                 elseif aggro and md <= 12 and tier < 3 then tier, why = 3, string.format('%s (aggressive) %dy off', e.name, math.floor(md + 0.5))
                 elseif tier < 2 then tier, why = 2, string.format('%s %dy off, too far to aggro', e.name, math.floor(md + 0.5)) end
                 if tier == 3 and f:find('l') then break end
