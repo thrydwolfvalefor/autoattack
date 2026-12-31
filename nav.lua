@@ -2955,6 +2955,14 @@ local function seek_tick(now)
     if not (m and m.x) then return end
     local mob, d = nil, nil
     if not sk.guide then mob, d = seek_find(sk) end
+    -- v9.65 (Mark, 12-31 03:58: "shadow keeps repeating the same line... camp is 2y south-east of you
+    -- ..... walk that way.. aa targets it at 40y"): aa farm tomb sends the party to
+    -- #n190:x:y:camp -- a spot, but its name was looked for as an NPC to target, every few seconds
+    -- for good. No NPC of that name in sight and you stand at the spot (4y): you're there, done
+    if not mob and not sk.guide and sk.x and sk.y and (m.x - sk.x) ^ 2 + (m.y - sk.y) ^ 2 <= 16 then
+        N.seek = nil
+        return dbg(string.format('nav: at %s (%d, %d) -- no NPC of that name here, the spot is the goal.', tostring(sk.name), math.floor(sk.x + 0.5), math.floor(sk.y + 0.5)))
+    end
     local cur = windower.ffxi.get_mob_by_target('t')
     if mob and cur and cur.id == mob.id then
         N.seek = nil

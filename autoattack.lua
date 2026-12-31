@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.64'
+_addon.version  = '9.65'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19011,6 +19011,10 @@ v9.64 - aa farm tomb: in the middle of the bats (Mark, 12-31 03:57: "the camping
         against a wall instead of in the middle of the bats"): the camp's spot was the average of the
         bats seen while passing by. At the camp, the middle of the bats up there now (2+ within 25y) is
         walked to, the party sent there, and that spot kept for the camp from then on.
+v9.65 - No more "camp is 2y south-east of you ... AA targets it at 40y" over and over (Mark, 12-31
+        03:58): aa farm tomb sends the party to the camp as a spot named "camp", and that name was
+        looked for as an NPC to put the cursor on, for good. A nav goal whose name is no NPC in sight
+        ends once you stand at its spot (4y).
 ]]
 
 
