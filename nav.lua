@@ -16900,6 +16900,19 @@ function N.tb_sync(T)
     if T.synced or not T.low then return end
     local pt = N.tb_party()
     if #pt < 2 or zone_id() ~= 190 then return end
+    -- v9.67 (Mark, 12-31 04:05: "then somehow all the trusts went away during the fight, and we almost
+    -- died"): the farm, started again at 04:03 in the middle of a fight, set Level Sync (04:03:30) and
+    -- the next start turned the sync off and on again -- the Trusts left. Never while anyone in the
+    -- party fights; and a Level Sync already on is kept as it is
+    if N.tb_busy and N.tb_busy() then return end
+    local pl = windower.ffxi.get_player()
+    for _, b in ipairs((pl and pl.buffs) or {}) do
+        if b == 269 then
+            T.synced = true
+            N.tb_say('Level Sync is already on -- kept as it is (changing it sends the Trusts away).')
+            return
+        end
+    end
     for _, m in ipairs(pt) do
         if m.name == T.low.name and (m.name == my_name() or tonumber(m.zone) == 190) then
             T.synced = true
@@ -16946,6 +16959,32 @@ function N.tb_center(pick, name)
     N.tb_prun(string.format('aa nav #n190:%d:%d:camp', math.floor(cx + 0.5), math.floor(cy + 0.5)))
     return true
 end
+-- v9.66 (Mark, 12-31 04:01: "and now it ran away from camp ( because someone moved in) while STILL
+-- IN A FIGHT!!!"): a camp found taken (or quiet) sent the party to the next one at once. Now the farm
+-- leaves a camp -- and sets off for one -- only when nobody in the party is fighting and no bat the
+-- party has claimed is still alive nearby (3 min at most)
+function N.tb_busy()
+    local p = windower.ffxi.get_player()
+    if p and p.status == 1 then return true end
+    local ours = N.tb_ours()
+    for _, m in ipairs(N.tb_party()) do if m.mob and m.mob.status == 1 then return true end end
+    local me = windower.ffxi.get_mob_by_target('me')
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and (x.hpp or 0) > 0 and x.x and me and me.x
+           and (x.x - me.x) ^ 2 + (x.y - me.y) ^ 2 <= 900 then
+            local cl = tonumber(x.claim_id) or 0
+            if cl ~= 0 and (ours[cl] or (p and cl == p.id)) then return true end
+        end
+    end
+    return false
+end
+function N.tb_wait_free(T, why)
+    if not N.tb_busy() then return end
+    T.phase = 'finishing the fight (' .. why .. ')'
+    N.tb_say(why .. ' -- finishing the fight first.')
+    local t0 = os.clock()
+    while T.on and N.TB == T and N.tb_busy() and os.clock() - t0 < 180 do coroutine.sleep(1) end
+end
 function N.tb_loop(T)
     local name = N.camp_names()[1]
     -- 1. the lowest Master Level in the party now (synced once it and you are in the tomb)
@@ -16983,6 +17022,8 @@ function N.tb_loop(T)
             N.tb_say('no camps known yet -- walk past the bats once with AA on (they are learned as you go). Stopped.')
             T.on = false; return
         end
+        N.tb_wait_free(T, 'looking for a camp')   -- v9.66: no walking off mid-fight
+        if not T.on then return end
         local me = windower.ffxi.get_mob_by_target('me')
         for _, c in ipairs(list) do c.tier = N.camp_tier(c, name) end   -- v9.46: the quiet camps first
         table.sort(list, function(a, b)
@@ -17042,12 +17083,14 @@ function N.tb_loop(T)
                 if not all and os.clock() >= next_fight then N.tb_prun('aa fight'); next_fight = os.clock() + 20 end
                 local st, why = N.camp_eval(pick, name, N.tb_ours())
                 if st == 'taken' then
+                    N.tb_wait_free(T, 'the camp is not ours any more (' .. why .. ')')   -- v9.66
                     N.tb_say('the camp is not ours any more (' .. why .. ') -- the next one.')
                     T.bad[string.format('%d,%d', pick.x, pick.y)] = os.clock() + 600
                     break
                 end
                 if st == 'open' then quiet_t = os.clock() end
                 if os.clock() - quiet_t > 240 then
+                    N.tb_wait_free(T, 'no bats here for 4 min')   -- v9.66
                     N.tb_say('no bats here for 4 min -- the next camp.')
                     T.bad[string.format('%d,%d', pick.x, pick.y)] = os.clock() + 300
                     break

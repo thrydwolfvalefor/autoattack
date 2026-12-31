@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.65'
+_addon.version  = '9.67'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19015,6 +19015,15 @@ v9.65 - No more "camp is 2y south-east of you ... AA targets it at 40y" over and
         03:58): aa farm tomb sends the party to the camp as a spot named "camp", and that name was
         looked for as an NPC to put the cursor on, for good. A nav goal whose name is no NPC in sight
         ends once you stand at its spot (4y).
+v9.66 - aa farm tomb never leaves mid-fight (Mark, 12-31 04:01: "and now it ran away from camp (because
+        someone moved in) while STILL IN A FIGHT!!!"): a camp found taken or quiet sent the party on at
+        once. Now it leaves a camp, or sets off for one, only when nobody in the party is fighting and
+        no bat the party claimed is alive within 30y (3 min at most).
+v9.67 - aa farm tomb: Level Sync never mid-fight, never redone (Mark, 12-31 04:05: "then somehow all the
+        trusts went away during the fight, and we almost died"): the farm started again in the middle
+        of a fight set Level Sync then, and the next start turned it off and on again -- the Trusts
+        left. The sync now waits until nobody in the party is fighting, and a Level Sync already on is
+        kept as it is.
 ]]
 
 
