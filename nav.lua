@@ -9511,7 +9511,16 @@ function aa_target_hold(t)
     for id, e in pairs(N.TH) do cnt = cnt + 1; if now - e.t > 60 then N.TH[id] = nil end end
     local w = aa_mesh_way(t.x, t.y, 'farm: is ' .. tostring(t.name) .. ' behind walls', t.z)
     local hold = (w and #w > 1) and true or false
-    N.TH[t.id] = {t = os.clock(), x = t.x, y = t.y, hold = hold}
+    -- v9.42: how far it really is on foot (the mesh way), for picking the nearest one
+    local len = d
+    local me_m = windower.ffxi.get_mob_by_target('me')
+    if hold and me_m and me_m.x then
+        len = 0
+        local px, py = me_m.x, me_m.y
+        for _, q in ipairs(w) do len = len + math.sqrt((q.x - px) ^ 2 + (q.y - py) ^ 2); px, py = q.x, q.y end
+        len = len + math.sqrt((t.x - px) ^ 2 + (t.y - py) ^ 2)
+    end
+    N.TH[t.id] = {t = os.clock(), x = t.x, y = t.y, hold = hold, len = len, d = d}
     if hold and not (c and c.hold) then
         N.rs_note(F, string.format('%s (%.0fy) is behind walls -- walking the mesh way to it first (%d legs), then AA targets and pulls.',
             tostring(t.name), d, #w))
@@ -16613,7 +16622,7 @@ function N.rf_seek(F, pts, m)
     local pr = tonumber(aa_pull_dist) or 17.8
     local p = windower.ffxi.get_player()
     local ids = (p and hs_party_sets and select(1, hs_party_sets(p))) or {}
-    local best, bd = nil, math.huge
+    local best, bd, bcost = nil, math.huge, math.huge
     -- v6.95: the mob AA has targeted (or is engaged on) but can't pull yet: straight at it
     local t, td = N.rf_target(p)
     local tmr = t and (3.0 + (tonumber(t.model_size) or 2.0) - 0.8) or 3   -- v6.99: run in to melee, not just pull range
@@ -16638,13 +16647,33 @@ function N.rf_seek(F, pts, m)
             -- route was left alone. Now any of them within nav.farm_scan (50y) of you counts too
             local scan = tonumber(opt('farm_scan')) or 50
             if (math.sqrt(off) <= reach or d <= scan) and d > 3 and d <= math.max(reach + pr + 10, scan) then   -- v6.99: in pull range too
+                -- v9.42 (Mark, 12-30 23:11: "it seems really picky at which ones it will fight.. is running
+                -- around long than it should to fight one that is further away than others ... TONS of small
+                -- walls"): AA's cursor held a Hieracosphinx 40y off behind walls while the farm ran for
+                -- another, back and forth between the two (23:00:28-23:01:06). Now the same-named ones are
+                -- weighed by how far they really are on foot (the mesh way, when it was worked out), and the
+                -- one the farm is already going for is kept unless another is 8y+ nearer
+                local cost = N.rf_cost(mob, d)
+                if F.seek_id == mob.id then cost = cost - 8 end
                 local better = not best
-                if best then better = aa_wl_better and aa_wl_better(mob, d, best, bd) or (not aa_wl_better and d < bd) end
-                if better then best, bd = mob, d end
+                if best then
+                    if mob.name == best.name then better = cost < bcost
+                    else better = aa_wl_better and aa_wl_better(mob, d, best, bd) or (not aa_wl_better and d < bd) end
+                end
+                if better then best, bd, bcost = mob, d, cost end
             end
         end
     end
     return best, bd
+end
+-- v9.42: how far a mob is on foot -- the mesh way's length when AA worked it out in the last 20 s
+-- (behind walls), less what you've closed since; else the straight line
+function N.rf_cost(mob, d)
+    local c = N.TH and N.TH[mob.id]
+    if c and c.hold and c.len and os.clock() - c.t < 20 and (c.x - mob.x) ^ 2 + (c.y - mob.y) ^ 2 < 25 then
+        return math.max(d, c.len - ((c.d or d) - d))
+    end
+    return d
 end
 -- v6.93: where on the route (u = segment k + fraction, 1 .. #pts) the point
 -- x, y is closest -- its perpendicular foot -- and that foot's x, y.

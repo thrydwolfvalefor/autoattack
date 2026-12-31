@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.41'
+_addon.version  = '9.42'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18856,6 +18856,12 @@ v9.41 - Any of them within 50y, and round in a loop (Mark, 12-30 22:43: "scan up
         * aa farm <mob> walks its busiest area round in a loop (its spots in order round the middle,
           last back to the first) and keeps going round -- never back and forth; spots bunched
           within 8y get a ring 12y out. nav.farm_loop = false: back and forth as before.
+v9.42 - The nearest on foot (Mark, 12-30 23:11: "it seems really picky at which ones it will fight..
+        is running around long than it should to fight one that is further away than others ...
+        TONS of small walls"): AA held a Hieracosphinx 40y off behind walls while the farm ran
+        for a different one -- back and forth between the two. Now the farm weighs the ones of
+        the farmed name by how far they really are on foot (the mesh way round the walls), and
+        keeps going for the one it chose unless another is 8y+ nearer.
 ]]
 
 
