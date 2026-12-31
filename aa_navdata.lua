@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.51 -- built by make_release.py
--- from: GitHub aa_navdata.lua (606 + 0), aa_navdata.lua (608 + 0), nav_learned.lua (553), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.52 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (608 + 0), aa_navdata.lua (608 + 0), nav_learned.lua (555), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.51",
+version = "9.52",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -107,6 +107,7 @@ learned = {
     ["landz:homepoints:112"] = "26,-2,106",
     ["landz:homepoints:280"] = "257,-50,-95",
     ["landz:homepoints:288"] = "126,-212,94",
+    ["landz:homepoints:289"] = "25,-66,562",
     ["landz:homepoints:81"] = "26,-2,106",
     ["landz:survivalguides:101"] = "190,-120,249",
     ["landz:survivalguides:137"] = "138,372,-24",
@@ -180,7 +181,7 @@ learned = {
     ["path:243:Survival Guide"] = "s;-33,-74;25,-72;35,-61;34,-57;31,-33;39,-23;43,-20;47,-22;50,-52;46,-64",
     ["path:254:Veridical Conflux #01"] = "-531,-774;-528,-771;-524,-769;-522,-765;-518,-760",
     ["path:257:Waypoint"] = "-56,-136;-54,-132;-52,-128;-52,-124;-56,-122",
-    ["path:25:Undulating Confluence"] = "-66,562;-63,564;-62,568;-58,569;-54,571;-50,568",
+    ["path:25:Undulating Confluence"] = "s;-66,562;-63,564;-62,568;-58,569;-54,571;-50,568",
     ["path:45:Veridical Conflux #08"] = "244,291;243,287;242,283;241,279;245,280;249,282;252,285;254,289;255,293;257,297;258,301;259,305;261,309;262,313;263,317;265,321;266,325;267,329;268,333;269,337;271,341;272,346;273,350;274,354;275,358;276,362;277,366;276,370;277,374;277,378;279,382;280,386;282,390;286,392;289,395;293,398;296,401;299,403;302,406;305,408;308,411;241,387;245,389;249,391;252,388;256,387;259,391;262,394;264,397;266,400;269,403;272,406;275,409;278,412;282,416;285,419;288,422;291,425;294,428;298,429;302,431;306,433;310,435;298,427;301,429;305,431;309,433;313,435;316,437;320,436",
     ["resp:16822421"] = 843,
     ["resp:16822422"] = 843,

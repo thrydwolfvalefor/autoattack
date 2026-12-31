@@ -2560,12 +2560,28 @@ end
 -- "complete menu" -- the game still had you in its menu. A warp's steps that stop
 -- for 6 s now end the menu (0x05B cancel + the release), as does unloading AA with
 -- one open; aa unstick ends the last menu AA opened by hand.
+-- v9.52 (Mark, 12-31 01:54: "I got stuck when I interacted with the Register of Deeds... but the game
+-- is still running"): aa nav unstick closed only AA's own menus. Now the last event any NPC opened
+-- (0x032 / 0x034, AA's or not) is kept, and unstick closes that one too -- on your screen and with
+-- the server ("nothing for now")
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x032 and id ~= 0x034 then return end
+    local ok, p = pcall(packets.parse, 'incoming', data)
+    if ok and p and p['NPC'] and p['Menu ID'] then
+        N.LAST_EVENT = {menu = p['Menu ID'], npc_id = p['NPC'], npc_index = p['NPC Index'], t = os.clock()}
+    end
+end)
 function N.menu_release_last(why)
     local L = N.LAST_MENU
     local c = N.cur
+    local E = N.LAST_EVENT
     if c and c.menu then release_menu(c)
     elseif L then release_menu({menu = L.menu, npc_id = L.npc_id, npc_index = L.npc_index})
     else release_menu(nil) end
+    if E and E.menu and E.npc_id and not (c and c.menu == E.menu) and not (L and L.menu == E.menu) then
+        release_menu(E)
+        dbg(string.format('menu released: the last NPC event too (menu %d, NPC %d)', E.menu, E.npc_id))
+    end
     if c then
         c.running = false
         if N.cur == c then N.cur = nil end

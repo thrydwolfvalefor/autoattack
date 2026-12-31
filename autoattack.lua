@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.51'
+_addon.version  = '9.52'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18917,6 +18917,9 @@ v9.50 - Zi'Tah to Ru'Aun the right way (Mark, 12-31 01:40: "undulating confluenc
         Home Point -> Misareaux Coast, the Undulating Confluence -> Escha - Ru'Aun".
 v9.51 - Shorter (Mark, 12-31 01:45: "the text is WAY too long"): the way out of Zi'Tah / Ru'Aun reads
         "Confluence -> Qufim Island > HP -> Misareaux Coast > Confluence -> Escha Ru'Aun".
+v9.52 - aa nav unstick closes any NPC's menu (Mark, 12-31 01:54: "I got stuck when I interacted with
+        the Register of Deeds... but the game is still running"): unstick closed only AA's own menus;
+        now the last event any NPC opened is kept and closed too, on your screen and with the server.
 ]]
 
 
