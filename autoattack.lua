@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.48'
+_addon.version  = '9.49'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18900,6 +18900,13 @@ v9.48 - Out of Escha the way you came (Mark, 12-31 01:01: "in escha zitah, i ran
         Now those zones are left by their exits (Zi'Tah -> Qufim Island, Ru'Aun -> Misareaux Coast)
         and entered by their entrances; the wrong "Ru'Aun lands in Zi'Tah" AA learned at 01:00 is
         purged, and Escha / Abyssea warps aren't learned that way any more.
+v9.49 - The way out of Escha from anywhere in it (Mark, 12-31 01:18: "//aa nav escha ru'aun, ran from
+        escha zitah, now only has the warp ring or instant warp options.. it should have undulating
+        confluence option to take user back to Qufim, then to HP nearby, then HP to miseaoux coast,
+        then undulating confluence to escha ru'ann"): Zi'Tah's / Ru'Aun's Undulating Confluence (the
+        way out) only counted when it was loaded -- it stands at the entrance, out of sight from
+        most of the zone. Now AA knows where it stands (Zi'Tah (-344, -182), Ru'Aun (0, -472)): the
+        Eschan Portal to the entrance, the Confluence out, and on from there.
 ]]
 
 

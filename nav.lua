@@ -1038,6 +1038,23 @@ local function devices_here()
                                    dist = math.sqrt((me_m.x - sp.x) ^ 2 + (me_m.y - sp.y) ^ 2), name = sp.name}
             end
         end
+        -- v9.49 (Mark, 12-31 01:18: "//aa nav escha ru'aun, ran from escha zitah, now only has the warp
+        -- ring or instant warp options.. it should have undulating confluence option to take user back
+        -- to Qufim, then to HP nearby, then HP to miseaoux coast, then undulating confluence to escha
+        -- ru'ann"): the way out of Zi'Tah / Ru'Aun (their Undulating Confluence) counted only when it
+        -- was loaded -- it stands at the entrance, out of sight from most of the zone. Not loaded:
+        -- where it stands (the NPC list: Zi'Tah (-344, -182), Ru'Aun (0, -472))
+        local live_x = false
+        for _, dv in ipairs(list) do if dv.map == 'escha' and dv.kind == 'exit' then live_x = true end end
+        local EXITS = {[288] = {x = -344, y = -182}, [289] = {x = 0, y = -472}}
+        local ex = not live_x and N.maps.escha and EXITS[here]
+        if ex then
+            local ok, W = pcall(N.np_warps)
+            local p = ok and W[here] and W[here]['Undulating Confluence']
+            if p then ex = {x = p[1], y = p[2]} end
+            list[#list + 1] = {map = 'escha', kind = 'exit', mob = nil, spot = {x = ex.x, y = ex.y}, radius = 25,
+                               dist = math.sqrt((me_m.x - ex.x) ^ 2 + (me_m.y - ex.y) ^ 2), name = 'Undulating Confluence'}
+        end
     end
     return list
 end
@@ -1681,6 +1698,25 @@ local function route(T, lm, devs, tgt, full)
             out[#out + 1] = o
         end
     end
+    -- v9.49: inside Escha - Zi'Tah / Ru'Aun, for anywhere outside it: out by its Undulating Confluence
+    -- (to Qufim Island / Misareaux Coast), then on from there -- a way of its own next to Warp Ring
+    if (here == 288 or here == 289) and T and T ~= here then
+        for _, dv in ipairs(devs or {}) do
+            if dv.map == 'escha' and dv.kind == 'exit' then
+                local dz, key = enter_dest('escha', 'exit', here)
+                if dz and dz ~= T then
+                    local menu2, zs2 = opt('menu_seconds'), opt('zone_seconds')
+                    local first = {kind = 'device', map = 'escha', dev = dv, sub_cmd = 'exit', learn_key = key, to = dz, hops = 0,
+                                   entry = {map = 'escha', zone_name = zname(dz), label = zname(dz), zone_id = dz},
+                                   time = (dv.dist or 0) / spd + (menu2.escha or 6) + zs2}
+                    out[#out + 1] = {kind = 'leg', first = first, z = dz, map = 'escha', to = T, hops = 0,
+                                     entry = {map = 'escha', zone_name = zname(T), label = zname(T), zone_id = T},
+                                     time = first.time + 90}
+                end
+                break
+            end
+        end
+    end
     if lm_direct then   -- v6.14: the same warp into the zone (not the place) is the place's own warp again
         local keep = {}
         for _, o in ipairs(out) do
@@ -1832,7 +1868,7 @@ local function opt_tag(o)
     if o.kind == 'npc' then return 'NPC' end
     if o.kind == 'mh' then return 'MOGH' end
     if o.kind == 'mhexit' then return 'DOOR' end
-    if o.kind == 'leg' then return (o.first.kind == 'npc' and 'NPC+' or 'WALK+') .. MAPINFO[o.map].tag end
+    if o.kind == 'leg' then return (o.first.kind == 'npc' and 'NPC+' or o.first.kind == 'device' and 'EXIT+' or 'WALK+') .. MAPINFO[o.map].tag end
     if o.kind == 'ring' then return 'RING' end
     if o.kind == 'item' then return 'ITEM' end
     if o.kind == 'spell' then return 'MAGIC' end
@@ -1865,7 +1901,9 @@ local function opt_how(o)
         s = string.format('go into your Mog House, then talk to %s -> %s', o.tr.name, zname(o.to))
     elseif o.kind == 'leg' then
         local f = o.first
-        if f.kind == 'npc' then
+        if f.kind == 'device' and f.sub_cmd == 'exit' then   -- v9.49
+            s = string.format('the Undulating Confluence out (%dy) -> %s', math.floor((f.dev.dist or 0) + 0.5), zname(o.z))
+        elseif f.kind == 'npc' then
             local d = f.dev.dist
             s = string.format('talk to %s (%s) -> %s', f.tr.name, d <= opt('device_range') and 'here' or string.format('%dy away', math.floor(d + 0.5)), zname(o.z))
         else
@@ -2272,6 +2310,7 @@ local function gui_show(q, rows, page)
     N.gui_q, N.gui_page, N.gui_pages = q, page, pages
     N.gui_text, N.gui_plain, N.hover_li = lines, padded, nil
     N.gui:text(table.concat(lines, '\n'))
+    pcall(dbg, 'nav list (' .. tostring(q) .. '): ' .. table.concat(padded, ' | '):gsub('%s%s+', ' '))   -- v9.49: in the log too
     N.gui_lines, N.gui_count = map, #lines
     N.rows = rows
     N.gui_locked, N.gui_hot = {}, hot
