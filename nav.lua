@@ -16522,6 +16522,46 @@ function N.tb_ours()
     local o = N.nmw_ours and N.nmw_ours() or {}
     return o
 end
+-- v9.46 (Mark, 12-31 00:28: "camps not near any other type of mobs are preferred, while camps near
+-- other mobs that are not close enough to aggro are next, and lastly any camps that are near undead
+-- (low hp aggro) are least preferred"): each camp gets a tier from where the other mobs of the zone
+-- spawn / roam (the mob list + what this PC learned), counting only mobs that could aggro you (no
+-- more than 10 levels under you):
+--   1 = no other mob within 30y;  2 = others within 30y, none close enough to aggro (12y);
+--   3 = an aggressive one within 12y, or one that aggroes low HP (undead) within 30y.
+-- Camps are taken tier first, then the nearest.
+function N.camp_tier(c, name)
+    N.CAMP_TIER = N.CAMP_TIER or {}
+    local key = string.format('%d,%d', math.floor(c.x + 0.5), math.floor(c.y + 0.5))
+    if N.CAMP_TIER[key] then return N.CAMP_TIER[key].t, N.CAMP_TIER[key].why end
+    local Z = N.ml_zone()
+    local p = windower.ffxi.get_player()
+    local lv = p and (tonumber(p.main_job_level) or 99) or 99
+    local gap = tonumber(opt('stealth_gap')) or 10
+    local tier, why, near = 1, 'no other mobs near', nil
+    for _, e in ipairs((Z and Z.data and Z.data.list) or {}) do
+        if e.name ~= name and (e.lmax or 999) >= lv - gap then
+            local pts = {}
+            for _, s in ipairs(e.spots or {}) do pts[#pts + 1] = s end
+            for _, s in ipairs(e.roam or {}) do pts[#pts + 1] = s end
+            local md
+            for _, s in ipairs(pts) do
+                local d = math.sqrt((s.x - c.x) ^ 2 + (s.y - c.y) ^ 2)
+                if not md or d < md then md = d end
+            end
+            if md and md <= 30 then
+                local f = e.flags or ''
+                local aggro = f:find('A') ~= nil
+                if aggro and f:find('l') then tier, why = 3, string.format('%s (low-HP aggro) %dy off', e.name, math.floor(md + 0.5))
+                elseif aggro and md <= 12 and tier < 3 then tier, why = 3, string.format('%s (aggressive) %dy off', e.name, math.floor(md + 0.5))
+                elseif tier < 2 then tier, why = 2, string.format('%s %dy off, too far to aggro', e.name, math.floor(md + 0.5)) end
+                if tier == 3 and f:find('l') then break end
+            end
+        end
+    end
+    N.CAMP_TIER[key] = {t = tier, why = why}
+    return tier, why
+end
 function N.tb_down()   -- downstairs in the tomb (the bat floor)
     local m = windower.ffxi.get_mob_by_target('me')
     return zone_id() == 190 and m and m.x and m.y <= -110 and (m.z or 0) >= 3
@@ -16533,7 +16573,8 @@ function N.tb_scan(reply)
     local ours = N.tb_ours()
     for i, c in ipairs(list) do
         local st, why = N.camp_eval(c, name, ours)
-        reply(string.format('%s: camp %d (%d, %d), %d bats -- %s%s.', my_name(), i, math.floor(c.x + 0.5), math.floor(c.y + 0.5), c.n, st, why ~= '' and (' (' .. why .. ')') or ''))
+        local tr, twhy = N.camp_tier(c, name)
+        reply(string.format('%s: camp %d (%d, %d), %d bats, tier %d (%s) -- %s%s.', my_name(), i, math.floor(c.x + 0.5), math.floor(c.y + 0.5), c.n, tr, twhy, st, why ~= '' and (' (' .. why .. ')') or ''))
     end
 end
 N.TB = N.TB or {on = false}
@@ -16569,7 +16610,11 @@ function N.tb_loop(T)
             T.on = false; return
         end
         local me = windower.ffxi.get_mob_by_target('me')
-        table.sort(list, function(a, b) return (a.x - me.x) ^ 2 + (a.y - me.y) ^ 2 < (b.x - me.x) ^ 2 + (b.y - me.y) ^ 2 end)
+        for _, c in ipairs(list) do c.tier = N.camp_tier(c, name) end   -- v9.46: the quiet camps first
+        table.sort(list, function(a, b)
+            if a.tier ~= b.tier then return a.tier < b.tier end
+            return (a.x - me.x) ^ 2 + (a.y - me.y) ^ 2 < (b.x - me.x) ^ 2 + (b.y - me.y) ^ 2
+        end)
         local pick
         for i, c in ipairs(list) do
             if not (T.skip[i .. ''] and os.clock() < T.skip[i .. '']) and not (T.bad[string.format('%d,%d', c.x, c.y)] and os.clock() < T.bad[string.format('%d,%d', c.x, c.y)]) then

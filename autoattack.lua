@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.45'
+_addon.version  = '9.46'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18881,6 +18881,13 @@ v9.45 - In and out of the Mog House on foot (Mark, 12-31 00:09: "//aa nav mog ho
         no NPC, no menu -- so AA had nothing to learn and asked you to walk. Now the spot you walk
         through (and which way) is kept per zone the first time you go in / out yourself (shipped
         with AA); after that aa nav walks you in, and out and on.
+v9.46 - Tomb camps by how quiet they are (Mark, 12-31 00:28: "camps not near any other type of mobs
+        are preferred, while camps near other mobs that are not close enough to aggro are next, and
+        lastly any camps that are near undead (low hp aggro) are least preferred"): each camp gets a
+        tier from where the zone's other mobs spawn / roam (only those that could aggro you): 1 = no
+        other mob within 30y, 2 = others within 30y but none close enough to aggro (12y), 3 = an
+        aggressive one within 12y or an undead (low-HP aggro) within 30y. aa farm tomb takes camps
+        tier first, then the nearest; aa farm tomb scan shows each camp's tier and why.
 ]]
 
 
