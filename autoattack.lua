@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.61'
+_addon.version  = '9.63'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -2794,6 +2794,12 @@ function call_trusts()
     -- v3.00: Re-verify after potential leader-change race condition
     if not (party.p0 and party.p0.is_leader == true) and has_real_party_member then
         debug_msg('TRUSTS: leader status changed mid-check, skipping.')
+        return
+    end
+
+    -- v9.63: never while moving (the cast is interrupted -- the king1 walk, 12-31 03:55)
+    if aa_nav_moving and aa_nav_moving() then
+        debug_msg('TRUSTS: moving -- called once you stand still.')
         return
     end
 
@@ -18990,6 +18996,17 @@ v9.61 - aa farm tomb for the whole party (Mark, 12-31 03:37: "Will it stockup fo
           Ranperre's Tomb (checked all along, also while fighting -- once);
         * the leader picks a camp only when every party player is downstairs in sight (10 min at
           most), so the camp walk doesn't cut anyone's way down; then the party to the camp, aa fight.
+v9.62 - Casters don't buy pots; pots back to 36 (Mark, 12-31 03:54: "for //aa farm tomb, casters that
+        have sneak and invisible don't need to buy silent oils and prism powders. Same for //aa
+        stockup. Also change the default pots to 36, not 72."):
+        * a character who knows Sneak and Invisible with the main or sub job level for both (WHM,
+          RDM, SCH ... or /WHM, /RDM) buys no Silent Oil / Prism Powder -- aa buy stockup, aa farm
+          tomb join, the stock-up before a trip and the Curio Vendor top-up;
+        * nav.pots_keep (oils / powders kept before a trip or farm) back to 36 each (was 72).
+v9.63 - Trusts only standing still (Mark, 12-31 03:55: "the script is trying to cast trusts while
+        shadow was still moving"): on the aa farm tomb walk down (route king1) AA called Monberaux,
+        Joachim, Shantotto II ... every 6 s and the casts were interrupted. Trusts are now called only
+        when you haven't moved for a second and no recorded route is being walked.
 ]]
 
 

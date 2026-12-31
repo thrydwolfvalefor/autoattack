@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.61 -- built by make_release.py
--- from: GitHub aa_navdata.lua (617 + 0), aa_navdata.lua (617 + 0), nav_learned.lua (558), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.63 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (617 + 0), aa_navdata.lua (618 + 0), nav_learned.lua (559), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.61",
+version = "9.63",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -49,7 +49,7 @@ learned = {
     ["aggro:45:Tefenet"] = "2026-12-29",
     ["aggro:45:Vermes Carnium"] = "2026-12-29",
     ["buy:137:Veridical Conflux"] = {menu = 43, opt = 99, unk = 0, seq = "43,999,0,1;43,99,0,1;43,99,0,0"},
-    ["camp:190:Locus Dire Bat"] = "-134,-155,5;-124,-177,4;-66,-183,3;-65,-233,4;-25,-208,6;-13,-188,4;21,-212,3;53,-186,3;60,-224,3;110,-228,7;87,-257,3;124,-221,4;140,-246,4;46,-336,6;-16,-330,3;-67,-301,3;-130,-258,8;-184,-288,3;-196,-222,4;-218,-298,4",
+    ["camp:190:Locus Dire Bat"] = "-134,-155,5;-126,-177,4;-66,-183,3;-65,-233,4;-25,-208,6;-13,-188,4;21,-212,3;53,-186,3;60,-224,3;110,-228,7;87,-257,3;124,-221,4;140,-246,4;46,-336,6;-16,-330,3;-67,-301,3;-130,-258,8;-184,-288,3;-196,-222,4;-218,-298,4",
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
     ["elvo:289"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:0.000,-238.000,-43.600,12,191;9701,12,0,0"},
     ["elvo:291"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:640.000,-921.000,-372.000,12,95;9701,12,0,0"},
@@ -107,6 +107,7 @@ learned = {
     ["landz:homepoints:108"] = "26,-2,106",
     ["landz:homepoints:111"] = "26,-2,106",
     ["landz:homepoints:112"] = "26,-2,106",
+    ["landz:homepoints:190"] = "26,-2,106",
     ["landz:homepoints:280"] = "257,-50,-95",
     ["landz:homepoints:288"] = "126,-212,94",
     ["landz:homepoints:289"] = "25,-66,562",

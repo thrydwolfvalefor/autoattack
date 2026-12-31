@@ -104,7 +104,7 @@ local D = {
     stealth_gap   = 'auto', -- v7.24: a mob this many levels (or more) under yours doesn't aggro (too weak); v8.07 'auto': 20 at lv 90+, 15 at 70+, else 10
     true_avoid    = true,   -- v8.09: an AA walk goes around a true-sight / true-sound mob that would aggro you (false: never)
     true_avoid_radius = 16, -- v8.09: ... kept this far from it
-    pots_keep     = 72,     -- v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off); v8.09: 36; v9.06 (Mark, 12-29: "since I ran out of pots this run, lets up the TOP OFF purchase to 72 (6 stacks)"): 72
+    pots_keep     = 36,     -- v9.62 (Mark, 12-31: "change the default pots to 36, not 72"): 36; v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off); v8.09: 36; v9.06 (Mark, 12-29: "since I ran out of pots this run, lets up the TOP OFF purchase to 72 (6 stacks)"): 72
     pots_low      = 12,     -- v8.09: fewer than this (or Instant Warp under nav.warp_scrolls): the Voidwalker farm stops by a Curio Vendor Moogle before it leaves for the next zone
     restock_trip  = true,   -- v8.09: false: never that side trip
     stock_up      = true,   -- v8.10: leaving a town for the field (aa nav / aa farm): top up the list below first (false: never)
@@ -911,6 +911,23 @@ local function spell_ok(name)
     if (p.vitals and p.vitals.mp or 0) < (sp.mp_cost or 0) then return false end
     return true, sp
 end
+-- v9.62 (Mark, 12-31 03:54: "for //aa farm tomb, casters that have sneak and invisible don't need to
+-- buy silent oils and prism powders. Same for //aa stockup."): you know Sneak AND Invisible and your
+-- main or sub job is high enough for both (MP not counted) -- no Silent Oil / Prism Powder bought
+function N.casts_stealth()
+    local p, known = me(), windower.ffxi.get_spells()
+    if not (p and known) then return false end
+    for _, id in ipairs({136, 137}) do   -- Invisible, Sneak
+        local sp = res.spells[id]
+        if not (sp and known[id]) then return false end
+        local lv = sp.levels or {}
+        local ok = (p.main_job_id and lv[p.main_job_id] and lv[p.main_job_id] <= (p.main_job_level or 0))
+                or (p.sub_job_id and lv[p.sub_job_id] and lv[p.sub_job_id] <= (p.sub_job_level or 0))
+        if not ok then return false end
+    end
+    return true
+end
+function N.pot_skip(id) return (id == 4164 or id == 4165) and N.casts_stealth() end
 -- v7.78: zones with a Home Point (where Warp / Warp Ring / Instant Warp can take you);
 -- a "home" with none (Garlaige Citadel, learned by mistake) isn't used
 function N.hp_zone(z)
@@ -3557,6 +3574,13 @@ windower.register_event('mouse', function(typ, x, y, delta, blocked)
     return true
 end)
 
+-- v9.63 (Mark, 12-31 03:55: "the script is trying to cast trusts while shadow was still moving"):
+-- on the king1 walk AA called Monberaux, Joachim ... every 6 s and each cast was interrupted. True
+-- while you moved in the last second, or a recorded route (king1 ...) is being walked
+function aa_nav_moving()
+    if N.RT and N.RT.run then return true end   -- a recorded route walking (its stops too)
+    return N.MOVED_AT ~= nil and os.clock() - N.MOVED_AT < 1.0
+end
 local next_tick, next_scan = 0, 0
 windower.register_event('prerender', function()
     if N.trail_tick then N.trail_tick() end   -- v7.31: the way you came (unstick)
@@ -3572,6 +3596,8 @@ windower.register_event('prerender', function()
         local mp = windower.ffxi.get_mob_by_target('me')
         if mp and tonumber(mp.x) then
             local lp = N.last_pos or {}
+            -- v9.63: when you last moved (Trusts are called only standing still: aa_nav_moving)
+            if lp.x and lp.z == zone_id() and (mp.x - lp.x) ^ 2 + (mp.y - lp.y) ^ 2 > 0.04 then N.MOVED_AT = os.clock() end
             lp.z, lp.x, lp.y, lp.t = zone_id(), mp.x, mp.y, os.clock()
             N.last_pos = lp
             -- v9.45: your last steps inside / outside the Mog House (for its doors: N.mh_walk_note)
@@ -4990,7 +5016,7 @@ function N.warp_restock(ctx, reply)
     local keep = tonumber(opt('pots_keep')) or 12
     for _, id in ipairs({4164, 4165}) do   -- Prism Powder, Silent Oil
         local h = EV.inv_count(id)
-        if keep > 0 and h < keep and cat[npc][id] then
+        if keep > 0 and h < keep and cat[npc][id] and not N.pot_skip(id) then   -- v9.62
             reply(string.format('%s: %d %s -- buying %d at the %s.', my_name(), h, item_name(id), keep - h, npc))
             buy_run(ctx, npc, id, keep - h, reply)
             coroutine.sleep(1.5)
@@ -5006,6 +5032,7 @@ end
 N.CURIO = {{232, 52, -114}, {236, 82, -241}, {240, 214, 217}}
 function N.restock_need()
     local low = tonumber(opt('pots_low')) or 12
+    if N.casts_stealth() then low = 0 end   -- v9.62
     return (N.keep_n(4181, tonumber(opt('warp_scrolls')) or 1)) > EV.inv_count(4181)
         or (low > 0 and (EV.inv_count(4164) < low or EV.inv_count(4165) < low))
 end
@@ -5045,8 +5072,8 @@ for _, z in ipairs({26, 48, 50, 53, 80, 87, 94, 230, 231, 232, 233, 234, 235, 23
 N.STOCK = {
     {id = 4181, key = 'warp_scrolls', def = 1},    -- Instant Warp (Rare / Ex: 1)
     {id = 6697, key = 'reraise_keep', def = 1},    -- Instant Reraise III (Rare / Ex: 1)
-    {id = 4164, key = 'pots_keep', def = 72},      -- Prism Powder (v9.06: 72)
-    {id = 4165, key = 'pots_keep', def = 72},      -- Silent Oil (v9.06: 72)
+    {id = 4164, key = 'pots_keep', def = 36},      -- Prism Powder (v9.06: 72, v9.62: 36)
+    {id = 4165, key = 'pots_keep', def = 36},      -- Silent Oil (v9.06: 72, v9.62: 36)
     {id = 5759, key = 'food_keep', def = 36},      -- Red Curry Bun
 }
 N.SELLER_AT = {['Curio Vendor Moogle'] = N.CURIO, ['Asrahd'] = {{50, 0, 11}}}
@@ -5055,7 +5082,7 @@ function N.stock_short()
     for _, s in ipairs(N.STOCK) do
         local want = N.keep_n(s.id, tonumber(opt(s.key)) or s.def)
         local have = EV.inv_count(s.id)
-        if want > 0 and have < want then out[#out + 1] = {id = s.id, want = want} end
+        if want > 0 and have < want and not N.pot_skip(s.id) then out[#out + 1] = {id = s.id, want = want} end   -- v9.62
     end
     return out
 end
@@ -5133,6 +5160,7 @@ function N.stock_up(ctx, reply, short, what)
 end
 function N.restock_due()
     local keep = tonumber(opt('pots_keep')) or 12
+    if N.casts_stealth() then keep = 0 end   -- v9.62
     return (N.keep_n(4181, tonumber(opt('warp_scrolls')) or 1)) > EV.inv_count(4181)
         or (keep > 0 and (EV.inv_count(4164) < keep or EV.inv_count(4165) < keep))
 end
@@ -5154,15 +5182,15 @@ function N.topoff(ctx, reply)
         return table.concat(have, ', ')
     end
     for _, s in ipairs(N.TOPOFF) do
-        if EV.inv_count(s.id) < s.want then short[#short + 1] = {id = s.id, want = s.want} end
+        if EV.inv_count(s.id) < s.want and not N.pot_skip(s.id) then short[#short + 1] = {id = s.id, want = s.want} end   -- v9.62
     end
-    if #short == 0 then return reply(my_name() .. ': stocked up already -- ' .. count() .. '.') end
+    if #short == 0 then return reply(my_name() .. ': stocked up already -- ' .. count() .. (N.casts_stealth() and ' (you cast Sneak / Invisible: no oils / powders needed)' or '') .. '.') end
     N.STOCKING, N.STOCK_T = true, os.clock()
     coroutine.schedule(function()
         N.stock_up(ctx, reply, short, 'stocking up')
         N.STOCKING = nil
         local left = 0
-        for _, s in ipairs(N.TOPOFF) do if EV.inv_count(s.id) < s.want then left = left + 1 end end
+        for _, s in ipairs(N.TOPOFF) do if EV.inv_count(s.id) < s.want and not N.pot_skip(s.id) then left = left + 1 end end
         reply(string.format('%s: %s -- %s.', my_name(), left == 0 and 'stocked up' or 'stock up ended, still short', count()))
     end, 0)
 end
@@ -16842,7 +16870,7 @@ function N.tb_join(ctx, reply)
             local w0 = os.clock()
             while N.STOCKING and os.clock() - w0 < 300 do coroutine.sleep(1) end
             local short = {}
-            for _, s in ipairs(N.TOPOFF) do if EV.inv_count(s.id) < s.want then short[#short + 1] = {id = s.id, want = s.want} end end
+            for _, s in ipairs(N.TOPOFF) do if EV.inv_count(s.id) < s.want and not N.pot_skip(s.id) then short[#short + 1] = {id = s.id, want = s.want} end end   -- v9.62
             if #short > 0 then
                 reply(my_name() .. ': farm tomb -- stocking up first.')
                 N.STOCKING, N.STOCK_T = true, os.clock()
