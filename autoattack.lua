@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.59'
+_addon.version  = '9.60'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -2648,6 +2648,12 @@ function full_party_hold()
     -- v5.66: aa pop has the pop item and the ??? is up -- no NEW pulls (aa_party.lua)
     if AA_POP_HOLD and autoattack_type == 'pull' then return true end
     if not FULL_PARTY_PULL or autoattack_type ~= 'pull' then return false end
+    -- v9.60 (Mark, 12-31 03:18: "I ignored the Naga Raja Lamias until I manually targetted one. We
+    -- need to kill those too for extra points."): Koru-Moru was on cooldown (4/5 Trusts), so PULL
+    -- HOLD kept every new pull off from 03:16:58 while other players killed the Lamias. In a Domain
+    -- Invasion the adds and the dragon are fought at once with the Trusts you have; the missing
+    -- ones are still called when they're ready
+    if domain_invasion and domain_invasion.toggle == 'true' then fp.since = 0; return false end
     local full, n, want, total = full_party_state()
     if full then fp.since = 0; return false end
     local now = os.clock()
@@ -18970,6 +18976,11 @@ v9.59 - DI farm: no walk back to the NPC (Mark, 12-31 03:17: "character is still
         (03:16:15) -- after the Elvorseal and the teleport -- while the farm walked you back to the
         Naga Raja spot: the two pulled you back and forth. That walk now ends once the farm is at the
         NPC (or has stopped waiting for it).
+v9.60 - Domain Invasion: adds are fought right away (Mark, 12-31 03:18: "I ignored the Naga Raja Lamias
+        until I manually targetted one. We need to kill those too for extra points."): Koru-Moru was
+        on cooldown (4/5 Trusts), and PULL HOLD ("party not full") kept every new pull off while other
+        players killed the Lamias. With Domain Invasion on, a short party no longer holds pulls -- the
+        dragon and its adds are fought with the Trusts you have, the missing ones called when ready.
 ]]
 
 
