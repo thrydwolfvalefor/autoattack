@@ -5030,7 +5030,21 @@ windower.register_event('incoming text', function(original)
              'Party leader: "aa sync <name>" syncs to that member (pick the lowest master level).')
 end)
 
-windower.register_event('unload', function() run_stop() end)
+-- v9.73 (Mark, 12-31 04:39: "when a reload or update is done on Autoattack, the previous action / mode
+-- should be kept. I as in 'aa fight' mode and when the update came it kicked me into my early mode"):
+-- every unload (a plain //lua r autoattack too, not only aa reload / aa update) saves the mode, the
+-- fight spot and aa fight following; the reloaded AA carries on (same zone, within 2 minutes)
+windower.register_event('unload', function()
+    local fresh = false
+    local f = io.open(RESUME_FILE, 'r')
+    if f then
+        local t = tonumber((f:read('*l') or ''):match('^(%d+)'))
+        f:close()
+        fresh = t ~= nil and os.time() - t < 10   -- aa reload / aa update saved it a moment ago
+    end
+    if not fresh then pcall(save_resume) end
+    run_stop()
+end)
 
 -- v4.60: just reloaded by "aa reload"? Answer whoever asked (within 2 minutes).
 do
@@ -5060,6 +5074,14 @@ do
                 end
             end, 2)
         end
+    else   -- v9.73: a plain reload (no aa reload note): carry on all the same
+        coroutine.schedule(function()
+            for _ = 1, 30 do
+                if my_name() ~= '' then break end
+                coroutine.sleep(1)
+            end
+            if my_name() ~= '' then resume_after_reload() end
+        end, 2)
     end
 end
 

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.72'
+_addon.version  = '9.73'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19077,6 +19077,16 @@ v9.72 - aa farm tomb: the party stays with the leader (Mark, 12-31 04:30: "pleas
         * Locus Cutlass Scorpion: sound only (Locus camp guide), no Invisible for it;
         * (Mark, 04:33: "if a camp has only dead players close, its OPEN") dead players near a camp
           don't make it taken.
+v9.73 - A reload keeps what you were doing (Mark, 12-31 04:39: "when a reload or update is done on
+        Autoattack, the previous action / mode should be kept. I as in 'aa fight' mode and when the
+        update came it kicked me into my early mode 'aa farm tomb'. and again it tried to run away
+        from bats that were hitting me to find that camp"):
+        * every unload -- a plain //lua r autoattack too, not only aa reload / aa update -- saves the
+          mode (pull / assist), the fight spot and aa fight following, and the farm that was running;
+          the reloaded AA carries on with them (same zone, within 2 minutes);
+        * aa farm tomb waits for the fight to end however long it takes (it gave up after 3 min with
+          bats hitting you), "free" holding for 5 s, and a monster fighting within 15y counts;
+        * aa farm tomb started at a camp (2+ bats within 20y, nobody else's) fights right there.
 ]]
 
 

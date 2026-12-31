@@ -16899,6 +16899,54 @@ function N.tb_scan(reply)
     end
 end
 N.TB = N.TB or {on = false}
+-- v9.73 (Mark, 12-31 04:39: "when a reload or update is done on Autoattack, the previous action / mode
+-- should be kept"): a farm running when AA unloads (a reload or an update) is started again by the
+-- reloaded AA (same zone, within 2 minutes) -- data/resume_farm_<name>.txt
+function N.farm_resume_cmd()
+    local PF = N.PF
+    if PF and PF.on == true and PF.q then
+        return 'aa farm ' .. PF.q .. (PF.want and (' ' .. PF.want) or '') .. (PF.only and (' from ' .. PF.only) or '')
+    elseif N.TB and N.TB.on then return 'aa farm tomb'
+    elseif N.FB and N.FB.on then return 'aa farm beads'
+    elseif N.RF and N.RF.on and N.RF.name then
+        return 'aa farm ' .. tostring(N.RF.name):gsub('^mob:', ''):gsub('^nm:', '')
+    end
+    return nil
+end
+function N.farm_resume_file(nm) return windower.addon_path .. 'data/resume_farm_' .. tostring(nm) .. '.txt' end
+windower.register_event('unload', function()
+    local nm = my_name()
+    if nm == '' then return end
+    local ok, cmd = pcall(N.farm_resume_cmd)
+    if ok and cmd then
+        local f = io.open(N.farm_resume_file(nm), 'w')
+        if f then f:write(os.time(), '\t', zone_id(), '\t', cmd, '\n'); f:close() end
+    else
+        os.remove(N.farm_resume_file(nm))
+    end
+end)
+coroutine.schedule(function()
+    for _ = 1, 40 do
+        if my_name() ~= '' and zone_id() ~= 0 then break end
+        coroutine.sleep(1)
+    end
+    local nm = my_name()
+    if nm == '' then return end
+    local f = io.open(N.farm_resume_file(nm), 'r')
+    if not f then return end
+    local line = f:read('*l') or ''
+    f:close()
+    os.remove(N.farm_resume_file(nm))
+    local t, z, cmd = line:match('^(%d+)\t(%d+)\t(.+)$')
+    if not (t and os.time() - tonumber(t) <= 120 and cmd and cmd:match('^aa farm ')) then return end
+    if tonumber(z) ~= zone_id() then
+        windower.add_to_chat(207, '[AA] ' .. nm .. ': zoned since the reload -- not starting "' .. cmd .. '" again.')
+        return
+    end
+    windower.add_to_chat(207, '[AA] ' .. nm .. ': RESUME -- "' .. cmd .. '" was running before the reload: starting it again.')
+    coroutine.sleep(5)
+    send(cmd)
+end, 3)
 -- a party line: said in party chat (the others' AA run it) and run here too
 function N.tb_prun(s) if aa_party_run then aa_party_run(s) else send(s) end end
 function N.tb_say(s) local T = N.TB; if T.reply then T.reply(my_name() .. ': ' .. s) else windower.add_to_chat(207, '[AA] ' .. my_name() .. ': ' .. s) end end
@@ -17025,6 +17073,8 @@ function N.tb_busy()
            and (x.x - me.x) ^ 2 + (x.y - me.y) ^ 2 <= 900 then
             local cl = tonumber(x.claim_id) or 0
             if cl ~= 0 and (ours[cl] or (p and cl == p.id)) then return true end
+            -- v9.73: a monster fighting within 15y (hitting you before a claim shows) counts too
+            if x.status == 1 and (x.x - me.x) ^ 2 + (x.y - me.y) ^ 2 <= 225 and (cl == 0 or ours[cl] or (p and cl == p.id)) then return true end
         end
     end
     return false
@@ -17132,12 +17182,40 @@ function N.tb_walk(T, x, y, label, stop)
     end
     return ok
 end
+-- v9.73 (Mark, 12-31 04:39: "again it tried to run away from bats that were hitting me to find that
+-- camp"): it gave up waiting after 3 min (04:34:11 -> 04:36:58, bats still hitting). Now it waits as
+-- long as the fight goes on, and "free" must hold for 5 s (not the moment between two bats)
 function N.tb_wait_free(T, why)
     if not N.tb_busy() then return end
     T.phase = 'finishing the fight (' .. why .. ')'
     N.tb_say(why .. ' -- finishing the fight first.')
-    local t0 = os.clock()
-    while T.on and N.TB == T and N.tb_busy() and os.clock() - t0 < 180 do coroutine.sleep(1) end
+    local free_t
+    while T.on and N.TB == T do
+        if N.tb_busy() then free_t = nil
+        else
+            free_t = free_t or os.clock()
+            if os.clock() - free_t >= 5 then break end
+        end
+        coroutine.sleep(1)
+    end
+end
+-- v9.73: already at a camp (2+ bats within 20y, nobody else's): that is the camp -- no walking off
+function N.tb_here_camp(name)
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x) then return nil end
+    local k = 0
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and x.name == name and (x.hpp or 0) > 0 and x.x and (x.x - me.x) ^ 2 + (x.y - me.y) ^ 2 <= 400 then k = k + 1 end
+    end
+    if k < 2 then return nil end
+    local best, bd
+    for _, c in ipairs(N.camps(190, name)) do
+        local d = (c.x - me.x) ^ 2 + (c.y - me.y) ^ 2
+        if d <= 625 and (not bd or d < bd) then best, bd = c, d end
+    end
+    local c = best or {x = me.x, y = me.y, n = k}
+    if N.camp_eval(c, name, N.tb_ours()) == 'taken' then return nil end
+    return c
 end
 function N.tb_loop(T)
     local name = N.camp_names()[1]
@@ -17201,8 +17279,13 @@ function N.tb_loop(T)
             if a.tier ~= b.tier then return a.tier < b.tier end
             return (a.x - me.x) ^ 2 + (a.y - me.y) ^ 2 < (b.x - me.x) ^ 2 + (b.y - me.y) ^ 2
         end)
-        local pick
-        for i, c in ipairs(list) do
+        local pick = (not T.left_here) and N.tb_here_camp(name) or nil   -- v9.73: the camp you are at
+        T.left_here = nil
+        if pick then
+            N.tb_say(string.format('already at a camp (%d, %d) -- fighting here.', math.floor(pick.x + 0.5), math.floor(pick.y + 0.5)))
+            pick.here = true
+        end
+        for i, c in ipairs(pick and {} or list) do
             if not (T.skip[i .. ''] and os.clock() < T.skip[i .. '']) and not (T.bad[string.format('%d,%d', c.x, c.y)] and os.clock() < T.bad[string.format('%d,%d', c.x, c.y)]) then
                 T.phase = string.format('looking at the camp at (%d, %d)', math.floor(c.x + 0.5), math.floor(c.y + 0.5))
                 local st, why = N.camp_eval(c, name, N.tb_ours())
@@ -17227,8 +17310,10 @@ function N.tb_loop(T)
             -- 4. the party to its middle; the fight
             local cx, cy = math.floor(pick.x + 0.5), math.floor(pick.y + 0.5)
             N.tb_say(string.format('camp at (%d, %d) is free -- the party to its middle, then aa fight.', cx, cy))
-            N.tb_hp_for(T, cx, cy)   -- v9.71
-            N.tb_walk(T, cx, cy, 'the camp')   -- v9.72: the leader walks, the party follows
+            if not pick.here then   -- v9.73: no walk when already there
+                N.tb_hp_for(T, cx, cy)   -- v9.71
+                N.tb_walk(T, cx, cy, 'the camp')   -- v9.72: the leader walks, the party follows
+            end
             if T.on and N.tb_center(pick, name, T) then   -- v9.64: the middle of the bats there now
                 cx, cy = math.floor(pick.x + 0.5), math.floor(pick.y + 0.5)
             end
@@ -17263,6 +17348,7 @@ function N.tb_loop(T)
                 end
                 coroutine.sleep(3)
             end
+            T.left_here = true   -- v9.73: leaving this camp: don't take it again as "the camp you are at"
             if T.on then N.stop_guard = os.clock(); N.tb_prun('aa stop'); coroutine.sleep(3) end   -- v9.30: its own stop doesn't end it
         end
     end
