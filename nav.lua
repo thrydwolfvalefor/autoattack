@@ -15147,6 +15147,11 @@ end
 function N.fb_walk_npc(z)
     local name = N.FB_NPC[z]
     if not name then return false end
+    -- v9.57 (Mark, 12-31 02:25: "shadow started to pull trusts, got 1 or 2 pulled, then ran to the NPC to
+    -- get elvorseal, and then warped to DI location, and then called the rest of the trusts.. pretty
+    -- weird"): the Domain Invasion Trusts are called first, all of them, standing still; then the NPC
+    if aa_di_set then pcall(aa_di_set, true) end
+    if N.trust_gate then pcall(N.trust_gate, N.FB.ctx) end
     local o, label = best_for(name)
     if not o or o.kind == 'none' then
         N.fb_say('no way to ' .. name .. ' known here -- walk to ' .. name .. ' for the Elvorseal.')
@@ -15451,6 +15456,23 @@ function N.fb_to_spot(z)
             N.fb_say(string.format('route %s is %dy away -- not running there, staying here.', rn, math.floor(near + 0.5)))
             return true
         end
+    end
+    -- v9.57 (Mark, 12-31 02:25: "shadow was following old NAV locations probably from the original //aa
+    -- farm beads, and that made him walk back and forth several times... can we clean that up by just
+    -- saving the FINAL point of each of those farm locations for the Dragon & Mobs, and then nav to that
+    -- Final Point?"): only the route's last point counts -- walked to on the mesh (the recorded walk only
+    -- when the mesh has no way); farm.route_walk = true: the whole recorded walk as before
+    if fin and last.zone == z and N.fb_cfg('route_walk', false) ~= true then
+        local tg = N.FB.target
+        N.fb_say(string.format('to the %s spot (%d, %d) on the mesh.', tostring(N.FB_BOSS[z] or 'dragon'), math.floor(fin.x + 0.5), math.floor(fin.y + 0.5)))
+        local ok = N.walk_goal('the ' .. tostring(N.FB_BOSS[z] or 'dragon') .. ' spot', function()
+            if not N.FB.on or N.fb_moved(z) or AA_NAV_REC then return nil end
+            return {x = fin.x, y = fin.y}
+        end, 4, 300)
+        if ok or not N.FB.on then return true end
+        local m2 = N.rt_here()
+        if m2 and math.sqrt((m2.x - fin.x) ^ 2 + (m2.y - fin.y) ^ 2) <= 15 then return true end
+        N.fb_say('the mesh way did not get there -- the recorded walk then.')
     end
     N.rt_begin(rn, N.FB.ctx)
     local t0 = os.clock()

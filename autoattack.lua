@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.56'
+_addon.version  = '9.57'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18945,6 +18945,16 @@ v9.56 - DI farm fixes (Mark, 12-31 02:21 / 02:22):
           on or tried;
         * "it said 'stocking up before heading out', but then didn't buy a warp scroll": the farm set off
           1 s after the stock-up began; it now waits for the stock-up.
+v9.57 - DI farm: Trusts first, then straight to the spot (Mark, 12-31 02:25: "shadow started to pull
+        trusts, got 1 or 2 pulled, then ran to the NPC to get elvorseal, and then warped to DI location,
+        and then called the rest of the trusts" / "following old NAV locations ... walk back and forth
+        several times ... just saving the FINAL point of each of those farm locations for the Dragon &
+        Mobs, and then nav to that Final Point"):
+        * before walking to Affi / Dremi / Shiftrix, all the Domain Invasion Trusts are called, standing
+          still (up to 45 s), then the Elvorseal;
+        * to the dragon's spot: only the last point of its recorded route (di_zitah / di_ruaun /
+          di_reisen), walked to on the mesh; the recorded walk only when the mesh can't get there
+          (farm.route_walk = true: the whole recorded walk as before).
 ]]
 
 
