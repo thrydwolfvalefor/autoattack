@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.67'
+_addon.version  = '9.68'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19024,6 +19024,13 @@ v9.67 - aa farm tomb: Level Sync never mid-fight, never redone (Mark, 12-31 04:0
         of a fight set Level Sync then, and the next start turned it off and on again -- the Trusts
         left. The sync now waits until nobody in the party is fighting, and a Level Sync already on is
         kept as it is.
+v9.68 - aa farm tomb: Invisible only, and HP up before walking (Mark, 12-31 04:10: "they both used sneak
+        & invis to find a new camp when only invis is needed,, then with low HP, ran into Locus Hati
+        which are undead like skeletons and agro to low HP< and we had to warp out"):
+        * King Ranperre's Tomb's mob data corrected (N.FLAG_FIX): Locus Dire Bats don't aggro or link;
+          Locus Hati and the Locus Spartoi see you (Invisible only, no Sneak) and come for you at low HP;
+        * before walking to a camp you rest (/heal) to 95% HP, and party members are waited for until
+          80% (2 min at most).
 ]]
 
 

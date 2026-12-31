@@ -8741,8 +8741,24 @@ function N.mob_zone_read(zone, text)
             end
         end
     end
+    -- v9.68: flags Mark corrected (N.FLAG_FIX)
+    for _, e in ipairs(out.list) do
+        local fx = N.FLAG_FIX[zone .. ':' .. e.name]
+        if fx then e.flags = fx end
+    end
     return out
 end
+-- v9.68 (Mark, 12-31 04:10: "they both used sneak & invis to find a new camp when only invis is
+-- needed,, then with low HP, ran into Locus Hati which are undead like skeletons and agro to low
+-- HP"): King Ranperre's Tomb's Locus mobs as Mark knows them -- the bats don't aggro or link (v9.28:
+-- "these bats don't aggr or link"); the Hati and the skeletons see you (Invisible, no Sneak) and
+-- come for you at low HP. Overrides the mob data (A aggressive, L links, s sight, h hearing, l low HP)
+N.FLAG_FIX = {
+    ['190:Locus Dire Bat'] = '',
+    ['190:Locus Hati'] = 'Asl',
+    ['190:Locus Spartoi Warrior'] = 'Asl',
+    ['190:Locus Spartoi Sorcerer'] = 'Asl',
+}
 function N.mob_merge(e, l)
     for id in tostring(l.ids or ''):gmatch('%d+') do
         id = tonumber(id)
@@ -16978,6 +16994,34 @@ function N.tb_busy()
     end
     return false
 end
+-- v9.68: before walking to a camp: everyone's HP up (the Hati and skeletons come for you at low HP).
+-- You rest (/heal) until 95%; party members (their Trusts heal them) are waited for until 80% (2 min)
+function N.tb_hp_wait(T)
+    local function low()
+        local pt, out = windower.ffxi.get_party() or {}, {}
+        for _, k in ipairs({'p0', 'p1', 'p2', 'p3', 'p4', 'p5'}) do
+            local m = pt[k]
+            if m and m.name and m.hpp and not (m.mob and m.mob.is_npc) and tonumber(m.zone or 190) == 190 then
+                if m.hpp < (k == 'p0' and 95 or 80) then out[#out + 1] = string.format('%s %d%%', m.name, m.hpp) end
+            end
+        end
+        return out
+    end
+    local l = low()
+    if #l == 0 then return end
+    T.phase = 'resting: ' .. table.concat(l, ', ')
+    N.tb_say('HP low (' .. table.concat(l, ', ') .. ') -- resting before walking (the Hati and skeletons come for you at low HP).')
+    local t0, healing = os.clock(), false
+    while T.on and N.TB == T and os.clock() - t0 < 120 do
+        local p = windower.ffxi.get_player()
+        if not p or p.status == 1 then break end   -- something hit you: the fight first
+        if (p.vitals and p.vitals.hpp or 100) < 95 and p.status ~= 33 and not healing then send('input /heal on'); healing = true end
+        if #low() == 0 then break end
+        coroutine.sleep(2)
+    end
+    local p = windower.ffxi.get_player()
+    if p and p.status == 33 then send('input /heal off'); coroutine.sleep(1.5) end
+end
 function N.tb_wait_free(T, why)
     if not N.tb_busy() then return end
     T.phase = 'finishing the fight (' .. why .. ')'
@@ -17023,6 +17067,8 @@ function N.tb_loop(T)
             T.on = false; return
         end
         N.tb_wait_free(T, 'looking for a camp')   -- v9.66: no walking off mid-fight
+        if not T.on then return end
+        N.tb_hp_wait(T)   -- v9.68: HP up before walking
         if not T.on then return end
         local me = windower.ffxi.get_mob_by_target('me')
         for _, c in ipairs(list) do c.tier = N.camp_tier(c, name) end   -- v9.46: the quiet camps first
