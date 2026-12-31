@@ -7671,9 +7671,16 @@ function N.nm_farm(ctx, words, reply)
     local e = list[1]
     if N.RF.on then reply(my_name() .. ': farm ' .. N.RF.name .. ' is already running (aa farm stop).'); return true end
     pcall(N.nm_pos_spots, e)   -- v7.67: + where farms saw the NM itself
+    -- v9.39: "once" (the pop farm) and the watch saw it up a moment ago: there, not its spots
+    local ku = not keep and e.zone == zone_id() and N.nmw_known_up and N.nmw_known_up(e.name)
+    local spots = e.spots
+    if ku then
+        spots = {{x = math.floor(ku.x + 0.5), y = math.floor(ku.y + 0.5)}}
+        reply(string.format('%s: %s was seen up at (%d, %d) -- going there.', my_name(), e.name, spots[1].x, spots[1].y))
+    end
     local pts = {}
-    for _, s in ipairs(e.spots) do pts[#pts + 1] = string.format('%d,%d', s.x, s.y) end
-    if #e.spots == 1 then pts[2] = string.format('%d,%d', e.spots[1].x + 4, e.spots[1].y) end
+    for _, s in ipairs(spots) do pts[#pts + 1] = string.format('%d,%d', s.x, s.y) end
+    if #spots == 1 then pts[2] = string.format('%d,%d', spots[1].x + 4, spots[1].y) end
     local vname = 'nm:' .. e.name
     N.RT_VIRT[vname] = {by = 'aa_nms', legs = {{zone = e.zone, pts = table.concat(pts, ';')}}}
     local ph = {}
@@ -7685,7 +7692,7 @@ function N.nm_farm(ctx, words, reply)
     N.rf_start(ctx, vname, {vname}, reply)
     local F = N.RF
     if not (F and F.on and F.name == vname) then return true end
-    F.nm = {name = e.name, zone = e.zone, spots = e.spots, ph = ph, keep = keep, seen = {}, dead = {}, cand = {}, lkey = lk}
+    F.nm = {name = e.name, zone = e.zone, spots = spots, ph = ph, keep = keep, seen = {}, dead = {}, cand = {}, lkey = lk, ku = ku or nil}
     pcall(N.nm_win_setup, F.nm, e)   -- v7.68: its window, its own spot
     local ids = N.nm_wl(F)
     reply(string.format('%s: camping %s in %s -- %d spawn spot%s; AA kills it and its placeholders (%s). %s',
@@ -11238,6 +11245,7 @@ function N.pf_camp_absent(PF, st)
             local cid = tonumber(x.claim_id) or 0
             if cid ~= 0 and not mine[cid] then
                 local who = windower.ffxi.get_mob_by_id(cid)
+                if st.only_left and os.clock() < (PF.other_due or math.huge) then PF.camp_t = nil; return false end   -- v9.39: nothing else: watch it
                 PF.camp_t = PF.camp_t or os.clock()
                 if os.clock() - PF.camp_t >= 10 then
                     PF.camp_wait, PF.camp_claimed = st.mob, string.format('%s is up but someone else is fighting it (%s, %d%% HP) at %s',
@@ -11255,7 +11263,15 @@ function N.pf_camp_absent(PF, st)
     end
     if not near then PF.camp_t = nil; return false end
     PF.camp_t = PF.camp_t or os.clock()
-    if os.clock() - PF.camp_t >= 20 then PF.camp_wait = st.mob; return true end
+    -- v9.39: not up = every spot walked (a lap) -- 20 s at the nearest ones only was "not up" while
+    -- Minhocao was up 100y off at its other spots; at the spot it was last seen up: 20 s there
+    local lapped = G.ku or #(G.spots or {}) <= 2 or (F.laps or 0) >= 1
+    if os.clock() - PF.camp_t >= 20 and lapped then
+        if st.only_left and not G.ku and os.clock() < (PF.other_due or math.huge) then return false end   -- v9.39: nothing else: camp on
+        if G.ku then G.ku.miss = true; PF.camp_ku_miss = true end
+        PF.camp_wait = st.mob
+        return true
+    end
     return false
 end
 -- v8.70 (Mark, 12-29 03:37: "it looks like it was lookign for Adze, then Minhocao,.. but I
@@ -11375,6 +11391,26 @@ function N.pf_pick(PF, steps)
             if s.k == 'camp' and s.mob == want then PF.due[s.mob] = nil; return s end
         end
     end
+    do   -- v9.39: a timed NM of the plan known to be up (seen, unclaimed, not killed since): the nearest first
+        local me_m = windower.ffxi.get_mob_by_target('me')
+        local best, bd
+        for _, s in ipairs(steps or {}) do
+            if s.k == 'camp' and s.mob and me_m and me_m.x then
+                local r = N.nmw_known_up(s.mob)
+                if r then
+                    local d = math.sqrt((r.x - me_m.x) ^ 2 + (r.y - me_m.y) ^ 2)
+                    if not bd or d < bd then best, bd = s, d end
+                end
+            end
+        end
+        if best then
+            local r = N.nmw_known_up(best.mob)
+            PF.due[best.mob] = nil
+            N.pf_say(PF, string.format('%s was seen up and unclaimed at (%d, %d) %s ago -- going there first (%dy away).', N.pops_pretty(best.mob),
+                r.x, r.y, N.pf_ago and N.pf_ago(os.clock() - (r.seen or os.clock())) or (math.floor((os.clock() - (r.seen or os.clock())) / 60 + 0.5) .. ' min'), math.floor(bd + 0.5)))
+            return best
+        end
+    end
     local wait
     local popwait
     for _, s in ipairs(steps or {}) do
@@ -11390,7 +11426,21 @@ function N.pf_pick(PF, steps)
             return s
         end
     end
-    return wait or popwait
+    -- v9.39 (22:00-22:07: "camp Minhocao" started again every 23 s -- 20 s at the nearest spots, "not
+    -- up at its spot, back in 5 min", picked again at once as nothing else was left): when only waiting
+    -- steps are left, the one picked camps on (all its spots) until another step is due
+    local pick = wait or popwait
+    if pick then
+        local od
+        for _, s in ipairs(steps or {}) do
+            if s ~= pick then
+                local t = s.k == 'camp' and PF.due[s.mob] or (s.k == 'pop' and s.nm and PF.due[s.nm]) or nil
+                if t and (not od or t < od) then od = t end
+            end
+        end
+        pick.only_left, PF.other_due = true, od
+    end
+    return pick
 end
 -- ===========================================================================
 -- v8.28 ABYSSEA FARM FRAMEWORK (Mark, 12-28: "check how many traverser stones in
@@ -12536,6 +12586,7 @@ function N.aby_prep(PF, st)
     end
     local x, y = N.aby_step_xy(st)
     local m = windower.ffxi.get_mob_by_target('me')
+    PF.cur_xy = x and {x = x, y = y} or nil   -- v9.39: where this step goes (a closer NM that's up wins)
     dbg(string.format('aby prep: step %s %s at %s, %s', tostring(st.k), tostring(st.mob or st.nm), x and string.format('(%d, %d)', x, y) or 'no spot known',
         (x and m and m.x) and string.format('%dy from you', math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2)) or '?'))
     if x and m and m.x and math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) > 150 then N.aby_hop(PF, x, y) end
@@ -12616,11 +12667,14 @@ function N.pf_loop(PF)
             -- other pop items / mobs / nms and come back and try again later for the timed NM"):
             -- at its spot for 20 s with no sign of it -> the other steps, back in 5 min
             -- (nav.pop_camp_recheck, seconds)
-            PF.camp_wait, PF.camp_t = nil, nil
+            PF.camp_wait, PF.camp_t, PF.camp_ku_miss = nil, nil, nil
             ok, why = N.pf_farm(PF, function()
                 return N.nm_farm(PF.ctx, {N.pops_pretty(st.mob), 'once'}, PF.reply) or N.mob_farm(PF.ctx, {N.pops_pretty(st.mob)}, PF.reply)
             end, function() return N.pf_camp_absent(PF, st) end)
-            if ok and PF.camp_wait then
+            if ok and PF.camp_wait and PF.camp_ku_miss then   -- v9.39: not where it was seen: its spots now
+                PF.camp_wait, PF.camp_ku_miss = nil, nil
+                N.pf_say(PF, string.format('%s is not where it was seen up any more -- looking at its spots.', N.pops_pretty(st.mob)))
+            elseif ok and PF.camp_wait then
                 PF.due = PF.due or {}
                 local r = tonumber(opt('pop_camp_recheck')) or 300
                 PF.due[st.mob] = os.clock() + r
@@ -18354,6 +18408,28 @@ function N.pf_opp_tick()
             end
         end
     end
+    -- v9.39 (Mark, 12-30 22:11: "if an NM is needed and is up, but the current step is for another NM
+    -- further way, the route should re-adjust to kill the NM close by"): one the watch saw up and
+    -- unclaimed (out of sight now) within 120y, closer than where this step is going
+    for nn2, nm in pairs(PF.camp_names) do
+        if not (cur and cur.k == 'camp' and cur.mob == nm) then
+            local r = N.nmw_known_up(nm)
+            if r then
+                local d = math.sqrt((r.x - me_m.x) ^ 2 + (r.y - me_m.y) ^ 2)
+                local tgt = PF.cur_xy
+                local dt = tgt and math.sqrt((tgt.x - me_m.x) ^ 2 + (tgt.y - me_m.y) ^ 2) or math.huge
+                if d <= 120 and d < dt then
+                    PF.opp_t = now + 30
+                    PF.prefer = nm
+                    PF.due = PF.due or {}
+                    PF.due[nm] = nil
+                    N.pf_say(PF, string.format('%s was seen up %dy away (%d, %d) and unclaimed -- going for it now (you need its key item); the step before after.', N.pops_pretty(nm), math.floor(d + 0.5), r.x, r.y))
+                    if N.RF and N.RF.on then N.rf_stop('pop farm: ' .. N.pops_pretty(nm) .. ' is up nearby') end
+                    return
+                end
+            end
+        end
+    end
 end
 
 -- ===========================================================================
@@ -18418,6 +18494,23 @@ function N.nmw_log(rec, ev, who)
 end
 function N.nmw_get(name)   -- the latest seen of an NM: {up=, claim=, by=, dead=, mine=}
     return N.NMW.recent[N.pops_norm(name)]
+end
+-- v9.39 (Mark, 12-30 22:11: "Its ignoring an NM that is up right in front of the character ... to
+-- try to walk over to the places it has see the NM before" / "if an NM is needed and is up, but the
+-- current step is for another NM further way, the route should re-adjust to kill the NM close by"):
+-- an NM the watch saw up and unclaimed in the last 10 min, not killed since and not looked for in
+-- vain at that spot: where it was seen ({x, y, seen, d})
+function N.nmw_known_up(name)
+    local W = N.NMW
+    if not (W and W.ids) or W.zone ~= zone_id() then return nil end
+    local nn = N.pops_norm(name)
+    local best
+    for _, r in pairs(W.ids) do
+        if r.nn == nn and not r.dead and not r.miss and (r.claim or 0) == 0 and r.x and os.clock() - (r.seen or 0) < 600 then
+            if not best or (r.seen or 0) > (best.seen or 0) then best = r end
+        end
+    end
+    return best
 end
 function N.nmw_tick()
     local now = os.clock()

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.38'
+_addon.version  = '9.39'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18829,6 +18829,19 @@ v9.38 - The freeze found and fixed: v9.37's stall line at 19:37 -- "client frame
         back to back, a 5 s freeze (every mesh read: after a reload, Jeuno and back, the walks to
         the Curio Vendor / Joachim / Conflux Surveyor; and the ways being weighed). Now each wait
         is for the next frame for real: a long mesh job takes a bit longer, the game keeps going.
+v9.39 - NMs that are up come first (Mark, 12-30 22:11: "Its ignoring an NM that is up right in front
+        of the character ... to try to walk over to the places it has see the NM before" / "if an NM
+        is needed and is up, but the current step is for another NM further way, the route should
+        re-adjust to kill the NM close by"):
+        * a needed timed NM the NM watch saw up and unclaimed (last 10 min, not killed since) is the
+          next step, the nearest first, and AA goes to where it was seen -- not its usual spots;
+          not there any more: its spots straight away;
+        * on any step, one seen up within 120y and closer than where the step is going: that NM now
+          (in sight within 75y already did);
+        * camping an NM: "not up" only after every spot was walked (a lap) -- 20 s at the nearest
+          spots was "not up" while Minhocao was up 100y off at its other spots (22:00-22:07);
+        * only waiting steps left: the one picked camps on until another is due (it restarted every
+          23 s: "not up at its spot -- back in 5 min", picked again at once).
 ]]
 
 
