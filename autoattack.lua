@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.57'
+_addon.version  = '9.58'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18955,6 +18955,14 @@ v9.57 - DI farm: Trusts first, then straight to the spot (Mark, 12-31 02:25: "sh
         * to the dragon's spot: only the last point of its recorded route (di_zitah / di_ruaun /
           di_reisen), walked to on the mesh; the recorded walk only when the mesh can't get there
           (farm.route_walk = true: the whole recorded walk as before).
+v9.58 - DI farm after a crash (Mark, 12-31 03:10: "I crashed, loaded up and miss the dragon in Zitah,
+        then with restarting the Farm DI, it wanted to walk me out of Zitah instead of using Warp Ring
+        or Warp scroll???"): Azi Dahaka's warning came at 02:51, the game crashed at 02:55, AA came back
+        at 03:08 and still had Azi "on now" (25 min allowed after a warning), so it walked to Affi for
+        an Elvorseal while Azi was dead. Now when AA wasn't listening for part of the time since the
+        last word (crash, reload, logout, lost connection), the dragon is taken as over 15 min after
+        a warning / "he's appeared" (12 after its adds) and the farm goes on to the next one -- by
+        Warp Ring / scroll as usual. The last word's stage is kept in data/farm_beads.lua with it.
 ]]
 
 

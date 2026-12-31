@@ -14817,6 +14817,10 @@ end
 -- ===========================================================================
 N.FB = {on = false}
 N.FB_HEARD = {}   -- v6.56: [zone] = {stage, wall}: Apururu's last line about it
+-- v9.58: since when AA has been hearing Apururu (this load, a login, or the server answering again
+-- after a lost connection): words from before it were heard by an earlier session or missed
+N.FB_LISTEN = os.time()
+windower.register_event('login', function() N.FB_LISTEN = os.time() end)
 N.FB_ZONES = {288, 289, 291}   -- the game's order
 N.FB_BOSS = {[288] = 'Azi Dahaka', [289] = 'Naga Raja', [291] = 'Quetzalcoatl'}
 N.FB_NPC = {[288] = 'Affi', [289] = 'Dremi', [291] = 'Shiftrix'}
@@ -15959,6 +15963,7 @@ function N.fb_link(F)
         windower.ffxi.run(false)
     elseif quiet < 15 and F.lost then
         F.lost, F.prepped, F.prog_t = nil, nil, os.clock()
+        N.FB_LISTEN = os.time()   -- v9.58: Apururu's lines while it was gone were missed
         N.fb_say('the game server answers again -- carrying on.')
     end
 end
@@ -16217,7 +16222,8 @@ function N.fb_hist_save()
     f:write('-- AutoAttack aa farm beads: Domain Invasion dragons killed. zone / wall = the last one;\n')
     f:write('-- a start or reload goes for the zone after it (288 Zi\'Tah > 289 Ru\'Aun > 291 Reisenjima)\nreturn {\n')
     if H.zone and H.wall then f:write(string.format('    zone = %d, wall = %d,\n', H.zone, H.wall)) end
-    if H.active then f:write(string.format('    active = {zone = %d, wall = %d},\n', H.active.zone, H.active.wall)) end
+    if H.active then f:write(string.format('    active = {zone = %d, wall = %d%s},\n', H.active.zone, H.active.wall,
+        H.active.stage and string.format(', stage = %q', H.active.stage) or '')) end   -- v9.58: + stage
     -- v9.26: seconds from a kill to the next dragon being on (gaps) and to the next kill (periods)
     local function nums(l) local o = {}; for _, v in ipairs(l or {}) do o[#o + 1] = tostring(math.floor(tonumber(v) or 0)) end; return table.concat(o, ', ') end
     f:write('    gaps = {' .. nums(H.gaps) .. '},\n    periods = {' .. nums(H.periods) .. '},\n')
@@ -16231,8 +16237,8 @@ function N.fb_hist_save()
     f:close()
 end
 -- a dragon died in zone z (seen, evaluated or told by Apururu: the first counts)
-function N.fb_killed(z, how)
-    local H, F, now = N.fb_hist(), N.FB, os.time()
+function N.fb_killed(z, how, wall)
+    local H, F, now = N.fb_hist(), N.FB, wall or os.time()   -- v9.58: wall = its likely end (missed)
     N.FB_HEARD[z] = {stage = 'dead', wall = now}
     if F.target and F.target.zone == z and not F.target.dead then F.target.dead = os.clock() end
     if H.zone == z and H.wall and now - H.wall < 300 then return end   -- the same kill
@@ -16264,8 +16270,9 @@ function N.fb_set_active(z)
             while #H.gaps > 20 do table.remove(H.gaps) end
         end
     end
-    if H.active and H.active.zone == z and os.time() - H.active.wall < 60 then return end
-    H.active = {zone = z, wall = os.time()}
+    local st = N.FB_HEARD[z] and N.FB_HEARD[z].stage   -- v9.58: kept with it (warn / adds / boss)
+    if H.active and H.active.zone == z and os.time() - H.active.wall < 60 and H.active.stage == st then return end
+    H.active = {zone = z, wall = os.time(), stage = st}
     N.fb_hist_save()
 end
 function N.fb_active(z)
@@ -16277,9 +16284,29 @@ function N.fb_active(z)
     -- the farm kept "on now" for 25 min. After its adds the dragon comes in minutes and is killed in
     -- minutes: 15 min with no more word (20 after "he's appeared") = over; kept as its end, the next one
     local h = N.FB_HEARD[z]
-    local lim = (h and h.stage == 'adds') and 900 or (h and h.stage == 'boss') and 1200 or 1500
+    -- v9.58 (Mark, 12-31 03:10: "I crashed, loaded up and miss the dragon in Zitah, then with restarting
+    -- the Farm DI, it wanted to walk me out of Zitah instead of using Warp Ring or Warp scroll???"):
+    -- Azi Dahaka's "could appear in the next 10 minutes" came at 02:51, the game crashed at 02:55 and
+    -- AA came back at 03:08 -- it still had Azi "on now" (25 min allowed after a warning) and walked
+    -- to Affi for an Elvorseal while Azi was already dead. When AA wasn't listening for part of the
+    -- time since the last word (crash, reload, logout, lost connection), it can't have heard the kill:
+    -- 15 min after a warning or "he's appeared", 12 after the adds = taken as over, on to the next
+    -- dragon (by Warp Ring / scroll as usual). A word heard after AA came back counts as before.
+    local missed = false
+    if not h and a.wall < (N.FB_LISTEN or 0) then
+        h, missed = {stage = a.stage or 'warn', wall = a.wall}, true
+    end
+    local lim = missed and ((h.stage == 'adds') and 720 or 900)
+        or (h and h.stage == 'adds') and 900 or (h and h.stage == 'boss') and 1200 or 1500
     local since = os.time() - ((h and h.wall) or a.wall)
     if since < lim then return true end
+    if missed then
+        pcall(N.fb_killed, z, string.format('%d min since "%s", heard before AA came back -- taken as over', math.floor(since / 60), h.stage),
+            math.min(os.time(), h.wall + lim))
+        if N.FB and N.FB.on then pcall(N.fb_say, string.format('%s: %d min since its last word, and AA wasn\'t listening for part of it (crash / reload / lost connection) -- taken as over; on to the next dragon.',
+            tostring(N.FB_BOSS[z]), math.floor(since / 60))) end
+        return false
+    end
     if h and h.stage ~= 'dead' and (h.stage == 'adds' or h.stage == 'boss') then
         pcall(N.fb_killed, z, string.format('no word for %d min after "%s" -- taken as over', math.floor(since / 60), h.stage))
         if N.FB and N.FB.on then pcall(N.fb_say, string.format('%s: no word for %d min since its %s -- taken as over (killed or gone); on to the next dragon.',
