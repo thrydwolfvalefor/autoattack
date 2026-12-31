@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.60'
+_addon.version  = '9.61'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18981,6 +18981,15 @@ v9.60 - Domain Invasion: adds are fought right away (Mark, 12-31 03:18: "I ignor
         on cooldown (4/5 Trusts), and PULL HOLD ("party not full") kept every new pull off while other
         players killed the Lamias. With Domain Invasion on, a short party no longer holds pulls -- the
         dragon and its adds are fought with the Trusts you have, the missing ones called when ready.
+v9.61 - aa farm tomb for the whole party (Mark, 12-31 03:37: "Will it stockup for all party members,
+        navigate to the tomb, .. setting sync to lowest ML as soon as the lowest ML in part and leader
+        in party are both in the tomb, and then make it to the camp ... and then begin fighting"):
+        * the leader sends aa farm tomb join to the party: every PC out of the tomb stocks up first
+          (aa buy stockup's list: oils, powders, buns, Instant Warp, Reraise III), then aa nav king1;
+        * Level Sync to the lowest Master Level only once that member and the leader are both in King
+          Ranperre's Tomb (checked all along, also while fighting -- once);
+        * the leader picks a camp only when every party player is downstairs in sight (10 min at
+          most), so the camp walk doesn't cut anyone's way down; then the party to the camp, aa fight.
 ]]
 
 

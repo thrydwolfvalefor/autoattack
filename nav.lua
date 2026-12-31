@@ -16826,27 +16826,94 @@ N.TB = N.TB or {on = false}
 -- a party line: said in party chat (the others' AA run it) and run here too
 function N.tb_prun(s) if aa_party_run then aa_party_run(s) else send(s) end end
 function N.tb_say(s) local T = N.TB; if T.reply then T.reply(my_name() .. ': ' .. s) else windower.add_to_chat(207, '[AA] ' .. my_name() .. ': ' .. s) end end
+-- v9.61 (Mark, 12-31 03:37: "is //aa farm tomb, fully ready? ... Will it stockup for all party
+-- members, navigate to the tomb, .. setting sync to lowest ML as soon as the lowest ML in part and
+-- leader in party are both in the tomb, and then make it to the camp (leader decides..) by going to
+-- the party leader's location / camp? and then begin fighting (aa fight)?"):
+--   aa farm tomb join   (sent to the party by the leader, run on every PC): out of the tomb, stock
+--                       up first (aa buy stockup's list), then aa nav king1 (to the bats)
+function N.tb_join(ctx, reply)
+    if N.TB_JOIN then return reply(my_name() .. ': already on the way to the tomb.') end
+    if N.tb_down() then return reply(my_name() .. ': already down with the bats.') end
+    N.TB_JOIN = true
+    local t_go = os.clock()
+    coroutine.schedule(function()
+        if zone_id() ~= 190 and opt('stock_up') ~= false then
+            local w0 = os.clock()
+            while N.STOCKING and os.clock() - w0 < 300 do coroutine.sleep(1) end
+            local short = {}
+            for _, s in ipairs(N.TOPOFF) do if EV.inv_count(s.id) < s.want then short[#short + 1] = {id = s.id, want = s.want} end end
+            if #short > 0 then
+                reply(my_name() .. ': farm tomb -- stocking up first.')
+                N.STOCKING, N.STOCK_T = true, os.clock()
+                N.stock_up(ctx, reply, short, 'stocking up')
+                N.STOCKING = nil
+                coroutine.sleep(1)
+            end
+        end
+        N.TB_JOIN = nil
+        if N.WALK_ABORT and N.WALK_ABORT >= t_go then return end   -- aa stop
+        if not N.tb_down() then
+            reply(my_name() .. ': farm tomb -- to the bats (aa nav king1).')
+            send('aa nav king1')
+        end
+    end, 0)
+end
+-- the sync, once: the lowest Master Level (as the farm began), as soon as you and they are in the tomb
+function N.tb_sync(T)
+    if T.synced or not T.low then return end
+    local pt = N.tb_party()
+    if #pt < 2 or zone_id() ~= 190 then return end
+    for _, m in ipairs(pt) do
+        if m.name == T.low.name and (m.name == my_name() or tonumber(m.zone) == 190) then
+            T.synced = true
+            N.tb_say(string.format('%s and you are in the tomb -- Level Sync to %s (Master Level %d, the lowest).', m.name == my_name() and 'the party' or m.name, T.low.name, T.low.ml))
+            send('aa sync ' .. T.low.name)
+            return
+        end
+    end
+end
+-- every player of the party (in the party now) downstairs and in sight: {missing names}
+function N.tb_waiting_for()
+    local out = {}
+    for _, m in ipairs(N.tb_party()) do
+        if m.name ~= my_name() then
+            local mob = m.mob
+            if tonumber(m.zone) ~= 190 or not (mob and mob.x and mob.y <= -110) then out[#out + 1] = m.name end
+        end
+    end
+    return out
+end
 function N.tb_loop(T)
     local name = N.camp_names()[1]
-    -- 1. the sync: the lowest Master Level in the party
-    local low
-    for _, m in ipairs(N.tb_party()) do if m.ml and (not low or m.ml < low.ml) then low = m end end
-    if low and #N.tb_party() > 1 then
-        N.tb_say(string.format('Level Sync to %s (Master Level %d, the lowest).', low.name, low.ml))
-        send('aa sync ' .. low.name)
-        coroutine.sleep(4)
-    elseif #N.tb_party() > 1 then
+    -- 1. the lowest Master Level in the party now (synced once it and you are in the tomb)
+    for _, m in ipairs(N.tb_party()) do if m.ml and (not T.low or m.ml < T.low.ml) then T.low = {name = m.name, ml = m.ml} end end
+    if not T.low and #N.tb_party() > 1 then
         N.tb_say('no Master Levels known for the party yet -- no sync (aa sync <name> by hand).')
     end
-    -- 2. down to the bats
+    N.tb_sync(T)
+    -- 2. stock up and down to the bats -- the whole party (aa farm tomb join on every PC)
     if not N.tb_down() then
-        N.tb_say('taking the party down: aa nav king1 (book, ???, downstairs).')
-        N.tb_prun('aa nav king1')
+        T.phase = 'stocking up / on the way to the bats'
+        N.tb_say('the party: stock up first, then to the bats (aa farm tomb join -> aa nav king1).')
+        N.tb_prun('aa farm tomb join')
         local t0 = os.clock()
-        while T.on and N.TB == T and not N.tb_down() and os.clock() - t0 < 900 do coroutine.sleep(2) end
-        if not N.tb_down() then N.tb_say('not downstairs after 15 min -- stopped.'); T.on = false; return end
+        while T.on and N.TB == T and not N.tb_down() and os.clock() - t0 < 1800 do N.tb_sync(T); coroutine.sleep(2) end
+        if not N.tb_down() then N.tb_say('not downstairs after 30 min -- stopped.'); T.on = false; return end
         coroutine.sleep(3)
     end
+    -- v9.61: everyone down before the leader picks a camp (a camp walk would cut a member's way down)
+    local tw, told = os.clock(), 0
+    while T.on and N.TB == T and os.clock() - tw < 600 do
+        N.tb_sync(T)
+        local miss = N.tb_waiting_for()
+        if #miss == 0 then break end
+        T.phase = 'waiting for ' .. table.concat(miss, ', ')
+        if os.clock() - told >= 60 then told = os.clock(); N.tb_say('waiting for ' .. table.concat(miss, ', ') .. ' to get down to the bats.') end
+        coroutine.sleep(2)
+    end
+    if not T.on then return end
+    N.tb_sync(T)
     -- 3. camps: the nearest one nobody is on
     while T.on and N.TB == T do
         local list = N.camps(190, name)
@@ -16895,6 +16962,7 @@ function N.tb_loop(T)
             local quiet_t = os.clock()
             local next_fight = 0
             while T.on and N.TB == T do
+                N.tb_sync(T)   -- v9.61: the lowest ML getting in late
                 -- everyone on: aa fight again until all are
                 local all = true
                 for _, m in ipairs(N.tb_party()) do
@@ -16919,9 +16987,10 @@ function N.tb_loop(T)
         end
     end
 end
-function N.tb_command(words, reply)
+function N.tb_command(words, reply, ctx)
     local w = (words[2] or ''):lower()
     if w == 'scan' then return N.tb_scan(reply) end
+    if w == 'join' then return N.tb_join(ctx, reply) end   -- v9.61
     if w == 'camps' then
         local name = N.camp_names()[1]
         local l = N.camps(190, name)
@@ -16933,7 +17002,7 @@ function N.tb_command(words, reply)
     if N.TB.on then return reply(my_name() .. ': farm tomb is running (' .. tostring(N.TB.phase or '?') .. ') -- aa farm tomb stop.') end
     local T = {on = true, reply = reply, skip = {}, bad = {}, t0 = os.clock()}
     N.TB = T
-    reply(my_name() .. ': farm tomb -- you lead: sync to the lowest Master Level, down to the bats, the first free camp, aa fight. aa farm tomb stop ends it.')
+    reply(my_name() .. ': farm tomb -- you lead: the party stocks up and goes down to the bats, Level Sync to the lowest Master Level once they and you are in the tomb, the first free camp (tier first), aa fight. aa farm tomb stop ends it.')
     coroutine.schedule(function() N.tb_loop(T) end, 0)
 end
 
@@ -19854,7 +19923,7 @@ function aa_farm_command(ctx, words, reply)
         return
     end
     if (a == 'status' or a == 'st') and N.FB and N.FB.on then return N.fb_status(reply) end   -- v9.26
-    if a == 'tomb' then return N.tb_command(words, reply) end   -- v9.28
+    if a == 'tomb' then return N.tb_command(words, reply, ctx) end   -- v9.28 (v9.61: ctx for join)
     if a == 'stop' and N.TB and N.TB.on then N.TB.on = false end   -- v9.28
     if a == 'totals' or a == 'total' or a == 'kills' then   -- v9.26
         local w2, nm, num = (words[2] or ''):lower(), nil, nil
