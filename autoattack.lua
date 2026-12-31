@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.49'
+_addon.version  = '9.50'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18907,6 +18907,14 @@ v9.49 - The way out of Escha from anywhere in it (Mark, 12-31 01:18: "//aa nav e
         way out) only counted when it was loaded -- it stands at the entrance, out of sight from
         most of the zone. Now AA knows where it stands (Zi'Tah (-344, -182), Ru'Aun (0, -472)): the
         Eschan Portal to the entrance, the Confluence out, and on from there.
+v9.50 - Zi'Tah to Ru'Aun the right way (Mark, 12-31 01:40: "undulating confluence in escha zitah to exit
+        escha zitah into qufim > walk to HP nearby in Qufim > HP to miseaoux coast HP that is near the
+        Undulating Confluence > walk to undulating confluence and interact to zone into escha ru'ann"):
+        at 01:37 the exit worked (Zi'Tah -> Qufim), but from Qufim AA went back into Zi'Tah "then
+        Escha -> Escha Ru'an #1" -- the warp-then-warp ways still took Zi'Tah's portals as going to
+        Ru'Aun. Eschan Portals / Veridical Confluxes are now only ever planned within their own zone.
+        The way out of Zi'Tah / Ru'Aun is listed whole: "the Undulating Confluence out -> Qufim Island,
+        Home Point -> Misareaux Coast, the Undulating Confluence -> Escha - Ru'Aun".
 ]]
 
 

@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.49 -- built by make_release.py
--- from: GitHub aa_navdata.lua (606 + 0), aa_navdata.lua (606 + 0), nav_learned.lua (551), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.50 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (606 + 0), aa_navdata.lua (606 + 0), nav_learned.lua (553), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.49",
+version = "9.50",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -86,6 +86,7 @@ learned = {
     ["escha:enter:117"] = 291,
     ["escha:enter:126"] = 288,
     ["escha:enter:25"] = 289,
+    ["escha:exit:288"] = 126,
     ["itemget:280:Pond Dredger:4310"] = "1003,0,0,0",
     ["itemget:280:Pond Dredger:4401"] = "1003,0,0,0",
     ["itemget:280:Pond Dredger:4464"] = "1003,0,0,0",
@@ -98,6 +99,7 @@ learned = {
     ["kibuy:246:Joachim:1275"] = "328,6,0,0",
     ["kibuy:246:Joachim:1442"] = "344,0,0,0",
     ["land:abyssea:45"] = "-23,-677",
+    ["land:escha:126"] = "-202,75",
     ["land:voidwatch:4"] = "-398,-417",
     ["landz:abyssea:45"] = "117,-29,-682",
     ["landz:homepoints:108"] = "26,-2,106",

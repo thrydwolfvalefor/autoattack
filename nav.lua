@@ -1374,12 +1374,22 @@ local function warp_warp(T, here, devs, spd, tgt)
         for _, e in ipairs(BY_MAP[mkey] or {}) do if e.zone_id then zones[e.zone_id] = true end end
     end
     local best = {}
+    -- v9.50 (12-31 01:37, in Qufim Island: "Escha enter (here) -> Escha - Zi'Tah, then Escha (0y walk) ->
+    -- Escha Ru'an #1" -- Zi'Tah's Eschan Portals don't go to Ru'Aun): an Eschan Portal / Veridical
+    -- Conflux inside its own Escha / Abyssea zone warps only within that zone
+    local function own_zone(map, z)
+        if map ~= 'escha' and map ~= 'abyssea' then return false end
+        for _, e in ipairs(BY_MAP[map] or {}) do if e.zone_id == z then return true end end
+        return false
+    end
     for z in pairs(zones) do
         if z ~= here and z ~= T then
             for _, dv in ipairs(zone_devices(z)) do
                 local into
-                for _, e in ipairs(BY_MAP[dv.map] or {}) do
-                    if e.zone_id == T and not locked(e) then into = e; break end
+                if not own_zone(dv.map, z) then
+                    for _, e in ipairs(BY_MAP[dv.map] or {}) do
+                        if e.zone_id == T and not locked(e) then into = e; break end
+                    end
                 end
                 if into then
                     local lbl = (MAPINFO[dv.map] and MAPINFO[dv.map].label) or 'warp'
@@ -1705,13 +1715,23 @@ local function route(T, lm, devs, tgt, full)
             if dv.map == 'escha' and dv.kind == 'exit' then
                 local dz, key = enter_dest('escha', 'exit', here)
                 if dz and dz ~= T then
+                    -- v9.50 (Mark, 12-31 01:40: "undulating confluence in escha zitah to exit escha zitah into
+                    -- qufim > walk to HP nearby in Qufim > HP to miseaoux coast HP that is near the Undulating
+                    -- Confluence > walk to undulating confluence and interact to zone into escha ru'ann"): the
+                    -- whole way named; into another Escha zone: by the Home Point of its entrance zone
+                    local ez
+                    for k, v in pairs(ENTER_SEED) do
+                        local ez0 = k:match('^escha:enter:(%d+)$')
+                        if ez0 and v == T and tonumber(ez0) ~= here then ez = tonumber(ez0); break end
+                    end
                     local menu2, zs2 = opt('menu_seconds'), opt('zone_seconds')
                     local first = {kind = 'device', map = 'escha', dev = dv, sub_cmd = 'exit', learn_key = key, to = dz, hops = 0,
                                    entry = {map = 'escha', zone_name = zname(dz), label = zname(dz), zone_id = dz},
                                    time = (dv.dist or 0) / spd + (menu2.escha or 6) + zs2}
-                    out[#out + 1] = {kind = 'leg', first = first, z = dz, map = 'escha', to = T, hops = 0,
+                    local hp = (menu2.homepoints or 6) + zs2
+                    out[#out + 1] = {kind = 'leg', first = first, z = dz, map = 'escha', to = T, hops = 0, ez = ez,
                                      entry = {map = 'escha', zone_name = zname(T), label = zname(T), zone_id = T},
-                                     time = first.time + 90}
+                                     time = first.time + (ez and (20 + hp + 40 + (menu2.escha or 6) + zs2) or 90)}
                 end
                 break
             end
@@ -1903,6 +1923,9 @@ local function opt_how(o)
         local f = o.first
         if f.kind == 'device' and f.sub_cmd == 'exit' then   -- v9.49
             s = string.format('the Undulating Confluence out (%dy) -> %s', math.floor((f.dev.dist or 0) + 0.5), zname(o.z))
+            if o.ez then   -- v9.50: the whole way
+                return s .. string.format(', Home Point -> %s, the Undulating Confluence -> %s', zname(o.ez), zname(o.to))
+            end
         elseif f.kind == 'npc' then
             local d = f.dev.dist
             s = string.format('talk to %s (%s) -> %s', f.tr.name, d <= opt('device_range') and 'here' or string.format('%dy away', math.floor(d + 0.5)), zname(o.z))
