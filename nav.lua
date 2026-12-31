@@ -571,6 +571,7 @@ end
 local ENTER_SEED = {
     ['escha:enter:126'] = 288, ['escha:enter:25'] = 289, ['escha:enter:102'] = 291,
     ['escha:enter:108'] = 291, ['escha:enter:117'] = 291, ['escha:enter:291'] = 293,
+    ['escha:exit:288'] = 126, ['escha:exit:289'] = 25,   -- v9.48: out the way you came in
     ['abyssea:enter:102'] = 132, ['abyssea:enter:108'] = 15, ['abyssea:enter:117'] = 45,
 }
 local function enter_dest(map, kind, from)
@@ -1167,6 +1168,17 @@ local function options_for(T, devs, here, spd, extra, hops, via, tgt)
         local walk = dv.dist / spd
         if dv.kind == 'warp' then
             local same_ok = (dv.map == 'homepoints' or dv.map == 'waypoints' or dv.map == 'escha' or dv.map == 'abyssea')
+            -- v9.48 (Mark, 12-31 01:01: "in escha zitah, i ran //aa nav escha r, and it thought I was in
+            -- escha ru'ann already and tried to use the Yellow portal in escha zitah ... it should have
+            -- been using the portal that got us into escah zitah, and then over to the HP"): an Eschan
+            -- Portal / Veridical Conflux (and the Undulating Confluence counted with them) only warps
+            -- within its own zone -- "Zi'Tah portal -> Escha Ru'an #1" was planned and the warp said "Not
+            -- in correct zone!". Into / out of those zones only by their entrances and exits
+            -- (Horst in Port Jeuno, outside Abyssea, still warps into it)
+            local own_only = dv.map == 'escha'
+            if dv.map == 'abyssea' then
+                for _, e0 in ipairs(BY_MAP.abyssea or {}) do if e0.zone_id == here then own_only = true; break end end
+            end
             -- v8.38 (Mark, 12-29: "I am back at camp, and its try to walk to #6 instead of
             -- using the warp"): standing at Veridical Conflux #06, "#06 -> Abyssea -
             -- Tahrongi #6" (itself: "You are already at that location") was the way -- the
@@ -1174,7 +1186,7 @@ local function options_for(T, devs, here, spd, extra, hops, via, tgt)
             local dnum = T == here and dv.mob and type(dv.mob.name) == 'string' and tonumber(dv.mob.name:match('#%s*(%d+)$')) or nil
             for _, e in ipairs(BY_MAP[dv.map] or {}) do
                 local enum = dnum and tonumber(tostring((e.data and e.data.key) or e.sub or ''):match('^(%d+)$') or tostring(e.label or ''):match('#%s*(%d+)$'))
-                if e.zone_id == T and (T ~= here or same_ok) and not (dnum and enum == dnum) then
+                if e.zone_id == T and (T ~= here or same_ok) and not (own_only and T ~= here) and not (dnum and enum == dnum) then
                     local lk = locked(e)
                     if not (lk and opt('hide_locked')) then
                         add({kind = 'device', map = dv.map, dev = dv, entry = e, locked = lk,
@@ -3876,7 +3888,9 @@ windower.register_event('zone change', function(new_id, old_id)
     end
     -- v7.76: a warp that landed in another zone than its name (Voidwatch
     -- "Garlaige Citadel" -> Sauromugue Champaign): learned, planned as that
-    if pd and pd.c and pd.c.type and pd.to and new_id ~= pd.to and new_id ~= pd.from then
+    -- v9.48: not for Escha / Abyssea (their entrances are known): 01:00 "the escha warp to Escha - Ru'Aun
+    -- lands in Escha - Zi'Tah" was a wrong warp planned, not where that warp lands
+    if pd and pd.c and pd.c.type and pd.to and new_id ~= pd.to and new_id ~= pd.from and pd.c.type ~= 'escha' and pd.c.type ~= 'abyssea' then
         local mk, to = pd.c.type, pd.to
         coroutine.schedule(function()
             local m = windower.ffxi.get_mob_by_target('me')
@@ -12512,7 +12526,15 @@ end
 -- file is filled in from there at each load (12-30 08:21: esc:45:132,-668 again). Purged spots are
 -- now kept as false ("not here"): nothing fills them in, and the release leaves them out of the
 -- shipped file too
+-- v9.48: the wrong "Escha - Ru'Aun lands in Escha - Zi'Tah" (12-31 01:00) out for good
+function N.purge_948()
+    if not N.learned or N.learned['@purge948'] then return end
+    N.learned['landz:escha:289'] = false
+    N.learned['@purge948'] = true
+    pcall(save_learned)
+end
 function N.purge_922()
+    pcall(N.purge_948)
     if not N.learned or N.learned['@purge922'] then return end
     local list = {'286,-566', '246,-572', '243,-581', '236,-590', '213,-627', '216,-625', '209,-626', '213,-626', '220,-624',
                   '206,-631', '176,-636', '142,-665', '138,-671', '118,-671', '124,-672', '122,-671', '180,-633', '179,-633',

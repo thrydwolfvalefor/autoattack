@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.47'
+_addon.version  = '9.48'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18892,6 +18892,14 @@ v9.47 - Camps near the skeletons are tier 3 (Mark, 12-31 00:33: "There was also 
         We want to put the camps near skeletons in the tier 3"): undead (low-HP aggro: Locus Spartoi
         Warrior / Sorcerer, Locus Hati) now count out to 40y (nav.camp_undead_r) -- the camps at
         (46, -336), (87, -257) and (140, -246) sat 34-39y from the skeletons and were tier 1.
+v9.48 - Out of Escha the way you came (Mark, 12-31 01:01: "in escha zitah, i ran //aa nav escha r, and
+        it thought I was in escha ru'ann already and tried to use the Yellow portal in escha zitah
+        ... it should have been using the portal that got us into escah zitah, and then over to the
+        HP"): the Eschan Portals / Veridical Confluxes were planned as if they warped to the other
+        Escha / Abyssea zones -- they only warp within their own zone ("Not in correct zone!").
+        Now those zones are left by their exits (Zi'Tah -> Qufim Island, Ru'Aun -> Misareaux Coast)
+        and entered by their entrances; the wrong "Ru'Aun lands in Zi'Tah" AA learned at 01:00 is
+        purged, and Escha / Abyssea warps aren't learned that way any more.
 ]]
 
 
