@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.68'
+_addon.version  = '9.69'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19031,6 +19031,16 @@ v9.68 - aa farm tomb: Invisible only, and HP up before walking (Mark, 12-31 04:1
           Locus Hati and the Locus Spartoi see you (Invisible only, no Sneak) and come for you at low HP;
         * before walking to a camp you rest (/heal) to 95% HP, and party members are waited for until
           80% (2 min at most).
+v9.69 - Out of the Mog House in more towns (Mark, 12-31 04:12: "when I started up //aa farm tomb, from in
+        mog house, it didn't exit on its own either.,, please add that"): AA walks you out once it has
+        seen you walk out of that town's Mog House (Port San d'Oria learned it at 04:11). A Mog House
+        looks the same inside in all of a nation's towns, so the way out learned in one is now used in
+        the others too (San d'Oria, Bastok, Windurst, Jeuno, Adoulin). The way in is outside, so each
+        town's door still has to be walked into once.
+        * The real reason it never walked a door: data/nav_learned.lua saved a walked door as x / y in
+          whole numbers only, without the step before the door, so after a reload the door was
+          unusable. Doors are now saved whole; a door saved the old way is learned again the next time
+          you walk through it (once in, once out).
 ]]
 
 

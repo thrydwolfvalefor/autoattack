@@ -706,8 +706,11 @@ local function save_learned()
     for _, k in ipairs(keys) do
         local v = N.learned[k]
         if type(v) == 'table' then   -- v5.11: a zone-moving NPC's menu choice
-            f:write(string.format('    [%q] = {menu = %d, opt = %d, unk = %d%s%s%s%s},\n', k, v.menu or 0, v.opt or 0, v.unk or 0,
-                (v.x and v.y) and string.format(', x = %d, y = %d', v.x, v.y) or '',
+            -- v9.69: a Mog House door you walk through keeps its step before the door (px, py) and tenths --
+            -- v9.45 saved only x / y as whole numbers, so after a reload AA never walked a door
+            f:write(string.format('    [%q] = {menu = %d, opt = %d, unk = %d%s%s%s%s%s},\n', k, v.menu or 0, v.opt or 0, v.unk or 0,
+                (v.x and v.y) and (v.px and string.format(', x = %.1f, y = %.1f', v.x, v.y) or string.format(', x = %d, y = %d', v.x, v.y)) or '',
+                (v.px and v.py) and string.format(', px = %.1f, py = %.1f', v.px, v.py) or '',
                 (v.tx and v.ty) and string.format(', tx = %d, ty = %d', v.tx, v.ty) or '', v.mh and ', mh = true' or '',
                 (type(v.seq) == 'string' and v.seq ~= '') and string.format(', seq = %q', v.seq) or ''))
         elseif type(v) == 'string' then   -- v5.34: a learned walking path "x,y;x,y"
@@ -3235,12 +3238,30 @@ function N.mh_walk_note(was, mh)
     if mh and N.last_talk and os.clock() - (N.last_talk.t or 0) < 15 then return end   -- in by an NPC (mhentry: learns that)
     local L = {x = math.floor(H.x * 10 + 0.5) / 10, y = math.floor(H.y * 10 + 0.5) / 10, px = math.floor(H.px * 10 + 0.5) / 10, py = math.floor(H.py * 10 + 0.5) / 10}
     local old = N.learned[key]
-    if type(old) == 'table' and old.x and (old.x - L.x) ^ 2 + (old.y - L.y) ^ 2 < 4 then return end
+    if type(old) == 'table' and old.x and old.px and (old.x - L.x) ^ 2 + (old.y - L.y) ^ 2 < 4 then return end   -- v9.69: one without px is replaced
     N.learned[key] = L
     pcall(save_learned)
     dbg(string.format('learned the Mog House door (%s) in %s: at (%.1f, %.1f)', mh and 'in' or 'out', zname(z), L.x, L.y))
 end
 -- walk to a door spot and on through it (2-4y past, the way you went) until the zone changes
+-- v9.69 (Mark, 12-31 04:12: "when I started up //aa farm tomb, from in mog house, it didn't exit on its
+-- own either.,, please add that"): the way out was known only for a town whose door you had walked
+-- through (Port San d'Oria learned it at 04:11). A Mog House looks the same inside in every town of
+-- a nation, so the way out learned in one of them is used in the others too
+N.MH_NATION = {[230] = 's', [231] = 's', [232] = 's', [234] = 'b', [235] = 'b', [236] = 'b',
+    [238] = 'w', [239] = 'w', [240] = 'w', [241] = 'w', [243] = 'j', [244] = 'j', [245] = 'j', [246] = 'j',
+    [256] = 'a', [257] = 'a'}
+function N.mh_walkout(z)
+    local W = N.learned['mhwalkout:' .. z]
+    if type(W) == 'table' and W.px then return W end
+    local nat = N.MH_NATION[z]
+    if not nat then return nil end
+    for oz, n2 in pairs(N.MH_NATION) do
+        local O = n2 == nat and oz ~= z and N.learned['mhwalkout:' .. oz]
+        if type(O) == 'table' and O.px then return O end
+    end
+    return nil
+end
 function N.mh_walk_through(L, inside, ctx)
     local dx, dy = L.x - L.px, L.y - L.py
     local dl = math.sqrt(dx * dx + dy * dy)
@@ -3417,7 +3438,7 @@ local function run_option(o, ctx, label, code, keep_goal)
             N.mh_exit.spot = spot
             return tell_ctx(ctx, string.format('%s: %s -- walking out of your Mog House; AA picks "area you entered from" and carries on.', my_name(), label))
         end
-        local W = N.learned['mhwalkout:' .. zone_id()]   -- v9.45: a door you walk through
+        local W = N.mh_walkout(zone_id())   -- v9.45: a door you walk through (v9.69: or one of its nation's)
         if type(W) == 'table' and W.px then
             N.mh_exit = nil
             tell_ctx(ctx, string.format('%s: %s -- walking out of your Mog House; AA carries on outside.', my_name(), label))
