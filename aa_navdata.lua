@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.52 -- built by make_release.py
--- from: GitHub aa_navdata.lua (608 + 0), aa_navdata.lua (608 + 0), nav_learned.lua (555), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.53 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (608 + 0), aa_navdata.lua (609 + 0), nav_learned.lua (555), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.52",
+version = "9.53",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,

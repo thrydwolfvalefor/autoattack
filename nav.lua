@@ -14865,6 +14865,26 @@ function N.fb_boss_here(z)
     end
     return nil
 end
+-- v9.53 (Mark, 12-31 01:59: "it took me to reisenjima, but we got the message 'You no longer sense the
+-- monsters presence'.. doesn't that mean that the Dragon was here, and then was recently killed?"):
+-- Quetzalcoatl's adds came at 01:48:58, no "appeared" / "is no more" line followed, and at 01:58 asking
+-- Shiftrix for Elvorseal gave "You no longer sense the monster's presence..." -- the invasion there is
+-- over (killed or gone). The farm stood at Shiftrix asking every 30 s. Now that line in a Domain
+-- Invasion zone ends that dragon: kept as its end (no kill counted), on to the next
+windower.register_event('incoming text', function(original)
+    if type(original) ~= 'string' or not original:find("no longer sense the monster", 1, true) then return end
+    local z = zone_id()
+    if not (N.FB_BOSS and N.FB_BOSS[z]) then return end
+    local F = N.FB
+    local h = N.FB_HEARD[z]
+    if h and h.stage == 'dead' and os.time() - (h.wall or 0) < 600 then return end
+    N.fb_killed(z, 'Elvorseal NPC: no longer sense its presence -- the invasion is over')
+    if F and F.on then
+        if F.target and F.target.zone == z then F.target.dead = os.clock() end
+        N.fb_say(string.format('%s: the invasion in %s is over (killed or gone -- "no longer sense the monster\'s presence") -- on to the next dragon.',
+            tostring(N.FB_BOSS[z]), zname(z)))
+    end
+end)
 -- Apururu's Unity lines
 windower.register_event('incoming text', function(original)
     if type(original) ~= 'string' or not original:find('Apururu', 1, true) then return end

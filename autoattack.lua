@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.52'
+_addon.version  = '9.53'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18920,6 +18920,12 @@ v9.51 - Shorter (Mark, 12-31 01:45: "the text is WAY too long"): the way out of 
 v9.52 - aa nav unstick closes any NPC's menu (Mark, 12-31 01:54: "I got stuck when I interacted with
         the Register of Deeds... but the game is still running"): unstick closed only AA's own menus;
         now the last event any NPC opened is kept and closed too, on your screen and with the server.
+v9.53 - "You no longer sense the monster's presence" ends that dragon (Mark, 12-31 01:59: "it took me to
+        reisenjima, but we got the message ... doesn't that mean that the Dragon was here, and then was
+        recently killed?"): yes -- the invasion there is over (killed, or gone with nobody on it; no
+        "is no more" line came for Quetzalcoatl). The farm stood at Shiftrix asking every 30 s; now
+        that line in a Domain Invasion zone is taken as that dragon's end (no kill counted) and the
+        farm goes on to the next one.
 ]]
 
 
