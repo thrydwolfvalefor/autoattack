@@ -16746,6 +16746,19 @@ function N.rf_loop(F)
             local ok, done = pcall(N.nm_tick, F, m)
             if ok and done then N.rf_stop(F.nm.name .. ' is dead'); break end
         end
+        -- v9.40: AutoAttack off while the farm is on its route (a fight's "aa stop", a trip): back on
+        if m and pts and not F.travel and not N.DEFEND and not N.STOCKING and aa_auto_on and not aa_auto_on()
+           and os.clock() >= (F.auto_t or 0) then
+            local p = windower.ffxi.get_player()
+            if p and p.status ~= 1 and p.status ~= 4 then
+                F.auto_off = F.auto_off or os.clock()
+                if os.clock() - F.auto_off > 5 then
+                    F.auto_t, F.auto_off = os.clock() + 15, nil
+                    send('aa pull roam')
+                    dbg('farm: AutoAttack was off during the farm -- started again (aa pull roam).')
+                end
+            end
+        elseif aa_auto_on and aa_auto_on() then F.auto_off = nil end
         if m and os.clock() >= (F.rs_next or 0) then   -- v7.11: respawn times
             F.rs_next = os.clock() + 2
             local ok, err = pcall(N.rs_tick, F, m)
@@ -18357,6 +18370,11 @@ function N.pf_defend_tick()
         local cur = N.RF and N.RF.on and N.RF.wl_list
         if aa_whitelist_set then pcall(aa_whitelist_set, (cur and #cur > 0) and cur or ((N.RF and N.RF.on and prev and next(prev)) and prev or nil)) end
         coroutine.sleep(1)
+        -- v9.40 (Mark, 12-30 22:29: "chat log says Cluckatrice farm, and they are ALL around me, and its
+        -- not killing them"): the Cluckatrice farm began (22:26:16) while a Nematocera was being fought
+        -- off; that fight's "aa stop" (22:26:40) stopped the farm's own AutoAttack -- the farm walked its
+        -- route, chasing, with nothing pulling. A route farm running: its AutoAttack back on
+        if N.RF and N.RF.on then send('aa pull roam') end
         N.DEFEND = nil
         N.UA_T = 0
         -- v8.91: one more on you: the next one now, not the walk

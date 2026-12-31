@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.39'
+_addon.version  = '9.40'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18842,6 +18842,11 @@ v9.39 - NMs that are up come first (Mark, 12-30 22:11: "Its ignoring an NM that 
           spots was "not up" while Minhocao was up 100y off at its other spots (22:00-22:07);
         * only waiting steps left: the one picked camps on until another is due (it restarted every
           23 s: "not up at its spot -- back in 5 min", picked again at once).
+v9.40 - Farms keep AutoAttack on (Mark, 12-30 22:29: "chat log says Cluckatrice farm, and they are
+        ALL around me, and its not killing them"): the farm began while a Nematocera was being
+        fought off, and that fight ended with "aa stop" -- which stopped the farm's own AutoAttack:
+        it walked and chased with nothing pulling. Now a fight fought off during a farm turns the
+        farm's AutoAttack back on, and a farm finding AutoAttack off for 5 s turns it on again.
 ]]
 
 
