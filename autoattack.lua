@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.71'
+_addon.version  = '9.72'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19060,6 +19060,23 @@ v9.71 - aa farm tomb: rest only when it matters (Mark, 12-31 04:23: "This would 
         getting within Low HP Aggro range from undead mobs"): the rest before walking to a camp (v9.68)
         happens only when the way there passes within 20y of a mob that aggroes at low HP (Locus Hati,
         the Locus Spartoi); otherwise the party walks on at once.
+v9.72 - aa farm tomb: the party stays with the leader (Mark, 12-31 04:30: "please see the repeated line
+        again.. and the camp fighting took several minutes to get going...also cursor got locked on a
+        bat, and then it couldn't walk and got stuck.. also Scracheebrat put on Invis again... also
+        Scrache rand off alone to find a camp without shadow the leader... should always stay with the
+        leader"):
+        * the party no longer gets aa nav to each camp (every PC walking there alone, and "camp"
+          looked for as an NPC -- the repeated "camp is 6y east of you" line); the leader walks on the
+          mesh and the members follow the leader (aa follow), at every walk;
+        * the cursor is cleared before a walk (a cursor on a bat stopped the walk at 04:28:49);
+        * Sneak / Invisible go on the whole party when the leader's way needs it;
+        * the fight starts as soon as the leader is at the camp (it waited up to 90 s for a spot 3y
+          off); the middle of the bats is walked to right away;
+        * a camp is "taken" only after 3 checks in a row (players walking past at 04:28:32 sent the
+          party off);
+        * Locus Cutlass Scorpion: sound only (Locus camp guide), no Invisible for it;
+        * (Mark, 04:33: "if a camp has only dead players close, its OPEN") dead players near a camp
+          don't make it taken.
 ]]
 
 

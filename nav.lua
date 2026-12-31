@@ -8780,6 +8780,7 @@ end
 -- AA's data had (Ahl); only the bats are corrected
 N.FLAG_FIX = {
     ['190:Locus Dire Bat'] = '',
+    ['190:Locus Cutlass Scorpion'] = 'Ah',   -- v9.72: sound only (Locus camp guide: 聴) -- the data had sight too
 }
 function N.mob_merge(e, l)
     for id in tostring(l.ids or ''):gmatch('%d+') do
@@ -16822,7 +16823,8 @@ function N.camp_eval(c, name, ours)
                 up = up + 1
                 local cl = tonumber(x.claim_id) or 0
                 if cl ~= 0 and not ours[cl] then claimed = claimed + 1 end
-            elseif (x.spawn_type == 1 or x.spawn_type == 13) and not ours[x.id] and x.id ~= me.id and x.name ~= my_name() then
+            elseif (x.spawn_type == 1 or x.spawn_type == 13) and not ours[x.id] and x.id ~= me.id and x.name ~= my_name()
+                   and (x.hpp or 0) > 0 and x.status ~= 2 and x.status ~= 3 then   -- v9.72 (Mark, 04:33: "if a camp has only dead players close, its OPEN")
                 pcs[#pcs + 1] = x.name
             end
         end
@@ -16986,7 +16988,7 @@ end
 -- middle of the bats"): the camp's learned middle (-134, -155) was an average of what was in sight
 -- while passing. At the camp: the middle of the bats up there now (2+ within 25y) -- walked to on
 -- the mesh, the party sent there too, and kept as the camp's middle from then on
-function N.tb_center(pick, name)
+function N.tb_center(pick, name, T)
     local xs, ys, k = 0, 0, 0
     for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
         if x.spawn_type == 16 and x.name == name and (x.hpp or 0) > 0 and x.x
@@ -17005,7 +17007,7 @@ function N.tb_center(pick, name)
     end
     N.camps_save(190, name, list)
     pick.x, pick.y = cx, cy
-    N.tb_prun(string.format('aa nav #n190:%d:%d:camp', math.floor(cx + 0.5), math.floor(cy + 0.5)))
+    if T then N.tb_walk(T, cx, cy, 'the middle of the bats') end   -- v9.72: the leader walks, the party follows
     return true
 end
 -- v9.66 (Mark, 12-31 04:01: "and now it ran away from camp ( because someone moved in) while STILL
@@ -17092,6 +17094,44 @@ function N.tb_hp_for(T, tx, ty)
     local who = N.lowhp_on_way(tx, ty)
     if who then N.tb_hp_wait(T, who) end
 end
+-- v9.72 (Mark, 12-31 04:30: "please see the repeated line again.. and the camp fighting took several
+-- minutes to get going...also cursor got locked on a bat, and then it couldn't walk and got stuck..
+-- also Scrache rand off alone to find a camp without shadow the leader... should always stay with the
+-- leader"): the party no longer gets "aa nav #n190:x:y:camp" (each PC walking there on its own, and
+-- the name "camp" looked for as an NPC: the repeated "camp is 6y east of you" line). Now the leader
+-- walks (mesh) with the cursor cleared first, Sneak / Invisible put on the whole party when the way
+-- needs it, and the party members follow the leader (aa follow) -- they stay with the leader
+function N.tb_has_players()
+    return #N.tb_party() > 1
+end
+function N.tb_walk(T, x, y, label, stop)
+    local p = windower.ffxi.get_player()
+    if p and p.status ~= 1 then
+        local t = windower.ffxi.get_mob_by_target('t')
+        if t then send('input /targetoff'); coroutine.sleep(0.6) end   -- a cursor (lock) on a bat stops the walk
+    end
+    if N.tb_has_players() then N.tb_prun('aa follow'); coroutine.sleep(0.5) end
+    local ok_s, mode, why = pcall(N.stealth_need, x, y)
+    if ok_s and mode and not N.stealth_ok(mode) then
+        N.tb_say((mode == 'sneak invis' and 'Sneak + Invisible' or mode == 'sneak' and 'Sneak' or 'Invisible') .. ' for the party -- ' .. tostring(why) .. '.')
+        N.tb_prun('aa ' .. mode)
+        local t0 = os.clock()
+        while os.clock() - t0 < 15 and not N.stealth_ok(mode) do coroutine.sleep(1) end
+    end
+    T.phase = 'walking to ' .. tostring(label or 'a camp')
+    local stopped = false
+    local ok = N.walk_goal(label or 'the camp', function()
+        if stop and stop() then stopped = true; return nil end   -- e.g. the camp in sight
+        return {x = x, y = y}
+    end, 3, 150)
+    if stopped then return true end
+    if not ok then
+        local m = windower.ffxi.get_mob_by_target('me')
+        N.tb_say(string.format('could not get to %s (%d, %d)%s.', tostring(label or 'the camp'), math.floor(x + 0.5), math.floor(y + 0.5),
+            m and m.x and string.format(' -- stopped %dy short', math.floor(math.sqrt((m.x - x) ^ 2 + (m.y - y) ^ 2) + 0.5)) or ''))
+    end
+    return ok
+end
 function N.tb_wait_free(T, why)
     if not N.tb_busy() then return end
     T.phase = 'finishing the fight (' .. why .. ')'
@@ -17153,6 +17193,7 @@ function N.tb_loop(T)
         end
         N.tb_wait_free(T, 'looking for a camp')   -- v9.66: no walking off mid-fight
         if not T.on then return end
+        if N.tb_has_players() then N.tb_prun('aa follow') end   -- v9.72: the party stays with the leader
 
         local me = windower.ffxi.get_mob_by_target('me')
         for _, c in ipairs(list) do c.tier = N.camp_tier(c, name) end   -- v9.46: the quiet camps first
@@ -17167,9 +17208,10 @@ function N.tb_loop(T)
                 local st, why = N.camp_eval(c, name, N.tb_ours())
                 if st == 'far' then
                     N.tb_hp_for(T, c.x, c.y)   -- v9.71: rest first only if the way passes low-HP aggro mobs
-                    N.tb_prun(string.format('aa nav #n190:%d:%d:camp', math.floor(c.x + 0.5), math.floor(c.y + 0.5)))
-                    local t0 = os.clock()
-                    repeat coroutine.sleep(1); st, why = N.camp_eval(c, name, N.tb_ours()) until st ~= 'far' or os.clock() - t0 > 120 or not T.on
+                    -- v9.72: the leader walks until the camp is in sight (40y) -- the party follows
+                    local tc = c
+                    N.tb_walk(T, c.x, c.y, 'the camp', function() return N.camp_eval(tc, name, N.tb_ours()) ~= 'far' end)
+                    st, why = N.camp_eval(c, name, N.tb_ours())
                 end
                 if st == 'open' then pick = c; break end
                 N.tb_say(string.format('camp at (%d, %d): %s (%s) -- the next one.', math.floor(c.x + 0.5), math.floor(c.y + 0.5), st, why))
@@ -17186,21 +17228,9 @@ function N.tb_loop(T)
             local cx, cy = math.floor(pick.x + 0.5), math.floor(pick.y + 0.5)
             N.tb_say(string.format('camp at (%d, %d) is free -- the party to its middle, then aa fight.', cx, cy))
             N.tb_hp_for(T, cx, cy)   -- v9.71
-            N.tb_prun(string.format('aa nav #n190:%d:%d:camp', cx, cy))
-            local t0 = os.clock()
-            while T.on and os.clock() - t0 < 60 do
-                local m = windower.ffxi.get_mob_by_target('me')
-                if m and (m.x - cx) ^ 2 + (m.y - cy) ^ 2 < 9 then break end
-                coroutine.sleep(1)
-            end
-            if T.on and N.tb_center(pick, name) then   -- v9.64: the middle of the bats there now
+            N.tb_walk(T, cx, cy, 'the camp')   -- v9.72: the leader walks, the party follows
+            if T.on and N.tb_center(pick, name, T) then   -- v9.64: the middle of the bats there now
                 cx, cy = math.floor(pick.x + 0.5), math.floor(pick.y + 0.5)
-                local t1 = os.clock()
-                while T.on and os.clock() - t1 < 30 do
-                    local m = windower.ffxi.get_mob_by_target('me')
-                    if m and (m.x - cx) ^ 2 + (m.y - cy) ^ 2 < 9 then break end
-                    coroutine.sleep(1)
-                end
             end
             T.phase = string.format('fighting at the camp at (%d, %d)', cx, cy)
             local quiet_t = os.clock()
@@ -17214,7 +17244,11 @@ function N.tb_loop(T)
                 end
                 if not all and os.clock() >= next_fight then N.tb_prun('aa fight'); next_fight = os.clock() + 20 end
                 local st, why = N.camp_eval(pick, name, N.tb_ours())
+                -- v9.72: players walking past (Finist, Junxi at 04:28:32) aren't a taken camp: 3 checks in a row (9 s)
+                if st == 'taken' then T.taken_n = (T.taken_n or 0) + 1 else T.taken_n = 0 end
+                if st == 'taken' and T.taken_n < 3 then st = 'open' end
                 if st == 'taken' then
+                    T.taken_n = 0
                     N.tb_wait_free(T, 'the camp is not ours any more (' .. why .. ')')   -- v9.66
                     N.tb_say('the camp is not ours any more (' .. why .. ') -- the next one.')
                     T.bad[string.format('%d,%d', pick.x, pick.y)] = os.clock() + 600
