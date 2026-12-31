@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v9.43 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +22 new
+-- AutoAttack group skillchain knowledge (master) v9.44 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +1 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "9.43",
+version = "9.44",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -769,7 +769,7 @@ wsm = {
     ["Full Break@Spurned Engraver"] = {n = 1, a = 5.208, t = 1796074072},
     ["Full Break@Spurned Hexer"] = {n = 246, a = 2.730, t = 0},
     ["Full Break@Teekesselchen"] = {n = 1, a = 4.285, t = 1798536796},
-    ["Full Break@Tefenet"] = {n = 36, a = 7.128, t = 1798694023},
+    ["Full Break@Tefenet"] = {n = 37, a = 7.172, t = 1798698098},
     ["Full Break@Vermes Carnium"] = {n = 18, a = 6.657, t = 1798692556},
     ["Full Break@Yaanei"] = {n = 1, a = 4.576, t = 1798535593},
     ["Full Swing@Hieracosphinx"] = {n = 1, a = 2.347, t = 1798541253},
@@ -2160,7 +2160,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Spurned Engraver", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Spurned Hexer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Teekesselchen", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tefenet", 36},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tefenet", 37},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Vermes Carnium", 18},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Yaanei", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Swing@Hieracosphinx", 1},

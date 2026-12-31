@@ -6739,7 +6739,7 @@ function N.mrec_end(why)
     local R = N.MREC
     if not R then return end
     N.MREC = nil
-    if #R.pts < 3 then return tell_ctx(R.ctx, my_name() .. ': mesh walk too short -- nothing kept.') end
+    if #R.pts < 3 then tell_ctx(R.ctx, my_name() .. ': mesh walk too short -- nothing kept.'); return N.mrec_resume(R) end
     local n = 1
     while N.learned['meshlink:' .. R.zone .. ':' .. n] do n = n + 1 end
     local parts = {}
@@ -6749,8 +6749,24 @@ function N.mrec_end(why)
     pcall(N.sync_nav_save)
     local len, prev = 0, nil
     for _, p in ipairs(R.pts) do if prev then len = len + math.sqrt((p.x - prev.x) ^ 2 + (p.y - prev.y) ^ 2) end; prev = p end
-    tell_ctx(R.ctx, string.format('%s: mesh walk %d kept for %s (%s) -- %d points, %.0fy. AA uses it where the mesh has no way; it ships with AA.',
+    tell_ctx(R.ctx, string.format('%s: mesh walk %d kept for %s (%s) -- %d points, %.0fy. AA takes it as the way through there; it ships with AA.',
         my_name(), n, zname(R.zone), why or 'stopped', #R.pts, len))
+    N.mrec_resume(R)
+end
+-- v9.44: what AA was doing before the recording, taken up again
+function N.mrec_resume(R)
+    if R.resume then
+        tell_ctx(R.ctx, my_name() .. ': carrying on -- ' .. R.resume .. '.')
+        local c = R.resume
+        coroutine.schedule(function() windower.send_command(c) end, 1)
+    elseif R.goal then
+        local g = R.goal
+        tell_ctx(R.ctx, my_name() .. ': carrying on -- the trip to ' .. tostring(g.label) .. '.')
+        coroutine.schedule(function()
+            N.goal = g
+            run_option(best_for(g.code), g.ctx, g.label, g.code, true)
+        end, 1)
+    end
 end
 function N.mrec_cmd(low, reply)
     local ctx = {reply = reply}
@@ -6761,10 +6777,33 @@ function N.mrec_cmd(low, reply)
     end
     if low:find('^mesh rec') then
         if N.MREC then return reply(my_name() .. ': already recording a mesh walk (aa nav mesh stop keeps it).') end
-        local m = windower.ffxi.get_mob_by_target('me')
-        N.MREC = {zone = zone_id(), pts = {}, ctx = ctx}
-        if m and m.x then N.MREC.pts[1] = {x = m.x, y = m.y, z = tonumber(m.z) or 0} end
-        return reply(string.format('%s: recording a mesh walk in %s -- walk the way the mesh misses (from where AA can get to, to where it can\'t), then aa nav mesh stop.', my_name(), zname(zone_id())))
+        -- v9.44 (Mark, 12-30 23:24: "when I send this and there is an auto-nav happening, it needs to free
+        -- up the controller so that I can show the correct nav through that spot. Then when //aa nav mesh
+        -- stop, it should continue"): whatever AA is doing (a farm, a trip) is stopped -- you have the
+        -- controls -- and taken up again after aa nav mesh stop
+        local resume, gl
+        local PF = N.PF
+        if PF and PF.on == true and PF.q then
+            resume = 'aa farm ' .. PF.q .. (PF.want and (' ' .. PF.want) or '') .. (PF.only and (' from ' .. PF.only) or '')
+        elseif N.TB and N.TB.on then resume = 'aa farm tomb'
+        elseif N.RF and N.RF.on and N.RF.name then
+            local nm2 = tostring(N.RF.name):gsub('^mob:', ''):gsub('^nm:', '')
+            resume = 'aa farm ' .. nm2
+        elseif N.goal and N.goal.code then gl = N.goal end
+        local busy = resume or gl or N.armed or N.MW or (N.RT and N.RT.run) or (aa_auto_on and aa_auto_on())
+        local function start()
+            local m = windower.ffxi.get_mob_by_target('me')
+            N.MREC = {zone = zone_id(), pts = {}, ctx = ctx, resume = resume, goal = gl}
+            if m and m.x then N.MREC.pts[1] = {x = m.x, y = m.y, z = tonumber(m.z) or 0} end
+            reply(string.format('%s: recording a mesh walk in %s -- %swalk the way that works, then aa nav mesh stop%s.', my_name(), zname(zone_id()),
+                busy and 'AA has let go of the controls; ' or '', (resume or gl) and (' (then AA carries on: ' .. (resume or ('the trip to ' .. tostring(gl.label))) .. ')') or ''))
+        end
+        if busy then
+            windower.send_command('aa stop')
+            coroutine.schedule(function() windower.ffxi.run(false); start() end, 1.5)
+            return
+        end
+        return start()
     end
     local z = zone_id()
     local list = N.mrec_links(z)

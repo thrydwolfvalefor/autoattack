@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.43'
+_addon.version  = '9.44'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18870,6 +18870,11 @@ v9.43 - Your walks first (Mark, 12-30 23:14: "when there are particularly tricky
         AA goes along your walks (the mesh only to get onto them, within 25y, and off them near the
         goal) whenever that isn't more than 1.5x the mesh's way + 10y. Trips under 15y stay on the
         mesh. nav.prefer_walks = false: off.
+v9.44 - aa nav mesh rec lets go (Mark, 12-30 23:24: "when I send this and there is an auto-nav
+        happening, it needs to free up the controller so that I can show the correct nav through
+        that spot. Then when //aa nav mesh stop, it should continue auto-nav"): aa nav mesh rec
+        stops whatever AA is doing (a farm, a trip, a fight) and hands you the controls; aa nav
+        mesh stop keeps the walk and AA carries on with that farm / trip.
 ]]
 
 
