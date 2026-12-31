@@ -16726,7 +16726,9 @@ N.PML = N.PML or {}   -- party Master Levels, by name (0x0DD)
 windower.register_event('incoming chunk', function(id, data)
     if id ~= 0x0DD then return end
     local ok, p = pcall(packets.parse, 'incoming', data)
-    if ok and p and p.Name and p.Name ~= '' and p['Master Level'] then N.PML[p.Name] = tonumber(p['Master Level']) end
+    -- v9.74: a member in another zone comes without a job and with Master Level 0 (12-31 03:53: "Level Sync to
+    -- Scracheebrat (Master Level 0, the lowest)", he was 50): that says nothing, the level known before stays
+    if ok and p and p.Name and p.Name ~= '' and p['Master Level'] and (tonumber(p['Main job']) or 0) > 0 then N.PML[p.Name] = tonumber(p['Master Level']) end
 end)
 function N.tb_party()   -- players in the party, in this zone: {name, id, ml}
     local out, pt = {}, windower.ffxi.get_party() or {}
@@ -16984,8 +16986,20 @@ function N.tb_join(ctx, reply)
     end, 0)
 end
 -- the sync, once: the lowest Master Level (as the farm began), as soon as you and they are in the tomb
+-- v9.74: are all Master Levels known; the lowest; is anyone on another one?
+function N.tb_lowest()
+    local all, low, diff = true, nil, false
+    for _, m in ipairs(N.tb_party()) do
+        if not m.ml then all = false
+        else
+            if low and m.ml ~= low.ml then diff = true end
+            if not low or m.ml < low.ml then low = {name = m.name, ml = m.ml} end
+        end
+    end
+    return all, low, diff
+end
 function N.tb_sync(T)
-    if T.synced or not T.low then return end
+    if T.synced then return end
     local pt = N.tb_party()
     if #pt < 2 or zone_id() ~= 190 then return end
     -- v9.67 (Mark, 12-31 04:05: "then somehow all the trusts went away during the fight, and we almost
@@ -17002,6 +17016,16 @@ function N.tb_sync(T)
             return
         end
     end
+    -- v9.74: worked out now, not when the farm started (members in other zones had no level then)
+    local all, low, diff = N.tb_lowest()
+    if not low or not (all or T.all_down) then return end
+    if not diff then
+        T.synced, T.low = true, nil
+        N.SYNC_HOLD = nil
+        N.tb_say(string.format('everyone is on Master Level %d -- no Level Sync needed.', low.ml))
+        return
+    end
+    T.low = low
     for _, m in ipairs(pt) do
         if m.name == T.low.name and (m.name == my_name() or tonumber(m.zone) == 190) then
             T.synced = true
@@ -17220,25 +17244,14 @@ end
 function N.tb_loop(T)
     local name = N.camp_names()[1]
     -- 1. the lowest Master Level in the party now (synced once it and you are in the tomb)
-    for _, m in ipairs(N.tb_party()) do if m.ml and (not T.low or m.ml < T.low.ml) then T.low = {name = m.name, ml = m.ml} end end
-    if not T.low and #N.tb_party() > 1 then
-        N.tb_say('no Master Levels known for the party yet -- no sync (aa sync <name> by hand).')
-    end
     -- v9.70 (Mark, 12-31 04:18: "set level sync ONLY if there is a party member with a level that is
     -- different,, then set the level sync to the lowest level. THis should happen as soon as the leader
     -- and lower party member are in the final zone." -- and before the Trusts are called, so they are
     -- not called twice): everyone on the same Master Level = no sync. A sync to come holds the Trusts
     -- (aa_sync_hold) until it is on
-    if T.low then
-        local diff = false
-        for _, m in ipairs(N.tb_party()) do if m.ml and m.ml ~= T.low.ml then diff = true end end
-        if not diff then
-            N.tb_say(string.format('everyone is on Master Level %d -- no Level Sync needed.', T.low.ml))
-            T.low = nil
-        else
-            N.SYNC_HOLD = {until_t = os.clock() + 900, T = T}
-        end
-    end
+    -- v9.74: held while a level is still unknown, too; tb_sync lets go as soon as it knows
+    local all, _, diff = N.tb_lowest()
+    if #N.tb_party() > 1 and (diff or not all) then N.SYNC_HOLD = {until_t = os.clock() + 900, T = T} end
     N.tb_sync(T)
     -- 2. stock up and down to the bats -- the whole party (aa farm tomb join on every PC)
     if not N.tb_down() then
@@ -17261,7 +17274,12 @@ function N.tb_loop(T)
         coroutine.sleep(2)
     end
     if not T.on then return end
+    T.all_down = true   -- v9.74: a level still unknown now stays unknown (anonymous): go by the ones that are known
     N.tb_sync(T)
+    if not T.synced and not N.tb_busy() then
+        N.SYNC_HOLD = nil
+        if N.tb_has_players() then N.tb_say('no Master Levels known for the party -- no sync (aa sync <name> by hand).') end
+    end
     -- 3. camps: the nearest one nobody is on
     while T.on and N.TB == T do
         local list = N.camps(190, name)

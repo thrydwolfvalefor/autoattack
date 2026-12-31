@@ -2070,7 +2070,8 @@ function P.ring_go(ring, wg, zone0, tag)
     if wait > 0 and not ring_delay(wait) then return nil end
     for try = 1, 2 do
         send('input /item "' .. ring .. '" <me>')
-        if wait_zoned(zone0, wg, 15) then
+        -- v9.74: 25 (was 15): the zone changes 16-18 s after /item, so "did not go off" came nearly every time
+        if wait_zoned(zone0, wg, 25) then
             if aa_ring_used then pcall(aa_ring_used, ring) end   -- v9.56: its reuse starts now
             return P.warp_gen == wg or nil
         end

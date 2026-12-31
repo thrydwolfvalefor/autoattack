@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.73'
+_addon.version  = '9.74'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19087,6 +19087,12 @@ v9.73 - A reload keeps what you were doing (Mark, 12-31 04:39: "when a reload or
         * aa farm tomb waits for the fight to end however long it takes (it gave up after 3 min with
           bats hitting you), "free" holding for 5 s, and a monster fighting within 15y counts;
         * aa farm tomb started at a camp (2+ bats within 20y, nobody else's) fights right there.
+v9.74 - From a review of the 12-31 logs (Mark, 11:53: "evaluation the recent FARMs such as Farm Tomb"):
+        * aa farm tomb: a party member still in another zone counted as Master Level 0, so AA tried to
+          Level Sync to them, failed, and could hold back the Trusts. Their level now counts once it is
+          known, and the lowest is worked out when everyone is there;
+        * warp rings: waits 25 s for the zone change (was 15), so "did not go off -- trying once more"
+          no longer comes when the ring worked.
 ]]
 
 
