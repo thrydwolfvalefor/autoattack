@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.78'
+_addon.version  = '9.79'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19121,6 +19121,11 @@ v9.78 - Where a pop item comes from when no monster drops it (Mark, 12-31 16:22:
         "(no known source)". Now it names the source: the ToAU ZNM pop items (Zeni, Sanraku in Aht Urhgan
         Whitegate), the HNM pop items (Gobbie Mystery Box / Mog Garden / login points), foods and gear
         from the Auction House or a craft; quest / event items say so. (aa_pops.lua "S" lines.)
+v9.79 - The drops crawl finds the NMs the server data has no loot for (Mark, 12-31 16:22: "Unity NMs ...
+        both please"): the Unity "Wanted" NMs (Hugemaw Harold, Sovereign Behemoth ...) and the Voidwalker
+        NMs had no line in the pop list, so aa drops crawl never looked them up and aa drops <name> looked
+        in the zone you're in. Now every NM of the mob list with no drops known is crawled (aa drops crawl
+        missing), and aa drops <name> finds the NM's zone in the mob list.
 ]]
 
 

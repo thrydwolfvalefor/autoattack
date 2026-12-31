@@ -13463,16 +13463,42 @@ function N.dw_add(name, z, nm, r)
     D.w[name .. '|' .. z] = string.format('W\t%s\t%d\t%d\t%s\t%s', name, z, nm and 1 or 0, table.concat(its, ','), tostring(r.kills or ''))
 end
 -- the crawl queue: zones with the mobs to read
+-- v9.79: every NM in the mob list: {name, zone} (read once per crawl / lookup, not kept)
+function N.dw_nm_list()
+    local text, out, z = N.mob_text and N.mob_text(), {}, nil
+    if not text then return out end
+    for line in text:gmatch('[^\n]+') do
+        local zz = line:match('^#(%d+)$')
+        if zz then z = tonumber(zz)
+        elseif z and z > 0 then
+            local name, flags = line:match('^([^\t#][^\t]*)\t[^\t]*\t([^\t]*)')
+            if name and flags and flags:find('N', 1, true) then out[#out + 1] = {name = name, zone = z} end
+        end
+    end
+    return out
+end
 function N.dw_queue(mode)
     local P = N.pops_read()
     if not P then return nil end
     local D = N.dw_load()
     local Z, zones = {}, {}
+    local has = {}
     for _, d in ipairs(P.drop) do
+        has[N.pops_norm(d.name) .. '|' .. tostring(d.zone)] = true
         local want = (mode == 'all') or (d.nm and (mode == 'nms' or #d.items == 0))
         if want and d.zone and d.zone > 0 and not D.w[d.name .. '|' .. d.zone] then
             if not Z[d.zone] then Z[d.zone] = {}; zones[#zones + 1] = d.zone end
             Z[d.zone][N.pops_norm(d.name)] = {name = d.name, nm = d.nm}
+        end
+    end
+    -- v9.79 (Mark, 12-31 16:22): NMs that the server data has no loot for at all (the Unity "Wanted" NMs,
+    -- Voidwalker NMs ...) had no line in the pop list, so the crawl never looked them up. Every NM of the
+    -- mob list (aa_mobs.lua, flag N) with no drops known is added too
+    for _, e in ipairs(N.dw_nm_list()) do
+        local k = N.pops_norm(e.name) .. '|' .. tostring(e.zone)
+        if not has[k] and not D.w[e.name:gsub(' ', '_') .. '|' .. e.zone] and not D.w[e.name .. '|' .. e.zone] then
+            if not Z[e.zone] then Z[e.zone] = {}; zones[#zones + 1] = e.zone end
+            Z[e.zone][N.pops_norm(e.name)] = Z[e.zone][N.pops_norm(e.name)] or {name = e.name:gsub(' ', '_'), nm = true}
         end
     end
     table.sort(zones)
@@ -13577,8 +13603,14 @@ function aa_drops_command(ctx, words, reply)
         local nq = N.pops_norm(q)
         local P = N.pops_read()
         local z, nm, name = zone_id(), false, q:gsub(' ', '_')
+        local found = false
         for _, d in ipairs(P and P.drop or {}) do
-            if N.pops_norm(d.name) == nq then name, nm = d.name, d.nm; if d.zone == zone_id() then z = d.zone; break end; z = d.zone end
+            if N.pops_norm(d.name) == nq then found = true; name, nm = d.name, d.nm; if d.zone == zone_id() then z = d.zone; break end; z = d.zone end
+        end
+        if not found then   -- v9.79: an NM only the mob list knows (Unity / Voidwalker NMs): its zone from there
+            for _, e in ipairs(N.dw_nm_list()) do
+                if N.pops_norm(e.name) == nq then nm = true; z = e.zone; if e.zone == zone_id() then break end end
+            end
         end
         coroutine.schedule(function()
             local list, e = N.dw_zone(z)
