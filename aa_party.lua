@@ -2044,6 +2044,13 @@ function P.ring_go(ring, wg, zone0, tag)
         end
         return true
     end
+    -- v9.56: on its reuse by AA's own note of its last use: not tried (02:19 / 02:20: "already on and
+    -- ready" with 5 min still to go)
+    local cdl = aa_ring_cd_left and aa_ring_cd_left(ring)
+    if cdl and cdl > 15 then
+        say(string.format('%s: %s is on its reuse timer (%dm %02ds left) -- not using it.', tag, ring, math.floor(cdl / 60), cdl % 60))
+        return false
+    end
     local was_on = right_ring_name() == ring   -- v8.01
     local on = put_on()
     if on == nil then return nil end
@@ -2063,7 +2070,10 @@ function P.ring_go(ring, wg, zone0, tag)
     if wait > 0 and not ring_delay(wait) then return nil end
     for try = 1, 2 do
         send('input /item "' .. ring .. '" <me>')
-        if wait_zoned(zone0, wg, 15) then return P.warp_gen == wg or nil end
+        if wait_zoned(zone0, wg, 15) then
+            if aa_ring_used then pcall(aa_ring_used, ring) end   -- v9.56: its reuse starts now
+            return P.warp_gen == wg or nil
+        end
         if P.warp_gen ~= wg then return nil end
         if try == 2 then break end
         say(tag .. ': ' .. ring .. ' did not go off -- trying once more.')

@@ -14890,6 +14890,11 @@ windower.register_event('incoming text', function(original)
     local F = N.FB
     local h = N.FB_HEARD[z]
     if h and h.stage == 'dead' and os.time() - (h.wall or 0) < 600 then return end
+    -- v9.56 (12-31 02:17:55, Escha - Ru'Aun: v9.53 took this as "Naga Raja is over" -- and at 02:19:00
+    -- Apururu said Naga Raja could appear there in the next 10 minutes): the NPC says it whenever no
+    -- invasion is on -- before one too. It ends a dragon only when its adds / its coming were heard
+    -- in the last 25 min (it had begun); otherwise the farm waits there as before
+    if not (h and (h.stage == 'adds' or h.stage == 'boss') and os.time() - (h.wall or 0) < 1500) then return end
     N.fb_killed(z, 'Elvorseal NPC: no longer sense its presence -- the invasion is over')
     if F and F.on then
         if F.target and F.target.zone == z then F.target.dead = os.clock() end
@@ -15273,6 +15278,19 @@ end
 -- the Dim Ring"): Reisenjima = a Dim. Ring (Holla / Dem / Mea, whichever is
 -- ready) to its crag, then the Dimensional Portal there. true = at a crag.
 N.FB_DIM = {{'Dim. Ring (Holla)', 102}, {'Dim. Ring (Dem)', 108}, {'Dim. Ring (Mea)', 117}}
+-- v9.56: seconds left on a ring's reuse by AA's own note of its last use (N.used); and the note
+function aa_ring_cd_left(name)
+    local t = N.used and tonumber(N.used[name])
+    if not t then return nil end
+    local it = aa_item_named and aa_item_named(name)
+    local cd = (it and tonumber(it.recast_delay)) or 600
+    return math.max(0, cd - (os.time() - t))
+end
+function aa_ring_used(name)
+    if not N.used then return end
+    N.used[name] = os.time()
+    pcall(save_char)
+end
 -- v6.52 (Mark, 12-22: "Dim Ring is read, but 'farm beads' doesn't think it is"):
 -- a ring's own reuse timer (its extdata, read from the item) decides; AA's
 -- note of the last try (N.used -- set when a use failed, even when it failed
@@ -15297,7 +15315,13 @@ function N.ring_ready(name)
                         local ok, d = pcall(N.extdata.decode, e)
                         info = ok and type(d) == 'table' and d or nil
                     end
-                    if info and tonumber(info.next_use_time) then
+                    -- v9.56 (Mark, 12-31 02:21: "it says warp ring is already on and ready to use,, but it
+                    -- still has a 5 min time till it can be used again"): used at 02:16:08, read "ready"
+                    -- at 02:19 / 02:20:34 -- AA's own note of when it went off counts too
+                    local cdl = aa_ring_cd_left and aa_ring_cd_left(name)
+                    if cdl and cdl > 15 then
+                        if not best_left or cdl < best_left then best_left = cdl end
+                    elseif info and tonumber(info.next_use_time) then
                         local left = tonumber(info.next_use_time) - os.time()
                         if (tonumber(info.charges_remaining) or 1) > 0 and left <= 5 then
                             N.used[name] = nil   -- ready by its own timer: forget AA's note
@@ -15959,6 +15983,14 @@ function N.fb_loop(F)
             end
             F.prepped, F.beat = nil, os.clock()
             coroutine.sleep(5)
+        end
+        -- v9.56 (Mark, 12-31 02:22: "it said 'stocking up before heading out', but then didn't buy a warp
+        -- scroll from curio moogle"): the farm set off for Escha - Ru'Aun 1 s after the stock-up began
+        -- (the trip there was given up for it) -- the stock-up first
+        local st0 = os.clock()
+        while N.STOCKING and N.FB == F and F.on and os.clock() - st0 < 600 do
+            F.phase, F.beat = 'stocking up', os.clock()
+            coroutine.sleep(1)
         end
         while AA_NAV_REC and N.FB == F and F.on do   -- v6.48: you are recording a route
             if F.phase ~= 'paused (recording a route)' then F.phase_was = F.phase end

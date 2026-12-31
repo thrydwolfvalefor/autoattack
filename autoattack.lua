@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.55'
+_addon.version  = '9.56'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18936,6 +18936,15 @@ v9.55 - The DI farm moves on from a dragon nobody saw die (Mark, 12-31 02:10: "i
         more word after the adds (20 after "he's appeared") is that dragon's end, kept for the timing,
         and the farm goes to the next one. aa nav unstick also closes the Escha NPCs' menus when you
         stand by them (Affi / Dremi / Shiftrix, the Register of Deeds).
+v9.56 - DI farm fixes (Mark, 12-31 02:21 / 02:22):
+        * "You no longer sense the monster's presence" is said whenever no invasion is on -- before one
+          too: at 02:17:55 v9.53 took it as "Naga Raja is over" a minute before Apururu said Naga Raja
+          was coming to Ru'Aun. Now it ends a dragon only when its adds / its coming were heard;
+        * "it says warp ring is already on and ready to use,, but it still has a 5 min time": AA's own
+          note of when a ring went off now counts with the item's timer -- a ring on its reuse isn't put
+          on or tried;
+        * "it said 'stocking up before heading out', but then didn't buy a warp scroll": the farm set off
+          1 s after the stock-up began; it now waits for the stock-up.
 ]]
 
 
