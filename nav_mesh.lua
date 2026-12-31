@@ -202,7 +202,7 @@ function M.with(zone, fn, done, sleep)
                 if not ok then return nil, tostring(a) end
                 return a, b
             end
-            coroutine.sleep(0)   -- v7.58: the next frame (0.02 skipped one)
+            if aa_next_frame then aa_next_frame() else coroutine.sleep(0) end   -- v9.38: the next frame for real
         end
     end
     if done then

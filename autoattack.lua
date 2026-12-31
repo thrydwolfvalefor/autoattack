@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.37'
+_addon.version  = '9.38'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18822,6 +18822,13 @@ v9.37 - Freeze finder, part 2: v9.36 found no AA handler or task over 250 ms -- 
         stalled 3-5 s each time a walk mesh was read (Jeuno, back into Tahrongi, after a reload).
         A frame stall line now also shows AA's Lua memory before / after the stall (a big drop =
         Lua's garbage collector ran in it) and the longest piece of AA work since the last frame.
+v9.38 - The freeze found and fixed: v9.37's stall line at 19:37 -- "client frame stall 5.07s ...
+        longest AA work in it 212 ms (task to nav_mesh.lua:205)": reading Tahrongi's walk mesh
+        is cut into 74 small slices with a wait between them, but the wait was coroutine.sleep(0),
+        and Windower runs a coroutine that slept 0 again in the same frame -- the 74 slices ran
+        back to back, a 5 s freeze (every mesh read: after a reload, Jeuno and back, the walks to
+        the Curio Vendor / Joachim / Conflux Surveyor; and the ways being weighed). Now each wait
+        is for the next frame for real: a long mesh job takes a bit longer, the game keeps going.
 ]]
 
 
@@ -19746,7 +19753,20 @@ aa_hb_next       = os.clock() + 60
 aa_hb_start      = os.clock()
 aa_prune_next    = os.clock() + 60   -- v4.18
 aa_frame_last, aa_stall_next = 0, 0   -- v4.25
+-- v9.38 (found with v9.37's stall lines: "client frame stall 5.07s ... longest AA work in it 212
+-- ms (task to nav_mesh.lua:205)"): a walk mesh read in 74 slices of ~70 ms, each followed by
+-- coroutine.sleep(0) -- but Windower runs a coroutine that slept 0 again in the same frame, so the
+-- 74 slices ran back to back: one 5 s freeze. aa_next_frame() really waits for the next frame
+-- (the frame counter moves), so a long job is a little slower but the game keeps drawing.
+aa_frame_n = 0
+function aa_next_frame()
+    local f0 = aa_frame_n
+    local t = os.clock()
+    coroutine.sleep(0.01)
+    while aa_frame_n == f0 and os.clock() - t < 0.5 do coroutine.sleep(0.01) end
+end
 windower.register_event('prerender', function()
+    aa_frame_n = aa_frame_n + 1   -- v9.38
     local now = os.clock()
     if aa_dbg_unflushed and aa_dbg_file and now - aa_dbg_flush_at >= 0.5 then   -- v5.65
         aa_dbg_unflushed, aa_dbg_flush_at = false, now

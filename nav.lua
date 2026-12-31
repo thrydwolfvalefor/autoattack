@@ -12182,7 +12182,7 @@ function N.aby_mesh_times(z, opts, x, y)
 end
 -- v9.35: what AA is working out right now (the frame-stall line names it); a frame between parts
 function N.stage(s) aa_nav_stage = s end
-function N.breathe() if coroutine.running() then coroutine.sleep(0) end end
+function N.breathe() if coroutine.running() then if aa_next_frame then aa_next_frame() else coroutine.sleep(0) end end end
 function N.aby_hop(PF, x, y)
     local z = zone_id()
     -- v9.35 (Mark, 12-30 18:18: "sometimes it takes like 20 seconds for it to come up with a

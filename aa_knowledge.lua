@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v9.37 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +12 new
+-- AutoAttack group skillchain knowledge (master) v9.38 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +1 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "9.37",
+version = "9.38",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -732,7 +732,7 @@ wsm = {
     ["Full Break@Gyvewrapped Vampyr"] = {n = 1, a = 2.502, t = 1798273401},
     ["Full Break@Hadal Gigas"] = {n = 9, a = 5.931, t = 1796097358},
     ["Full Break@Heliotrope Barrier"] = {n = 5, a = 4.189, t = 1796073975},
-    ["Full Break@Hieracosphinx"] = {n = 37, a = 5.656, t = 1798684227},
+    ["Full Break@Hieracosphinx"] = {n = 38, a = 5.662, t = 1798684571},
     ["Full Break@Ibong Adarna"] = {n = 441, a = 2.750, t = 0},
     ["Full Break@Indomitable Spurned"] = {n = 3, a = 4.508, t = 1796073962},
     ["Full Break@Iratham"] = {n = 5, a = 6.312, t = 1798674395},
@@ -2124,7 +2124,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Gyvewrapped Vampyr", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Hadal Gigas", 9},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Heliotrope Barrier", 5},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Hieracosphinx", 37},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Hieracosphinx", 38},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ibong Adarna", 16},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Indomitable Spurned", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Iratham", 5},

@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.37 -- built by make_release.py
--- from: GitHub aa_navdata.lua (487 + 0), aa_navdata.lua (487 + 0), nav_learned.lua (431), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.38 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (487 + 0), aa_navdata.lua (488 + 0), nav_learned.lua (433), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.37",
+version = "9.38",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -114,7 +114,7 @@ learned = {
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
     ["nmpos:254:Assailer Chariot"] = "586,349,13",
-    ["nmpos:45:Adze"] = "-67,385,25;-80,406,24;-131,426,24;-137,400,25;-148,422,27;-102,401,25;-109,414,24;-126,395,24",
+    ["nmpos:45:Adze"] = "-80,406,24;-131,426,24;-137,400,25;-148,422,27;-102,401,25;-109,414,24;-126,395,24;-85,371,30",
     ["nmpos:45:Minhocao"] = "111,359,47;131,393,42;43,299,28;76,276,39;22,290,24;152,384,49;-28,313,32;196,294,49",
     ["nmpos:84:La Velue"] = "-169,-47,-26;-149,14,-11;-139,-27,-17;-170,14,-12;-177,-39,-31",
     ["nmwin:200:Hovering Hotpot"] = 1253,
@@ -241,7 +241,7 @@ learned = {
     ["resp:16961794"] = 88,
     ["resp:16961795"] = 88,
     ["resp:16961796"] = 88,
-    ["resp:16961797"] = 88,
+    ["resp:16961797"] = 70,
     ["resp:16961799"] = 122,
     ["resp:16961800"] = 122,
     ["resp:16961801"] = 122,
@@ -317,7 +317,7 @@ learned = {
     ["respn:16961794"] = 5,
     ["respn:16961795"] = 7,
     ["respn:16961796"] = 5,
-    ["respn:16961797"] = 6,
+    ["respn:16961797"] = 5,
     ["respn:16961799"] = 3,
     ["respn:16961800"] = 3,
     ["respn:16961801"] = 3,
@@ -393,7 +393,7 @@ learned = {
     ["resppos:16961794"] = "204,214",
     ["resppos:16961795"] = "212,220",
     ["resppos:16961796"] = "238,235",
-    ["resppos:16961797"] = "194,249",
+    ["resppos:16961797"] = "241,235",
     ["resppos:16961799"] = "294,272",
     ["resppos:16961800"] = "263,256",
     ["resppos:16961801"] = "280,266",
@@ -455,6 +455,7 @@ learned = {
     ["wedge:45:222,223"] = 1,
     ["wedge:45:222,267"] = 1,
     ["wedge:45:224,-619"] = 3,
+    ["wedge:45:225,230"] = 1,
     ["wedge:45:225,275"] = 1,
     ["wedge:45:226,268"] = 1,
     ["wedge:45:248,390"] = 1,
@@ -492,6 +493,7 @@ learned = {
     ["wl:45:-65,330:125,235"] = "246",
     ["wl:45:120,155:-110,420"] = "406",
     ["wl:45:120,155:125,235"] = "89",
+    ["wl:45:210,220:-110,420"] = "406",
     ["wl:45:325,435:125,235"] = "329",
     ["wl:45:55,350:-110,420"] = "192",
 },
