@@ -3104,11 +3104,59 @@ local function named_mob(name)
     end
     return best, bd
 end
+-- v9.45 (Mark, 12-31 00:09: "//aa nav mog house, it can't walk you into the mog house?" / 00:10 "when
+-- you are in the mog house and do //aa nav splintered chest, it can't leave the mog house?"): most Mog
+-- Houses (Port Jeuno, Port San d'Oria ...) are walked into / out of through a door -- no NPC, no menu
+-- -- so nothing was learned and AA said "walk into your Mog House". Now the spot you walk through
+-- (your last steps before the zone change, and which way you were going) is kept per zone
+-- (nav_learned "mhwalkin:<zone>" / "mhwalkout:<zone>", shipped with AA): next time AA walks there
+-- and on through it, in and out
+function N.mh_walk_note(was, mh)
+    local H = mh and N.LP_OUT or N.LP_IN
+    if not (H and H.z and H.x and H.px and os.clock() - (H.t or 0) < 15) then return end
+    local z = H.z   -- the zone those steps were in (inside: the Mog House's own)
+    local key = (mh and 'mhwalkin:' or 'mhwalkout:') .. z
+    if mh and N.last_talk and os.clock() - (N.last_talk.t or 0) < 15 then return end   -- in by an NPC (mhentry: learns that)
+    local L = {x = math.floor(H.x * 10 + 0.5) / 10, y = math.floor(H.y * 10 + 0.5) / 10, px = math.floor(H.px * 10 + 0.5) / 10, py = math.floor(H.py * 10 + 0.5) / 10}
+    local old = N.learned[key]
+    if type(old) == 'table' and old.x and (old.x - L.x) ^ 2 + (old.y - L.y) ^ 2 < 4 then return end
+    N.learned[key] = L
+    pcall(save_learned)
+    dbg(string.format('learned the Mog House door (%s) in %s: at (%.1f, %.1f)', mh and 'in' or 'out', zname(z), L.x, L.y))
+end
+-- walk to a door spot and on through it (2-4y past, the way you went) until the zone changes
+function N.mh_walk_through(L, inside, ctx)
+    local dx, dy = L.x - L.px, L.y - L.py
+    local dl = math.sqrt(dx * dx + dy * dy)
+    if dl < 0.1 then return false end
+    dx, dy = dx / dl, dy / dl
+    if not inside then
+        N.walk_goal('the Mog House door', function() return {x = L.px, y = L.py} end, 1.5, 60)
+    end
+    local t0 = os.clock()
+    while os.clock() - t0 < 12 and in_mog_house() == inside do
+        if N.WALK_ABORT and N.WALK_ABORT >= t0 then break end
+        local m = windower.ffxi.get_mob_by_target('me')
+        if not (m and m.x) then break end
+        local tx, ty = L.x + dx * 4, L.y + dy * 4
+        if (m.x - L.px) ^ 2 + (m.y - L.py) ^ 2 > 400 and inside then tx, ty = L.px, L.py end
+        windower.ffxi.run(tx - m.x, ty - m.y)
+        coroutine.sleep(0.2)
+    end
+    windower.ffxi.run(false)
+    return in_mog_house() ~= inside
+end
 local function enter_mh(ctx, label)
     if in_mog_house() then return end
     local z = zone_id()
     local e = mh_entry(z)
-    if not e then return tell_ctx(ctx, my_name() .. ': ' .. tostring(label) .. ' -- walk into your Mog House.') end
+    local W = N.learned['mhwalkin:' .. z]
+    if not e and type(W) == 'table' and W.px then   -- v9.45: a door you walk through
+        tell_ctx(ctx, string.format('%s: %s -- walking to the Mog House door and in.', my_name(), tostring(label)))
+        if not N.mh_walk_through(W, false, ctx) then tell_ctx(ctx, my_name() .. ': could not walk in -- walk into your Mog House.') end
+        return
+    end
+    if not e then return tell_ctx(ctx, my_name() .. ': ' .. tostring(label) .. ' -- walk into your Mog House (AA learns the way in for next time).') end
     local me_m = windower.ffxi.get_mob_by_target('me')
     local mob, d = named_mob(e.name)
     if not d and me_m and e.x then d = math.sqrt((me_m.x - e.x) ^ 2 + (me_m.y - e.y) ^ 2) end
@@ -3252,6 +3300,15 @@ local function run_option(o, ctx, label, code, keep_goal)
         if spot then
             N.mh_exit.spot = spot
             return tell_ctx(ctx, string.format('%s: %s -- walking out of your Mog House; AA picks "area you entered from" and carries on.', my_name(), label))
+        end
+        local W = N.learned['mhwalkout:' .. zone_id()]   -- v9.45: a door you walk through
+        if type(W) == 'table' and W.px then
+            N.mh_exit = nil
+            tell_ctx(ctx, string.format('%s: %s -- walking out of your Mog House; AA carries on outside.', my_name(), label))
+            coroutine.schedule(function()
+                if not N.mh_walk_through(W, true, ctx) then tell_ctx(ctx, my_name() .. ': could not walk out -- walk out of your Mog House; AA carries on outside.') end
+            end, 0)
+            return
         end
         return tell_ctx(ctx, string.format('%s: %s -- walk out of your Mog House%s; AA carries on outside.', my_name(), label,
             type(L) == 'table' and ' (AA picks "area you entered from")' or ' and pick "area you entered from" (AA remembers it)'))
@@ -3426,6 +3483,14 @@ windower.register_event('prerender', function()
             local lp = N.last_pos or {}
             lp.z, lp.x, lp.y, lp.t = zone_id(), mp.x, mp.y, os.clock()
             N.last_pos = lp
+            -- v9.45: your last steps inside / outside the Mog House (for its doors: N.mh_walk_note)
+            local key = in_mog_house() and 'LP_IN' or 'LP_OUT'
+            local H = N[key]
+            if not H or H.z ~= zone_id() then H = {z = zone_id()}; N[key] = H end
+            local d2 = H.x and ((mp.x - H.x) ^ 2 + (mp.y - H.y) ^ 2) or 99
+            if d2 > 100 then H.x, H.y, H.px, H.py = mp.x, mp.y, nil, nil   -- a jump (zoned): start again
+            elseif d2 >= 2.25 then H.px, H.py, H.x, H.y = H.x, H.y, mp.x, mp.y end
+            H.t = os.clock()
         end
     end
     if N.rows_layout and N.gui then N.rows_layout() end   -- v5.31
@@ -3504,6 +3569,7 @@ windower.register_event('prerender', function()
     if mh ~= N.last_mh then
         local was = N.last_mh
         N.last_mh = mh
+        if was ~= nil then pcall(N.mh_walk_note, was, mh) end   -- v9.45
         if was and not mh then N.door_left() end   -- v5.46
         if was == false and mh and N.mh_entered then N.mh_entered() end   -- v5.62
         local g = N.goal

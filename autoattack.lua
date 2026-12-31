@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.44'
+_addon.version  = '9.45'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18875,6 +18875,12 @@ v9.44 - aa nav mesh rec lets go (Mark, 12-30 23:24: "when I send this and there 
         that spot. Then when //aa nav mesh stop, it should continue auto-nav"): aa nav mesh rec
         stops whatever AA is doing (a farm, a trip, a fight) and hands you the controls; aa nav
         mesh stop keeps the walk and AA carries on with that farm / trip.
+v9.45 - In and out of the Mog House on foot (Mark, 12-31 00:09: "//aa nav mog house, it can't walk you
+        into the mog house?" / 00:10 "when you are in the mog house and do //aa nav splintered chest,
+        it can't leave the mog house?"): most Mog Houses are walked into / out of through a door --
+        no NPC, no menu -- so AA had nothing to learn and asked you to walk. Now the spot you walk
+        through (and which way) is kept per zone the first time you go in / out yourself (shipped
+        with AA); after that aa nav walks you in, and out and on.
 ]]
 
 
