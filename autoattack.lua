@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.63'
+_addon.version  = '9.64'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19007,6 +19007,10 @@ v9.63 - Trusts only standing still (Mark, 12-31 03:55: "the script is trying to 
         shadow was still moving"): on the aa farm tomb walk down (route king1) AA called Monberaux,
         Joachim, Shantotto II ... every 6 s and the casts were interrupted. Trusts are now called only
         when you haven't moved for a second and no recorded route is being walked.
+v9.64 - aa farm tomb: in the middle of the bats (Mark, 12-31 03:57: "the camping spot shadow choose was
+        against a wall instead of in the middle of the bats"): the camp's spot was the average of the
+        bats seen while passing by. At the camp, the middle of the bats up there now (2+ within 25y) is
+        walked to, the party sent there, and that spot kept for the camp from then on.
 ]]
 
 

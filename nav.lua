@@ -16912,6 +16912,32 @@ function N.tb_waiting_for()
     end
     return out
 end
+-- v9.64 (Mark, 12-31 03:57: "the camping spot shadow choose was against a wall instead of in the
+-- middle of the bats"): the camp's learned middle (-134, -155) was an average of what was in sight
+-- while passing. At the camp: the middle of the bats up there now (2+ within 25y) -- walked to on
+-- the mesh, the party sent there too, and kept as the camp's middle from then on
+function N.tb_center(pick, name)
+    local xs, ys, k = 0, 0, 0
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.spawn_type == 16 and x.name == name and (x.hpp or 0) > 0 and x.x
+           and (x.x - pick.x) ^ 2 + (x.y - pick.y) ^ 2 <= 625 then
+            xs, ys, k = xs + x.x, ys + x.y, k + 1
+        end
+    end
+    if k < 2 then return false end
+    local cx, cy = xs / k, ys / k
+    if (cx - pick.x) ^ 2 + (cy - pick.y) ^ 2 < 4 then return false end
+    N.tb_say(string.format('the middle of the %d bats is at (%d, %d) -- %dy from the camp spot I had; the party there.', k,
+        math.floor(cx + 0.5), math.floor(cy + 0.5), math.floor(math.sqrt((cx - pick.x) ^ 2 + (cy - pick.y) ^ 2) + 0.5)))
+    local list = N.camps(190, name)
+    for _, c in ipairs(list) do
+        if (c.x - pick.x) ^ 2 + (c.y - pick.y) ^ 2 <= 9 then c.x, c.y = cx, cy end
+    end
+    N.camps_save(190, name, list)
+    pick.x, pick.y = cx, cy
+    N.tb_prun(string.format('aa nav #n190:%d:%d:camp', math.floor(cx + 0.5), math.floor(cy + 0.5)))
+    return true
+end
 function N.tb_loop(T)
     local name = N.camp_names()[1]
     -- 1. the lowest Master Level in the party now (synced once it and you are in the tomb)
@@ -16985,6 +17011,15 @@ function N.tb_loop(T)
                 local m = windower.ffxi.get_mob_by_target('me')
                 if m and (m.x - cx) ^ 2 + (m.y - cy) ^ 2 < 9 then break end
                 coroutine.sleep(1)
+            end
+            if T.on and N.tb_center(pick, name) then   -- v9.64: the middle of the bats there now
+                cx, cy = math.floor(pick.x + 0.5), math.floor(pick.y + 0.5)
+                local t1 = os.clock()
+                while T.on and os.clock() - t1 < 30 do
+                    local m = windower.ffxi.get_mob_by_target('me')
+                    if m and (m.x - cx) ^ 2 + (m.y - cy) ^ 2 < 9 then break end
+                    coroutine.sleep(1)
+                end
             end
             T.phase = string.format('fighting at the camp at (%d, %d)', cx, cy)
             local quiet_t = os.clock()
