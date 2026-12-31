@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.50'
+_addon.version  = '9.51'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -18915,6 +18915,8 @@ v9.50 - Zi'Tah to Ru'Aun the right way (Mark, 12-31 01:40: "undulating confluenc
         Ru'Aun. Eschan Portals / Veridical Confluxes are now only ever planned within their own zone.
         The way out of Zi'Tah / Ru'Aun is listed whole: "the Undulating Confluence out -> Qufim Island,
         Home Point -> Misareaux Coast, the Undulating Confluence -> Escha - Ru'Aun".
+v9.51 - Shorter (Mark, 12-31 01:45: "the text is WAY too long"): the way out of Zi'Tah / Ru'Aun reads
+        "Confluence -> Qufim Island > HP -> Misareaux Coast > Confluence -> Escha Ru'Aun".
 ]]
 
 

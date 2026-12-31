@@ -1922,10 +1922,11 @@ local function opt_how(o)
     elseif o.kind == 'leg' then
         local f = o.first
         if f.kind == 'device' and f.sub_cmd == 'exit' then   -- v9.49
-            s = string.format('the Undulating Confluence out (%dy) -> %s', math.floor((f.dev.dist or 0) + 0.5), zname(o.z))
-            if o.ez then   -- v9.50: the whole way
-                return s .. string.format(', Home Point -> %s, the Undulating Confluence -> %s', zname(o.ez), zname(o.to))
-            end
+            -- v9.51 (Mark, 12-31 01:45: "the text is WAY too long.. truncate to Confluence -> Qufim Island >
+            -- HP -> Misareaux Coast > Confluence -> Escha Ru'Aun")
+            local function zn(z) return (zname(z):gsub(' %- ', ' ')) end
+            s = 'Confluence -> ' .. zn(o.z)
+            if o.ez then return s .. ' > HP -> ' .. zn(o.ez) .. ' > Confluence -> ' .. zn(o.to) end
         elseif f.kind == 'npc' then
             local d = f.dev.dist
             s = string.format('talk to %s (%s) -> %s', f.tr.name, d <= opt('device_range') and 'here' or string.format('%dy away', math.floor(d + 0.5)), zname(o.z))
