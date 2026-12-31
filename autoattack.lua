@@ -152,8 +152,73 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.35'
+_addon.version  = '9.36'
 _addon.commands = {'autoattack', 'aa'}
+
+-- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
+-- the game is frozen during that time"): the freeze finder. v9.35's timing showed the ways being
+-- weighed take 7 s but in small parts -- the game still froze 3-4 s right then, and every few
+-- minutes during farms ('pull-scan'), from something else. Now every event handler AA has (every
+-- file: prerender, packets, chat ...) and every AA task between two of its waits is timed; one
+-- that holds the game more than nav.freeze_ms (250 ms) is logged with where it is in the code:
+-- "TIMING: FREEZE 2.93s in a task (nav.lua:12150 -> nav.lua:12190)". Level 2 log only.
+aa_ff = {ms = 250, last = {}, co = setmetatable({}, {__mode = 'k'})}
+do
+    local reg, csleep, csched, clock = windower.register_event, coroutine.sleep, coroutine.schedule, os.clock
+    local function short(i)
+        if not i then return '?' end
+        return (tostring(i.short_src):match('([^/\\]+)$') or '?') .. ':' .. tostring(i.currentline and i.currentline > 0 and i.currentline or i.linedefined)
+    end
+    local function note(what, where, dt)
+        if (debug_level or 0) < 2 then return end
+        local k = what .. where
+        local now = clock()
+        if (aa_ff.last[k] or -99) > now - 30 then return end
+        aa_ff.last[k] = now
+        if aa_freeze_log then pcall(aa_freeze_log, string.format('TIMING: FREEZE %.2fs in %s (%s)', dt, what, where)) end
+    end
+    local function fin(t, what, src, ...)
+        local dt = clock() - t
+        if dt > aa_ff.ms / 1000 then note(what, src, dt) end
+        return ...
+    end
+    windower.register_event = function(...)
+        local a, n = {...}, select('#', ...)
+        local f = a[n]
+        if type(f) == 'function' then
+            local i = debug.getinfo(f, 'S')
+            local src = (tostring(i.short_src):match('([^/\\]+)$') or '?') .. ':' .. tostring(i.linedefined)
+            local ev = tostring(a[1]) .. ' handler'
+            a[n] = function(...) local t = clock(); return fin(t, ev, src, f(...)) end
+        end
+        return reg(unpack(a, 1, n))
+    end
+    coroutine.sleep = function(s)
+        local co = coroutine.running()
+        local c = co and aa_ff.co[co]
+        if c then
+            local dt = clock() - c.t
+            if dt > aa_ff.ms / 1000 then note('a task', short(c.i) .. ' -> ' .. short(debug.getinfo(2, 'Sl')), dt) end
+        end
+        csleep(s)
+        if co then
+            c = c or {}
+            c.t, c.i = clock(), debug.getinfo(2, 'Sl')
+            aa_ff.co[co] = c
+        end
+    end
+    coroutine.schedule = function(f, d, ...)
+        if type(f) == 'function' then
+            local g = f
+            f = function(...)
+                local co = coroutine.running()
+                if co then aa_ff.co[co] = {t = clock(), i = debug.getinfo(g, 'S')} end
+                return g(...)
+            end
+        end
+        return csched(f, d, ...)
+    end
+end
 
 
 
@@ -1471,6 +1536,7 @@ function info_msg(msg) aa_log(1, msg) end
 local function debug_msg(msg)
     aa_log(2, msg)
 end
+aa_freeze_log = function(m) debug_msg(m) end   -- v9.36
 
 -- v4.25: DEV timing. aa_stage(name) marks where the main loop is; at the top
 -- of each pass aa_tick_check() logs 'TIMING: loop pass #n took X.XXs' when a
@@ -18745,6 +18811,11 @@ v9.35 - Plans without the freeze (Mark, 12-30 18:18: "sometimes it takes like 20
           is searched for in the 1.2 MB mob list once (remembered 10 min);
         * timed: "TIMING: ways -- ...", "TIMING: farm step plan -- ...", "TIMING: farm plan for
           ..." in the log, and a frame stall names what AA was working out.
+v9.36 - The freeze finder: v9.35's timing showed the ways to a step are weighed in small parts
+        (7 s, but with frames between) -- yet the game still froze 3-4 s then, and every few
+        minutes during farms. Every event handler (every AA file) and every AA task between two
+        waits is now timed; one holding the game over 250 ms is logged with where it is in the
+        code ("TIMING: FREEZE 2.93s in a task (nav.lua:12150 -> nav.lua:12190)"), to fix next.
 ]]
 
 
