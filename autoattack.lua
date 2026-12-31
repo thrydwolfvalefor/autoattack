@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.69'
+_addon.version  = '9.70'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -2797,6 +2797,11 @@ function call_trusts()
         return
     end
 
+    -- v9.70: a Level Sync about to be set (aa farm tomb) would send them away -- after it
+    if aa_sync_hold and aa_sync_hold() then
+        debug_msg('TRUSTS: waiting for the Level Sync first.')
+        return
+    end
     -- v9.63: never while moving (the cast is interrupted -- the king1 walk, 12-31 03:55)
     if aa_nav_moving and aa_nav_moving() then
         debug_msg('TRUSTS: moving -- called once you stand still.')
@@ -19041,6 +19046,16 @@ v9.69 - Out of the Mog House in more towns (Mark, 12-31 04:12: "when I started u
           whole numbers only, without the step before the door, so after a reload the door was
           unusable. Doors are now saved whole; a door saved the old way is learned again the next time
           you walk through it (once in, once out).
+v9.70 - aa farm tomb: Level Sync only when needed, and before the Trusts (Mark, 12-31 04:18: "set level
+        sync ONLY if there is a party member with a level that is different,, then set the level sync
+        to the lowest level. THis should happen as soon as the leader and lower party member are in
+        the final zone."): with everyone on the same Master Level there is no sync. When one is due,
+        the Trusts wait for it (a sync sends Trusts away): they are called once the sync is on (45 s
+        after sending it at most, or 15 min if the lower member never arrives).
+        * v9.68 corrected back (Mark, 04:19: "Please double check that"): Locus Hati and the Locus
+          Spartoi detect by sound and low HP (BG-Wiki / Made to Raid / a Locus camp guide), not sight --
+          Sneak for them, no Invisible, as AA's data had. The Locus Dire Bats are passive (BG-Wiki):
+          they stay out of it.
 ]]
 
 

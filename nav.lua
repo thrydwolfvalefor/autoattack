@@ -8774,11 +8774,12 @@ end
 -- HP"): King Ranperre's Tomb's Locus mobs as Mark knows them -- the bats don't aggro or link (v9.28:
 -- "these bats don't aggr or link"); the Hati and the skeletons see you (Invisible, no Sneak) and
 -- come for you at low HP. Overrides the mob data (A aggressive, L links, s sight, h hearing, l low HP)
+-- v9.70 (Mark, 12-31 04:19: "Please double check that"): checked -- BG-Wiki: Locus Dire Bat "This
+-- monster is passive"; a Locus camp table (leaguemili.com) and Made to Raid: Locus Hati, Locus Spartoi
+-- Warrior and Sorcerer detect by SOUND and LOW HP, not sight. So Sneak (no Invisible) for them, as
+-- AA's data had (Ahl); only the bats are corrected
 N.FLAG_FIX = {
     ['190:Locus Dire Bat'] = '',
-    ['190:Locus Hati'] = 'Asl',
-    ['190:Locus Spartoi Warrior'] = 'Asl',
-    ['190:Locus Spartoi Sorcerer'] = 'Asl',
 }
 function N.mob_merge(e, l)
     for id in tostring(l.ids or ''):gmatch('%d+') do
@@ -16946,6 +16947,7 @@ function N.tb_sync(T)
     for _, b in ipairs((pl and pl.buffs) or {}) do
         if b == 269 then
             T.synced = true
+            N.SYNC_HOLD = nil   -- v9.70
             N.tb_say('Level Sync is already on -- kept as it is (changing it sends the Trusts away).')
             return
         end
@@ -16953,11 +16955,21 @@ function N.tb_sync(T)
     for _, m in ipairs(pt) do
         if m.name == T.low.name and (m.name == my_name() or tonumber(m.zone) == 190) then
             T.synced = true
-            N.tb_say(string.format('%s and you are in the tomb -- Level Sync to %s (Master Level %d, the lowest).', m.name == my_name() and 'the party' or m.name, T.low.name, T.low.ml))
+            N.tb_say(string.format('%s and you are in the tomb -- Level Sync to %s (Master Level %d, the lowest) before the Trusts.', m.name == my_name() and 'the party' or m.name, T.low.name, T.low.ml))
+            N.SYNC_HOLD = {until_t = os.clock() + 45, sent = os.clock(), T = T}   -- v9.70: Trusts after it is on
             send('aa sync ' .. T.low.name)
             return
         end
     end
+end
+-- v9.70: true = no Trusts yet (a Level Sync is about to be set: it would send them away). Ends when
+-- the sync is on, after 45 s from sending it, 15 min at most, or when the farm stops
+function aa_sync_hold()
+    local h = N.SYNC_HOLD
+    if not h then return false end
+    if os.clock() > h.until_t or not (h.T and h.T.on and N.TB == h.T) then N.SYNC_HOLD = nil; return false end
+    if h.sent and os.clock() - h.sent > 3 and N.st_has(269) then N.SYNC_HOLD = nil; return false end
+    return true
 end
 -- every player of the party (in the party now) downstairs and in sight: {missing names}
 function N.tb_waiting_for()
@@ -17056,6 +17068,21 @@ function N.tb_loop(T)
     for _, m in ipairs(N.tb_party()) do if m.ml and (not T.low or m.ml < T.low.ml) then T.low = {name = m.name, ml = m.ml} end end
     if not T.low and #N.tb_party() > 1 then
         N.tb_say('no Master Levels known for the party yet -- no sync (aa sync <name> by hand).')
+    end
+    -- v9.70 (Mark, 12-31 04:18: "set level sync ONLY if there is a party member with a level that is
+    -- different,, then set the level sync to the lowest level. THis should happen as soon as the leader
+    -- and lower party member are in the final zone." -- and before the Trusts are called, so they are
+    -- not called twice): everyone on the same Master Level = no sync. A sync to come holds the Trusts
+    -- (aa_sync_hold) until it is on
+    if T.low then
+        local diff = false
+        for _, m in ipairs(N.tb_party()) do if m.ml and m.ml ~= T.low.ml then diff = true end end
+        if not diff then
+            N.tb_say(string.format('everyone is on Master Level %d -- no Level Sync needed.', T.low.ml))
+            T.low = nil
+        else
+            N.SYNC_HOLD = {until_t = os.clock() + 900, T = T}
+        end
     end
     N.tb_sync(T)
     -- 2. stock up and down to the bats -- the whole party (aa farm tomb join on every PC)
