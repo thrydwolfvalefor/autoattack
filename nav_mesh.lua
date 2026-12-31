@@ -757,9 +757,10 @@ end
 -- crosses a wall / gap, the mesh way between them goes in. uses (doors /
 -- NPCs by point index) are moved along, and the legs next to them are left
 -- alone (a door isn't on the mesh). Gives {pts, uses, added}.
-function M.dense(zone, pts, z0, uses, done, sleep)
+function M.dense(zone, pts, z0, uses, done, sleep, pull)
     uses = uses or {}
     return M.with(zone, function(nav, g)
+        if pull then return M.pull_in(nav, g, pts, z0, uses) end   -- v9.34
         local out, nu, added = {}, {}, 0
         local z = z0
         for k = 1, #pts do
@@ -782,6 +783,69 @@ function M.dense(zone, pts, z0, uses, done, sleep)
         end
         return {pts = out, uses = nu, added = added}
     end, done, sleep)
+end
+-- v9.34 (Mark, 12-30 18:08: "once it does find its way around and it knows all the points that it
+-- did walk, it shouldn't copy that exact walk path because it may be back and forth and very
+-- jaggedy ... Next time it should try a smoother pathway that still gets the character where it
+-- needs to go"): a walked / recorded way made smooth -- loops and back-and-forth taken out (a point
+-- you come back to within 3y: what lay between goes), then each point goes straight on to the
+-- farthest one after it that the mesh shows is clear with 1y of floor either side (M.clearance).
+-- Points with a click (doors, ???) and the one after stay, so does the first and the last. Where
+-- the mesh has no floor (off it), the points stay as walked.
+function M.pull_in(nav, g, pts, z0, uses)
+    uses = uses or {}
+    local n = #pts
+    if n < 3 then return {pts = pts, uses = uses, added = 0, pulled = 0} end
+    -- 1. loops out (not across a click)
+    local a, au = {}, {}
+    for k = 1, n do
+        local p = pts[k]
+        local cut
+        if not uses[k] then
+            for j = 1, #a - 2 do
+                if (a[j].x - p.x) ^ 2 + (a[j].y - p.y) ^ 2 <= 9 then
+                    local ok = true
+                    for q = j, #a do if au[q] then ok = false; break end end
+                    if ok then cut = j; break end
+                end
+            end
+        end
+        if cut then for q = #a, cut + 1, -1 do a[q] = nil end
+        else a[#a + 1] = p end
+        if uses[k] then au[#a] = uses[k] end
+        pause()
+    end
+    -- 2. heights on the mesh
+    local zs, z = {}, tonumber(z0) or 0
+    for k, p in ipairs(a) do
+        local _, zz = floor_at(nav, g, p.x, p.y, z)
+        zs[k] = zz
+        z = zz or z
+    end
+    -- 3. straight on to the farthest clear point
+    local out, nu = {a[1]}, {}
+    if au[1] then nu[1] = au[1] end
+    local i = 1
+    while i < #a do
+        local lim = #a
+        for k = i + 1, #a do if au[k] or au[k - 1] or not zs[k] then lim = k; break end end
+        local j = math.min(lim, i + 24)
+        if zs[i] then
+            while j > i + 1 do
+                local A = {x = a[i].x, y = a[i].y, z = zs[i]}
+                local B = {x = a[j].x, y = a[j].y, z = zs[j]}
+                if zs[j] and wide(nav, g, A, B) then break end
+                j = j - 1
+            end
+        else
+            j = i + 1
+        end
+        out[#out + 1] = a[j]
+        if au[j] then nu[#out] = au[j] end
+        i = j
+        pause()
+    end
+    return {pts = out, uses = nu, added = 0, pulled = n - #out}
 end
 -- v7.55: listed zones whose mesh isn't on this PC yet
 function M.missing()

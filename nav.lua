@@ -2947,6 +2947,10 @@ local function arm_path(a)
     local pts = {}
     for x, y in str:gmatch('(%-?%d+),(%-?%d+)') do pts[#pts + 1] = {x = tonumber(x), y = tonumber(y)} end
     if #pts == 0 then return end
+    if str:sub(1, 2) ~= 's;' then   -- v9.34: walked before smoothing: made smooth for next time
+        local mz = windower.ffxi.get_mob_by_target('me')
+        pcall(N.path_smooth, path_key(a.o), pts, mz and mz.z)
+    end
     -- start at the path point nearest to you
     local m = windower.ffxi.get_mob_by_target('me')
     local bi, bd = 1, nil
@@ -2966,6 +2970,19 @@ local function crumb(a, m)
         c[#c + 1] = {x = math.floor(m.x + 0.5), y = math.floor(m.y + 0.5)}
     end
 end
+-- v9.34: a walked path is kept smooth -- "s;" in front = made smooth on the mesh already
+function N.path_smooth(key, pts, z)
+    local M = N.mesh()
+    if not (M and M.has(zone_id()) and #pts >= 3) or opt('nav_smooth') == false then return end
+    M.dense(zone_id(), pts, z or 0, nil, function(r)
+        if not (r and r.pts and #r.pts >= 2) then return end
+        local t = {}
+        for _, pt in ipairs(r.pts) do t[#t + 1] = math.floor(pt.x + 0.5) .. ',' .. math.floor(pt.y + 0.5) end
+        N.learned[key] = 's;' .. table.concat(t, ';')
+        save_learned()
+        dbg(string.format('walking path %s made smooth: %d points -> %d.', key, #pts, #r.pts))
+    end, nil, true)
+end
 local function save_path(a)
     if not (a.needed and a.crumbs and #a.crumbs >= 2) then return end
     local t = {}
@@ -2973,6 +2990,8 @@ local function save_path(a)
     N.learned[path_key(a.o)] = table.concat(t, ';')
     save_learned()
     dbg('learned a walking path to ' .. dev_name(a.o) .. ' (' .. #t .. ' points)')
+    local m = windower.ffxi.get_mob_by_target('me')
+    pcall(N.path_smooth, path_key(a.o), a.crumbs, m and m.z)   -- v9.34
 end
 N.save_path = save_path
 local DETOURS = {{70, 2}, {90, 3}, {90, 5}, {-70, 3}, {-90, 5}, {-90, 8}}   -- {degrees right (+) / left (-), seconds}
@@ -6785,7 +6804,7 @@ function N.npc_z(name, x, y)
     local ok, h = pcall(N.np_height, name, x, y)   -- v7.61: not in view: as seen before / the list
     return ok and h or nil
 end
-function N.mesh_dense(pts, uses, why, sleep, done)
+function N.mesh_dense(pts, uses, why, sleep, done, pull)
     local M = N.mesh()
     local z = zone_id()
     if not (M and M.has(z) and pts and #pts >= 2) then
@@ -6795,14 +6814,15 @@ function N.mesh_dense(pts, uses, why, sleep, done)
     local me = windower.ffxi.get_mob_by_target('me')
     local function fin(r, e)
         if not r then dbg('mesh: ' .. tostring(why) .. ' -- ' .. tostring(e)); return nil end
-        dbg(string.format('mesh: %s -- %d points + %d around walls (%s)', tostring(why), #pts, r.added, mesh_note(M)))
+        if r.pulled then dbg(string.format('mesh: %s -- %d points made smooth: %d left (%s)', tostring(why), #pts, #r.pts, mesh_note(M)))
+        else dbg(string.format('mesh: %s -- %d points + %d around walls (%s)', tostring(why), #pts, r.added, mesh_note(M))) end
         return r
     end
     if done then
-        M.dense(z, pts, me and me.z or 0, uses, function(r, e) done(fin(r, e)) end)
+        M.dense(z, pts, me and me.z or 0, uses, function(r, e) done(fin(r, e)) end, nil, pull)
         return pts, uses, 0
     end
-    local r = fin(M.dense(z, pts, me and me.z or 0, uses, nil, sleep))
+    local r = fin(M.dense(z, pts, me and me.z or 0, uses, nil, sleep, pull))
     if not r then return pts, uses, 0 end
     return r.pts, r.uses, r.added
 end
@@ -7036,14 +7056,15 @@ end
 -- (nearest = the new leg's nearest point, else where rt_start would begin)
 function N.rt_mesh(a, nearest)
     local li = a.li
+    -- v9.34: walked smooth (loops out, straight where the mesh is clear); the recording stays
     N.mesh_dense(a.pts, a.uses, 'route ' .. tostring(a.name), nil, function(r)
-        if not r or r.added == 0 or N.RT.run ~= a or a.li ~= li or next(a.used) then return end
+        if not r or ((r.added or 0) == 0 and (r.pulled or 0) == 0) or N.RT.run ~= a or a.li ~= li or next(a.used) then return end
         local m = windower.ffxi.get_mob_by_target('me')
         if not (m and m.x) then return end
         a.pts, a.uses = r.pts, r.uses
         a.pi = nearest and N.rt_nearest(a.pts, m) or N.rt_start(a.pts, a.uses, m)
         a.best, a.best_t = math.huge, os.clock()
-    end)
+    end, opt('nav_smooth') ~= false)
 end
 -- v7.05 (Mark, 12-27: "//aa nav bugbear strongman"): notorious monsters from
 -- aa_nms.lua (2,268 NMs from the server project's zone data: zone, spawn spots

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.33'
+_addon.version  = '9.34'
 _addon.commands = {'autoattack', 'aa'}
 
 
@@ -18720,6 +18720,15 @@ v9.33 - Every PC's learning back to the release (Mark, 12-30 16:28: "get all the
         hour; the release PC's bot takes it into its sync folder); the whole nav learning and the
         recorded routes go there too (navlearn_<you>.lua, routes_<you>.lua) -- the release adds
         what it doesn't have yet.
+v9.34 - Smooth ways (Mark, 12-30 18:08: "once it does find its way around and it knows all the
+        points that it did walk, it shouldn't copy that exact walk path because it may be back and
+        forth and very jaggedy ... Next time it should try a smoother pathway"): a walking path AA
+        learned (around something in the way) is kept smooth -- loops and back-and-forth out (a
+        spot you came back to within 3y), then straight on to the farthest point the mesh shows
+        clear with 1y of floor either side; old learned paths are made smooth the next time
+        they're used. Recorded routes (aa nav king1 & co.) are walked the same smooth way (the
+        recording stays as it is; clicks and the point after them stay). nav.nav_smooth = false:
+        off.
 ]]
 
 
