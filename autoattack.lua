@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.85'
+_addon.version  = '9.86'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19174,6 +19174,15 @@ v9.85 - No raise taken unless asked (Mark, 01-01 02:01: "don't auto-accept rerai
           leaves you lying there (no home point there, nav.death_wait_di) -- take the raise yourself;
         * "raise" is kept when the farm is started again (after a KO, after a reload); aa farm stop or a
           farm started without it turns it off.
+v9.86 - aa farm: partial names and every Abyssea Maw (Mark, 01-01 02:56):
+        * "aa farm itzpap scale" -> Itzpapalotl's Scale: every word typed is the start of a word of the name
+          (items, key items, NMs); one match: farmed; several ("aa farm cirein": Cirein-croin's Lantern and
+          the NM Cirein-croin): "N matches" and a window to click the one wanted (the count is kept);
+          an item's or NM's full name goes straight on as before;
+        * Horst's teleport next to a Maw: that Maw goes in. Only La Theine / Konschtat / Tahrongi were known,
+          so Attohwa (Buburimu Peninsula) went by a Survival Guide -- now also Jugner Forest (Vunkerl),
+          Buburimu (Attohwa), Valkurm Dunes (Misareaux), South Gustaberg (Altepa), North Gustaberg
+          (Grauberg), Xarcabard (Uleguerand).
 ]]
 
 

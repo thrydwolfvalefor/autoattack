@@ -574,6 +574,12 @@ local ENTER_SEED = {
     ['escha:enter:108'] = 291, ['escha:enter:117'] = 291, ['escha:enter:291'] = 293,
     ['escha:exit:288'] = 126, ['escha:exit:289'] = 25,   -- v9.48: out the way you came in
     ['abyssea:enter:102'] = 132, ['abyssea:enter:108'] = 15, ['abyssea:enter:117'] = 45,
+    -- v9.86 (Mark, 01-01 02:56: "aa farm itzpapalotl's scale took to the teleport to Horst, to the Maw, but then
+    -- it put me on a mount to walk away to a survival book. It should entered the Maw that I teleported right
+    -- next to from Horst"): only 3 of the Maws were known -- Horst's Attohwa teleport landed by the Buburimu
+    -- Maw and the trip went on by a Survival Guide. The other six (BG-Wiki "Cavernous Maw")
+    ['abyssea:enter:104'] = 217, ['abyssea:enter:118'] = 215, ['abyssea:enter:103'] = 216,
+    ['abyssea:enter:107'] = 218, ['abyssea:enter:106'] = 254, ['abyssea:enter:112'] = 253,
 }
 local function enter_dest(map, kind, from)
     local k = map .. ':' .. kind .. ':' .. tostring(from)
@@ -591,6 +597,13 @@ local ENTER_SPOTS = {
     ['abyssea:102'] = {name = 'Cavernous Maw', x = -558, y = 638, r = 40},
     ['abyssea:108'] = {name = 'Cavernous Maw', x = 95, y = -580, r = 40},
     ['abyssea:117'] = {name = 'Cavernous Maw', x = -28, y = -685, r = 40},
+    -- v9.86: the other six Maws (LandSandBoat npcs.yaml Cavernous_Maw)
+    ['abyssea:104'] = {name = 'Cavernous Maw', x = -123, y = -520, r = 40},   -- Jugner Forest -> Vunkerl
+    ['abyssea:118'] = {name = 'Cavernous Maw', x = -344, y = 53, r = 40},     -- Buburimu Peninsula -> Attohwa
+    ['abyssea:103'] = {name = 'Cavernous Maw', x = 369, y = -120, r = 40},    -- Valkurm Dunes -> Misareaux
+    ['abyssea:107'] = {name = 'Cavernous Maw', x = 340, y = -680, r = 40},    -- South Gustaberg -> Altepa
+    ['abyssea:106'] = {name = 'Cavernous Maw', x = 463, y = 479, r = 40},     -- North Gustaberg -> Grauberg
+    ['abyssea:112'] = {name = 'Cavernous Maw', x = 270, y = -70, r = 40},     -- Xarcabard -> Uleguerand
     -- v5.60: the Undulating Confluences into Escha - Zi'Tah (Qufim Island) and
     -- Escha - Ru'Aun (Misareaux Coast), from LandSandBoat (!pos; Qufim's matches
     -- where AA saw it)
@@ -20556,6 +20569,80 @@ function N.vw_start(ctx, T, reply, more, goal)
     if goal then reply(string.format('%s: stops at %d kills in all%s (%s so far).', my_name(), goal, #V.targets > 1 and ' of each' or '', N.vw_counts(V))) end
     coroutine.schedule(function() N.vw_loop(V) end, 0)
 end
+-- v9.86: "itzpap scale" matches "Itzpapalotl's Scale": every word typed is the start of a word of the name
+function N.farm_words(s)
+    local out = {}
+    for w in tostring(s or ''):lower():gsub("'", ''):gmatch('[%w]+') do out[#out + 1] = w end
+    return out
+end
+function N.farm_wmatch(qw, name)
+    local nw = N.farm_words(name)
+    for _, w in ipairs(qw) do
+        local ok = false
+        local w2 = #w > 3 and w:gsub('s$', '') or w
+        for _, x in ipairs(nw) do if x:sub(1, #w) == w or x:sub(1, #w2) == w2 then ok = true; break end end
+        if not ok then return false end
+    end
+    return true
+end
+-- items, key items and NMs whose name fits <q>: 'exact' (an NM's own full name), nil, or the list
+function N.farm_match(P, q)
+    local qw = N.farm_words(q)
+    if #qw == 0 then return nil end
+    local nq = N.pops_norm(q)
+    local out, seen = {}, {}
+    for id, k in pairs(P and P.iname or {}) do
+        if N.farm_wmatch(qw, k) and not seen['i' .. k] then
+            seen['i' .. k] = true
+            out[#out + 1] = {kind = 'item', label = N.pops_pretty(k), cmd = N.pops_pretty(k)}
+        end
+    end
+    for id, k in pairs(P and P.kname or {}) do
+        if N.farm_wmatch(qw, k) and not seen['k' .. k] then
+            seen['k' .. k] = true
+            out[#out + 1] = {kind = 'key item', label = N.pops_pretty(k), cmd = N.pops_pretty(k)}
+        end
+    end
+    local nms = {}
+    for _, e in ipairs(N.nm_all and N.nm_all() or {}) do nms[#nms + 1] = {name = e.name, zone = e.zone} end
+    for _, e in ipairs(P and P.nm or {}) do nms[#nms + 1] = {name = N.pops_pretty(e.name), zone = e.zone, unity = e.unity} end
+    for _, e in ipairs(nms) do
+        if N.pops_norm(e.name) == nq then return 'exact' end
+        local key = 'n' .. N.pops_norm(e.name)
+        if N.farm_wmatch(qw, e.name) and not seen[key] then
+            seen[key] = true
+            out[#out + 1] = {kind = e.unity and 'Unity NM' or 'NM', label = e.name .. ' (' .. zname(e.zone) .. ')', cmd = e.name}
+        end
+    end
+    if #out == 0 then return nil end
+    local rank = {item = 1, ['key item'] = 2, ['Unity NM'] = 3, NM = 4}
+    table.sort(out, function(x, y) if rank[x.kind] ~= rank[y.kind] then return rank[x.kind] < rank[y.kind] end return x.label < y.label end)
+    return out
+end
+-- the words after the name (a count, from <#>) kept on the one picked
+function N.farm_pick_run(ctx, words, q, row, reply)
+    local tail = table.concat(words, ' '):match('(%s+[Ff][Rr][Oo][Mm]%s+%S+)$') or ''
+    local cnt = table.concat(words, ' '):gsub('%s+[Ff][Rr][Oo][Mm]%s+%S+$', ''):match('%s+(%d+)$')
+    local ws = {}
+    for w in tostring(row.cmd):gmatch('%S+') do ws[#ws + 1] = w end
+    if cnt then ws[#ws + 1] = cnt end
+    for w in tail:gmatch('%S+') do ws[#ws + 1] = w end
+    N.FARM_PICKED = true   -- the full name is run as typed: no second pick list
+    aa_farm_command(ctx, ws, reply)
+    N.FARM_PICKED = nil
+end
+function N.farm_choose(ctx, words, q, list, reply)
+    reply(string.format('%s: %d matches for "%s" -- pick one (click it in the window, or aa farm <full name>):', my_name(), #list, q))
+    local rows = {title = string.format(' aa farm %s -- %d matches (click one)        [X] close ', q, #list)}
+    for k, r in ipairs(list) do
+        local line = string.format(' %2d  %-9s %-52s ', k, r.kind, r.label:sub(1, 52))
+        if k <= 12 then reply(line) elseif k == 13 then reply(string.format('  ... %d more in the window (mouse wheel for pages).', #list - 12)) end
+        rows[#rows + 1] = {text = line, trade = function()
+            coroutine.schedule(function() N.farm_pick_run(ctx, words, q, r, reply) end, 0)
+        end}
+    end
+    pcall(gui_show, 'farm', rows, 1)
+end
 function aa_farm_command(ctx, words, reply)
     -- v8.48: aa farm spot <mob> -- your target's spot (that mob), else where you stand, kept
     -- as a spawn spot of <mob> in this zone (data/mobs/<zone>.lua, shipped at release)
@@ -20720,6 +20807,21 @@ function aa_farm_command(ctx, words, reply)
         if not hit and P and N.pops_unity(P, (q:gsub('^[Uu][Nn][Ii][Tt][Yy]%s+', ''))) then hit = true end   -- v9.80: aa farm [unity] <Wanted NM> [fights]
         if hit and N.pf_start(ctx, words, reply) then return end   -- v7.43: walks the plan
         if hit then return aa_pops_command(ctx, words, reply) end
+        -- v9.86 (Mark, 01-01 02:56: "'aa farm itzpap scale', is not matching to the full item name ...
+        -- 'aa farm cirein', is not matching to the full item name 'Cirein-croin's Lantern' but to 'Cirein-croin'.
+        -- if it matches on multiple hits.. either multiple items, multiple mobs, or some of each, it needs to say
+        -- more than one match, and then if possible show a GUI to select the correct one")
+        if not N.FARM_PICKED and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and a ~= 'next' and a ~= 'skip' and a ~= 'unity' and #nq >= 3 then
+            local r = N.farm_match(P, q)
+            if r == 'exact' then
+                -- an NM's own full name: the NM farm below as before
+            elseif r and #r == 1 then
+                reply(string.format('%s: "%s" -> %s (%s).', my_name(), q, r[1].label, r[1].kind))
+                return N.farm_pick_run(ctx, words, q, r[1], reply)
+            elseif r and #r > 1 then
+                return N.farm_choose(ctx, words, q, r, reply)
+            end
+        end
     end
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.nm_farm and N.nm_farm(ctx, words, reply) then return end   -- v7.07
     if a ~= '' and a ~= 'beads' and a ~= 'bead' and a ~= 'di' and N.mob_farm and N.mob_farm(ctx, words, reply) then return end   -- v7.23
