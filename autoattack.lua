@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.99'
+_addon.version  = '10.00'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19273,6 +19273,9 @@ v9.98 - AA log files on every PC, kept for good (Mark, 01-01 11:39 / 11:47: "ena
 v9.99 - AA log files: one month (Mark, 01-01 12:44: "Let's keep it to one month of log files then"): with share_log
         on, data/logs keeps 31 days of aa_<Character>_<date>.log (was: for good). dev.log_keep_days sets
         another number (0 = keep all).
+v10.00 - No OneDrive any more (Mark, 01-01 12:52: "We need to stop the OneDrive loading because no one else is
+        using it"): what AA learns for the other PCs goes to autoattack/data/sync/ on every PC; Bridge
+        carries it (and the log files) through #aa-learnings.
 ]]
 
 

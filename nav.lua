@@ -94,7 +94,7 @@ local D = {
     farm_timed    = 3,      -- v7.20: timed pops (seen dying and spawning) per mob before aa farm trusts its respawn time and waits
     npc_learn     = true,   -- v7.61: NPCs and objects near you are checked against the NPC list; new / moved ones are saved in data/npcs (false: no)
     mob_learn     = 'always', -- v7.23 / v7.24 / v7.25: learn mobs into the mob list -- 'always', 'farm' (only while aa farm runs), or false
-    sync_dir      = [[C:\Users\thryd\OneDrive\Games\FFXI\mob data sync]],   -- v7.25: every PC's learning goes here too (shared, merged at release)
+    sync_dir      = '',   -- every PC's learning goes here too ('' = autoattack/data/sync; no OneDrive since v10.00), merged at release
     stealth_stop_level = 'auto', -- v7.25 / v7.33: no Sneak / Invisible and a mob above what you can fight on the way: aa nav / farm trips stop (unless "force"). 'auto' = by master level (below), or a level (120 = stop at 120+)
     stealth_fight_ml30 = 119, -- v7.33: master level 30-50: fights through mobs up to this level
     stealth_fight_ml0  = 115, -- v7.33: master level below 30: up to this level (below 99: up to your level)
@@ -14118,15 +14118,15 @@ function N.pf_choose(src, label, pick, reply)
 end
 -- v7.25: the sync folder (nav.sync_dir) -- every PC's learning in one place
 function N.sync_dir()
+    -- v10.00 (Mark, 01-01 12:52: "We need to stop the OneDrive loading because no one else is using it"):
+    -- autoattack/data/sync/ on every PC. The Bridge bot posts it to #aa-learnings from a friend's PC; on
+    -- the release PC it puts the other PCs' files in there. (v9.33 to v9.99: the OneDrive folder if there)
     local d = opt('sync_dir')
-    if type(d) ~= 'string' or d == '' then return nil end
-    if not d:find('[/\\]$') then d = d .. '\\' end
-    -- v9.33 (Mark, 12-30 16:28: the learnings from Joe's and Bugzi's PCs back to the release PC):
-    -- no such folder on this PC (only Mark's PCs have the OneDrive one) -> autoattack/data/sync/,
-    -- which the Bridge bot posts to #aa-learnings once an hour
-    if windower.dir_exists and not windower.dir_exists(d) then
+    if type(d) ~= 'string' or d:find('OneDrive', 1, true) then d = '' end
+    if d ~= '' and not d:find('[/\\]$') then d = d .. '\\' end
+    if d == '' or (windower.dir_exists and not windower.dir_exists(d)) then
         d = windower.addon_path .. 'data/sync/'
-        if not windower.dir_exists(d) and windower.create_dir then pcall(windower.create_dir, d) end
+        if windower.dir_exists and not windower.dir_exists(d) and windower.create_dir then pcall(windower.create_dir, d) end
     end
     return d
 end

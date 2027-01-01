@@ -194,7 +194,7 @@ def prev_zip(rel, ver):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--sync', default=os.environ.get('AA_SYNC_DIR') or r'C:\Users\thryd\OneDrive\Games\FFXI\mob data sync')
+    ap.add_argument('--sync', default=os.environ.get('AA_SYNC_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'sync'))
     ap.add_argument('--zones', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'res', 'zones.lua'))
     ap.add_argument('--skip', default='Shadowhammer')
     ap.add_argument('--prev'); ap.add_argument('--new'); ap.add_argument('--out')
