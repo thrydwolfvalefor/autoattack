@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.12'
+_addon.version  = '10.13'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19346,6 +19346,11 @@ v10.12 - aa nav survey tries other ways (Mark, 01-01 15:53: "It's running into t
         walked trails where the mesh has none; the places on your floor go first, other floors last; a place not
         reached skips the ones right behind it (6y) or on the same unreached floor (20y). The report counts the
         skipped places and the walls gone round.
+v10.13 - Cutscene doors (Mark, 01-01 15:55: "some objects are triggering cutscenes, and we don't want to re-trigger
+        the same cutscene over and over ... it's a cutscene event door"): a door that puts you in an event when
+        clicked (Door:"Marble Bridge" in Upper Jeuno, clicked 4 times in a minute) is remembered for everyone
+        (nav_learned evdoor:) and never clicked again; the cutscene plays out (a menu is closed), the way keeps
+        2y off it and goes round, and the survey leaves it out.
 ]]
 
 

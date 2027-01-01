@@ -7215,6 +7215,24 @@ function N.door_like(name)
     return false
 end
 N.DOOR_T = N.DOOR_T or {}
+-- v10.13 (Mark, 01-01 15:55: "some objects are triggering cutscenes, and we don't want to re-trigger the same
+-- cutscene over and over ... it's not really a door to enter, it's a cutscene event door"): a door that put you
+-- in an event (a cutscene / its menu) when clicked is remembered (evdoor:<zone>:<name>:<x>,<y> in nav_learned,
+-- for everyone) and never clicked again; the way keeps off it (a mesh block, 2y) so it goes round
+function N.evdoor_key(x)
+    return string.format('evdoor:%d:%s:%d,%d', zone_id(), tostring(x.name), math.floor(x.x + 0.5), math.floor(x.y + 0.5))
+end
+function N.evdoor(x)
+    return x and x.name and x.x and N.learned and N.learned[N.evdoor_key(x)] ~= nil
+end
+function N.evdoor_keepoff(x)
+    local MM = N.MESH_M
+    if MM and MM.block and not (N.EVDOOR_BLK and N.EVDOOR_BLK[x.id]) then
+        N.EVDOOR_BLK = N.EVDOOR_BLK or {}
+        N.EVDOOR_BLK[x.id] = true
+        MM.block(zone_id(), x.x, x.y, x.z, 2, 3600)
+    end
+end
 -- in a coroutine: a door / gate within r yalms -> clicked; true when one was
 function N.door_open_near(r)
     if not coroutine.running() then return false end
@@ -7224,7 +7242,8 @@ function N.door_open_near(r)
     for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
         if x.x and x.name and x.spawn_type ~= 16 and x.spawn_type ~= 1 and x.spawn_type ~= 13 and x.spawn_type ~= 14 and N.door_like(x.name) then
             local d = math.sqrt((x.x - me_m.x) ^ 2 + (x.y - me_m.y) ^ 2)
-            if d <= (r or 5) and os.clock() - (N.DOOR_T[x.id] or -99) > 20 and (not bd or d < bd) then best, bd = x, d end
+            if d <= (r or 5) and N.evdoor(x) then N.evdoor_keepoff(x)   -- v10.13: a cutscene door: never clicked
+            elseif d <= (r or 5) and os.clock() - (N.DOOR_T[x.id] or -99) > 20 and (not bd or d < bd) then best, bd = x, d end
         end
     end
     if not best then return false end
@@ -7236,6 +7255,23 @@ function N.door_open_near(r)
     packets.inject(packets.new('outgoing', 0x01A, {['Target'] = best.id, ['Target Index'] = best.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
     dbg(string.format('door: %s %.1fy away -- clicked to open it.', best.name, bd))
     coroutine.sleep(2.5)
+    local p = windower.ffxi.get_player()
+    if p and p.status == 4 then   -- v10.13: an event, not a way in
+        if N.learned then
+            N.learned[N.evdoor_key(best)] = 1
+            pcall(save_learned)
+        end
+        N.evdoor_keepoff(best)
+        dbg(string.format('door: %s is a cutscene / event door, not a way in -- remembered, never clicked again; the way goes round it.', best.name))
+        local t1 = os.clock()
+        while os.clock() - t1 < 60 do   -- the cutscene plays out; a menu is closed
+            p = windower.ffxi.get_player()
+            if not (p and p.status == 4) then break end
+            if os.clock() - t1 > 8 then windower.send_command('setkey escape down; wait 0.2; setkey escape up') end
+            coroutine.sleep(2)
+        end
+        return false
+    end
     return true
 end
 -- links: {name, idx, a = {x, y, z}, b = {x, y, z}, seq}
@@ -19169,7 +19205,7 @@ function N.survey_targets(z, me)
         end
     end
     pcall(N.np_read, z, function(r)
-        if r.name and r.x and not (r.fl or ''):find('r') then add(r.x, r.y, r.h, r.name) end
+        if r.name and r.x and not (r.fl or ''):find('r') and not N.evdoor(r) then add(r.x, r.y, r.h, r.name) end   -- v10.13: no cutscene doors
     end)
     if T then   -- the far corners of the walked ground: the 8 walked cells farthest out in 8 directions
         local best = {}
