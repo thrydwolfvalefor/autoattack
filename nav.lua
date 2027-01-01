@@ -2845,6 +2845,7 @@ windower.register_event('incoming chunk', function(id, data, modified, injected,
             return true
         elseif nm == 'Horst' then
             N.cur, N.HORST_PICK = nil, os.clock()
+            N.HORST_WANT = {zone = tostring(c.zone), map = tostring(c.type), t = os.clock()}   -- v9.91: what the pick is for
             if N.pending then N.pending.t = os.clock() + 120 end
             coroutine.schedule(function()
                 for _ = 1, 3 do windower.add_to_chat(167, string.format('[AA] !!! pick %s in Horst\'s menu by hand once -- AA learns your answers and does it itself after that !!!', tostring(c.zone))) end
@@ -3981,8 +3982,26 @@ windower.register_event('zone change', function(new_id, old_id)
                         say(string.format('learned: the menu answers for %s -> %s -- AA sends them itself from now on.', mc.name, e.zone_name))
                     end
                     say(string.format('learned: %s -> %s is unlocked for you; AA uses it from now on.', mc.name, e.zone_name))
+                    mc.learned = true
                 end
             end
+            -- v9.91 (Mark, 01-01 03:59: "I just used horst an hour ago to teleport to abyssea attowa, and now it is
+            -- telling me to pick it by hand again"): his 02:47 pick landed in Buburimu Peninsula, a Maw zone AA
+            -- didn't know leads to Attohwa (v9.86 added it), so nothing was kept. The pick AA asked for ("pick
+            -- <place> in Horst's menu by hand") is now kept for that place whatever zone it lands in
+            local W = N.HORST_WANT
+            if not mc.learned and W and mc.name == 'Horst' and os.clock() - W.t < 300 and mc.seq and #mc.seq > 0 then
+                local ks, sv = 'mapseq:' .. W.map .. ':Horst:' .. W.zone, seq_str(mc.seq)
+                N.learned[ks] = sv
+                local k0, old = 'unlocked:' .. W.map .. ':' .. W.zone, N.learned['unlocked:' .. W.map .. ':' .. W.zone]
+                if not (type(old) == 'string' and old:find(my_name(), 1, true)) then
+                    N.learned[k0] = (type(old) == 'string' and old ~= '') and (old .. ',' .. my_name()) or my_name()
+                end
+                pcall(save_learned)
+                dbg(string.format('learned: Horst -> %s answers %s (%s) -- the pick AA asked for', W.zone, sv, ks))
+                say(string.format('learned: the menu answers for Horst -> %s -- AA sends them itself from now on.', W.zone))
+            end
+            N.HORST_WANT = nil
         end
     end
     local ch = N.choice

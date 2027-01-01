@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.90'
+_addon.version  = '9.91'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19211,6 +19211,11 @@ v9.90 - Red proc on every spawn of an NM (Mark, 01-01 03:44: "script on MYTH jus
         session -- after the first Heqet (the one that was red procced) no later Heqet ever got one. Now a
         mob seen again untouched (100% HP, nobody's claim) a minute or more later is a new spawn: looked at
         afresh (low-level weapon on when its key item is still needed).
+v9.91 - Horst: your pick is kept (Mark, 01-01 03:59: "I just used horst an hour ago to teleport to abyssea attowa,
+        and now it is telling me to pick it by hand again"): the 02:47 pick landed in Buburimu Peninsula, a
+        Maw zone AA didn't know led to Attohwa (added in v9.86), so the answers weren't kept. The pick AA asks
+        for ("pick <place> in Horst's menu by hand once") is now kept for that place whatever zone it lands
+        in. Pick Attohwa by hand once more -- after that AA does it.
 ]]
 
 

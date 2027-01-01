@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.90 -- built by make_release.py
--- from: GitHub aa_navdata.lua (872 + 0), aa_navdata.lua (872 + 0), nav_learned.lua (701), other PCs (60), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.91 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (970 + 0), aa_navdata.lua (970 + 0), nav_learned.lua (704), other PCs (26), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.90",
+version = "9.91",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -365,6 +365,9 @@ learned = {
     ["open:133:Locked Gate #B"] = "-",
     ["open:133:Locked Gate #D"] = "-",
     ["open:216:Dilapidated Gate"] = "257,0,0,1",
+    ["open:238:Door:Culinarians' Guild"] = "-",
+    ["open:238:Door:Ensasa's Catalysts"] = "-",
+    ["open:241:Door:Boneworkers' Guild"] = "-",
     ["path:126:Undulating Confluence"] = "-212,94;-210,89;-208,85",
     ["path:215:Veridical Conflux #03"] = "s;212,-10;211,-6;222,4;226,3;230,2;260,-21",
     ["path:215:Veridical Conflux #07"] = "370,-149;373,-146",
