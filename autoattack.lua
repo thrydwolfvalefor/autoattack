@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.83'
+_addon.version  = '9.84'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19157,6 +19157,15 @@ v9.83 - DI farm: a different waiting spot each visit (Mark, 12-31 21:28: "lets r
         to a zone's dragon spot, it picks a point 5-8y from the recorded spot in a random direction, and the
         walk back between fights goes there too. No mesh way to it -> the recorded spot. farm.spot_jitter =
         false turns it off; {min, max} sets other yalms.
+v9.84 - aa buy stockup also gets a new Emporox's Ring (Mark, 01-01 00:36: "if the ring is missing or 0/3
+        charges, then drop the ring, got to emperox and pick up a new ring"): after the shops AA goes to
+        Emporox, drops the empty ring there, takes a new one (500 Escha Beads), uses it if Emporox's Gift
+        isn't on, and warps out. In Reisenjima already: the ring first, then the shops. Needs Emporox's
+        menu learned once (aa buy empring, ring by hand). nav.stock_empring = false: without the ring.
+        aa stockup does the same as aa buy stockup.
+      - aa buy empring: the ring taken by hand is really learned now (it was moved to wardrobe 6 before the
+        learning looked for it); the old ring is dropped at Emporox, not before the trip; too few beads are
+        said before anything happens; aa stop ends it.
 ]]
 
 

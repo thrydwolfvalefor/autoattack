@@ -107,6 +107,7 @@ local D = {
     pots_keep     = 36,     -- v9.62 (Mark, 12-31: "change the default pots to 36, not 72"): 36; v8.07: at a Curio Vendor Moogle before a trip / farm, Prism Powder + Silent Oil topped up to this (0 = off); v8.09: 36; v9.06 (Mark, 12-29: "since I ran out of pots this run, lets up the TOP OFF purchase to 72 (6 stacks)"): 72
     pots_low      = 12,     -- v8.09: fewer than this (or Instant Warp under nav.warp_scrolls): the Voidwalker farm stops by a Curio Vendor Moogle before it leaves for the next zone
     restock_trip  = true,   -- v8.09: false: never that side trip
+    stock_empring = true,   -- v9.84: aa buy stockup gets a new Emporox's Ring (500 Escha Beads) when yours is gone or has 0 charges
     stock_up      = true,   -- v8.10: leaving a town for the field (aa nav / aa farm): top up the list below first (false: never)
     reraise_keep  = 1,      -- v8.10: Instant Reraise III (Asrahd, Aht Urhgan Whitegate); v8.11: Rare / Ex -- 1
     food_keep     = 36,     -- v8.10: Red Curry Bun (Curio Vendor Moogle)
@@ -4183,7 +4184,7 @@ windower.register_event('prerender', function()
     N.GST_T = now + 3
     local g = N.goal
     if not g then return end
-    if N.armed or N.pending or N.cur or N.seek or N.MW or N.STOCKING or (N.RT and N.RT.run) or zone_id() == g.to then g.idle_t = nil; return end
+    if N.armed or N.pending or N.cur or N.seek or N.MW or (N.STOCKING and not N.EMPR) or (N.RT and N.RT.run) or zone_id() == g.to then g.idle_t = nil; return end
     local p = windower.ffxi.get_player()
     if not p or (p.status ~= 0 and p.status ~= 5 and p.status ~= 85) then g.idle_t = nil; return end
     g.idle_t = g.idle_t or now
@@ -5208,17 +5209,30 @@ function N.topoff(ctx, reply)
     local function count()
         have = {}
         for _, s in ipairs(N.TOPOFF) do have[#have + 1] = string.format('%s %d/%d', item_name(s.id), EV.inv_count(s.id), s.want) end
+        if opt('stock_empring') ~= false then have[#have + 1] = N.emp_text() end   -- v9.84
         return table.concat(have, ', ')
     end
     for _, s in ipairs(N.TOPOFF) do
         if EV.inv_count(s.id) < s.want and not N.pot_skip(s.id) then short[#short + 1] = {id = s.id, want = s.want} end   -- v9.62
     end
-    if #short == 0 then return reply(my_name() .. ': stocked up already -- ' .. count() .. (N.casts_stealth() and ' (you cast Sneak / Invisible: no oils / powders needed)' or '') .. '.') end
+    -- v9.84 (Mark, 01-01 00:36: "for the "stock up" button, //aa stockup, lets add the emperox ring ... if
+    -- the ring is missing or 0/3 charges, then drop the ring, got to emperox and pick up a new ring")
+    local ring, ring_why = N.emp_due()
+    if ring_why then reply(my_name() .. ': ' .. ring_why) end
+    if #short == 0 and not ring then return reply(my_name() .. ': stocked up already -- ' .. count() .. (N.casts_stealth() and ' (you cast Sneak / Invisible: no oils / powders needed)' or '') .. '.') end
     N.STOCKING, N.STOCK_T = true, os.clock()
     coroutine.schedule(function()
-        N.stock_up(ctx, reply, short, 'stocking up')
+        local t_go = os.clock()
+        local function off() return N.WALK_ABORT ~= nil and N.WALK_ABORT >= t_go end
+        if ring and #short > 0 and zone_id() == N.EMP.z then   -- in Reisenjima already: the ring first
+            N.empring(ctx, reply, 'first')
+            ring = false
+        end
+        if #short > 0 and not off() then N.stock_up(ctx, reply, short, 'stocking up') end
+        if ring and not off() then coroutine.sleep(1); N.empring(ctx, reply, 'last') end
         N.STOCKING = nil
         local left = 0
+        if ring_why == nil and opt('stock_empring') ~= false and N.emp_state() == 'need' then left = left + 1 end
         for _, s in ipairs(N.TOPOFF) do if EV.inv_count(s.id) < s.want and not N.pot_skip(s.id) then left = left + 1 end end
         reply(string.format('%s: %s -- %s.', my_name(), left == 0 and 'stocked up' or 'stock up ended, still short', count()))
     end, 0)
@@ -5228,7 +5242,7 @@ function aa_buy_command(ctx, words, reply)
     for _, x in ipairs(words or {}) do w[#w + 1] = x end
     local first = (w[1] or ''):lower()
     if first == '' then
-        return reply('aa buy <item or part of its name> [qty] | aa buy pots [n] (Prism Powder + Silent Oil up to n each) | aa buy stockup (36 Prism Powder, Silent Oil, Red Curry Bun, 1 Instant Warp, 1 Instant Reraise III) | aa buy list [text] | aa buy scan (at a Curio Vendor Moogle) | Asrahd: buy an item from him by hand once')
+        return reply('aa buy <item or part of its name> [qty] | aa buy pots [n] (Prism Powder + Silent Oil up to n each) | aa buy stockup (36 Prism Powder, Silent Oil, Red Curry Bun, 1 Instant Warp, 1 Instant Reraise III, a new Emporox\'s Ring when it is gone or empty) | aa buy list [text] | aa buy scan (at a Curio Vendor Moogle) | Asrahd: buy an item from him by hand once')
     end
     if B.run then return reply(my_name() .. ': a purchase is already running.') end
     if first == 'scan' then return coroutine.schedule(function() buy_scan(reply) end, 0) end
@@ -18947,18 +18961,52 @@ end
 -- -376, 221) and takes a new one from his menu (taken by hand once: AA learns
 -- the answers, "itemget:291:Emporox:28470"), moves it to wardrobe 6
 -- (nav.empring_bag, 14), uses it when you don't have the buff, then aa warp.
+-- v9.84: part of aa buy stockup too (nav.stock_empring = false: not).
 -- ===========================================================================
-N.EMP = {id = 28470, npc = 'Emporox', z = 291, x = -376, y = 221, buff = 618}
-N.EMP_BAGS = {0, 8, 10, 11, 12, 13, 14, 15, 16}
+N.EMP = {id = 28470, npc = 'Emporox', z = 291, x = -376, y = 221, buff = 618, beads = 500}
+N.EMP_BAGS = {0, 8, 10, 11, 12, 13, 14, 15, 16, 5, 6, 7}
 function N.emp_find()
     for _, bid in ipairs(N.EMP_BAGS) do
         local b = windower.ffxi.get_items(bid)
         if type(b) == 'table' then
             for slot, e in ipairs(b) do
-                if type(e) == 'table' and e.id == N.EMP.id then return bid, slot, e.status end
+                if type(e) == 'table' and e.id == N.EMP.id then return bid, slot, e.status, e.extdata end
             end
         end
     end
+end
+-- v9.84: 'need' (none, or 0 charges left), 'ok' or 'home' (in the Mog House), and its charges
+function N.emp_state()
+    local bid, _, _, x = N.emp_find()
+    if bid then
+        local c = type(x) == 'string' and x:byte(2) or nil
+        if c == 0 then return 'need', 0 end
+        return 'ok', c and c <= 3 and c or nil
+    end
+    for _, b in ipairs({1, 2, 4, 9}) do
+        local t = windower.ffxi.get_items(b)
+        if type(t) == 'table' then
+            for _, e in ipairs(t) do if type(e) == 'table' and e.id == N.EMP.id then return 'home' end end
+        end
+    end
+    return 'need'
+end
+function N.emp_text()
+    local st, c = N.emp_state()
+    return "Emporox's Ring " .. (st == 'home' and 'in the Mog House' or c and c .. '/3' or st == 'ok' and 'yes' or 'none')
+end
+-- v9.84: for a stock-up: a new ring is due and can be had without you; else false and why (nil: not due)
+function N.emp_due()
+    if opt('stock_empring') == false or N.emp_state() ~= 'need' then return false end
+    local L = N.learned and N.learned['itemget:291:Emporox:' .. N.EMP.id]
+    if type(L) ~= 'string' or L == '' then
+        return false, "no new Emporox's Ring yet: AA doesn't know Emporox's menu -- aa buy empring once and take the ring by hand, AA learns it."
+    end
+    if zone_id() ~= N.EMP.z then
+        local o = best_for(string.format('#n%d:%d:%d:%s', N.EMP.z, N.EMP.x, N.EMP.y, N.EMP.npc))
+        if not o or o.kind == 'none' then return false, "no new Emporox's Ring: no way to Reisenjima found." end
+    end
+    return true
 end
 function N.emp_near()
     for idx, name in pairs(windower.ffxi.get_mob_list() or {}) do
@@ -19032,60 +19080,95 @@ function N.route_dump(code, reply)
         if reply then reply(my_name() .. ': ' .. line) end
     end
 end
-function N.empring(ctx, reply)
+-- the ring you have: off, to your inventory, dropped (it's Rare -- one only); nil or what went wrong
+function N.emp_drop(reply)
+    local name = "Emporox's Ring"
+    local bid, slot = N.emp_find()
+    if not bid then return nil end
+    local eq = (windower.ffxi.get_items() or {}).equipment or {}
+    for sid, key in pairs({[13] = 'left_ring', [14] = 'right_ring'}) do
+        if eq[key] == slot and eq[key .. '_bag'] == bid then
+            windower.send_command('gs disable ' .. (sid == 13 and 'ring1' or 'ring2'))
+            windower.ffxi.set_equip(0, sid, 0)
+            coroutine.sleep(1.5)
+            windower.send_command('gs enable ' .. (sid == 13 and 'ring1' or 'ring2'))
+        end
+    end
+    if bid ~= 0 then
+        windower.ffxi.get_item(bid, slot, 1)
+        coroutine.sleep(1.5)
+        bid, slot = N.emp_find()
+    end
+    if bid ~= 0 then return 'could not take your ' .. name .. ' out of its bag -- nothing dropped.' end
+    reply(my_name() .. ': dropping your old ' .. name .. '.')
+    if windower.ffxi.drop_item then windower.ffxi.drop_item(slot, 1)
+    else packets.inject(packets.new('outgoing', 0x028, {['Count'] = 1, ['Bag'] = 0, ['Inventory Index'] = slot})) end
+    coroutine.sleep(2)
+    if N.emp_find() then return 'your old ' .. name .. ' would not drop -- stopped.' end
+end
+-- v9.84: stock = part of a stock-up (nobody at the keyboard): only with a learned menu, only for a ring
+-- that is missing or empty. The old ring is dropped at Emporox, not before the trip: a trip that fails
+-- costs nothing. Returns true when you went there.
+function N.empring(ctx, reply, stock)
     if N.EMPR then return reply(my_name() .. ': aa getempring is already running.') end
     N.EMPR = true
     local E = N.EMP
     local name = "Emporox's Ring"
-    local function done(msg) N.EMPR = nil; if msg then reply(my_name() .. ': ' .. msg) end end
-    -- 1. the ring you have: off, to your inventory, dropped (it's Rare -- one only)
-    local bid, slot, st = N.emp_find()
-    if bid then
-        local eq = (windower.ffxi.get_items() or {}).equipment or {}
-        for sid, key in pairs({[13] = 'left_ring', [14] = 'right_ring'}) do
-            if eq[key] == slot and eq[key .. '_bag'] == bid then
-                windower.send_command('gs disable ' .. (sid == 13 and 'ring1' or 'ring2'))
-                windower.ffxi.set_equip(0, sid, 0)
-                coroutine.sleep(1.5)
-                windower.send_command('gs enable ' .. (sid == 13 and 'ring1' or 'ring2'))
-            end
-        end
-        if bid ~= 0 then
-            windower.ffxi.get_item(bid, slot, 1)
-            coroutine.sleep(1.5)
-            bid, slot, st = N.emp_find()
-        end
-        if bid ~= 0 then return done('could not take your ' .. name .. ' out of its bag -- nothing dropped.') end
-        reply(my_name() .. ': dropping your old ' .. name .. '.')
-        if windower.ffxi.drop_item then windower.ffxi.drop_item(slot, 1)
-        else packets.inject(packets.new('outgoing', 0x028, {['Count'] = 1, ['Bag'] = 0, ['Inventory Index'] = slot})) end
-        coroutine.sleep(2)
-        if N.emp_find() then return done('your old ' .. name .. ' would not drop -- stopped.') end
-    end
+    local t_go, went = os.clock(), false
+    local function off() return N.WALK_ABORT ~= nil and N.WALK_ABORT >= t_go end
+    local function done(msg) N.EMPR = nil; if msg then reply(my_name() .. ': ' .. msg) end; return went end
+    -- 1. it costs 500 Escha Beads
+    local ok_c = pcall(AA_TRADE.cur_get)
+    local beads = ok_c and tonumber(AA_TRADE.CUR['Escha Beads']) or nil
+    if beads and beads < E.beads then return done(string.format('a new %s costs %d Escha Beads -- you have %d.', name, E.beads, beads)) end
     -- 2. to Emporox
     if not N.emp_near() then
         local q = string.format('#n%d:%d:%d:%s', E.z, E.x, E.y, E.npc)
-        N.route_dump(q, reply)   -- v8.26: what AA sees here (devices, ways, times)
+        if not stock then N.route_dump(q, reply) end   -- v8.26: what AA sees here (devices, ways, times)
         local o, label = best_for(q)
-        if not o then return done('no way to Emporox (Reisenjima) found.') end
+        if not o or o.kind == 'none' then return done('no way to Emporox (Reisenjima) found.') end
         reply(my_name() .. ': going to Emporox (Reisenjima) for a new ' .. name .. '.')
+        went = true
         run_option(o, ctx, label, q)
-        local t0 = os.clock()
-        while os.clock() - t0 < 1500 and not N.emp_near() do coroutine.sleep(2) end
-        if not N.emp_near() then return done('did not get to Emporox -- stopped.') end
+        local t0, idle = os.clock(), nil
+        while os.clock() - t0 < 1500 and not N.emp_near() do
+            coroutine.sleep(2)
+            if off() then return done('stopped -- your ' .. name .. ' was not touched.') end
+            if N.goal or N.armed or N.cur or N.pending or N.seek or N.MW or (N.RT and N.RT.run) then idle = nil
+            else idle = idle or os.clock() end
+            if idle and os.clock() - idle > 90 then break end
+        end
+        if not N.emp_near() then return done('did not get to Emporox -- stopped, your ' .. name .. ' was not touched.') end
     end
     coroutine.sleep(1)
-    -- 3. a new ring from his menu
+    -- 3. the old one goes, a new one from his menu
+    if stock and N.emp_state() ~= 'need' then return done('your ' .. name .. ' still has charges -- kept.') end
+    local why_not = N.emp_drop(reply)
+    if why_not then return done(why_not) end
     local L = N.learned and N.learned['itemget:291:Emporox:' .. E.id]
+    local by_hand = true
     if type(L) == 'string' and L ~= '' then
         local ok, why = N.item_get(E.npc, E.id, L)
-        if not ok then reply(my_name() .. ': ' .. tostring(why) .. ' -- take the ring from Emporox by hand (AA learns the answers again).') end
+        by_hand = not ok
+        if not ok then
+            if stock then return done(tostring(why) .. ' -- no new ' .. name .. '. aa buy empring and take it by hand once (AA learns the answers again).') end
+            reply(my_name() .. ': ' .. tostring(why) .. ' -- take the ring from Emporox by hand (AA learns the answers again).')
+        end
     else
         reply(my_name() .. ': at Emporox -- take the ' .. name .. ' from his menu by hand this once; AA learns it and does it itself from then on.')
     end
     local t1 = os.clock()
-    while os.clock() - t1 < 180 and EV.inv_count(E.id) == 0 do coroutine.sleep(1) end
-    bid, slot = N.emp_find()
+    while os.clock() - t1 < 180 and EV.inv_count(E.id) == 0 and not off() do coroutine.sleep(1) end
+    -- v9.84 (12-28 23:43 and 12-31 23:48: taken by hand, never learned): the learning looks at your
+    -- inventory 3 s after the menu closes, and the ring was in wardrobe 6 by then. It waits now.
+    if by_hand and EV.inv_count(E.id) > 0 then
+        local t3 = os.clock()
+        while os.clock() - t3 < 30 and N.KB.cap do coroutine.sleep(0.5) end
+        L = N.learned and N.learned['itemget:291:Emporox:' .. E.id]
+        reply(my_name() .. ': ' .. (type(L) == 'string' and L ~= '' and 'learned how to get the ' .. name .. ' -- AA takes it by itself from now on.'
+            or 'the menu answers for the ' .. name .. ' were not learned -- by hand again next time.'))
+    end
+    local bid, slot = N.emp_find()
     if not bid then return done('no ' .. name .. ' came -- stopped.') end
     -- 4. to wardrobe 6
     local to = tonumber(opt('empring_bag')) or 14
@@ -19115,10 +19198,12 @@ function N.empring(ctx, reply)
     else
         reply(my_name() .. ": Emporox's Gift is already on -- the new ring is kept for later.")
     end
-    -- 6. out
+    -- 6. out (a stock-up that still has shops to go to travels on from here)
     coroutine.sleep(1)
+    went = true
     done(nil)
-    windower.send_command('aa warp')
+    if stock ~= 'first' then windower.send_command('aa warp') end
+    return true
 end
 function aa_getempring_command(ctx, words, reply)
     coroutine.schedule(function() N.empring(ctx, reply) end, 0)

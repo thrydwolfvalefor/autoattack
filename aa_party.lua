@@ -1438,9 +1438,9 @@ local HELP = {
     'aa rest | mount [name] | dismount | pass | lot | pull [dir] | assist | ws on|off',
     'aa sneak | invis | sneak invis  (spell, else Spectral Jig, else Silent Oil / Prism Powder)',
     'aa warp | aa 299  (party: a Warp II mage warps everyone, else each uses its Warp Ring)',
-    'aa getempring | aa buy empring  (v8.23: drop your Emporox\'s Ring, get a new one from Emporox, wardrobe 6, use it, warp out)',
+    'aa getempring | aa buy empring  (v8.23, 500 Escha Beads: drop your Emporox\'s Ring, get a new one from Emporox, wardrobe 6, use it, warp out)',
     'aa nav <zone or place>  (v5.06: each AA warps there its own fastest way) | aa nav cancel',
-    'aa buy <item> [qty] | aa buy pots [n] | aa buy stockup | aa buy list [text] | aa buy scan  (v5.45: Curio Vendor / Green Thumb Moogle; v5.61: Asrahd; v6.08: pots)',
+    'aa buy <item> [qty] | aa buy pots [n] | aa buy stockup (or aa stockup) | aa buy list [text] | aa buy scan  (v5.45: Curio Vendor / Green Thumb Moogle; v5.61: Asrahd; v6.08: pots)',
     'aa con <console command>  (v6.79: /t <name> aa con <cmd> or /t <name> /con <cmd> runs it on their client; /p aa con <cmd> on every party member; //x = console, /x = game command)',
     'aa find <item> [all]  (v6.73: every character on this PC; /t <name> aa find <item> asks their PC; /p aa find <item>: each member for themselves)',
     "aa trade seals | crests (every seal + crest, stored with Shami) | rems (Rem's Tales to Monisette) | trade list | trade swap <from> <to> [n] | trade rate 2|3|auto  (v5.49)",
@@ -2984,9 +2984,9 @@ handle_command = function(ctx, text)
         else
             reply(ctx, my_name() .. ': aa nav is not loaded (nav.lua missing -- "aa update force").')
         end
-    elseif c == 'buy' then   -- v5.45: nav.lua (Curio Vendor / Green Thumb Moogles)
+    elseif c == 'buy' or c == 'stockup' or c == 'topoff' then   -- v5.45: nav.lua (Curio Vendor / Green Thumb Moogles); v9.84: aa stockup
         local words = {}
-        for i = 2, #raw do words[#words + 1] = raw[i] end
+        for i = (c == 'buy' and 2 or 1), #raw do words[#words + 1] = raw[i] end
         if aa_buy_command then
             aa_buy_command(ctx, words, function(t)
                 if ctx.src == 'party' then windower.add_to_chat(207, '[AA] ' .. t) else reply(ctx, t) end
