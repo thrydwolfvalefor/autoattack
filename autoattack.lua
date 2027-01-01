@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.14'
+_addon.version  = '10.15'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19355,6 +19355,13 @@ v10.14 - Out of the cutscene and on (Mark, 01-01 15:57: "recognize it's a cutsce
         move on to other locations"): a cutscene door's event is ended at once (0x05B, as aa nav unstick does;
         v10.13 waited 45s of Zuber's talk), the survey leaves the places behind it (12y), and the survey's wall
         blocks work (v10.12 took the mesh before it was loaded: none were made).
+v10.15 - The survey learns its walls (Mark, 01-01 16:10: "run into the same walls over and over ... instead of like
+        dynamically learning that there's a wall there and moving on to a different section or a different angle
+        or a different door"): the way's blocks never counted when you stood in one of the blocked polygons --
+        ALL were dropped, and the survey's wall 2.5y ahead always took in yours (68 walls "gone round", the same
+        way each time). Now only your own polygon is left out (nav_mesh.lua), the wall goes 3.5y ahead / 2y round,
+        a third stall at the same spot leaves that place at once, the places near where one failed go after the
+        rest of the zone, and the places behind a known cutscene door (12y) are left from the start.
 ]]
 
 

@@ -391,7 +391,14 @@ local function path1(nav, g, a, b)
             end
             M.BSET, M.BSET_KEY = bset, key
         end
-        if bset[ps] then bset = nil end   -- you stand in it: no block (the way out is through it)
+        -- you stand in one: that polygon is left out of the blocks (the way out is through it). v10.15 (Mark, 01-01
+        -- 16:10, "run into the same walls over and over"): before, standing in ANY blocked polygon dropped ALL the
+        -- blocks -- the survey's wall 2.5y ahead always took in your own polygon, so no block ever counted
+        if bset[ps] then
+            local b2 = {}
+            for id in pairs(bset) do if id ~= ps then b2[id] = true end end
+            bset = next(b2) and b2 or nil
+        end
     end
     M.ACTIVE_BLOCKS = bset and BL or nil
     nav.BLOCK = bset

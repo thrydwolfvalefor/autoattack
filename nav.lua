@@ -4849,6 +4849,7 @@ function N.walk_goal(name, get, near, tmax, each)
                 if tries > 4 then return done(false) end
                 windower.ffxi.run(false)
                 if N.WALK_STALL then pcall(N.WALK_STALL, m, q, g, tries) end   -- v10.11: the survey's "try another way"
+                if N.WALK_GIVEUP then N.WALK_GIVEUP = nil; return done(false) end   -- v10.15: the survey says: no way on
                 if not (N.door_open_near and N.door_open_near(5)) and tries > 1 then aa_trail_back(3, 'walk to ' .. tostring(name)) end
                 ask, best, bt = true, math.huge, os.clock()
             else
@@ -19278,12 +19279,39 @@ function N.survey_run(ctx, reply, zq)
         local d = math.sqrt(dx * dx + dy * dy)
         if d < 0.5 then dx, dy, d = g.x - m.x, g.y - m.y, math.sqrt((g.x - m.x) ^ 2 + (g.y - m.y) ^ 2) end
         if d < 0.5 then return end
-        local bx, by = m.x + dx / d * 2.5, m.y + dy / d * 2.5
-        MM.block(z, bx, by, m.z, 2.5, 1800)
+        -- v10.15: 3.5y ahead, 2y round (clear of where you stand); the same stall spot a third time: given up on
+        -- this place (a new way every stall, or on)
+        local bx, by = m.x + dx / d * 3.5, m.y + dy / d * 3.5
+        MM.block(z, bx, by, m.z, 2, 1800)
         S.blocks[#S.blocks + 1] = {x = bx, y = by}
-        dbg(string.format('survey: wall at (%.0f, %.0f) -- kept out of the way for this survey; another way next.', bx, by))
+        local same = 0
+        for _, s in ipairs(S.stalls) do if (s.x - m.x) ^ 2 + (s.y - m.y) ^ 2 < 2.25 then same = same + 1 end end
+        S.stalls[#S.stalls + 1] = {x = m.x, y = m.y}
+        S.last_stall = {x = m.x, y = m.y}
+        if same >= 2 then
+            N.WALK_GIVEUP = true
+            dbg(string.format('survey: stalled at (%.0f, %.0f) a third time -- this place is left; on to another part.', m.x, m.y))
+        else
+            dbg(string.format('survey: wall at (%.0f, %.0f) -- kept out of the way for this survey; another way next.', bx, by))
+        end
+    end
+    S.badspots = {}
+    -- v10.15: known cutscene doors -- the places right behind them (12y) are left out from the start
+    local evd = {}
+    for k in pairs(N.learned or {}) do
+        local ex, ey = type(k) == 'string' and k:match('^evdoor:' .. z .. ':.-:(%-?%d+),(%-?%d+)$')
+        if ex then evd[#evd + 1] = {x = tonumber(ex), y = tonumber(ey)} end
     end
     S.skip = {}
+    for i = #L, 1, -1 do
+        for _, e in ipairs(evd) do
+            if (L[i].x - e.x) ^ 2 + (L[i].y - e.y) ^ 2 <= 144 then
+                L[i].why = L[i].why .. ' [skipped: behind a cutscene door]'
+                S.skip[#S.skip + 1] = table.remove(L, i)
+                break
+            end
+        end
+    end
     while #L > 0 and done < max and not stopped() and zone_id() == z do
         local p = windower.ffxi.get_player()
         if p and p.status == 1 then   -- fighting: wait, then on
@@ -19296,11 +19324,15 @@ function N.survey_run(ctx, reply, zq)
         for i, q in ipairs(L) do
             local d = math.sqrt((q.x - me.x) ^ 2 + (q.y - me.y) ^ 2)
             if q.z and me.z and math.abs(q.z - me.z) >= 4 then d = d + 40 end   -- v10.12: your floor first
+            for _, b in ipairs(S.badspots) do   -- v10.15: another part of the zone before the one where it failed
+                if (q.x - b.x) ^ 2 + (q.y - b.y) ^ 2 < 225 then d = d + 30 end
+            end
             if not bd or d < bd then bi, bd = i, d end
         end
         local q = table.remove(L, bi)
         done = done + 1
         N.WALK_FLOOR = nil
+        S.stalls, S.last_stall = {}, nil
         local tw0 = os.clock()
         local ok = N.walk_goal('survey: ' .. q.why, function() return {x = q.x, y = q.y, z = q.z} end, 4, tonumber(opt('survey_time')) or 90)
         if stopped() then break end
@@ -19320,6 +19352,7 @@ function N.survey_run(ctx, reply, zq)
         if ok or d2 <= 6 and dz2 < 4 then S.ok[#S.ok + 1] = q
         else
             q.left = d2
+            S.badspots[#S.badspots + 1] = S.last_stall or {x = q.x, y = q.y}   -- v10.15
             if dz2 >= 4 then q.why = string.format('%s [another floor, %.0fy of height apart]', q.why, dz2) end
             for i = #L, 1, -1 do   -- v10.12: the places behind the same wall / on the same unreached floor
                 local o = L[i]
@@ -19336,7 +19369,7 @@ function N.survey_run(ctx, reply, zq)
         if done % 10 == 0 then reply(string.format('%s: survey -- %d done (%d reached, %d not).', my_name(), done, #S.ok, #S.bad)) end
     end
     S.on = false
-    N.WALK_STALL = nil
+    N.WALK_STALL, N.WALK_GIVEUP = nil, nil
     local MM = N.MESH_M
     if MM and MM.unblock then for _, b in ipairs(S.blocks) do MM.unblock(z, b.x, b.y) end end   -- v10.12
     pcall(N.trl_save, true)
