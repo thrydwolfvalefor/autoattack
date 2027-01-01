@@ -19105,7 +19105,10 @@ end
 function N.trl_tick()
     if opt('trails') == false then return end
     local now = os.clock()
-    if now - (N.TRL_TT or 0) < 1.5 then return end
+    -- v10.18 (Mark, 01-01 16:26: "if I just run around with my controller, it will do the same thing"): yes --
+    -- every step you take is kept, by hand or by AA. A look every 0.5s (was 1.5s): running (about 5y/s) went
+    -- 7-8y between looks, past the 6y of a walked link -- the cells came but not the links between them
+    if now - (N.TRL_TT or 0) < 0.5 then return end
     N.TRL_TT = now
     local me = windower.ffxi.get_mob_by_target('me')
     if not (me and me.x and me.z) then return end

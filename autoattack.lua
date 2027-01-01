@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.17'
+_addon.version  = '10.18'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19371,6 +19371,10 @@ v10.17 - Survey: on from where the last one left off (Mark, 01-01 16:22: "Is it 
         reports) reached -- "aa nav survey <zone> all" walks them all again. Its own walls no longer pen you in
         (16:20-16:22: walls all round (-37, 9) made 10 places in a row "no way through", Home Point #3 too): 4
         within 8y are cleared, you go back 8y along your trail, and the place that failed then gets a second go.
+v10.18 - Trails when you run by hand (Mark, 01-01 16:26: "if I just run around with my controller, it will do the
+        same thing regarding capturing the walkable points, right?"): it does (AA or you, every step), and now
+        better: where you are is looked at every 0.5s (was 1.5s) -- running went 7-8y between looks, past the
+        6y of a walked link, so the ground came in without the links the trail ways follow.
 ]]
 
 
