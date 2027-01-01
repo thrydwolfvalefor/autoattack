@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.19'
+_addon.version  = '10.20'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19381,6 +19381,11 @@ v10.19 - One-way ground (Mark, 01-01 16:28: "does it understand 'one way' areas 
         off only down; drops of up to 12y in a look count. The trail ways follow them one way. The old links
         (both ways) still go both ways, except between cells 3y+ of height apart: only down. The release merge
         adds up the "d" lines too.
+v10.20 - Drops of any height (Mark, 01-01 16:37: "is 12 yalms the right height to count as a one way drop off? ...
+        in Tahrongi and Abyssea Tahrongi ... there are many many drop offs"): v10.19 kept drops of up to 12y in
+        a half second -- a high cliff falls farther than that and was lost. Now any drop (1.5y+ down, up to 80y)
+        is a one-way link, also a straight drop with no step forward; each one over 3y is in the log
+        ("trails: dropped Ny at ..."), so a test run can be checked.
 ]]
 
 

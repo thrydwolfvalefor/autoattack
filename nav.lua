@@ -19133,7 +19133,16 @@ function N.trl_tick()
     if L and L.zone == T.z then
         local d = math.sqrt((me.x - L.x) ^ 2 + (me.y - L.y) ^ 2)
         -- v10.19: a drop off a ledge (down -- z grows -- up to 12y in a look) counts too; its link is one way
-        if d >= 1 and d <= 14 and (math.abs(me.z - L.z) <= 6 or me.z > L.z and me.z - L.z <= 12) then   -- walked / ran / mounted / dropped (no warp)
+        -- v10.20 (Mark, 01-01 16:37: "is 12 yalms the right height ... Tahrongi ... many many drop offs"): a drop of
+        -- any height counts (down, 1.5y+ of height: also while still standing still at the foot), up to 80y; a
+        -- jump up of more than 6y in a look stays out (a lift or a warp, not walking)
+        local dz = me.z - L.z
+        local drop = dz >= 1.5 and dz <= 80 and d <= 14
+        if drop and dz > 3 then
+            T.drops = (T.drops or 0) + 1
+            dbg(string.format('trails: dropped %.0fy at (%.0f, %.0f) -> (%.0f, %.0f) -- kept as one way (down).', dz, L.x, L.y, me.x, me.y))
+        end
+        if (d >= 1 or drop) and d <= 14 and (math.abs(dz) <= 6 or drop) then   -- walked / ran / mounted / dropped (no warp)
             local c = T.g[k]
             if not c then c = {n = 0, x = me.x, y = me.y, z = me.z}; T.g[k] = c; T.n = T.n + 1 end
             local w = math.min(c.n, 50)   -- the average keeps moving a little with new walks
