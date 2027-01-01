@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.02'
+_addon.version  = '10.03'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -4629,6 +4629,7 @@ local function mv_stuck(me, m, d, why)
         end
         mv.pts[#mv.pts + 1] = {x = me.x, y = me.y, side = mv.side, level = 1}
         if #mv.pts > 12 then table.remove(mv.pts, 1) end
+        if aa_trail_bad then pcall(aa_trail_bad, me.x, me.y) end   -- v10.03: a stall spot (trails)
         if again then
             debug_msg(string.format('MOVE-STUCK (%s) %d/%d at (%.1f, %.1f, z %.1f), %.1fy from %s -- wedged: back along the way you came, then the way again.',
                 why, mv.stucks, MOVE_GIVEUP_STUCKS, me.x, me.y, me.z or 0, d, tostring(m.name)))
@@ -19284,6 +19285,13 @@ v10.02 - Abyssea: visitant status topped up on the way in (Mark, 01-01 14:25: "w
         20 min) and a Surveyor trip would have come mid-farm. Coming into the zone with under nav.aby_vis_entry
         (60 min) stored, the Surveyor now sets 120 min (2 traverser stones) right away -- the Trusts are called
         after it (v9.93); 60 min or more stored: used alone. With the status already on: 20 min, as before.
+v10.03 - Trails: the ground you really walk (Mark, 01-01 14:29: "GOOD points you CAN walk to are all stored in some
+        file and as more are learned, smoother navigation can be made based on those"; phase 1): every 1.5 s
+        while moving, the 3y cell you stand in counts as good ground; each stall (MOVE-STUCK / unstick) marks
+        its cell bad. Kept per character and zone as trails_<char>_<zone>.txt in data/sync (plain text, sent
+        to #aa-learnings with the other learning; Bridge needs "trails_" in its list). aa nav trails: this
+        zone's good / bad cells and the 5 worst stall spots. Phase 2: the mesh way uses them. nav.trails =
+        false: off.
 ]]
 
 

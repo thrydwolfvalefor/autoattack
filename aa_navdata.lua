@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.02 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1210 + 0), aa_navdata.lua (1210 + 0), nav_learned.lua (894), other PCs (14), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.03 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1215 + 0), aa_navdata.lua (1215 + 0), nav_learned.lua (896), other PCs (10), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.02",
+version = "10.03",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -768,10 +768,10 @@ learned = {
     ["resppos:17318262"] = "-87,138",
     ["resppos:17596624"] = "167,20",
     ["resppos:17596626"] = "184,19",
-    ["resppos:17658062"] = "173,-209",
+    ["resppos:17658062"] = "161,-221",
     ["resppos:17658063"] = "169,-199",
-    ["resppos:17658064"] = "187,-211",
-    ["resppos:17658065"] = "193,-210",
+    ["resppos:17658064"] = "193,-209",
+    ["resppos:17658065"] = "162,-223",
     ["resppos:17658066"] = "177,-279",
     ["resppos:17658067"] = "162,-249",
     ["resppos:17658068"] = "174,-258",
@@ -817,7 +817,7 @@ learned = {
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
     ["rpwk:Blazing Eruca"] = "Sunburst",
     ["rpwk:Cep-Kamuy"] = "Seraph Strike",
-    ["rpwk:Granite Borer"] = "Raiden Thrust",
+    ["rpwk:Granite Borer"] = "Earth Crusher",
     ["rpwk:Heqet"] = "Seraph Blade",
     ["rpwk:Ironclad Sunderer"] = "Seraph Blade",
     ["rpwk:Kur"] = "Red Lotus Blade",
@@ -858,6 +858,7 @@ learned = {
     ["wedge:215:169,-103"] = 3,
     ["wedge:215:170,-95"] = 1,
     ["wedge:215:176,-237"] = 1,
+    ["wedge:215:182,-115"] = 1,
     ["wedge:215:183,-269"] = 3,
     ["wedge:215:191,-69"] = 3,
     ["wedge:215:191,-78"] = 3,
@@ -891,6 +892,7 @@ learned = {
     ["wedge:215:417,-190"] = 1,
     ["wedge:215:420,-227"] = 3,
     ["wedge:215:420,-242"] = 1,
+    ["wedge:215:427,-191"] = 1,
     ["wedge:215:428,-178"] = 1,
     ["wedge:215:432,-182"] = 1,
     ["wedge:215:436,-194"] = 1,

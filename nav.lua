@@ -4250,6 +4250,7 @@ end)
 -- ctx = {src = 'local' | 'party' | 'tell', sender}; reply(text) answers the sender
 function aa_nav_command(ctx, words, reply)
     if opt('enabled') == false then return reply(my_name() .. ': nav is off (nav.enabled = false).') end
+    if tostring(words and words[1] or ''):lower() == 'trails' then return reply(my_name() .. ': ' .. N.trl_report()) end   -- v10.03
     if tostring(words and words[1] or ''):lower() == 'unstick' then   -- v8.53: aa nav unstick
         N.menu_release_last('aa nav unstick')
         -- v9.55 (12-31 02:07-02:12, Reisenjima: stuck in an event by Shiftrix after a reload -- every
@@ -18882,7 +18883,107 @@ function N.wedge_near(p, r)
     end
     return best
 end
+-- ===========================================================================
+-- v10.03 (Mark, 01-01 14:29: "we need a process that as new navigations are tried out and fixes for stuck...
+-- that iterations are made to streamline and smooth out the navigation based on the walking points found... so
+-- maybe GOOD points you CAN walk to are all stored in some file and as more are learned, smoother navigation
+-- can be made based on those"; 14:48 "Yes" to phase 1): TRAILS -- the ground you really walked.
+--   * every 1.5 s, moving 1-14y since the last sample in the same zone: the 3y cell you stand in +1
+--     (good ground); a stall (MOVE-STUCK / an unstick): its cell's "bad" +1
+--   * per character and zone, in the sync folder: trails_<char>_<zone>.txt -- plain text lines
+--     "g <cx> <cy> <n>" / "b <cx> <cy> <n>" (data only, never run); read on entering the zone, written every
+--     2 min when changed; the Bridge bot takes it to #aa-learnings with the other learning
+--   * aa nav trails: this zone's cells, bad cells, the 5 worst stall spots
+-- Phase 2 (next): the mesh way prefers good cells and keeps off bad ones. nav.trails = false: off
+-- ===========================================================================
+N.TRL = N.TRL or {z = nil, g = {}, b = {}, dirty = false, t = 0, n = 0}
+function N.trl_file(z) return N.sync_dir() .. 'trails_' .. tostring(my_name()):gsub('[^%w]', '') .. '_' .. tostring(z) .. '.txt' end
+function N.trl_load(z)
+    local T = {z = z, g = {}, b = {}, dirty = false, t = os.clock(), n = 0, saved = os.clock()}
+    local fh = io.open(N.trl_file(z), 'r')
+    if fh then
+        for l in fh:lines() do
+            local k, x, y, c = l:match('^([gb]) (%-?%d+) (%-?%d+) (%d+)$')
+            if k then
+                local key = x .. ',' .. y
+                if k == 'g' then T.g[key] = tonumber(c); T.n = T.n + 1 else T.b[key] = tonumber(c) end
+            end
+        end
+        fh:close()
+    end
+    N.TRL = T
+    return T
+end
+function N.trl_save(force)
+    local T = N.TRL
+    if not (T and T.z and T.dirty) then return end
+    if not force and os.clock() - (T.saved or 0) < 120 then return end
+    local out = {}
+    for k, c in pairs(T.g) do local x, y = k:match('^(%-?%d+),(%-?%d+)$'); out[#out + 1] = 'g ' .. x .. ' ' .. y .. ' ' .. c end
+    for k, c in pairs(T.b) do local x, y = k:match('^(%-?%d+),(%-?%d+)$'); out[#out + 1] = 'b ' .. x .. ' ' .. y .. ' ' .. c end
+    local fh = io.open(N.trl_file(T.z), 'w')
+    if fh then fh:write(table.concat(out, '\n') .. '\n'); fh:close() end
+    T.dirty, T.saved = false, os.clock()
+end
+function N.trl_key(x, y) return math.floor(x / 3) .. ',' .. math.floor(y / 3) end
+function N.trl_zone()
+    local z = zone_id()
+    if not z or z == 0 then return nil end
+    local T = N.TRL
+    if T.z ~= z then
+        if T.z then N.trl_save(true) end
+        T = N.trl_load(z)
+    end
+    return T
+end
+function aa_trail_bad(x, y)
+    if opt('trails') == false or not x then return end
+    local T = N.trl_zone()
+    if not T then return end
+    local k = N.trl_key(x, y)
+    T.b[k] = math.min(999, (T.b[k] or 0) + 1)
+    T.dirty = true
+end
+function N.trl_tick()
+    if opt('trails') == false then return end
+    local now = os.clock()
+    if now - (N.TRL_TT or 0) < 1.5 then return end
+    N.TRL_TT = now
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x) then return end
+    local T = N.trl_zone()
+    if not T then return end
+    local L = N.TRL_LAST
+    N.TRL_LAST = {x = me.x, y = me.y, z = T.z}
+    if L and L.z == T.z then
+        local d = math.sqrt((me.x - L.x) ^ 2 + (me.y - L.y) ^ 2)
+        if d >= 1 and d <= 14 then   -- walked / ran / mounted (no warp, no slide)
+            local k = N.trl_key(me.x, me.y)
+            if not T.g[k] then T.n = T.n + 1 end
+            T.g[k] = math.min(9999, (T.g[k] or 0) + 1)
+            T.dirty = true
+        end
+    end
+    N.trl_save(false)
+end
+windower.register_event('prerender', function() if N.trl_tick then pcall(N.trl_tick) end end)
+windower.register_event('unload', function() pcall(N.trl_save, true) end)
+function N.trl_report()
+    local T = N.trl_zone()
+    if not T then return 'trails: no zone.' end
+    local nb, worst = 0, {}
+    for k, c in pairs(T.b) do nb = nb + 1; worst[#worst + 1] = {k = k, c = c} end
+    table.sort(worst, function(a, b) return a.c > b.c end)
+    local w = {}
+    for i = 1, math.min(5, #worst) do
+        local x, y = worst[i].k:match('^(%-?%d+),(%-?%d+)$')
+        w[#w + 1] = string.format('(%d, %d) x%d', tonumber(x) * 3 + 1, tonumber(y) * 3 + 1, worst[i].c)
+    end
+    return string.format('trails in %s: %d cells of good ground walked (3y each), %d cells with stalls%s. File: %s',
+        'zone ' .. tostring(T.z), T.n, nb, #w > 0 and (' -- worst: ' .. table.concat(w, ', ')) or '', N.trl_file(T.z))
+end
 function N.wedge_note(x, y, why)
+    if aa_trail_bad then pcall(aa_trail_bad, x, y) end   -- v10.03: a stall spot
     if not N.learned then return end
     local now = os.clock()
     if N.WEDGE_LAST and (N.WEDGE_LAST.x - x) ^ 2 + (N.WEDGE_LAST.y - y) ^ 2 < 9 and now - N.WEDGE_LAST.t < 8 then return end
