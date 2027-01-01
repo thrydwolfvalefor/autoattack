@@ -19115,13 +19115,10 @@ function N.emp_text()
     local st, c = N.emp_state()
     return "Emporox's Ring " .. (st == 'home' and 'in the Mog House' or c and c .. '/3' or st == 'ok' and 'yes' or 'none')
 end
--- v9.84: for a stock-up: a new ring is due and can be had without you; else false and why (nil: not due)
+-- v9.84: for a stock-up: a new ring is due; else false and why (nil: not due). v9.92: also while AA doesn't
+-- know Emporox's menu: it goes there, and waits 3 min for you to take the ring by hand (that teaches it)
 function N.emp_due()
     if opt('stock_empring') == false or N.emp_state() ~= 'need' then return false end
-    local L = N.learned and N.learned['itemget:291:Emporox:' .. N.EMP.id]
-    if type(L) ~= 'string' or L == '' then
-        return false, "no new Emporox's Ring yet: AA doesn't know Emporox's menu -- aa buy empring once and take the ring by hand, AA learns it."
-    end
     if zone_id() ~= N.EMP.z then
         local o = best_for(string.format('#n%d:%d:%d:%s', N.EMP.z, N.EMP.x, N.EMP.y, N.EMP.npc))
         if not o or o.kind == 'none' then return false, "no new Emporox's Ring: no way to Reisenjima found." end
@@ -19226,8 +19223,8 @@ function N.emp_drop(reply)
     coroutine.sleep(2)
     if N.emp_find() then return 'your old ' .. name .. ' would not drop -- stopped.' end
 end
--- v9.84: stock = part of a stock-up (nobody at the keyboard): only with a learned menu, only for a ring
--- that is missing or empty. The old ring is dropped at Emporox, not before the trip: a trip that fails
+-- v9.84: stock = part of a stock-up (maybe nobody at the keyboard): only for a ring that is missing or
+-- empty. The old ring is dropped at Emporox, not before the trip: a trip that fails
 -- costs nothing. Returns true when you went there.
 function N.empring(ctx, reply, stock)
     if N.EMPR then return reply(my_name() .. ': aa getempring is already running.') end
@@ -19271,7 +19268,6 @@ function N.empring(ctx, reply, stock)
         local ok, why = N.item_get(E.npc, E.id, L)
         by_hand = not ok
         if not ok then
-            if stock then return done(tostring(why) .. ' -- no new ' .. name .. '. aa buy empring and take it by hand once (AA learns the answers again).') end
             reply(my_name() .. ': ' .. tostring(why) .. ' -- take the ring from Emporox by hand (AA learns the answers again).')
         end
     else
@@ -19289,7 +19285,11 @@ function N.empring(ctx, reply, stock)
             or 'the menu answers for the ' .. name .. ' were not learned -- by hand again next time.'))
     end
     local bid, slot = N.emp_find()
-    if not bid then return done('no ' .. name .. ' came -- stopped.') end
+    if not bid then
+        done('no ' .. name .. ' came' .. (by_hand and ' -- it has to be taken by hand once, so that AA learns the menu: press Stock Up again when you are at the keyboard.' or ' -- stopped.'))
+        if stock == 'last' and not off() then windower.send_command('aa warp') end   -- v9.92: not left standing there
+        return went
+    end
     -- 4. to wardrobe 6
     local to = tonumber(opt('empring_bag')) or 14
     if bid == 0 then

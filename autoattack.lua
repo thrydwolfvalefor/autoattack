@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.91'
+_addon.version  = '9.92'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19216,6 +19216,10 @@ v9.91 - Horst: your pick is kept (Mark, 01-01 03:59: "I just used horst an hour 
         Maw zone AA didn't know led to Attohwa (added in v9.86), so the answers weren't kept. The pick AA asks
         for ("pick <place> in Horst's menu by hand once") is now kept for that place whatever zone it lands
         in. Pick Attohwa by hand once more -- after that AA does it.
+v9.92 - Stock Up goes for the Emporox's Ring also while his menu isn't known (Mark, 01-01 04:07: "please make
+        sure getting an emporox ring is included in Stock UP"): v9.84 skipped it then. Now AA goes to
+        Emporox, asks you to take the ring by hand and learns the menu from that; nobody there within
+        3 min: it says so and warps out.
 ]]
 
 
