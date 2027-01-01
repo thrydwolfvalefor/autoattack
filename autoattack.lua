@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.96'
+_addon.version  = '9.97'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19247,6 +19247,9 @@ v9.96 - Dark Miasma: 3 tries when it takes them (Mark, 01-01 11:25: "if the coun
         again, up to 3; not taken, or 3 used: no more to it (30 min) and the mesh way goes round it (v9.95).
         tools/learn_summary.py: what the other PCs' learning holds, and at each release what it added
         (realeases/learned vX.txt).
+v9.97 - Stock Up / aa buy empring: no Sneak / Invisible in Reisenjima near the entrance and near Emporox
+        (Mark, 01-01 11:34: "we don't need stealth in resein if we just stay at the entrance area").
+        Within 60y of either; a longer walk there still uses them.
 ]]
 
 

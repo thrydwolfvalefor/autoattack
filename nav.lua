@@ -9687,6 +9687,7 @@ function N.st_check(S, ahead, skip)
     S.next = now + 1
     local me = windower.ffxi.get_mob_by_target('me')
     if not (me and me.x) then return nil end
+    if N.emp_quiet and N.emp_quiet(me) then return nil end   -- v9.97
     local last = ahead and ahead[#ahead] or me
     local mode, why, tru, info = N.stealth_need(last.x, last.y, ahead, skip, tonumber(opt('stealth_radius')) or 22)
     if tru and #tru > 0 then
@@ -19248,6 +19249,16 @@ function N.emp_state()
     end
     return 'need'
 end
+-- v9.97 (Mark, 01-01 11:34: "for Stock UP, we don't need stealth in resein if we just stay at the
+-- entrance area"): on the way to Emporox no Sneak / Invisible within 60y of where you came into
+-- Reisenjima or within 60y of him. A longer walk (his Ingress not unlocked) still puts them on.
+function N.emp_quiet(me)
+    local E = N.EMP
+    if not N.EMPR or zone_id() ~= E.z then return false end
+    if N.EMP_AT == nil then N.EMP_AT = {x = me.x, y = me.y} end   -- just came in (false: was here already)
+    local A = N.EMP_AT
+    return (me.x - E.x) ^ 2 + (me.y - E.y) ^ 2 < 3600 or (A and (me.x - A.x) ^ 2 + (me.y - A.y) ^ 2 < 3600) or false
+end
 function N.emp_text()
     local st, c = N.emp_state()
     return "Emporox's Ring " .. (st == 'home' and 'in the Mog House' or c and c .. '/3' or st == 'ok' and 'yes' or 'none')
@@ -19366,6 +19377,8 @@ end
 function N.empring(ctx, reply, stock)
     if N.EMPR then return reply(my_name() .. ': aa getempring is already running.') end
     N.EMPR = true
+    N.EMP_AT = nil
+    if zone_id() == N.EMP.z then N.EMP_AT = false end   -- v9.97: not at the entrance
     local E = N.EMP
     local name = "Emporox's Ring"
     local t_go, went = os.clock(), false
