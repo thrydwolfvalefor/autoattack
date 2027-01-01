@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.86'
+_addon.version  = '9.87'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19183,6 +19183,13 @@ v9.86 - aa farm: partial names and every Abyssea Maw (Mark, 01-01 02:56):
           so Attohwa (Buburimu Peninsula) went by a Survival Guide -- now also Jugner Forest (Vunkerl),
           Buburimu (Attohwa), Valkurm Dunes (Misareaux), South Gustaberg (Altepa), North Gustaberg
           (Grauberg), Xarcabard (Uleguerand).
+v9.87 - Visitant status: no stone on top of stored time (Mark, 01-01 03:03: "why is it getting visitant status
+        to 51, then extending to 72.. I thought extensions were 60 minutes?"): the Conflux Surveyor SETS the
+        status -- 1 stone = 72 min, 2 stones = 120 min, whatever was left (every visit in your chat log) --
+        so 51 stored + 1 stone = 72: the stone was worth 21 min. Now the stored time is used by itself while
+        it is over 20 min (nav.aby_vis_min + 5); stones go in when the status is down to that (the top-up at
+        15 min left, 2 stones -> 120). The "visitant status: N min" line reads the status the game set
+        (it said 111 min at 03:02 -- the game had set 72).
 ]]
 
 

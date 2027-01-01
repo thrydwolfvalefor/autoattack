@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.86 -- built by make_release.py
--- from: GitHub aa_navdata.lua (803 + 0), aa_navdata.lua (803 + 0), nav_learned.lua (608), other PCs (46), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.87 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (833 + 0), aa_navdata.lua (833 + 0), nav_learned.lua (615), other PCs (26), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.86",
+version = "9.87",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -19,6 +19,7 @@ learned = {
     ["absorb:Rani:Interference"] = true,
     ["absorb:Rani:Malign Invocation"] = true,
     ["abyssea:enter:117"] = 45,
+    ["abyssea:enter:118"] = 215,
     ["aggro:102:Chesma"] = "2026-12-28",
     ["aggro:102:Tammuz"] = "2026-12-28",
     ["aggro:108:Chesma"] = "2026-12-28",
@@ -44,6 +45,7 @@ learned = {
     ["aggro:137:Tikbalang"] = "2026-12-28",
     ["aggro:190:Locus Dire Bat"] = "2026-12-31",
     ["aggro:190:Locus Hati"] = "2026-12-31",
+    ["aggro:215:Gullycampa"] = "2027-01-01",
     ["aggro:215:Hannequet"] = "2026-12-30",
     ["aggro:216:Ancient Orobon"] = "2026-12-28",
     ["aggro:216:Athamas"] = "2026-12-30",
@@ -741,6 +743,11 @@ learned = {
     ["wedge:45:73,271"] = 1,
     ["wedge:45:9,-633"] = 1,
     ["wedge:45:95,245"] = 1,
+    ["wl:215:-145,-180:440,-195"] = "1292",
+    ["wl:215:0,150:440,-195"] = "-1",
+    ["wl:215:260,-20:440,-195"] = "468",
+    ["wl:215:380,-140:440,-195"] = "279",
+    ["wl:215:465,80:440,-195"] = "573",
     ["wl:45:-100,390:125,235"] = "297",
     ["wl:45:-110,395:370,-435"] = "1190",
     ["wl:45:-115,390:125,235"] = "310",

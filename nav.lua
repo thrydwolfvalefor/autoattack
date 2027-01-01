@@ -12568,7 +12568,15 @@ function N.aby_visitant(PF, top)
         end
     end
     local held, per = P[4] or 0, ((P[6] or 0) ~= 0) and 3600 or 1800
-    local want = (cur <= 0 and 7200) or (cur <= 3600 and 3600) or 0
+    -- v9.87 (Mark, 01-01 03:03: "why is it getting visitant status to 51, then extending to 72.. I thought
+    -- extensions were 60 minutes?"): the Surveyor SETS the status, it doesn't add -- your chat log, every
+    -- visit since 12-29: stored 4 / 14 / 20 / 25 / 31 / 36 / 51 / 55 / 59 min + 1 stone -> "set to 72
+    -- minutes", 2 stones -> "set to 120 minutes". Stored time reused and then a stone on top threw the
+    -- stored time away (51 min + 1 stone = 72, the stone worth 21 min). Now: stored time is used alone
+    -- while it is more than nav.aby_vis_min + 5 (20 min); stones go in only when the status is that low
+    -- (the top-up before then: pf_vis_low at 15 min), where a stone is worth nearly all of its hour
+    local low = ((tonumber(opt('aby_vis_min')) or 15) + 5) * 60
+    local want = (cur <= 0 and 7200) or (cur <= low and (7200 - cur)) or 0
     if top then want = math.max(0, 7200 - cur) end   -- v8.29: topping up for another loop: as far as 120 min
     local stones = math.min(math.ceil(want / per), held)
     if want > 0 and stones * per < want then
@@ -12646,8 +12654,14 @@ function N.aby_visitant(PF, top)
             stones = 0
         end
     end
-    N.AB_VIS_END = os.clock() + math.min(7200, cur + stones * per)   -- v8.29
-    N.used['@visitant_end'] = os.time() + math.min(7200, cur + stones * per); pcall(save_char)   -- v8.37
+    local got = math.min(7200, cur + stones * per)
+    do   -- v9.87: the status the game set (it sets, it doesn't add) -- read, not added up
+        coroutine.sleep(2.5)
+        local l = N.st_buff(285) and N.vis_left()
+        if l and l > 0 then got = math.floor(l) end
+    end
+    N.AB_VIS_END = os.clock() + got   -- v8.29
+    N.used['@visitant_end'] = os.time() + got; pcall(save_char)   -- v8.37
     if not N.st_buff(285) then
         -- v8.62 (Mark, 12-29 03:00: "i also just had to get visitant status by hand, and then
         -- extend by hand"): AA's answer (02:59:11, menu 2001 option 2, 0 stones) is the very
@@ -12671,7 +12685,7 @@ function N.aby_visitant(PF, top)
         N.pf_say(PF, string.format('visitant status: %s min -- going on.', l and tostring(math.floor(l / 60)) or '?'))
         return true
     end
-    N.pf_say(PF, string.format('visitant status: %d min%s%s (Atma left as it is).', math.floor(math.min(7200, cur + stones * per) / 60),
+    N.pf_say(PF, string.format('visitant status: %d min%s%s (Atma left as it is).', math.floor(got / 60),
         cur > 0 and string.format(' -- %d min reused', math.floor(cur / 60)) or '', stones > 0 and string.format(', %d stone%s used', stones, stones == 1 and '' or 's') or ''))
     return true
 end
