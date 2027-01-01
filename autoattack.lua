@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.81'
+_addon.version  = '9.82'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19145,6 +19145,13 @@ v9.81 - Unity farm: one Wanted objective per zone (Mark, 12-31 20:11: "if there 
         before setting the farmed NM's Records of Eminence objective, any other Wanted objective of that
         zone is cancelled (C2S 0x10D, checked against 0x111) -- said in the chat. Wanted objectives of other
         zones are left on.
+v9.82 - Drops crawl and Unity drops (Mark, 12-31 21:08: "Yes, lets build that"):
+        * the crawl keeps the mobs it looked up with no drops tracked or not on ffxidb (data/drops_none.txt)
+          and does not look them up again (aa drops crawl all still reads everything);
+        * a crawl that was running starts again by itself 90 s after a reload (aa drops stop ends it for good);
+        * the 56 Unity Wanted NMs' drops (ffxidb has none): their coffer (one for every player each fight --
+          BG-Wiki) and their material (rate unknown, also inside the coffer), so aa farm <coffer / material>
+          <count> plans the Unity fights.
 ]]
 
 

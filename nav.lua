@@ -13572,10 +13572,16 @@ function N.dw_parse(body)
 end
 function N.dw_file() return windower.addon_path .. 'data/pops_web.lua' end
 function N.dw_state_file() return windower.addon_path .. 'data/drops_crawl.lua' end
+-- v9.82: mobs already looked up with no drops tracked / not on ffxidb (name|zone per line) -- not looked up again
+function N.dw_none_file() return windower.addon_path .. 'data/drops_none.txt' end
 -- what's kept: lines (W / I) by key
 function N.dw_load()
     if N.DWD then return N.DWD end
-    local D = {w = {}, i = {}, order = {}}
+    local D = {w = {}, i = {}, order = {}, n = {}}
+    do   -- v9.82
+        local fh = io.open(N.dw_none_file(), 'r')
+        if fh then for l in fh:lines() do if l ~= '' then D.n[l] = true end end; fh:close() end
+    end
     local c = loadfile(N.dw_file())
     if c then
         setfenv(c, {})
@@ -13606,6 +13612,13 @@ function N.dw_save()
     out[#out + 1] = ']==]'
     local fh = io.open(N.dw_file(), 'w')
     if fh then fh:write(table.concat(out, '\n') .. '\n'); fh:close() end
+    do   -- v9.82
+        local nk = {}
+        for k in pairs(D.n or {}) do nk[#nk + 1] = k end
+        table.sort(nk)
+        local fn = io.open(N.dw_none_file(), 'w')
+        if fn then fn:write(table.concat(nk, '\n') .. (#nk > 0 and '\n' or '')); fn:close() end
+    end
     N.POPS_C = nil
 end
 function N.dw_add(name, z, nm, r)
@@ -13643,7 +13656,7 @@ function N.dw_queue(mode)
     for _, d in ipairs(P.drop) do
         has[N.pops_norm(d.name) .. '|' .. tostring(d.zone)] = true
         local want = (mode == 'all') or (d.nm and (mode == 'nms' or #d.items == 0))
-        if want and d.zone and d.zone > 0 and not D.w[d.name .. '|' .. d.zone] then
+        if want and d.zone and d.zone > 0 and not D.w[d.name .. '|' .. d.zone] and (mode == 'all' or not D.n[d.name .. '|' .. d.zone]) then
             if not Z[d.zone] then Z[d.zone] = {}; zones[#zones + 1] = d.zone end
             Z[d.zone][N.pops_norm(d.name)] = {name = d.name, nm = d.nm}
         end
@@ -13653,7 +13666,8 @@ function N.dw_queue(mode)
     -- mob list (aa_mobs.lua, flag N) with no drops known is added too
     for _, e in ipairs(N.dw_nm_list()) do
         local k = N.pops_norm(e.name) .. '|' .. tostring(e.zone)
-        if not has[k] and not D.w[e.name:gsub(' ', '_') .. '|' .. e.zone] and not D.w[e.name .. '|' .. e.zone] then
+        if not has[k] and not D.w[e.name:gsub(' ', '_') .. '|' .. e.zone] and not D.w[e.name .. '|' .. e.zone]
+            and not D.n[e.name:gsub(' ', '_') .. '|' .. e.zone] then
             if not Z[e.zone] then Z[e.zone] = {}; zones[#zones + 1] = e.zone end
             Z[e.zone][N.pops_norm(e.name)] = Z[e.zone][N.pops_norm(e.name)] or {name = e.name:gsub(' ', '_'), nm = true}
         end
@@ -13689,7 +13703,10 @@ function N.dw_loop(W)
             if Q.mode == 'all' then
                 for k, v in pairs(list) do names[#names + 1] = {k = k, name = (want[k] and want[k].name) or v.name:gsub(' ', '_'), nm = want[k] and want[k].nm, slug = v.slug} end
             else
-                for k, v in pairs(want) do if list[k] then names[#names + 1] = {k = k, name = v.name, nm = v.nm, slug = list[k].slug} else W.nf = W.nf + 1 end end
+                for k, v in pairs(want) do
+                    if list[k] then names[#names + 1] = {k = k, name = v.name, nm = v.nm, slug = list[k].slug}
+                    else W.nf = W.nf + 1; N.dw_load().n[v.name .. '|' .. z] = true end   -- v9.82: not on ffxidb: kept
+                end
             end
             for _, m in ipairs(names) do
                 if not (N.DW == W and W.on) then N.dw_save(); return end
@@ -13698,7 +13715,7 @@ function N.dw_loop(W)
                 if not mok then dbg('drops: ' .. m.name .. ': ' .. tostring(r)); r = nil end
                 W.pages = W.pages + 1
                 if r and #r.items > 0 then N.dw_add(m.name, z, m.nm, r); W.got = W.got + 1
-                elseif r then W.none = W.none + 1
+                elseif r then W.none = W.none + 1; N.dw_load().n[m.name .. '|' .. z] = true   -- v9.82: none tracked: kept
                 else W.errs = W.errs + 1 end
                 if W.got % 10 == 0 then N.dw_save() end
                 coroutine.sleep(gap)
@@ -13719,7 +13736,11 @@ end
 function aa_drops_command(ctx, words, reply)
     local a = tostring(words[1] or ''):lower()
     if a == 'stop' then
-        if N.DW.on then N.DW.on = false; N.dw_save(); return reply(my_name() .. ': drops crawl stopped (aa drops crawl picks it up again).') end
+        if N.DW.on then
+            N.DW.on = false; N.dw_save()
+            os.remove(N.dw_state_file())   -- v9.82: stopped by you: not picked up again after a reload
+            return reply(my_name() .. ': drops crawl stopped (aa drops crawl picks it up again).')
+        end
         return reply(my_name() .. ': no drops crawl running.')
     end
     if a == 'crawl' then
@@ -13733,6 +13754,10 @@ function aa_drops_command(ctx, words, reply)
         if sc then local ok, s = pcall(sc); if ok and type(s) == 'table' and s.mode == mode then zi = 1 end end   -- the queue skips what's read
         local W = {on = true, q = q, zi = zi, pages = 0, got = 0, none = 0, nf = 0, errs = 0, reply = reply, t0 = os.clock()}
         N.DW = W
+        do   -- v9.82: kept from the start, so a reload picks it up again
+            local fh = io.open(N.dw_state_file(), 'w')
+            if fh then fh:write(string.format('return {mode = %q, zi = 1}\n', mode)); fh:close() end
+        end
         local n = 0
         for _, z in ipairs(q.zones) do for _ in pairs(q.want[z]) do n = n + 1 end end
         reply(string.format('%s: drops crawl (%s) -- %d mob%s in %d zone%s to look up on ffxidb.com, one page every %ds while you are not fighting (aa drops stop).',
@@ -20931,6 +20956,16 @@ coroutine.schedule(function()
     if n == 0 then return end
     M.get_all(function(t) windower.add_to_chat(207, '[AA] ' .. t) end)
 end, 10)
+-- v9.82 (Mark, 12-31 20:53): the drops crawl was running on Shadow's PC and the 20:14 reload ended it. A crawl
+-- that was running (data/drops_crawl.lua kept; aa drops stop removes it) starts again 90 s after a load
+coroutine.schedule(function()
+    local sc = loadfile(N.dw_state_file())
+    if not sc or N.DW.on then return end
+    local ok, s = pcall(sc)
+    if not (ok and type(s) == 'table') then return end
+    local mode = (s.mode == 'nms' or s.mode == 'all') and s.mode or 'missing'
+    aa_drops_command(nil, {'crawl', mode}, function(t) windower.add_to_chat(207, '[AA] ' .. t .. ' (picked up again after the reload)') end)
+end, 90)
 N._test = {search = search, route = route, best_for = best_for, opt_how = opt_how, devices_here = devices_here,
            BY_MAP = function() return BY_MAP end, LANDMARKS = function() return LANDMARKS end,
            record_params = record_params, locked = locked}

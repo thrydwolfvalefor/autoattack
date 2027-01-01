@@ -325,6 +325,62 @@ N	Thu'ban	51	16986843,16986844,16986845	361,-16,-52;184,-20,-94;105,-20,48			uni
 N	Sarama	61	17027633,17027634,17027635	-440,-14,405;-588,-14,278;-280,-14,241			unity:922:3100
 N	Shedu	79	17101404,17101405,17101406	681,0,442;593,-8,321;742,-4,391			unity:923:3100
 N	Tumult_Curator	68	17056482,17056483,17056484	164,37,-44;289,39,24;244,40,124			unity:924:4100
+D	Hugemaw_Harold	101	1	6312:A,8974:U		
+D	Bounding_Belinda	107	1	6313:A,8975:U		
+D	Prickly_Pitriv	116	1	6314:A,8976:U		
+D	Ironhorn_Baldurno	102	1	6315:A,8977:U		
+D	Sleepy_Mabel	108	1	6316:A,8978:U		
+D	Valkurm_Imperator	103	1	6317:A,8979:U		
+D	Serpopard_Ninlil	117	1	6318:A,8980:U		
+D	Abyssdiver	118	1	6319:A,8981:U		
+D	Intuila	4	1	6320:A,8982:U		
+D	Emperor_Arthro	104	1	6321:A,8983:U		
+D	Orcfeltrap	2	1	6322:A,8984:U		
+D	Lumber_Jill	105	1	6323:A,8985:U		
+D	Joyous_Green	109	1	6324:A,8986:U		
+D	Strix	110	1	6325:A,8987:U		
+D	Warblade_Beak	119	1	6326:A,8988:U		
+D	Arke	120	1	6327:A,8989:U		
+D	Largantua	111	1	6328:A,8990:U		
+D	Beist	112	1	6329:A,8991:U		
+D	Jester_Malatrix	126	1	6330:A,8992:U		
+D	Cactrot_Veloz	114	1	6331:A,8993:U		
+D	Woodland_Mender	124	1	6332:A,8994:U		
+D	Sybaritic_Samantha	123	1	6350:A,9027:U		
+D	Keeper_of_Heiligtum	121	1	6351:A,9028:U		
+D	Douma_Weapon	122	1	6352:A,9029:U		
+D	King_Uropygid	125	1	6353:A,9030:U		
+D	Vedrfolnir	113	1	6354:A,9031:U		
+D	Immanibugard	24	1	6357:A,9047:U		
+D	Tiyanak	25	1	6356:A,9046:U		
+D	Muut	7	1	6358:A,9048:U		
+D	Camahueto	5	1	6359:A,9051:U		
+D	Voso	213	1	6360:A,9054:U		
+D	Mephitas	200	1	6361:A,9055:U		
+D	Coca	205	1	6362:A,9056:U		
+D	Ayapec	153	1	6363:A,9057:U		
+D	Specter_Worm	174	1	6364:A,9058:U		
+D	Azrael	160	1	6365:A,9059:U		
+D	Borealis_Shadow	204	1	6366:A		
+D	Garbage_Gel	167	1	6382:A,9092:U		
+D	Bakunawa	176	1	6383:A,9093:U		
+D	Azure-toothed_Clawberry	159	1	6384:A,9094:U		
+D	Vermillion_Fishfly	24	1	6385:A,9095:U		
+D	Volatile_Cluster	25	1	6386:A,9096:U		
+D	Kubool_Ja's_Mhuufya	51	1	6387:A,9097:U		
+D	Grand_Grenade	61	1	6388:A,9098:U		
+D	Centurio_XX-I	208	1	6390:A,9104:U		
+D	Vidmapire	72	1	6389:A,9103:U		
+D	Sovereign_Behemoth	127	1	6405:A,9151:U		
+D	Hidhaegg	153	1	6404:A,9149:U		
+D	Tolba	128	1	6403:A,9150:U		
+D	Carousing_Celine	204	1	6484:A,9208:U		
+D	Glazemane	113	1	6483:A,9207:U		
+D	Wyvernhunter_Bambrox	212	1	6485:A,9209:U		
+D	Thu'ban	51	1	6480:A,9204:U		
+D	Sarama	61	1	6481:A,9205:U		
+D	Shedu	79	1	6482:A,9206:U		
+D	Tumult_Curator	68	1	6479:A,9203:U		
 D	Aipaloovik	1	1	868:U		
 D	Fishtrap	1	0	1727:U,1617:VR		
 D	Flytrap	1	0	1617:R		
@@ -9484,6 +9540,117 @@ S	ki	1106	key item from a quest or event, not a monster drop (look it up on BG-W
 S	ki	470	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
 S	ki	220	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
 S	ki	221	key item from a quest or event, not a monster drop (look it up on BG-Wiki)
+I	6312	hugemaw_harold's_coffer
+I	8974	hugemaw_harold's_red_ore
+I	6313	bounding_belinda's_coffer
+I	8975	bounding_belinda's_hide
+I	6314	prickly_pitriv's_coffer
+I	8976	prickly_pitriv's_thread
+I	6315	ironhorn_baldurno's_coffer
+I	8977	ironhorn_baldurno's_horn
+I	6316	sleepy_mabel's_coffer
+I	8978	sleepy_mabel's_fur
+I	6317	valkurm_imperator's_coffer
+I	8979	valkurm_imperator's_wing
+I	6318	serpopard_ninlil's_coffer
+I	8980	serpopard_ninlil's_bone
+I	6319	abyssdiver's_coffer
+I	8981	abyssdiver's_feather
+I	6320	intuila's_coffer
+I	8982	intuila's_hide
+I	6321	emperor_arthro's_coffer
+I	8983	emperor_arthro's_shell
+I	6322	orcfeltrap's_coffer
+I	8984	orcfeltrap's_leaf
+I	6323	lumber_jill's_coffer
+I	8985	lumber_jill's_spittle
+I	6324	joyous_green's_coffer
+I	8986	joyous_green's_moss
+I	6325	strix's_coffer
+I	8987	strix's_tailfeather
+I	6326	warblade_beak's_coffer
+I	8988	warblade_beak's_hide
+I	6327	arke's_coffer
+I	8989	arke's_wing
+I	6328	largantua's_coffer
+I	8990	largantua's_shard
+I	6329	beist's_coffer
+I	8991	beist's_blood
+I	6330	jester_malatrix's_coffer
+I	8992	jester_malatrix's_shard
+I	6331	cactrot_veloz's_coffer
+I	8993	cactrot_veloz's_needle
+I	6332	woodland_mender's_coffer
+I	8994	woodland_mender's_log
+I	6350	sybaritic_samantha's_coffer
+I	9027	sybaritic_samantha's_vine
+I	6351	keeper_of_heiligtum's_coffer
+I	9028	heiligtum's_moss
+I	6352	douma_weapon's_coffer
+I	9029	douma_weapon's_shard
+I	6353	king_uropygid's_coffer
+I	9030	king_uropygid's_needle
+I	6354	vedrfolnir's_coffer
+I	9031	vedrfolnir's_wing
+I	6357	immanibugard's_coffer
+I	9047	immanibugard's_hide
+I	6356	tiyanak's_coffer
+I	9046	tiyanak's_fang
+I	6358	muut's_coffer
+I	9048	muut's_vestment
+I	6359	camahueto's_coffer
+I	9051	camahueto's_fur
+I	6360	voso's_coffer
+I	9054	voso's_hide
+I	6361	mephitas's_coffer
+I	9055	mephitas's_claw
+I	6362	coca's_coffer
+I	9056	coca's_wing
+I	6363	ayapec's_coffer
+I	9057	ayapec's_shell
+I	6364	specter_worm's_coffer
+I	9058	specter's_ore
+I	6365	azrael's_coffer
+I	9059	azrael's_eye
+I	6366	borealis_shadow's_coffer
+I	6382	garbage_gel's_coffer
+I	9092	garbage_gel's_mucus
+I	6383	bakunawa's_coffer
+I	9093	bakunawa's_ink
+I	6384	azure-toothed_clawberry's_coffer
+I	9094	azure-toothed_clawberry's_coat
+I	6385	vermillion_fishfly's_coffer
+I	9095	vermillion_fishfly's_wing
+I	6386	volatile_cluster's_coffer
+I	9096	volatile_cluster's_ash
+I	6387	mhuufya's_coffer
+I	9097	mhuufya's_beak
+I	6388	grand_grenade's_coffer
+I	9098	grand_grenade's_ash
+I	6390	centurio_xx-i's_coffer
+I	9104	centurio_xx-i's_armor
+I	6389	vidmapire's_coffer
+I	9103	vidmapire's_claw
+I	6405	sovereign_behemoth's_coffer
+I	9151	sovereign_behemoth's_hide
+I	6404	hidhaegg's_coffer
+I	9149	hidhaegg's_scale
+I	6403	tolba's_coffer
+I	9150	tolba's_shell
+I	6484	carousing_celine's_coffer
+I	9208	carousing_celine's_vine
+I	6483	glazemane's_coffer
+I	9207	glazemane's_fang
+I	6485	wyvernhunter_bambrox's_coffer
+I	9209	wyvernhunter_bambrox's_shawl
+I	6480	thu'ban's_coffer
+I	9204	thu'ban's_scale
+I	6481	sarama's_coffer
+I	9205	sarama's_hide
+I	6482	shedu's_coffer
+I	9206	shedu's_mane
+I	6479	tumult_curator's_coffer
+I	9203	tumult_curator's_blood
 W	Ab'xzomit	15	0	2490:1.8	6915
 W	Abraxas	24	0	842:64.7,843:9.9,4106:0.0	12459
 W	Abxzomit	15	0	2490:1.8	6915
@@ -9640,6 +9807,7 @@ W	Dreyruk	12	0	4145:100,18829:100,10598:100	1
 W	Duendes'_Amoroso	27	0	940:2.3	256
 W	Duke_Decapod	77	1	881:12.8,2488:33.2,4400:19.4,1193:1.3	1724
 W	Dybbuk	15	0	2490:1.5	13347
+W	EaTho_Cruelheart	92	1	2505:9.1,15818:21.2,2504:12.1	33
 W	Earth_Elemental	11	0	4107:159.9,1062:6.2	292
 W	Earth_Elemental	12	0	4107:165.6	32
 W	Earth_Elemental	7	0	4107:157.9	1016
