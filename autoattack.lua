@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.13'
+_addon.version  = '10.14'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19351,6 +19351,10 @@ v10.13 - Cutscene doors (Mark, 01-01 15:55: "some objects are triggering cutscen
         clicked (Door:"Marble Bridge" in Upper Jeuno, clicked 4 times in a minute) is remembered for everyone
         (nav_learned evdoor:) and never clicked again; the cutscene plays out (a menu is closed), the way keeps
         2y off it and goes round, and the survey leaves it out.
+v10.14 - Out of the cutscene and on (Mark, 01-01 15:57: "recognize it's a cutscene, get out of the cutscene, and then
+        move on to other locations"): a cutscene door's event is ended at once (0x05B, as aa nav unstick does;
+        v10.13 waited 45s of Zuber's talk), the survey leaves the places behind it (12y), and the survey's wall
+        blocks work (v10.12 took the mesh before it was loaded: none were made).
 ]]
 
 

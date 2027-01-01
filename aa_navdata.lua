@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.13 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1228 + 0), aa_navdata.lua (1228 + 0), nav_learned.lua (904), other PCs (10), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.14 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1228 + 0), aa_navdata.lua (1228 + 0), nav_learned.lua (905), other PCs (10), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.13",
+version = "10.14",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -162,6 +162,7 @@ learned = {
     ["escha:enter:126"] = 288,
     ["escha:enter:25"] = 289,
     ["escha:exit:288"] = 126,
+    ["evdoor:244:Door:\"Marble Bridge\":-98,91"] = 1,
     ["itemget:280:Coastal Fishing Net:4461"] = "1005,0,0,0",
     ["itemget:280:Coastal Fishing Net:4474"] = "1005,0,0,0",
     ["itemget:280:Coastal Fishing Net:4484"] = "1005,0,0,0",

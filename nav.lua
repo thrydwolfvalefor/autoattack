@@ -7248,6 +7248,7 @@ function N.door_open_near(r)
     end
     if not best then return false end
     N.DOOR_T[best.id] = os.clock()
+    local tclick = os.clock()
     windower.ffxi.run(false)
     windower.ffxi.turn(-math.atan2(best.y - me_m.y, best.x - me_m.x))
     set_target(best.index)
@@ -7262,13 +7263,22 @@ function N.door_open_near(r)
             pcall(save_learned)
         end
         N.evdoor_keepoff(best)
+        N.EVDOOR_NEW = {x = best.x, y = best.y, t = os.clock(), name = best.name}
         dbg(string.format('door: %s is a cutscene / event door, not a way in -- remembered, never clicked again; the way goes round it.', best.name))
+        -- v10.14 (Mark, 01-01 15:57: "recognize it's a cutscene, get out of the cutscene, and then move on"): the
+        -- event it opened is ended at once (0x05B "nothing for now", on your screen too -- as aa nav unstick does);
+        -- v10.13 waited it out (45s of Zuber's ring talk)
+        local E = N.LAST_EVENT
+        if E and E.menu and E.npc_id and E.t >= tclick - 0.5 then
+            pcall(release_menu, E)
+            dbg(string.format('door: cutscene ended (menu %d).', E.menu))
+        end
         local t1 = os.clock()
-        while os.clock() - t1 < 60 do   -- the cutscene plays out; a menu is closed
+        while os.clock() - t1 < 30 do
+            coroutine.sleep(1)
             p = windower.ffxi.get_player()
             if not (p and p.status == 4) then break end
-            if os.clock() - t1 > 8 then windower.send_command('setkey escape down; wait 0.2; setkey escape up') end
-            coroutine.sleep(2)
+            if os.clock() - t1 > 4 then windower.send_command('setkey escape down; wait 0.2; setkey escape up') end
         end
         return false
     end
@@ -19261,8 +19271,8 @@ function N.survey_run(ctx, reply, zq)
     --    stairs may be walked
     -- 3) a place not reached takes the others behind it along: within 20y on that same other floor, or within 6y
     S.blocks = {}
-    local MM = N.MESH_M
     N.WALK_STALL = function(m, q, g, tries)
+        local MM = N.MESH_M   -- v10.14: looked up now (the mesh loads on the survey's first way)
         if not (MM and MM.block and q and q.x) then return end
         local dx, dy = q.x - m.x, q.y - m.y
         local d = math.sqrt(dx * dx + dy * dy)
@@ -19291,11 +19301,22 @@ function N.survey_run(ctx, reply, zq)
         local q = table.remove(L, bi)
         done = done + 1
         N.WALK_FLOOR = nil
+        local tw0 = os.clock()
         local ok = N.walk_goal('survey: ' .. q.why, function() return {x = q.x, y = q.y, z = q.z} end, 4, tonumber(opt('survey_time')) or 90)
         if stopped() then break end
         local m2 = windower.ffxi.get_mob_by_target('me')
         local d2 = m2 and m2.x and math.sqrt((q.x - m2.x) ^ 2 + (q.y - m2.y) ^ 2) or 999
         local dz2 = q.z and m2 and m2.z and math.abs(q.z - m2.z) or 0   -- v10.11: right over it on another floor is not there
+        local EV = N.EVDOOR_NEW
+        if EV and EV.t >= tw0 then   -- v10.14: a cutscene door on the way: what lies behind it (12y) is left
+            for i = #L, 1, -1 do
+                local o = L[i]
+                if (o.x - EV.x) ^ 2 + (o.y - EV.y) ^ 2 <= 144 then
+                    o.why = o.why .. ' [skipped: behind the cutscene door ' .. tostring(EV.name) .. ']'
+                    S.skip[#S.skip + 1] = table.remove(L, i)
+                end
+            end
+        end
         if ok or d2 <= 6 and dz2 < 4 then S.ok[#S.ok + 1] = q
         else
             q.left = d2
@@ -19316,6 +19337,7 @@ function N.survey_run(ctx, reply, zq)
     end
     S.on = false
     N.WALK_STALL = nil
+    local MM = N.MESH_M
     if MM and MM.unblock then for _, b in ipairs(S.blocks) do MM.unblock(z, b.x, b.y) end end   -- v10.12
     pcall(N.trl_save, true)
     local lines = {string.format('survey of %s %s: %d reached, %d not reached, %d skipped behind those, %d walls gone round (%d min)', zname(z), os.date('%Y-%m-%d %H:%M'), #S.ok, #S.bad, #S.skip, #S.blocks, math.floor((os.clock() - S.t0) / 60))}
