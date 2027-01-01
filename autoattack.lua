@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.97'
+_addon.version  = '9.98'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -961,6 +961,19 @@ do
     if dv.pol_memory_check ~= nil then AA_POLMEM_ON = (dv.pol_memory_check ~= false) end
     if tonumber(dv.pol_memory_mins) then AA_POLMEM_MINS = math.max(5, tonumber(dv.pol_memory_mins)) end
     if tonumber(dv.log_keep_days) then AA_LOG_KEEP_DAYS = tonumber(dv.log_keep_days) end
+    -- v9.98 (Mark, 01-01 11:39 / 11:47: "enable the logging level on all of the PCs to create AA log files, and then
+    -- include those in aa-learnings so that ... Claude can get them and review the logs" / "store LONG time history
+    -- of their logs ... on the other clients as well"): share_log (default on) = the dev file log on every PC --
+    -- level 2 to data/logs/aa_<Character>_<date>.log only (chat as it is), written in batches (flushed every 3 s),
+    -- kept for good (log_keep_days 0) -- Bridge sends the new part with the hourly #aa-learnings zip.
+    -- dev.share_log = false: the old way (what debug_level / debug_log_file say)
+    AA_SHARE_LOG = dv.share_log ~= false
+    if AA_SHARE_LOG then
+        if (tonumber(debug_level) or 1) < 2 then debug_level = 2 end
+        DEBUG_LOG_FILE = true
+        if dv.debug_chat == nil then DEBUG_CHAT = false end
+        if dv.log_keep_days == nil then AA_LOG_KEEP_DAYS = 0 end
+    end
     if dv.cmd_mode ~= nil then cmd_mode = (dv.cmd_mode == true) end
     if dv.ws_blocked_debug ~= nil then ws_blocked_debug = (dv.ws_blocked_debug == true) end
 end
@@ -1416,7 +1429,7 @@ function aa_log_file(line)
     -- v5.65: flush at most every 0.5s (prerender flushes what is left), so a
     -- client crash still leaves all but the last half second on disk
     local _now = os.clock()
-    if _now - aa_dbg_flush_at >= 0.5 then
+    if _now - aa_dbg_flush_at >= (AA_SHARE_LOG and 3 or 0.5) then   -- v9.98: every 3 s when shared (lighter on slow PCs)
         aa_dbg_file:flush(); aa_dbg_flush_at = _now; aa_dbg_unflushed = false
     else
         aa_dbg_unflushed = true
@@ -19250,6 +19263,13 @@ v9.96 - Dark Miasma: 3 tries when it takes them (Mark, 01-01 11:25: "if the coun
 v9.97 - Stock Up / aa buy empring: no Sneak / Invisible in Reisenjima near the entrance and near Emporox
         (Mark, 01-01 11:34: "we don't need stealth in resein if we just stay at the entrance area").
         Within 60y of either; a longer walk there still uses them.
+v9.98 - AA log files on every PC, kept for good (Mark, 01-01 11:39 / 11:47: "enable the logging level on all of the
+        PCs to create AA log files ... include those in aa-learnings so that ... Claude can get them and review the
+        logs" / "store LONG time history of their logs ... on the other clients as well"): dev.share_log (default
+        on) turns the level 2 file log on (data/logs/aa_<Character>_<date>.log -- chat stays as it is), writes it
+        in batches (every 3 s), and keeps every day's file (log_keep_days 0). Bridge posts the new part of
+        today's log with its hourly #aa-learnings zip (Bridge side: its own release). About 3-4 MB a busy day,
+        0.6 MB zipped. dev.share_log = false: the old way.
 ]]
 
 
@@ -20131,7 +20151,7 @@ function aa_cancel_on_move()
     end
 end
 -- v5.92: data/logs keeps AA_LOG_KEEP_DAYS days of aa_<Character>_<date>.log (0 = keep all)
-AA_LOG_KEEP_DAYS = AA_LOG_KEEP_DAYS or 14
+AA_LOG_KEEP_DAYS = AA_LOG_KEEP_DAYS or (AA_SHARE_LOG and 0 or 14)   -- v9.98: kept for good when shared
 function aa_log_cleanup()
     local days = tonumber(AA_LOG_KEEP_DAYS) or 14
     if days <= 0 or not windower.get_dir then return end

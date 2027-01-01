@@ -2306,6 +2306,8 @@ local nav = {enabled = true,
 -- out (or the table empty) to use autoattack.lua's value.
 --   debug_level      0 off | 1 release | 2 dev
 --   debug_log_file   true = level 2 also writes data/logs/aa_<Character>_<date>.log
+--   share_log        v9.98: true (default) = the level 2 file log on, kept for good, the new part sent hourly
+--                    to #aa-learnings by Bridge (so issues can be looked up later); false = off
 --   cmd_mode         true = [CMD] lines in chat
 --   ws_blocked_debug true = 'WS BLOCKED: needs X TP' lines
 --   debug_chat       true = level 2 lines in the chat window too (v5.65; default: log file only)

@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.96 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1186 + 0), aa_navdata.lua (1186 + 0), nav_learned.lua (871), other PCs (26), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.98 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1187 + 0), aa_navdata.lua (1187 + 0), nav_learned.lua (872), other PCs (26), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.96",
+version = "9.98",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -759,7 +759,7 @@ learned = {
     ["resppos:17596626"] = "184,19",
     ["resppos:17658062"] = "174,-211",
     ["resppos:17658063"] = "182,-197",
-    ["resppos:17658064"] = "182,-214",
+    ["resppos:17658064"] = "194,-208",
     ["resppos:17658065"] = "162,-214",
     ["resppos:17658066"] = "204,-261",
     ["resppos:17658067"] = "175,-268",
@@ -772,8 +772,8 @@ learned = {
     ["resppos:17658074"] = "192,-253",
     ["resppos:17658075"] = "226,-249",
     ["resppos:17658202"] = "415,-242",
-    ["resppos:17658203"] = "424,-241",
-    ["resppos:17658204"] = "415,-250",
+    ["resppos:17658203"] = "423,-241",
+    ["resppos:17658204"] = "401,-248",
     ["resppos:17658205"] = "409,-202",
     ["resppos:17658206"] = "409,-202",
     ["resppos:17658207"] = "409,-202",
@@ -804,7 +804,7 @@ learned = {
     ["rpwk:Adze"] = "Energy Drain",
     ["rpwk:Alectryon"] = "Seraph Strike",
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
-    ["rpwk:Blazing Eruca"] = "Raiden Thrust",
+    ["rpwk:Blazing Eruca"] = "Energy Drain",
     ["rpwk:Cep-Kamuy"] = "Seraph Strike",
     ["rpwk:Granite Borer"] = "Freezebite",
     ["rpwk:Heqet"] = "Seraph Blade",
@@ -1015,6 +1015,7 @@ learned = {
     ["wl:215:215,0:180,-265"] = "361",
     ["wl:215:215,10:440,-195"] = "519",
     ["wl:215:220,5:180,-265"] = "373",
+    ["wl:215:230,-240:440,-195"] = "857",
     ["wl:215:230,-245:440,-195"] = "849",
     ["wl:215:230,-245:520,-125"] = "1054",
     ["wl:215:235,-240:440,-195"] = "854",
