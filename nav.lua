@@ -12130,6 +12130,48 @@ function N.npc_done(w)
     end
     if N.NPC_HIDE == h then N.NPC_HIDE = nil end
 end
+-- v9.89 (Mark, 01-01 03:21: "with Abyssea Attohwa, there are Miasma at various spots. Some are timed, and some
+-- can be brought down in an item. Shadow was stuck on one for several minutes just now"): 03:17:33-03:20:00
+-- stuck at (370, -149) on the way to Veridical Conflux #07 -- a Dark Miasma stands at (371, -147). The Dark
+-- Miasmas (BG-Wiki "Hazy Prospects": path-blocking, "disappear occasionally"; trade an M. Counteragent to one
+-- to put it out): in Abyssea - Attohwa, a Dark Miasma within 6y while you walk -- you hold M. Counteragent
+-- (2952): one traded to it; you don't: said loudly (once per miasma in 5 min) -- the walk's own ways round go on
+N.MIASMA = N.MIASMA or {told = {}, traded = {}}
+function N.miasma_tick()
+    if zone_id() ~= 215 or opt('miasma') == false then return end
+    local me = windower.ffxi.get_mob_by_target('me')
+    local p = windower.ffxi.get_player()
+    if not (me and me.x and p and p.status == 0) then return end
+    local best, bd
+    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+        if m.name == 'Dark Miasma' and m.x and m.valid_target then
+            local d = math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2)
+            if d <= 6 and (not bd or d < bd) then best, bd = m, d end
+        end
+    end
+    if not best then return end
+    local now = os.clock()
+    if now - (N.MIASMA.traded[best.id] or -99) < 15 then return end
+    local slot
+    for i, it in ipairs(windower.ffxi.get_items('inventory') or {}) do
+        if type(it) == 'table' and it.id == 2952 and (it.count or 0) > 0 then slot = i; break end
+    end
+    if slot then
+        N.MIASMA.traded[best.id] = now
+        windower.ffxi.run(false)
+        N.pf_trade(best, {{count = 1, slot = slot}})
+        windower.add_to_chat(207, string.format('[AA] %s: Dark Miasma in the way at (%d, %d) -- M. Counteragent traded to it.', my_name(), math.floor(best.x + 0.5), math.floor(best.y + 0.5)))
+        dbg(string.format('miasma: traded an M. Counteragent to the Dark Miasma %d at (%.0f, %.0f).', best.id, best.x, best.y))
+    elseif now - (N.MIASMA.told[best.id] or -999) > 300 then
+        N.MIASMA.told[best.id] = now
+        for _ = 1, 2 do
+            windower.add_to_chat(167, string.format('[AA] !!! %s: a Dark Miasma blocks the way at (%d, %d) and you have no M. Counteragent -- it clears by itself now and then; AA keeps trying ways round (M. Counteragent: Auction House, Medicines -- trade one to it) !!!',
+                my_name(), math.floor(best.x + 0.5), math.floor(best.y + 0.5)))
+        end
+        dbg(string.format('miasma: Dark Miasma %d at (%.0f, %.0f) -- no M. Counteragent.', best.id, best.x, best.y))
+    end
+end
+windower.register_event('time change', function() pcall(N.miasma_tick) end)
 function N.aby_loud(PF, msg)
     for _ = 1, 3 do windower.add_to_chat(167, '[AA] !!! ' .. msg .. ' !!!') end
     N.pf_say(PF, msg)

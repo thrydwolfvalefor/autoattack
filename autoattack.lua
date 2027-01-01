@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.88'
+_addon.version  = '9.89'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19197,6 +19197,13 @@ v9.88 - No Sneak / Invisible running back to the camp (Mark, 01-01 03:11: "stop 
         no Sneak / Invisible (03:05 and 03:10 at Tunga: a jig each time). When the farm moves on to another
         camp (the item from this one got) or zone, or aa farm stop, Sneak / Invisible / pots as before.
         nav.camp_stealth = true: the old way.
+v9.89 - Abyssea - Attohwa's Dark Miasmas (Mark, 01-01 03:21: "there are Miasma at various spots. Some are timed,
+        and some can be brought down in an item. Shadow was stuck on one for several minutes just now"):
+        03:17-03:20 stuck at (370, -149) going to Veridical Conflux #07 -- a Dark Miasma stands at
+        (371, -147). Now, walking within 6y of a Dark Miasma that is up: an M. Counteragent in your
+        inventory is traded to it (puts it out -- BG-Wiki "Hazy Prospects"); none: said loudly (once per
+        miasma in 5 min) while the walk's ways round go on (they clear by themselves now and then).
+        nav.miasma = false: off.
 ]]
 
 
