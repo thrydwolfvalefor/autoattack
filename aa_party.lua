@@ -2895,6 +2895,10 @@ handle_command = function(ctx, text)
 
     if c == 'invite' then cmd_invite(ctx, w)
     elseif c == 'raise' then P.cmd_raise(ctx, w)   -- v6.27
+    elseif c == 'ko' then   -- v10.10: nav.lua (KO'd: the raise / the home point)
+        local what = tostring(w[2] or ''):lower()
+        if (what == 'raise' or what == 'home') and aa_ko_command then aa_ko_command(what, function(t) reply(ctx, t) end)
+        else reply(ctx, "Use, while KO'd: aa ko raise (take the raise) | aa ko home (back to the home point)") end
     elseif c == 'fight' then do_fight(ctx)
     elseif c == 'stop' then do_stop(ctx)
     elseif c == 'stack' then cmd_stack(ctx, w)

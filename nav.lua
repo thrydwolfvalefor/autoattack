@@ -20615,10 +20615,41 @@ function N.death_send(cat)
     return ok
 end
 windower.register_event('incoming chunk', function(id, data)
-    if id ~= 0x0F9 or not N.DEATH or opt('death_home') == false then return end
+    if id ~= 0x0F9 then return end
     local cat = data:byte(0x0A + 1)
-    if cat == 1 then N.DEATH.raise = os.clock() end   -- the raise menu is up
+    if cat == 1 then   -- the raise menu is up
+        N.RAISE_T = os.clock()
+        if N.DEATH then N.DEATH.raise = N.RAISE_T end
+    end
 end)
+N.LOADED_T = os.clock()
+-- v10.10 (Mark, 01-01 15:28, the red buttons Accept raise / Go home on the Discord card): aa ko raise | home.
+-- raise: the one offered, else the next one that is (and no home point meanwhile); home: the home point now
+function aa_ko_command(what, reply)
+    local p = windower.ffxi.get_player()
+    if not p or not (p.status == 2 or p.status == 3) then return reply(my_name() .. ": not KO'd.") end
+    N.DEATH_T = 0
+    if not N.DEATH then N.death_tick() end
+    local now = os.clock()
+    local D = N.DEATH or {t = now, zone = zone_id(), farm = false, raise = N.RAISE_T and now - N.RAISE_T < 600 and N.RAISE_T or nil}
+    N.DEATH = D
+    if what == 'home' then
+        D.go, D.want, D.hp_t = true, nil, now
+        D.go_n = 1
+        N.death_send(0x0B)
+        dbg('DEATH: home point sent (asked for).')
+        return reply(my_name() .. ': going back to the home point.')
+    end
+    D.want, D.go = true, nil
+    -- AA loaded while lying there: whether one was offered before isn't known, so it's tried
+    if D.raise or D.t - (N.LOADED_T or 0) < 5 then
+        D.raised, D.raise_n = now, 1
+        N.death_send(0x0D)
+        dbg('DEATH: raise taken (asked for).')
+        return reply(my_name() .. (D.raise and ': taking the raise.' or ': taking the raise, if one was offered before AA was loaded -- else the next one.'))
+    end
+    reply(my_name() .. ': no raise has been offered yet -- AA takes it as soon as one is.')
+end
 -- other players (no Trusts) of your party in this zone
 function N.players_here()
     local pt = windower.ffxi.get_party() or {}
@@ -20632,14 +20663,14 @@ function N.death_tick()
     local now = os.clock()
     if now < (N.DEATH_T or 0) then return end
     N.DEATH_T = now + 1
-    if opt('death_home') == false then return end
+    if opt('death_home') == false and not (N.DEATH and (N.DEATH.want or N.DEATH.go)) then return end
     local p = windower.ffxi.get_player()
     if not p then return end
     local D = N.DEATH
     local dead = p.status == 2 or p.status == 3
     if dead then
         if not D then
-            D = {t = now, zone = zone_id()}
+            D = {t = now, zone = zone_id(), raise = N.RAISE_T and now - N.RAISE_T < 10 and N.RAISE_T or nil}
             N.DEATH = D
             local PF = N.PF
             -- v10.08 (Mark, 01-01 15:19: "auto raising is always preferred unless we're manually playing ... if we're
@@ -20669,14 +20700,22 @@ function N.death_tick()
             dbg('DEATH: KO\'d in ' .. tostring(zone_id()) .. (D.cmd and (' -- restart after: ' .. D.cmd) or ''))
             return
         end
-        if not D.farm then return end
-        if D.raise and D.raise_ok and now - D.raise >= 2 and (not D.raised or now - D.raised >= 25 and (D.raise_n or 0) < 3) then
+        if D.go then   -- v10.10: asked for: again every 15 s while still down
+            if now - D.hp_t >= 15 and D.go_n < 4 then
+                D.hp_t, D.go_n = now, D.go_n + 1
+                N.death_send(0x0B)
+            end
+            return
+        end
+        if not (D.farm or D.want) then return end
+        if D.raise and (D.raise_ok or D.want) and now - D.raise >= 2 and (not D.raised or now - D.raised >= 25 and (D.raise_n or 0) < 3) then
             D.raised, D.raise_n = now, (D.raise_n or 0) + 1
             if N.death_send(0x0D) then dbg('DEATH: raise taken.') end
             return
         end
         -- getting up takes a while (01-01 01:59:32 taken, 01:59:45 the home point was sent all the same)
         if D.raised and now - D.raised < 60 then return end
+        if D.want then return end   -- you wait for a raise
         local wait = tonumber(opt('death_wait')) or 20
         -- v10.08: other players with you in the zone: somebody may cast one (nav.death_wait_party)
         if D.raise_ok and N.players_here() then wait = math.max(wait, tonumber(opt('death_wait_party')) or 90) end
