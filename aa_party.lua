@@ -2463,7 +2463,8 @@ local UPDATE_FILES = {['autoattack.lua'] = true, ['aa_party.lua'] = true,
                       ['nav_mesh.lua'] = true,   -- v7.03: PlayerNav mesh walker ("mesh=")
                       ['aa_nms.lua'] = true,   -- v7.05: NM list for aa nav ("nms=")
                       ['aa_mobs.lua'] = true,   -- v7.23: mob list ("mobs=")
-                      ['aa_pops.lua'] = true}   -- v7.41: NM pops / drops ("pops=")
+                      ['aa_pops.lua'] = true,   -- v7.41: NM pops / drops ("pops=")
+                      ['aa_trails.txt'] = true}   -- v10.07: every PC's walked trails ("trails=")
 local function ver_cmp(a, b)
     local pa, pb = {}, {}
     for n in tostring(a):gmatch('%d+') do pa[#pa + 1] = tonumber(n) end
@@ -2633,6 +2634,11 @@ local function do_update(ctx, force, ref)
         if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
         files[#files + 1] = {name = name, size = tonumber(size)}
     end
+    -- v10.07: "trails=" (aa_trails.txt, every PC's walked ground) -- older versions skip it
+    for name, size in man:gmatch('trails%s*=%s*([%w_%.%-]+)%s+(%d+)') do
+        if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
+        files[#files + 1] = {name = name, size = tonumber(size)}
+    end
     -- v7.41: "pops=" (aa_pops.lua) -- older versions skip it
     for name, size in man:gmatch('pops%s*=%s*([%w_%.%-]+)%s+(%d+)') do
         if not UPDATE_FILES[name] then return bad('manifest lists "' .. name .. '" -- refused.') end
@@ -2671,7 +2677,8 @@ local function do_update(ctx, force, ref)
     if c == 0 and not force then
         local DATA = {['aa_routes.lua'] = true, ['aa_shops.lua'] = true, ['aa_navdata.lua'] = true,
                       ['aa_knowledge.lua'] = true, ['nav.lua'] = true, ['nav_maps.lua'] = true,
-                      ['nav_zones.lua'] = true, ['nav_npcs.lua'] = true, ['nav_transports.lua'] = true}
+                      ['nav_zones.lua'] = true, ['nav_npcs.lua'] = true, ['nav_transports.lua'] = true,
+                      ['aa_trails.txt'] = true}   -- v10.07
         local fix = {}
         for _, f in ipairs(files) do
             if DATA[f.name] then

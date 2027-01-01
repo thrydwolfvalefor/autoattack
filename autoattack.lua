@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.06'
+_addon.version  = '10.07'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19316,6 +19316,13 @@ v10.06 - aa farm di: the raise is always taken (Mark, 01-01 15:13, Scracheebrat 
         actually different, period. Raise should always be accepted in farm DIs because it's a free raise, and
         it's pretty common to die in DIs"): KO'd during aa farm di / beads, the raise is taken without the
         "raise" word (v9.85 still holds for every other farm). nav.di_raise = false: as other farms.
+v10.07 - Everyone's trails (Mark, 01-01 15:15: "We want all the trail files from all the clients to be sent to the AA
+        learnings, and then Mark's PC to pull them down and integrate them ... and then the integrated version
+        ships with the next AA revision"): Bridge 1.41.0 sends each PC's trails_<char>_<zone>.txt to
+        #aa-learnings; the release build merges every PC's into aa_trails.txt (one section a zone: walked
+        counts added, average points weighted, links and stalls added), shipped and fetched by aa update
+        ("trails="). AA routes on the shipped trails with yours over them (the bigger count of each cell);
+        your own file still holds only what you walked. aa nav trails shows both.
 ]]
 
 

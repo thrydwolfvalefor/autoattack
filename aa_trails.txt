@@ -1,0 +1,7 @@
+# AutoAttack: every PC's walked trails (3y x 3y x 2y cells), merged by make_release v10.07 -- data only
+z 215
+g 74 -83 9 2 224.2 -248.1 19.1
+g 77 -83 9 2 232.3 -247.2 19.6
+g 76 -83 9 1 229.9 -248.0 19.4
+e 76,-83,9 77,-83,9 1
+e 77,-82,9 77,-83,9 1

@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v10.06 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +5 new
+-- AutoAttack group skillchain knowledge (master) v10.07 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +11 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "10.06",
+version = "10.07",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 70, a = 2.580, t = 0},
@@ -67,13 +67,13 @@ ws = {
     ["Red Lotus Blade"] = {n = 132, a = 1.100, t = 1798838943},
     ["Rudra's Storm"] = {n = 1927150, a = 9.220, t = 0},
     ["Savage Blade"] = {n = 40639, a = 14.040, t = 0},
-    ["Seraph Blade"] = {n = 145, a = 1.285, t = 1798841076},
-    ["Seraph Strike"] = {n = 137, a = 1.446, t = 1798841257},
+    ["Seraph Blade"] = {n = 147, a = 1.296, t = 1798841606},
+    ["Seraph Strike"] = {n = 138, a = 1.452, t = 1798841554},
     ["Shadow of Death"] = {n = 172, a = 0.956, t = 1798835277},
     ["Shadowstitch"] = {n = 2, a = 1.825, t = 1798514441},
     ["Shark Bite"] = {n = 307877, a = 7.670, t = 0},
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
-    ["Sunburst"] = {n = 167, a = 0.857, t = 1798841202},
+    ["Sunburst"] = {n = 170, a = 0.866, t = 1798841663},
     ["Ukko's Fury"] = {n = 1198573, a = 17.837, t = 1798832991},
     ["Upheaval"] = {n = 1049702, a = 20.895, t = 1798840930},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
@@ -980,7 +980,7 @@ wsm = {
     ["Seraph Blade@Adze"] = {n = 20, a = 1.216, t = 1798691449},
     ["Seraph Blade@Alectryon"] = {n = 22, a = 1.246, t = 1798700402},
     ["Seraph Blade@Assailer Chariot"] = {n = 2, a = 1.254, t = 1798536217},
-    ["Seraph Blade@Blazing Eruca"] = {n = 13, a = 1.614, t = 1798841076},
+    ["Seraph Blade@Blazing Eruca"] = {n = 15, a = 1.614, t = 1798841606},
     ["Seraph Blade@Grandgousier"] = {n = 4, a = 0.886, t = 1795949864},
     ["Seraph Blade@Granite Borer"] = {n = 12, a = 1.436, t = 1798838968},
     ["Seraph Blade@Ironclad Sunderer"] = {n = 2, a = 0.935, t = 1798537178},
@@ -993,7 +993,7 @@ wsm = {
     ["Seraph Strike@Alectryon"] = {n = 20, a = 1.660, t = 1798700418},
     ["Seraph Strike@Assailer Chariot"] = {n = 2, a = 1.230, t = 1798536278},
     ["Seraph Strike@Baba Yaga"] = {n = 24, a = 0.160, t = 0},
-    ["Seraph Strike@Blazing Eruca"] = {n = 13, a = 1.900, t = 1798841257},
+    ["Seraph Strike@Blazing Eruca"] = {n = 14, a = 1.892, t = 1798841554},
     ["Seraph Strike@Grandgousier"] = {n = 1, a = 1.004, t = 1795949794},
     ["Seraph Strike@Granite Borer"] = {n = 5, a = 1.445, t = 1798831674},
     ["Seraph Strike@Ironclad Sunderer"] = {n = 1, a = 1.527, t = 1798537054},
@@ -1027,7 +1027,7 @@ wsm = {
     ["Sunburst@Alectryon"] = {n = 15, a = 0.734, t = 1798682968},
     ["Sunburst@Assailer Chariot"] = {n = 2, a = 1.103, t = 1798536289},
     ["Sunburst@Baba Yaga"] = {n = 4, a = 1.070, t = 0},
-    ["Sunburst@Blazing Eruca"] = {n = 11, a = 1.013, t = 1798841202},
+    ["Sunburst@Blazing Eruca"] = {n = 13, a = 1.032, t = 1798841580},
     ["Sunburst@Grandgousier"] = {n = 1, a = 0.373, t = 1795949813},
     ["Sunburst@Granite Borer"] = {n = 10, a = 1.043, t = 1798831697},
     ["Sunburst@Ironclad Sunderer"] = {n = 1, a = 0.880, t = 1798537084},
@@ -2016,13 +2016,13 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Red Lotus Blade", 108},
   {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85586},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
-  {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 145},
-  {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 111},
+  {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 147},
+  {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 112},
   {"Shadowhammer", "ws", "Shadowhammer", "Shadow of Death", 114},
   {"Shadowhammer", "ws", "Shadowhammer", "Shadowstitch", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Shark Bite", 4246},
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
-  {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 163},
+  {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 166},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7888},
   {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 7950},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
@@ -2499,7 +2499,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Adze", 20},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Alectryon", 22},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Assailer Chariot", 2},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Blazing Eruca", 13},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Blazing Eruca", 15},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Grandgousier", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Granite Borer", 12},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Blade@Ironclad Sunderer", 2},
@@ -2512,7 +2512,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Alectryon", 20},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Assailer Chariot", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Baba Yaga", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Blazing Eruca", 13},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Blazing Eruca", 14},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Grandgousier", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Granite Borer", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Ironclad Sunderer", 1},
@@ -2546,7 +2546,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Alectryon", 15},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Assailer Chariot", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Baba Yaga", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Blazing Eruca", 11},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Blazing Eruca", 13},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Grandgousier", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Granite Borer", 10},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Ironclad Sunderer", 1},

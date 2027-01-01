@@ -6997,8 +6997,10 @@ function N.mesh()
         if N.MESH_M and opt('trail_ways') ~= false then   -- v10.05: the walked trails of this zone (nav.trail_ways = false: not used)
             N.MESH_M.trails = function(z)
                 local T = N.TRL
-                if T and T.z == z and T.g and next(T.g) then return T end
-                if z and z == zone_id() and N.trl_zone then T = N.trl_zone(); if T and T.g and next(T.g) then return T end end
+                if not (T and T.z == z) and z and z == zone_id() and N.trl_zone then T = N.trl_zone() end
+                if not (T and T.z == z) then return nil end
+                local V = T.v or T   -- v10.07: everyone's walked ground (shipped) + yours
+                if V.g and next(V.g) then return V end
                 return nil
             end
         end
@@ -18948,8 +18950,53 @@ function N.trl_load(z)
         end
         fh:close()
     end
+    -- v10.07 (Mark, 01-01 15:15: "all the trail files from all the clients ... integrate them into his own AA and own
+    -- trail files, and then the integrated version ships with the next AA revision"): the ways go on everyone's
+    -- walked ground -- T.v = the shipped trails (aa_trails.txt: every PC's, merged at release) with yours over
+    -- them (each cell / link / stall: the bigger count -- yours are in the shipped ones too after a release).
+    -- Your own file stays yours (only what you walked goes back to #aa-learnings)
+    T.v = {g = {}, b = {}, e = {}}
+    pcall(N.trl_base, z, T.v)
+    T.vn = 0
+    for _ in pairs(T.v.g) do T.vn = T.vn + 1 end
+    T.sn = T.vn
+    for k, c in pairs(T.g) do N.trl_vput(T, k, c) end
+    for k, c in pairs(T.b) do if c > (T.v.b[k] or 0) then T.v.b[k] = c end end
+    for k, c in pairs(T.e) do if c > (T.v.e[k] or 0) then T.v.e[k] = c end end
     N.TRL = T
     return T
+end
+-- v10.07: the shipped trails of zone z (aa_trails.txt: "z <zone>" then its g / b / e lines) into V
+function N.trl_base(z, V)
+    local fh = io.open(windower.addon_path .. 'aa_trails.txt', 'r')
+    if not fh then return end
+    local on, want = false, 'z ' .. tostring(z)
+    for l in fh:lines() do
+        if l:sub(1, 2) == 'z ' then
+            if on then break end
+            on = (l == want)
+        elseif on then
+            local x, y, h, c, ax, ay, az = l:match('^g (%-?%d+) (%-?%d+) (%-?%d+) (%d+) (%-?[%d.]+) (%-?[%d.]+) (%-?[%d.]+)$')
+            if x then V.g[x .. ',' .. y .. ',' .. h] = {n = tonumber(c), x = tonumber(ax), y = tonumber(ay), z = tonumber(az)}
+            else
+                local bx, by, bh, bc = l:match('^b (%-?%d+) (%-?%d+) (%-?%d+) (%d+)$')
+                if bx then V.b[bx .. ',' .. by .. ',' .. bh] = tonumber(bc)
+                else
+                    local k1, k2, ec = l:match('^e (%S+) (%S+) (%d+)$')
+                    if k1 then V.e[k1 .. '>' .. k2] = tonumber(ec) end
+                end
+            end
+        end
+    end
+    fh:close()
+end
+-- your cell over the shipped one when it counts more
+function N.trl_vput(T, k, c)
+    local V = T.v
+    if not V then return end
+    local s = V.g[k]
+    if not s then V.g[k] = {n = c.n, x = c.x, y = c.y, z = c.z}; T.vn = (T.vn or 0) + 1
+    elseif c.n >= s.n then s.n, s.x, s.y, s.z = c.n, c.x, c.y, c.z end
 end
 function N.trl_save(force)
     local T = N.TRL
@@ -18990,6 +19037,7 @@ function aa_trail_bad(x, y, z)
     if not z then local me = windower.ffxi.get_mob_by_target('me'); z = me and me.z end
     local k = N.trl_key(x, y, z)
     T.b[k] = math.min(999, (T.b[k] or 0) + 1)
+    if T.v and T.b[k] > (T.v.b[k] or 0) then T.v.b[k] = T.b[k] end   -- v10.07
     T.dirty = true
 end
 function N.trl_tick()
@@ -19012,10 +19060,12 @@ function N.trl_tick()
             local w = math.min(c.n, 50)   -- the average keeps moving a little with new walks
             c.x = (c.x * w + me.x) / (w + 1); c.y = (c.y * w + me.y) / (w + 1); c.z = (c.z * w + me.z) / (w + 1)
             c.n = math.min(99999, c.n + 1)
+            N.trl_vput(T, k, c)   -- v10.07
             if L.k ~= k and d <= 6 then   -- a step between two cells next to each other: a walked link (both ways)
                 local a, b = L.k, k
                 if a > b then a, b = b, a end
                 T.e[a .. '>' .. b] = math.min(99999, (T.e[a .. '>' .. b] or 0) + 1)
+                if T.v and T.e[a .. '>' .. b] > (T.v.e[a .. '>' .. b] or 0) then T.v.e[a .. '>' .. b] = T.e[a .. '>' .. b] end
             end
             T.dirty = true
         end
@@ -19039,8 +19089,8 @@ function N.trl_report()
         local x, y, h = worst[i].k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
         if x then w[#w + 1] = string.format('(%d, %d, z %d) x%d', tonumber(x) * 3 + 1, tonumber(y) * 3 + 1, tonumber(h) * 2 + 1, worst[i].c) end
     end
-    return string.format('trails in zone %s: %d cells of good ground walked (3y x 3y x 2y high, %d heights), %d walked links between them, %d cells with stalls%s. File: %s',
-        tostring(T.z), T.n, nl, ne, nb, #w > 0 and (' -- worst: ' .. table.concat(w, ', ')) or '', N.trl_file(T.z))
+    return string.format('trails in zone %s: %d cells of good ground walked (3y x 3y x 2y high, %d heights), %d walked links between them, %d cells with stalls%s. With every PC\'s shipped trails: %d cells (%d shipped). File: %s',
+        tostring(T.z), T.n, nl, ne, nb, #w > 0 and (' -- worst: ' .. table.concat(w, ', ')) or '', T.vn or T.n, T.sn or 0, N.trl_file(T.z))
 end
 -- ===========================================================================
 -- v10.05 (Mark, 01-01 15:00 / 15:04: "create a ... process or function to take shadow to trouble zones and just

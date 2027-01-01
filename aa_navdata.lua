@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.06 -- built by make_release.py
+-- AutoAttack: learned nav / trade data shipped with v10.07 -- built by make_release.py
 -- from: GitHub aa_navdata.lua (1223 + 0), aa_navdata.lua (1223 + 0), nav_learned.lua (902), other PCs (10), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.06",
+version = "10.07",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -773,12 +773,12 @@ learned = {
     ["resppos:17658063"] = "169,-199",
     ["resppos:17658064"] = "193,-209",
     ["resppos:17658065"] = "173,-227",
-    ["resppos:17658066"] = "177,-279",
+    ["resppos:17658066"] = "194,-276",
     ["resppos:17658067"] = "162,-249",
     ["resppos:17658068"] = "174,-258",
     ["resppos:17658069"] = "174,-266",
     ["resppos:17658070"] = "171,-242",
-    ["resppos:17658071"] = "202,-252",
+    ["resppos:17658071"] = "225,-245",
     ["resppos:17658072"] = "201,-232",
     ["resppos:17658073"] = "192,-229",
     ["resppos:17658074"] = "191,-242",
