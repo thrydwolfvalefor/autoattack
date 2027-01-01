@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.79'
+_addon.version  = '9.80'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19126,6 +19126,20 @@ v9.79 - The drops crawl finds the NMs the server data has no loot for (Mark, 12-
         NMs had no line in the pop list, so aa drops crawl never looked them up and aa drops <name> looked
         in the zone you're in. Now every NM of the mob list with no drops known is crawled (aa drops crawl
         missing), and aa drops <name> finds the NM's zone in the mob list.
+v9.80 - Unity "Wanted" farm (Mark, 12-31 19:33: "we want to add unity farming as an option. Would set the
+        roe objective, get to the easiest closet ethereal junction for unity NMs, pops, kills, waits for
+        etherl junction and come back, and then does it again ... accept a number for the number of
+        fights ... if there's a unique drop that comes from the NM, then you can farm that drop and the
+        number of drops"):
+        * aa farm [unity] <Wanted NM> [fights] -- e.g. aa farm unity Hugemaw Harold 5: sets the NM's Records
+          of Eminence objective (its Unity Accolades each fight), travels to the nearest Ethereal Junction
+          of its zone, opens it (the Wanted battle, "yes"), fights, waits for the junction to come back
+          (10 min at most), again -- until that many fights (no number: until aa farm stop);
+        * aa farm <item> [count] for a drop of a Wanted NM: the same fights until you have that many
+          (the drops come from ffxidb: aa drops crawl missing, v9.79);
+        * all 56 Wanted NMs (Hugemaw Harold ... Tumult Curator) in aa_pops.lua with their objective
+          (read from the game's own Records of Eminence table), price and every junction of their zone;
+        * stops with the reason when the objective can't be set (not enough accolades / 30 objectives).
 ]]
 
 

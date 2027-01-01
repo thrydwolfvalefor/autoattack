@@ -9959,6 +9959,10 @@ function N.pops_read()
             -- number (Tefenet's ??? "-128,15,239" is at (-128, 239), not (-128, 15))
             for x, h, y in tostring(f[5] or ''):gmatch('(%-?%d+),(%-?%d+),(%-?%d+)') do pos[#pos + 1] = {x = tonumber(x), y = tonumber(y), z = tonumber(h)} end
             P.nm[#P.nm + 1] = {name = f[2], zone = tonumber(f[3]), qm = ids(f[4]), pos = pos, items = ids(f[6]), kis = ids(f[7])}
+            do   -- v9.80: a Unity "Wanted" NM: its Records of Eminence objective and its price in accolades
+                local roe, cost = tostring(f[8] or ''):match('^unity:(%d+):(%d+)')
+                if roe then P.nm[#P.nm].unity = {roe = tonumber(roe), cost = tonumber(cost)} end
+            end
         elseif f[1] == 'D' or f[1] == 'W' then   -- v7.47: W = tracked drops (item:rate%)
             local d = {name = f[2], zone = tonumber(f[3]), nm = f[4] == '1', items = {}, kis = ids(f[6]), atma = ids(f[7])}
             for id, ch in tostring(f[5] or ''):gmatch('(%d+):([%w%.]+)') do d.items[#d.items + 1] = {id = tonumber(id), ch = ch} end
@@ -10066,9 +10070,12 @@ function N.pops_plan(P, q, items, kis, only)   -- v7.47: only = the source picke
             steps[#steps + 1] = {k = 'camp', mob = name, zone = zone}
             return
         end
-        local where = pop.pos[1] and string.format('??? at (%d, %d, %d)%s', pop.pos[1].x, pop.pos[1].y, pop.pos[1].z,
+        local where = pop.pos[1] and string.format('%s at (%d, %d, %d)%s', pop.unity and 'an Ethereal Junction' or '???', pop.pos[1].x, pop.pos[1].y, pop.pos[1].z,
             #pop.pos > 1 and string.format(' (+%d more spot%s)', #pop.pos - 1, #pop.pos == 2 and '' or 's') or '') or '??? (spot not known)'
         add(depth, string.format('%s (%s): pops at %s', N.pops_pretty(name), zname(pop.zone), where))
+        if pop.unity then   -- v9.80
+            add(depth + 1, string.format('Unity Wanted: AA sets its Records of Eminence objective (%d Unity Accolades each fight) and opens the Ethereal Junction.', pop.unity.cost))
+        end
         for _, k in ipairs(pop.kis) do
             local ok = kis[k]
             add(depth + 1, string.format('key item %s: %s', N.pops_pretty(P.kname[k]), ok and 'HAVE' or 'MISSING'))
@@ -10086,7 +10093,7 @@ function N.pops_plan(P, q, items, kis, only)   -- v7.47: only = the source picke
             add(depth + 1, string.format('trade %s: %s%s', N.pops_pretty(P.iname[i]), e and 'HAVE' or 'MISSING', e and (' (' .. have_item(i) .. ')') or ''))
             if not e then item_step(i, depth + 2, true) end
         end
-        order[#order + 1] = string.format('pop %s at its ??? (%s)', N.pops_pretty(name), zname(pop.zone))
+        order[#order + 1] = string.format('pop %s at %s (%s)', N.pops_pretty(name), pop.unity and 'an Ethereal Junction' or 'its ???', zname(pop.zone))
         steps[#steps + 1] = {k = 'pop', nm = name, zone = pop.zone, pop = pop}
     end
     item_step = function(i, depth, quiet)
@@ -11379,12 +11386,121 @@ function N.pf_click_yes(mob)
     packets.inject(pk)
     return true
 end
+-- v9.80 (Mark, 12-31 19:33: "we want to add unity farming as an option. Would set the roe objective, get
+-- to the easiest closet ethereal junction for unity NMs, pops, kills, waits for etherl junction and come
+-- back, and then does it again ... accept a number for the number of fights ... if there's a unique drop
+-- ... keep fighting until you get that number of that drop"):
+--   the Records of Eminence objectives that are on (S2C 0x111: 30 slots, id 12 bits + progress 20 bits)
+N.ROE = N.ROE or {on = {}, t = nil}
+windower.register_event('incoming chunk', function(id, data)
+    if id ~= 0x111 or #data < 0x7C then return end
+    local on = {}
+    for i = 0, 29 do
+        local v = data:unpack('I', 5 + i * 4)
+        local q = v and v % 4096 or 0
+        if q > 0 then on[#on + 1] = q end
+    end
+    N.ROE.on, N.ROE.t = on, os.clock()
+end)
+function N.roe_has(q) for _, x in ipairs(N.ROE.on or {}) do if x == q then return true end end return false end
+-- set objective q (C2S 0x10C); true once the game lists it
+function N.roe_set(q)
+    if N.roe_has(q) then return true end
+    local t_ask = os.clock()
+    local ok = pcall(function() packets.inject(packets.new('outgoing', 0x10C, {['RoE Quest'] = q})) end)
+    if not ok then windower.packets.inject_outgoing(0x10C, ('HHHH'):pack(0x10C + 0x400, 0, q, 0)) end
+    while os.clock() - t_ask < 8 do
+        coroutine.sleep(0.5)
+        if N.roe_has(q) and (N.ROE.t or 0) >= t_ask then return true end
+    end
+    return N.roe_has(q)
+end
+N.UNITY_FIRST, N.UNITY_LAST = 817, 924   -- the Unity Wanted objectives' ids
+-- the objective set, the nearest Ethereal Junction (waits for it to come back), its menu answered
+function N.unity_pop(PF, pop, nm)
+    if not N.roe_set(pop.unity.roe) then
+        return false, string.format('could not set its Records of Eminence objective (it takes %d Unity Accolades, and 30 objectives at most can be set) -- stopped', pop.unity.cost)
+    end
+    local function junction()
+        local me, best, bd = windower.ffxi.get_mob_by_target('me'), nil, nil
+        if not (me and me.x) then return nil end
+        for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+            if x.name == 'Ethereal Junction' and x.x and x.valid_target ~= false then
+                local d = math.sqrt((x.x - me.x) ^ 2 + (x.y - me.y) ^ 2)
+                if d <= 50 and (not bd or d < bd) then best, bd = x, d end
+            end
+        end
+        return best, bd
+    end
+    local j = junction()
+    if not j then
+        N.pf_say(PF, 'waiting for the Ethereal Junction to come back (after a fight it is gone for a while).')
+        local t0 = os.clock()
+        while PF.on and not j and os.clock() - t0 < 600 do coroutine.sleep(3); j = junction() end
+        if not j then return false, 'no Ethereal Junction came back here in 10 min' end
+    end
+    N.walk_goal('the Ethereal Junction', function()
+        local x = windower.ffxi.get_mob_by_id(j.id)
+        return x and x.x and {x = x.x, y = x.y} or nil
+    end, 4, 60)
+    if N.mounted and N.mounted() then N.dismount_wait() end
+    N.no_invis()
+    -- the slot of our objective among the Wanted ones that are on: the junction's menu lists them in that order
+    local slot = 0
+    for _, q in ipairs(N.ROE.on or {}) do
+        if q == pop.unity.roe then break end
+        if q >= N.UNITY_FIRST and q <= N.UNITY_LAST then slot = slot + 1 end
+    end
+    local w = {npc = j.id, steps = {{menu = 0, opt = 0}}, t = os.clock()}
+    N.RT.wait_menu = w
+    set_target(j.index)
+    coroutine.sleep(0.3)
+    packets.inject(packets.new('outgoing', 0x01A, {['Target'] = j.id, ['Target Index'] = j.index, ['Category'] = 0, ['Param'] = 0, ['_unknown1'] = 0}))
+    local t0 = os.clock()
+    while os.clock() - t0 < 4 and not w.got do coroutine.sleep(0.1) end
+    N.RT.wait_menu = nil
+    if not w.got then return false, 'the Ethereal Junction did not answer' end
+    coroutine.sleep(0.8)
+    local function answer(opt, auto)
+        local pk = packets.new('outgoing', 0x05B)
+        pk['Target'] = w.got.npc
+        pk['Option Index'] = opt
+        pk['_unknown1'] = 0
+        pk['Target Index'] = w.got.idx
+        pk['Automated Message'] = auto
+        pk['_unknown2'] = 0
+        pk['Zone'] = zone_id()
+        pk['Menu ID'] = w.got.menu
+        packets.inject(pk)
+    end
+    answer(12 + 256 * slot, true)   -- the Wanted battle in that slot (AutoUNM: 12 = the first, 268 = the second)
+    coroutine.sleep(1)
+    answer(1, false)                -- "yes"
+    dbg(string.format('unity: objective %d (slot %d) at the Ethereal Junction %d for %s.', pop.unity.roe, slot, j.id, nm))
+    return true
+end
+-- is <q> a Unity Wanted NM of the pop list? its pop entry
+function N.pops_unity(P, q)
+    local nq = N.pops_norm(q)
+    for _, n in ipairs(P and P.nm or {}) do if n.unity and N.pops_norm(n.name) == nq then return n end end
+    return nil
+end
 -- the pop step: get to the ???, pop it, fight it, wait for the drops
 function N.pf_pop(PF, st)
     local pop = st.pop
     local nm = N.pops_pretty(st.nm)
     local pos = pop.pos[1]
     if not pos then return false, 'its ??? spot is not known' end
+    if pop.unity and zone_id() == pop.zone then   -- v9.80: the nearest Ethereal Junction when already in its zone
+        local me0 = windower.ffxi.get_mob_by_target('me')
+        if me0 and me0.x then
+            local bd
+            for _, q in ipairs(pop.pos) do
+                local d = (q.x - me0.x) ^ 2 + (q.y - me0.y) ^ 2
+                if not bd or d < bd then pos, bd = q, d end
+            end
+        end
+    end
     -- the ??? nearest... the listed spot (several ??? IDs: the one nearest when there)
     if N.RF.on then N.rf_stop('pop farm: next step') end
     local vname = 'pop:' .. st.nm
@@ -11414,7 +11530,22 @@ function N.pf_pop(PF, st)
     end
     if not (PF.on and F.on) then PF.rf = nil; return false, 'stopped on the way' end
     local abyssea = N.ABYSSEA_ZONES[zone_id()]
-    if not up then
+    if not up and pop.unity then   -- v9.80: the Unity "Wanted" NM: objective, Ethereal Junction, fight
+        F.pause = os.clock() + 30
+        windower.ffxi.run(false)
+        local ok, why = N.unity_pop(PF, pop, nm)
+        if not ok then
+            PF.rf = nil
+            N.rf_stop('unity: ' .. tostring(why))
+            if why and why:find('objective', 1, true) then N.pf_stop(nm .. ': ' .. why) end
+            return false, why
+        end
+        local t1 = os.clock()
+        while PF.on and os.clock() - t1 < 15 and not up do coroutine.sleep(0.5); up = N.pf_mob(nm, 50) end
+        if not up then PF.rf = nil; N.rf_stop('unity: no pop'); return false, nm .. ' did not appear at the Ethereal Junction' end
+        PF.pops = (PF.pops or 0) + 1
+        N.pf_say(PF, string.format('%s appeared -- fighting it (fight %d%s).', nm, (PF.kills or 0) + 1, PF.want and PF.kind == 'nm' and (' of ' .. PF.want) or ''))
+    elseif not up then
         F.pause = os.clock() + 20
         windower.ffxi.run(false)
         coroutine.sleep(0.5)
@@ -13209,6 +13340,7 @@ function N.pf_start(ctx, words, reply)
     if #ws >= 2 and ws[#ws - 1]:lower() == 'from' then from = ws[#ws]; ws[#ws], ws[#ws - 1] = nil, nil end   -- v7.47
     local want = tonumber(ws[#ws])
     if want then ws[#ws] = nil end
+    if ws[1] and ws[1]:lower() == 'unity' then table.remove(ws, 1) end   -- v9.80: aa farm unity <NM> [fights]
     local q = table.concat(ws, ' ')
     local tf0 = os.clock()
     local items, kis = N.pops_have()
@@ -13217,15 +13349,15 @@ function N.pf_start(ctx, words, reply)
     local lines, order, steps, kind, id
     if P then
         lines, order, steps, kind, id = N.pops_plan(P, q, items, kis)
-        if not lines or (kind ~= 'item' and kind ~= 'ki') then P = nil end
+        if not lines or (kind ~= 'item' and kind ~= 'ki' and not (kind == 'nm' and N.pops_unity(P, q))) then P = nil end
     end
     if not P then
         kept = false
         P = N.pops_read()
         if not P then return false end
         lines, order, steps, kind, id = N.pops_plan(P, q, items, kis)
-        if not lines or (kind ~= 'item' and kind ~= 'ki') then return false end
-        if #ws > 0 then pcall(N.fp_save, q, from, N.pops_subset(P, kind, id)) end
+        if not lines or (kind ~= 'item' and kind ~= 'ki' and not (kind == 'nm' and N.pops_unity(P, q))) then return false end
+        if #ws > 0 and kind ~= 'nm' then pcall(N.fp_save, q, from, N.pops_subset(P, kind, id)) end
     end
     dbg(string.format('TIMING: farm plan for %s -- %d ms (%s)', q, (os.clock() - tf0) * 1000,
         kept and 'the kept farm plan' or 'from the whole NM pop list -- kept for next time'))
@@ -13258,18 +13390,19 @@ function N.pf_start(ctx, words, reply)
     end
     if N.PF.on then reply(my_name() .. ': pop farm ' .. N.PF.label .. ' is already running (aa farm stop).'); return true end
     if N.RF.on then reply(my_name() .. ': farm ' .. N.RF.name .. ' is running -- aa farm stop first.'); return true end
-    local label = N.pops_pretty(kind == 'item' and P.iname[id] or P.kname[id])
+    local label = kind == 'nm' and N.pops_pretty(q) or N.pops_pretty(kind == 'item' and P.iname[id] or P.kname[id])   -- v9.80
     local PF = {on = true, q = q, want = want, kind = kind, id = id, label = label, P = P, ctx = ctx, reply = reply, t0 = os.clock(), steps = 0, only = only}
     reply(string.format('%s: plan for %s --', my_name(), label))
     for _, l in ipairs(lines) do reply(l) end
     local mh = N.pf_mh_items(P, steps)
     if #mh > 0 and not in_mog_house() then N.pf_warn(PF, mh); return true end
     PF.mh = mh
-    PF.P = N.pops_subset(P, kind, id)   -- v7.48: only what this plan can reach
+    if kind ~= 'nm' then PF.P = N.pops_subset(P, kind, id) end   -- v7.48: only what this plan can reach (v9.80: a Unity NM keeps the list)
     P = nil
     collectgarbage('collect')
     N.PF = PF
     reply(string.format('%s: pop farm %s -- %s; step by step, the plan worked out again after each (aa farm stop ends it).', my_name(), label,
+        kind == 'nm' and (want and string.format('%d fight%s', want, want == 1 and '' or 's') or 'no count: keeps fighting') or
         want and string.format('until you have %d (every bag; %d now)', want, N.pf_have(PF)) or (kind == 'ki' and 'until you have the key item' or 'no count: keeps going')))
     -- v7.52: not inside pcall -- the loop sleeps, and Windower's Lua can't yield across pcall
     -- ("attempt to yield across metamethod/C-call boundary", Mark 12-27 20:18)
@@ -20414,6 +20547,7 @@ function aa_farm_command(ctx, words, reply)
         local hit = false
         for _, k in pairs(P and P.iname or {}) do local nk = N.pops_norm(k); if nk == nq or nk == nqs then hit = true; break end end
         for _, k in pairs(P and P.kname or {}) do local nk = N.pops_norm(k); if nk == nq or nk == nqs then hit = true; break end end
+        if not hit and P and N.pops_unity(P, (q:gsub('^[Uu][Nn][Ii][Tt][Yy]%s+', ''))) then hit = true end   -- v9.80: aa farm [unity] <Wanted NM> [fights]
         if hit and N.pf_start(ctx, words, reply) then return end   -- v7.43: walks the plan
         if hit then return aa_pops_command(ctx, words, reply) end
     end
