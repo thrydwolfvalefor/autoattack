@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.84'
+_addon.version  = '9.85'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19166,6 +19166,14 @@ v9.84 - aa buy stockup also gets a new Emporox's Ring (Mark, 01-01 00:36: "if th
       - aa buy empring: the ring taken by hand is really learned now (it was moved to wardrobe 6 before the
         learning looked for it); the old ring is dropped at Emporox, not before the trip; too few beads are
         said before anything happens; aa stop ends it.
+v9.85 - No raise taken unless asked (Mark, 01-01 02:01: "don't auto-accept reraise/raise anymore unless raise
+        command sent, such as '//aa farm xxx raise'"):
+        * aa farm <anything> raise -- a raise (Reraise, a player's / Trust's Raise, the DI free raise) is
+          taken when you are KO'd during that farm; without "raise" none is taken;
+        * KO'd without it: home point after nav.death_wait (20 s) as before; in aa farm di / beads AA
+          leaves you lying there (no home point there, nav.death_wait_di) -- take the raise yourself;
+        * "raise" is kept when the farm is started again (after a KO, after a reload); aa farm stop or a
+          farm started without it turns it off.
 ]]
 
 

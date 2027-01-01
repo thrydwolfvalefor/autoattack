@@ -17179,14 +17179,16 @@ N.TB = N.TB or {on = false}
 function N.farm_resume_cmd()
     local PF = N.PF
     if PF and PF.on == true and PF.q then
-        return 'aa farm ' .. PF.q .. (PF.want and (' ' .. PF.want) or '') .. (PF.only and (' from ' .. PF.only) or '')
-    elseif N.TB and N.TB.on then return 'aa farm tomb'
-    elseif N.FB and N.FB.on then return 'aa farm beads'
+        return 'aa farm ' .. PF.q .. (PF.want and (' ' .. PF.want) or '') .. (PF.only and (' from ' .. PF.only) or '') .. N.farm_raise_word()
+    elseif N.TB and N.TB.on then return 'aa farm tomb' .. N.farm_raise_word()
+    elseif N.FB and N.FB.on then return 'aa farm beads' .. N.farm_raise_word()
     elseif N.RF and N.RF.on and N.RF.name then
-        return 'aa farm ' .. tostring(N.RF.name):gsub('^mob:', ''):gsub('^nm:', '')
+        return 'aa farm ' .. tostring(N.RF.name):gsub('^mob:', ''):gsub('^nm:', '') .. N.farm_raise_word()
     end
     return nil
 end
+-- v9.85: the farm was started with "raise" -- kept on the command started again (reload / after a KO)
+function N.farm_raise_word() return AA_FARM_RAISE and ' raise' or '' end
 function N.farm_resume_file(nm) return windower.addon_path .. 'data/resume_farm_' .. tostring(nm) .. '.txt' end
 windower.register_event('unload', function()
     local nm = my_name()
@@ -19963,20 +19965,22 @@ function N.death_tick()
             D = {t = now, zone = zone_id()}
             N.DEATH = D
             local PF = N.PF
+            -- v9.85 (Mark, 01-01 02:01): a raise is taken only when the farm running was started with "raise"
+            D.raise_ok = AA_FARM_RAISE == true and ((PF and PF.on) or (N.FB and N.FB.on) or (N.TB and N.TB.on) or (N.RF and N.RF.on)) and true or false
             if PF and PF.on then
-                D.cmd = 'aa farm ' .. tostring(PF.q) .. (PF.want and (' ' .. tostring(PF.want)) or '')
+                D.cmd = 'aa farm ' .. tostring(PF.q) .. (PF.want and (' ' .. tostring(PF.want)) or '') .. N.farm_raise_word()
                 D.label = PF.label
                 pcall(N.pf_stop, "you were KO'd")
             elseif N.RF and N.RF.on then
                 pcall(N.rf_stop, "you were KO'd")
             end
+            local rz = D.raise_ok and 'a raise is taken if offered, else home point' or 'no raise taken (aa farm ... raise takes one), home point'
             windower.add_to_chat(167, string.format("[AA] %s: KO'd -- %s.", my_name(),
-                opt('death_restart') == false and 'a raise is taken if offered, else home point' or
-                ('a raise is taken if offered, else home point; then ' .. (D.cmd or 'nothing to restart'))))
+                opt('death_restart') == false and rz or (rz .. '; then ' .. (D.cmd or 'nothing to restart'))))
             dbg('DEATH: KO\'d in ' .. tostring(zone_id()) .. (D.cmd and (' -- restart after: ' .. D.cmd) or ''))
             return
         end
-        if D.raise and now - D.raise >= 2 and not D.raised then
+        if D.raise and D.raise_ok and now - D.raise >= 2 and not D.raised then
             D.raised = now
             if N.death_send(0x0D) then dbg('DEATH: raise taken.') end
             return
@@ -19993,7 +19997,7 @@ function N.death_tick()
             wait = tonumber(opt('death_wait_di')) or 0
             if wait <= 0 then return end
         end
-        if now - D.t >= wait and not (D.raise and now - D.raise < 15) and now - (D.hp_t or -99) >= 15 then
+        if now - D.t >= wait and not (D.raise_ok and D.raise and now - D.raise < 15) and now - (D.hp_t or -99) >= 15 then
             D.hp_t = now
             D.hp_n = (D.hp_n or 0) + 1
             if N.death_send(0x0B) then

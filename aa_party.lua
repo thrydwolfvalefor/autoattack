@@ -3065,6 +3065,18 @@ handle_command = function(ctx, text)
     elseif c == 'farm' then   -- v6.44: nav.lua (aa farm beads: Domain Invasion dragons)
         local words = {}
         for i = 2, #raw do words[#words + 1] = raw[i] end
+        -- v9.85 (Mark, 01-01 02:01: "don't auto-accept reraise/raise anymore unless raise command sent, such
+        -- as '//aa farm xxx raise'"): a last word "raise" turns taking a raise on for that farm; a farm
+        -- started without it (and aa farm stop) turns it off; looking things up (spot / status / list) leaves it
+        do
+            local w1 = (words[1] or ''):lower()
+            if #words > 0 and (words[#words] or ''):lower() == 'raise' then
+                table.remove(words, #words)
+                AA_FARM_RAISE = true
+            elseif w1 ~= 'spot' and w1 ~= 'status' and w1 ~= 'list' and w1 ~= 'hist' and w1 ~= 'help' and w1 ~= '' then
+                AA_FARM_RAISE = false
+            end
+        end
         if aa_farm_command then
             aa_farm_command(ctx, words, function(t)
                 if ctx.src == 'party' then windower.add_to_chat(207, '[AA] ' .. t) else reply(ctx, t) end
