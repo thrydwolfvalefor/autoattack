@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.98'
+_addon.version  = '9.99'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -972,7 +972,7 @@ do
         if (tonumber(debug_level) or 1) < 2 then debug_level = 2 end
         DEBUG_LOG_FILE = true
         if dv.debug_chat == nil then DEBUG_CHAT = false end
-        if dv.log_keep_days == nil then AA_LOG_KEEP_DAYS = 0 end
+        if dv.log_keep_days == nil then AA_LOG_KEEP_DAYS = 31 end   -- v9.99 (Mark, 01-01 12:44: "keep it to one month of log files")
     end
     if dv.cmd_mode ~= nil then cmd_mode = (dv.cmd_mode == true) end
     if dv.ws_blocked_debug ~= nil then ws_blocked_debug = (dv.ws_blocked_debug == true) end
@@ -19270,6 +19270,9 @@ v9.98 - AA log files on every PC, kept for good (Mark, 01-01 11:39 / 11:47: "ena
         in batches (every 3 s), and keeps every day's file (log_keep_days 0). Bridge posts the new part of
         today's log with its hourly #aa-learnings zip (Bridge side: its own release). About 3-4 MB a busy day,
         0.6 MB zipped. dev.share_log = false: the old way.
+v9.99 - AA log files: one month (Mark, 01-01 12:44: "Let's keep it to one month of log files then"): with share_log
+        on, data/logs keeps 31 days of aa_<Character>_<date>.log (was: for good). dev.log_keep_days sets
+        another number (0 = keep all).
 ]]
 
 
@@ -20151,7 +20154,7 @@ function aa_cancel_on_move()
     end
 end
 -- v5.92: data/logs keeps AA_LOG_KEEP_DAYS days of aa_<Character>_<date>.log (0 = keep all)
-AA_LOG_KEEP_DAYS = AA_LOG_KEEP_DAYS or (AA_SHARE_LOG and 0 or 14)   -- v9.98: kept for good when shared
+AA_LOG_KEEP_DAYS = AA_LOG_KEEP_DAYS or (AA_SHARE_LOG and 31 or 14)   -- v9.99: a month when shared
 function aa_log_cleanup()
     local days = tonumber(AA_LOG_KEEP_DAYS) or 14
     if days <= 0 or not windower.get_dir then return end
