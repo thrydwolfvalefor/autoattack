@@ -19233,6 +19233,12 @@ end
 function N.survey_run(ctx, reply, zq)
     local S = {on = true, t0 = os.clock(), ok = {}, bad = {}}
     N.SURV = S
+    N.SURV_PENNED = nil
+    -- v10.17 (Mark, 01-01 16:22: "if I run it again, will it redo everything?"): no -- a new survey leaves the
+    -- places an earlier one (the last 14 days' reports) reached; "aa nav survey <zone> all" walks them all again
+    local all = false
+    zq = tostring(zq or '')
+    if zq:lower() == 'all' or zq:lower():sub(-4) == ' all' then all = true; zq = zq:sub(1, -4):gsub('%s+$', '') end
     local abort0 = os.clock()
     local function stopped() return not S.on or (N.WALK_ABORT and N.WALK_ABORT > abort0) end
     if zq and zq ~= '' then
@@ -19261,9 +19267,30 @@ function N.survey_run(ctx, reply, zq)
     if not (me and me.x) then S.on = false; return end
     N.trl_zone()
     local L = N.survey_targets(z, me)
+    local before = 0
+    if not all then   -- v10.17: what earlier surveys reached
+        local R = {}
+        for k = 0, 13 do
+            local fh = io.open(windower.addon_path .. 'data/survey_' .. z .. '_' .. os.date('%Y-%m-%d', os.time() - k * 86400) .. '.txt', 'r')
+            if fh then
+                for l in fh:lines() do
+                    local x, y = l:match('^reached%s+.-%((%-?[%d.]+), (%-?[%d.]+), %-?[%d.]+%)$')
+                    if x then R[#R + 1] = {x = tonumber(x), y = tonumber(y)} end
+                end
+                fh:close()
+            end
+        end
+        for i = #L, 1, -1 do
+            for _, r in ipairs(R) do
+                if (L[i].x - r.x) ^ 2 + (L[i].y - r.y) ^ 2 < 9 then table.remove(L, i); before = before + 1; break end
+            end
+        end
+    end
     local max = tonumber(opt('survey_max')) or 40
-    reply(string.format('%s: survey of %s -- %d places to walk to (stall spots, NPCs / objects, the edges of the walked ground)%s; aa nav survey stop ends it.',
-        my_name(), zname(z), math.min(#L, max), #L > max and (' of ' .. #L) or ''))
+    reply(string.format('%s: survey of %s -- %d places to walk to (stall spots, NPCs / objects, the edges of the walked ground)%s%s; aa nav survey stop ends it.',
+        my_name(), zname(z), math.min(#L, max), #L > max and (' of ' .. #L) or '',
+        before > 0 and string.format(', %d reached by earlier surveys left out ("aa nav survey %s all" walks them too)', before, zname(z)) or ''))
+    if #L == 0 then S.on = false; return reply(my_name() .. ': survey -- nothing left to walk to here. Walk the "not reached" places by hand once, or aa nav survey ' .. zname(z) .. ' all.') end
     local done = 0
     -- v10.12 (Mark, 01-01 15:53: "use the nav points it's building to help it nav around ... It's running into the
     -- same walls over and over ... trying different directions and trying different angles"):
@@ -19283,6 +19310,22 @@ function N.survey_run(ctx, reply, zq)
         -- v10.15: 3.5y ahead, 2y round (clear of where you stand); the same stall spot a third time: given up on
         -- this place (a new way every stall, or on)
         local bx, by = m.x + dx / d * 3.5, m.y + dy / d * 3.5
+        -- v10.17 (Mark's survey 16:20-16:22: walls all round (-37, 9), "no way through" to 10 places in a row --
+        -- Home Point #3 among them): 4 of the survey's walls within 8y of you -- they pen you in: cleared, and
+        -- back along your trail
+        local near = 0
+        for _, b in ipairs(S.blocks) do if (b.x - m.x) ^ 2 + (b.y - m.y) ^ 2 < 64 then near = near + 1 end end
+        if near >= 4 then
+            for i = #S.blocks, 1, -1 do
+                local b = S.blocks[i]
+                if (b.x - m.x) ^ 2 + (b.y - m.y) ^ 2 < 64 then MM.unblock(z, b.x, b.y); table.remove(S.blocks, i) end
+            end
+            S.cleared = (S.cleared or 0) + 1
+            dbg(string.format('survey: %d walls of its own round (%.0f, %.0f) penned you in -- cleared; back along the trail, then on.', near, m.x, m.y))
+            N.WALK_GIVEUP = true
+            if aa_trail_back then pcall(aa_trail_back, 8, 'survey: penned in') end
+            return
+        end
         MM.block(z, bx, by, m.z, 2, 1800)
         S.blocks[#S.blocks + 1] = {x = bx, y = by}
         local same = 0
@@ -19355,6 +19398,10 @@ function N.survey_run(ctx, reply, zq)
             end
         end
         if ok or d2 <= 6 and dz2 < 4 then S.ok[#S.ok + 1] = q
+        elseif N.SURV_PENNED ~= S.cleared and not q.again then   -- v10.17: failed while penned in: once more, later
+            N.SURV_PENNED = S.cleared
+            q.again = true
+            L[#L + 1] = q
         else
             q.left = d2
             S.badspots[#S.badspots + 1] = S.last_stall or {x = q.x, y = q.y}   -- v10.15
