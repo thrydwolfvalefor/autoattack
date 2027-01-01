@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.89'
+_addon.version  = '9.90'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19204,6 +19204,13 @@ v9.89 - Abyssea - Attohwa's Dark Miasmas (Mark, 01-01 03:21: "there are Miasma a
         inventory is traded to it (puts it out -- BG-Wiki "Hazy Prospects"); none: said loudly (once per
         miasma in 5 min) while the walk's ways round go on (they clear by themselves now and then).
         nav.miasma = false: off.
+v9.90 - Red proc on every spawn of an NM (Mark, 01-01 03:44: "script on MYTH just killed Heqet again with main
+        weapon instead of lvl 1 weapon"): Mythrandiir's log, 03:41:33 -- Heqet targeted for the Doffed
+        Poroggo Hat he lacked, no red proc at all, killed with his main weapon. An NM keeps the same mob id
+        from one spawn to the next, and the red proc's "looked at already" was kept by that id for the whole
+        session -- after the first Heqet (the one that was red procced) no later Heqet ever got one. Now a
+        mob seen again untouched (100% HP, nobody's claim) a minute or more later is a new spawn: looked at
+        afresh (low-level weapon on when its key item is still needed).
 ]]
 
 

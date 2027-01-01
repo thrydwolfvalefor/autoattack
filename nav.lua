@@ -10653,6 +10653,24 @@ windower.register_event('incoming text', function(original)
     end
 end)
 -- v7.43: AA targets an NM worth a red proc -> the low-level weapon goes on before the pull / first swing
+-- v9.90 (Mark, 01-01 03:44: "script on MYTH just killed Heqet again with main weapon instead of lvl 1
+-- weapon"): Mythrandiir's log 03:41:33 -- Heqet targeted (step 2: "for its key item Doffed Poroggo Hat
+-- (you lack it)"), no red proc at all, killed with Tachi: Fudo. An NM keeps its mob id from one spawn to the
+-- next (Heqet 17662493), and "seen" (RP_SEEN) was kept by that id for the whole session: after the first
+-- Heqet (the one that was red procced) no later Heqet was ever looked at again. Now a mob seen again
+-- untouched (100%, nobody's claim) more than 60 s after it was last looked at is a new spawn: looked at
+-- afresh (and the finished red proc of its last spawn let go)
+function N.rp_fresh(t)
+    N.RP_SEEN = N.RP_SEEN or {}
+    local s = N.RP_SEEN[t.id]
+    if not s then return end
+    local at = type(s) == 'number' and s or 0
+    if (t.hpp or 0) >= 100 and (tonumber(t.claim_id) or 0) == 0 and os.clock() - at > 60 then
+        N.RP_SEEN[t.id] = nil
+        if N.RP and N.RP.mob == t.id and (N.RP.restored or N.RP.done) then N.RP = nil end
+        dbg(string.format('redproc: %s (%d) is a new spawn -- looked at again.', tostring(t.name), t.id))
+    end
+end
 function N.rp_target(idx)
     if (opt('redproc') == false or N.RP_OFF) and not N.RP_FORCE then return end
     local p = windower.ffxi.get_player()
@@ -10664,9 +10682,10 @@ function N.rp_target(idx)
     R = N.RP
     if R and not R.restored and (R.mob == t.id or (not R.mob and R.mname == t.name)) then R.mob = t.id; return end
     N.RP_SEEN = N.RP_SEEN or {}
+    N.rp_fresh(t)   -- v9.90
     if N.RP_SEEN[t.id] then return end
+    N.RP_SEEN[t.id] = os.clock()
     if not (N.RP_FORCE == t.id or N.rp_worth(t)) then return end
-    N.RP_SEEN[t.id] = true
     N.rp_begin(t.id, t.name)
 end
 windower.register_event('target change', function(idx) pcall(N.rp_target, idx) end)
@@ -10710,8 +10729,9 @@ function aa_redproc_tick()
             if not ours then return false end
         end
         N.RP_SEEN = N.RP_SEEN or {}
+        N.rp_fresh(t)   -- v9.90
         if N.RP_SEEN[t.id] then return false end
-        N.RP_SEEN[t.id] = true
+        N.RP_SEEN[t.id] = os.clock()
         if not (N.RP_FORCE == t.id or N.rp_worth(t)) then return false end
         R = N.rp_begin(t.id, t.name)
         if not R then return false end
@@ -11026,7 +11046,7 @@ function aa_redproc_command(ctx, words, reply)
         N.RP_FORCE, N.RP_REPLY, N.RP_CTX = t.id, reply, ctx
         if N.RP_SEEN then N.RP_SEEN[t.id] = nil end
         local p = windower.ffxi.get_player()
-        if p and p.status ~= 1 then N.RP_SEEN = N.RP_SEEN or {}; N.RP_SEEN[t.id] = true; N.rp_begin(t.id, t.name) end
+        if p and p.status ~= 1 then N.RP_SEEN = N.RP_SEEN or {}; N.RP_SEEN[t.id] = os.clock(); N.rp_begin(t.id, t.name) end
         return reply(my_name() .. ': red proc on ' .. tostring(t.name) .. ' -- low-level weapon on now, the WS once you are fighting it.')
     end
     if a == 'trusts' or a == 'trust' then
