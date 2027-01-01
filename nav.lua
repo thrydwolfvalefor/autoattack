@@ -12614,7 +12614,26 @@ function N.vis_left()
     if e then return math.max(0, e - os.time()) end
     return nil
 end
+-- v9.93 (Mark, 01-01 04:18: "for abyssea farms, please call trusts AFTER getting visitant status and topping it
+-- off to the right level, without wasting stones"): no Trusts while a farm is in an Abyssea zone without the
+-- Visitant status, or while the Conflux Surveyor trip (getting it / topping it up) is under way -- 10 min at most
+function aa_vis_hold()
+    local PF = N.PF
+    if not (PF and PF.on and N.ABYSSEA_ZONES and N.ABYSSEA_ZONES[zone_id()]) or opt('aby_trusts_after_visitant') == false then
+        N.VIS_HOLD_T = nil
+        return false
+    end
+    if N.st_buff(285) and not N.AB_VIS_BUSY then N.VIS_HOLD_T = nil; return false end
+    N.VIS_HOLD_T = N.VIS_HOLD_T or os.clock()
+    return os.clock() - N.VIS_HOLD_T < 600
+end
 function N.aby_visitant(PF, top)
+    N.AB_VIS_BUSY = true   -- v9.93: Trusts wait (aa_vis_hold)
+    local r = N.aby_visitant_do(PF, top)
+    N.AB_VIS_BUSY = nil
+    return r
+end
+function N.aby_visitant_do(PF, top)
     local z = zone_id()
     local sp = N.SURVEYOR[z]
     if not sp then return false end

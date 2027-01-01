@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.92'
+_addon.version  = '9.93'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -2800,6 +2800,11 @@ function call_trusts()
     -- v9.70: a Level Sync about to be set (aa farm tomb) would send them away -- after it
     if aa_sync_hold and aa_sync_hold() then
         debug_msg('TRUSTS: waiting for the Level Sync first.')
+        return
+    end
+    -- v9.93: in Abyssea (a farm), the Visitant status first -- got and topped up at the Conflux Surveyor
+    if aa_vis_hold and aa_vis_hold() then
+        debug_msg('TRUSTS: visitant status first (Abyssea) -- called after the Conflux Surveyor.')
         return
     end
     -- v9.63: never while moving (the cast is interrupted -- the king1 walk, 12-31 03:55)
@@ -19220,6 +19225,11 @@ v9.92 - Stock Up goes for the Emporox's Ring also while his menu isn't known (Ma
         sure getting an emporox ring is included in Stock UP"): v9.84 skipped it then. Now AA goes to
         Emporox, asks you to take the ring by hand and learns the menu from that; nobody there within
         3 min: it says so and warps out.
+v9.93 - Abyssea: Trusts after the Visitant status (Mark, 01-01 04:18: "for abyssea farms, please call trusts AFTER
+        getting visitant status and topping it off to the right level, without wasting stones"): while an
+        aa farm is in an Abyssea zone with no Visitant status, or the Conflux Surveyor trip (getting it,
+        topping it up -- stored time alone while over 20 min, v9.87) is under way, no Trusts are called
+        (10 min at most). nav.aby_trusts_after_visitant = false: the old way.
 ]]
 
 
