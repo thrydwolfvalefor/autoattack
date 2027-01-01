@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v10.05 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +27 new
+-- AutoAttack group skillchain knowledge (master) v10.06 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +5 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "10.05",
+version = "10.06",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 70, a = 2.580, t = 0},
@@ -59,7 +59,7 @@ ws = {
     ["Fell Cleave"] = {n = 136, a = 10.410, t = 0},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 243, a = 1.028, t = 1798837825},
-    ["Full Break"] = {n = 629146, a = 5.032, t = 1798840967},
+    ["Full Break"] = {n = 629147, a = 5.036, t = 1798841292},
     ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
@@ -68,7 +68,7 @@ ws = {
     ["Rudra's Storm"] = {n = 1927150, a = 9.220, t = 0},
     ["Savage Blade"] = {n = 40639, a = 14.040, t = 0},
     ["Seraph Blade"] = {n = 145, a = 1.285, t = 1798841076},
-    ["Seraph Strike"] = {n = 136, a = 1.444, t = 1798841167},
+    ["Seraph Strike"] = {n = 137, a = 1.446, t = 1798841257},
     ["Shadow of Death"] = {n = 172, a = 0.956, t = 1798835277},
     ["Shadowstitch"] = {n = 2, a = 1.825, t = 1798514441},
     ["Shark Bite"] = {n = 307877, a = 7.670, t = 0},
@@ -860,7 +860,7 @@ wsm = {
     ["Full Break@Heliotrope Barrier"] = {n = 5, a = 4.189, t = 1796073975},
     ["Full Break@Hieracosphinx"] = {n = 49, a = 5.567, t = 1798697495},
     ["Full Break@Ibong Adarna"] = {n = 489, a = 2.750, t = 0},
-    ["Full Break@Ignis Eruca"] = {n = 57, a = 5.609, t = 1798840967},
+    ["Full Break@Ignis Eruca"] = {n = 58, a = 5.603, t = 1798841292},
     ["Full Break@Indomitable Spurned"] = {n = 3, a = 4.508, t = 1796073962},
     ["Full Break@Iratham"] = {n = 5, a = 6.312, t = 1798674395},
     ["Full Break@Ironclad Sunderer"] = {n = 1, a = 5.905, t = 1798537210},
@@ -993,7 +993,7 @@ wsm = {
     ["Seraph Strike@Alectryon"] = {n = 20, a = 1.660, t = 1798700418},
     ["Seraph Strike@Assailer Chariot"] = {n = 2, a = 1.230, t = 1798536278},
     ["Seraph Strike@Baba Yaga"] = {n = 24, a = 0.160, t = 0},
-    ["Seraph Strike@Blazing Eruca"] = {n = 12, a = 1.928, t = 1798841167},
+    ["Seraph Strike@Blazing Eruca"] = {n = 13, a = 1.900, t = 1798841257},
     ["Seraph Strike@Grandgousier"] = {n = 1, a = 1.004, t = 1795949794},
     ["Seraph Strike@Granite Borer"] = {n = 5, a = 1.445, t = 1798831674},
     ["Seraph Strike@Ironclad Sunderer"] = {n = 1, a = 1.527, t = 1798537054},
@@ -1027,7 +1027,7 @@ wsm = {
     ["Sunburst@Alectryon"] = {n = 15, a = 0.734, t = 1798682968},
     ["Sunburst@Assailer Chariot"] = {n = 2, a = 1.103, t = 1798536289},
     ["Sunburst@Baba Yaga"] = {n = 4, a = 1.070, t = 0},
-    ["Sunburst@Blazing Eruca"] = {n = 10, a = 1.000, t = 1798841122},
+    ["Sunburst@Blazing Eruca"] = {n = 11, a = 1.013, t = 1798841202},
     ["Sunburst@Grandgousier"] = {n = 1, a = 0.373, t = 1795949813},
     ["Sunburst@Granite Borer"] = {n = 10, a = 1.043, t = 1798831697},
     ["Sunburst@Ironclad Sunderer"] = {n = 1, a = 0.880, t = 1798537084},
@@ -2008,7 +2008,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 89},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 5071},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 5072},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
@@ -2017,7 +2017,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Rudra's Storm", 85586},
   {"Shadowhammer", "ws", "Shadowhammer", "Savage Blade", 1373},
   {"Shadowhammer", "ws", "Shadowhammer", "Seraph Blade", 145},
-  {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 110},
+  {"Shadowhammer", "ws", "Shadowhammer", "Seraph Strike", 111},
   {"Shadowhammer", "ws", "Shadowhammer", "Shadow of Death", 114},
   {"Shadowhammer", "ws", "Shadowhammer", "Shadowstitch", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Shark Bite", 4246},
@@ -2382,7 +2382,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Heliotrope Barrier", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Hieracosphinx", 49},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ibong Adarna", 16},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ignis Eruca", 57},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ignis Eruca", 58},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Indomitable Spurned", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Iratham", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Ironclad Sunderer", 1},
@@ -2512,7 +2512,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Alectryon", 20},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Assailer Chariot", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Baba Yaga", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Blazing Eruca", 12},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Blazing Eruca", 13},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Grandgousier", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Granite Borer", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Seraph Strike@Ironclad Sunderer", 1},
@@ -2546,7 +2546,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Alectryon", 15},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Assailer Chariot", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Baba Yaga", 1},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Blazing Eruca", 10},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Blazing Eruca", 11},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Grandgousier", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Granite Borer", 10},
   {"Shadowhammer", "wsm", "Shadowhammer", "Sunburst@Ironclad Sunderer", 1},

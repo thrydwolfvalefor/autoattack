@@ -20584,6 +20584,9 @@ function N.death_tick()
             local PF = N.PF
             -- v9.85 (Mark, 01-01 02:01): a raise is taken only when the farm running was started with "raise"
             D.raise_ok = AA_FARM_RAISE == true and ((PF and PF.on) or (N.FB and N.FB.on) or (N.TB and N.TB.on) or (N.RF and N.RF.on)) and true or false
+            -- v10.06 (Mark, 01-01 15:13: "farm DI is actually different, period. Raise should always be accepted in farm
+            -- DIs because it's a free raise, and it's pretty common to die in DIs"): aa farm di / beads -- always taken
+            if N.FB and N.FB.on and opt('di_raise') ~= false then D.raise_ok = true end
             if PF and PF.on then
                 D.cmd = 'aa farm ' .. tostring(PF.q) .. (PF.want and (' ' .. tostring(PF.want)) or '') .. N.farm_raise_word()
                 D.label = PF.label

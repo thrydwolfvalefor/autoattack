@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.05'
+_addon.version  = '10.06'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19312,6 +19312,10 @@ v10.05 - Trail ways + aa nav survey (Mark, 01-01 15:04: "please start on phase 2
           "upper juno"). Waits out fights. aa nav survey stop / aa stop. Report in chat and in
           data/survey_<zone>_<date>.txt (not reached: where -- walk those by hand once). nav.survey_max (40),
           nav.survey_time (90 s a place).
+v10.06 - aa farm di: the raise is always taken (Mark, 01-01 15:13, Scracheebrat KO'd farming Reisenjima: "farm DI is
+        actually different, period. Raise should always be accepted in farm DIs because it's a free raise, and
+        it's pretty common to die in DIs"): KO'd during aa farm di / beads, the raise is taken without the
+        "raise" word (v9.85 still holds for every other farm). nav.di_raise = false: as other farms.
 ]]
 
 
