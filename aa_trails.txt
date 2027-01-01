@@ -1,4 +1,4 @@
-# AutoAttack: every PC's walked trails (3y x 3y x 2y cells), merged by make_release v10.15 -- data only
+# AutoAttack: every PC's walked trails (3y x 3y x 2y cells), merged by make_release v10.16 -- data only
 z 25
 g -19 189 -12 1 -54.3 568.5 -22.3
 g -22 189 -10 1 -65.5 568.8 -18.2

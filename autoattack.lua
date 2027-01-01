@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.15'
+_addon.version  = '10.16'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19362,6 +19362,10 @@ v10.15 - The survey learns its walls (Mark, 01-01 16:10: "run into the same wall
         way each time). Now only your own polygon is left out (nav_mesh.lua), the wall goes 3.5y ahead / 2y round,
         a third stall at the same spot leaves that place at once, the places near where one failed go after the
         rest of the zone, and the places behind a known cutscene door (12y) are left from the start.
+v10.16 - The survey starts again (Mark, 01-01 16:15: "it didn't seem to be doing anything ... if it's stuck and it
+        doesn't know how to start"): v10.15 read the cutscene doors' spots wrong (one number of two) and the
+        survey stopped with an error right after "40 places to walk to". Fixed; and a survey that has not taken
+        a step for 5 minutes no longer holds back a new aa nav survey.
 ]]
 
 

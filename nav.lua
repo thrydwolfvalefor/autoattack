@@ -4259,7 +4259,8 @@ function aa_nav_command(ctx, words, reply)
             if N.SURV then N.SURV.on = false end
             return reply(my_name() .. ': survey ' .. (was and 'stopped.' or 'was not running.'))
         end
-        if N.SURV and N.SURV.on then return reply(my_name() .. ': a survey is running (aa nav survey stop).') end
+        -- v10.16: a survey that stopped answering (an error, 5 min without a step) does not hold the next one back
+        if N.SURV and N.SURV.on and os.clock() - (N.SURV.beat or N.SURV.t0 or 0) < 300 then return reply(my_name() .. ': a survey is running (aa nav survey stop).') end
         coroutine.schedule(function() N.survey_run(ctx, reply, q) end, 0)
         return
     end
@@ -19299,8 +19300,11 @@ function N.survey_run(ctx, reply, zq)
     -- v10.15: known cutscene doors -- the places right behind them (12y) are left out from the start
     local evd = {}
     for k in pairs(N.learned or {}) do
-        local ex, ey = type(k) == 'string' and k:match('^evdoor:' .. z .. ':.-:(%-?%d+),(%-?%d+)$')
-        if ex then evd[#evd + 1] = {x = tonumber(ex), y = tonumber(ey)} end
+        -- v10.16: "cond and k:match()" kept only the first of the two numbers -- ey was nil and the survey died
+        -- right after "40 places to walk to" (Mark, 01-01 16:15: "it didn't seem to be doing anything")
+        local ex, ey
+        if type(k) == 'string' then ex, ey = k:match('^evdoor:' .. z .. ':.-:(%-?%d+),(%-?%d+)$') end
+        if ex and ey then evd[#evd + 1] = {x = tonumber(ex), y = tonumber(ey)} end
     end
     S.skip = {}
     for i = #L, 1, -1 do
@@ -19313,6 +19317,7 @@ function N.survey_run(ctx, reply, zq)
         end
     end
     while #L > 0 and done < max and not stopped() and zone_id() == z do
+        S.beat = os.clock()
         local p = windower.ffxi.get_player()
         if p and p.status == 1 then   -- fighting: wait, then on
             local tw = os.clock()
@@ -19332,7 +19337,7 @@ function N.survey_run(ctx, reply, zq)
         local q = table.remove(L, bi)
         done = done + 1
         N.WALK_FLOOR = nil
-        S.stalls, S.last_stall = {}, nil
+        S.stalls, S.last_stall, S.beat = {}, nil, os.clock() + (tonumber(opt('survey_time')) or 90)
         local tw0 = os.clock()
         local ok = N.walk_goal('survey: ' .. q.why, function() return {x = q.x, y = q.y, z = q.z} end, 4, tonumber(opt('survey_time')) or 90)
         if stopped() then break end
