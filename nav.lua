@@ -18993,7 +18993,7 @@ end
 N.TRL = N.TRL or {z = nil, g = {}, b = {}, e = {}, dirty = false, t = 0, n = 0}
 function N.trl_file(z) return N.sync_dir() .. 'trails_' .. tostring(my_name()):gsub('[^%w]', '') .. '_' .. tostring(z) .. '.txt' end
 function N.trl_load(z)
-    local T = {z = z, g = {}, b = {}, e = {}, dirty = false, t = os.clock(), n = 0, saved = os.clock()}
+    local T = {z = z, g = {}, b = {}, e = {}, d = {}, dirty = false, t = os.clock(), n = 0, saved = os.clock()}
     local fh = io.open(N.trl_file(z), 'r')
     if fh then
         for l in fh:lines() do
@@ -19006,7 +19006,11 @@ function N.trl_load(z)
                 if bx then T.b[bx .. ',' .. by .. ',' .. bh] = tonumber(bc)
                 else
                     local k1, k2, ec = l:match('^e (%S+) (%S+) (%d+)$')
-                    if k1 then T.e[k1 .. '>' .. k2] = tonumber(ec) end
+                    if k1 then T.e[k1 .. '>' .. k2] = tonumber(ec)
+                    else   -- v10.19: "d <from> <to> n" -- walked that way (one way)
+                        local d1, d2, dc = l:match('^d (%S+) (%S+) (%d+)$')
+                        if d1 then T.d[d1 .. '>' .. d2] = tonumber(dc) end
+                    end
                 end
             end
         end
@@ -19017,7 +19021,7 @@ function N.trl_load(z)
     -- walked ground -- T.v = the shipped trails (aa_trails.txt: every PC's, merged at release) with yours over
     -- them (each cell / link / stall: the bigger count -- yours are in the shipped ones too after a release).
     -- Your own file stays yours (only what you walked goes back to #aa-learnings)
-    T.v = {g = {}, b = {}, e = {}}
+    T.v = {g = {}, b = {}, e = {}, d = {}}
     pcall(N.trl_base, z, T.v)
     T.vn = 0
     for _ in pairs(T.v.g) do T.vn = T.vn + 1 end
@@ -19025,6 +19029,7 @@ function N.trl_load(z)
     for k, c in pairs(T.g) do N.trl_vput(T, k, c) end
     for k, c in pairs(T.b) do if c > (T.v.b[k] or 0) then T.v.b[k] = c end end
     for k, c in pairs(T.e) do if c > (T.v.e[k] or 0) then T.v.e[k] = c end end
+    for k, c in pairs(T.d) do if c > (T.v.d[k] or 0) then T.v.d[k] = c end end
     N.TRL = T
     return T
 end
@@ -19045,7 +19050,11 @@ function N.trl_base(z, V)
                 if bx then V.b[bx .. ',' .. by .. ',' .. bh] = tonumber(bc)
                 else
                     local k1, k2, ec = l:match('^e (%S+) (%S+) (%d+)$')
-                    if k1 then V.e[k1 .. '>' .. k2] = tonumber(ec) end
+                    if k1 then V.e[k1 .. '>' .. k2] = tonumber(ec)
+                    else
+                        local d1, d2, dc = l:match('^d (%S+) (%S+) (%d+)$')
+                        if d1 then V.d[d1 .. '>' .. d2] = tonumber(dc) end
+                    end
                 end
             end
         end
@@ -19076,6 +19085,10 @@ function N.trl_save(force)
     for k, c in pairs(T.e) do
         local k1, k2 = k:match('^(.-)>(.+)$')
         out[#out + 1] = 'e ' .. k1 .. ' ' .. k2 .. ' ' .. c
+    end
+    for k, c in pairs(T.d or {}) do   -- v10.19
+        local k1, k2 = k:match('^(.-)>(.+)$')
+        if k1 then out[#out + 1] = 'd ' .. k1 .. ' ' .. k2 .. ' ' .. c end
     end
     local fh = io.open(N.trl_file(T.z), 'w')
     if fh then fh:write(table.concat(out, '\n') .. '\n'); fh:close() end
@@ -19119,18 +19132,22 @@ function N.trl_tick()
     N.TRL_LAST = {x = me.x, y = me.y, z = me.z, zone = T.z, k = k}
     if L and L.zone == T.z then
         local d = math.sqrt((me.x - L.x) ^ 2 + (me.y - L.y) ^ 2)
-        if d >= 1 and d <= 14 and math.abs(me.z - L.z) <= 6 then   -- walked / ran / mounted (no warp, no slide, no fall)
+        -- v10.19: a drop off a ledge (down -- z grows -- up to 12y in a look) counts too; its link is one way
+        if d >= 1 and d <= 14 and (math.abs(me.z - L.z) <= 6 or me.z > L.z and me.z - L.z <= 12) then   -- walked / ran / mounted / dropped (no warp)
             local c = T.g[k]
             if not c then c = {n = 0, x = me.x, y = me.y, z = me.z}; T.g[k] = c; T.n = T.n + 1 end
             local w = math.min(c.n, 50)   -- the average keeps moving a little with new walks
             c.x = (c.x * w + me.x) / (w + 1); c.y = (c.y * w + me.y) / (w + 1); c.z = (c.z * w + me.z) / (w + 1)
             c.n = math.min(99999, c.n + 1)
             N.trl_vput(T, k, c)   -- v10.07
-            if L.k ~= k and d <= 6 then   -- a step between two cells next to each other: a walked link (both ways)
-                local a, b = L.k, k
-                if a > b then a, b = b, a end
-                T.e[a .. '>' .. b] = math.min(99999, (T.e[a .. '>' .. b] or 0) + 1)
-                if T.v and T.e[a .. '>' .. b] > (T.v.e[a .. '>' .. b] or 0) then T.v.e[a .. '>' .. b] = T.e[a .. '>' .. b] end
+            if L.k ~= k and d <= 6 then
+                -- v10.19 (Mark, 01-01 16:28: "does it understand 'one way' areas such as cliffs you can drop OFF, but not
+                -- go up? ... the dais in the Temple of the Goddess"): a walked link is kept the way you walked it --
+                -- stairs you went up and down get both, a dais edge you dropped off only "down"
+                local dk = L.k .. '>' .. k
+                T.d = T.d or {}
+                T.d[dk] = math.min(99999, (T.d[dk] or 0) + 1)
+                if T.v then T.v.d = T.v.d or {}; if T.d[dk] > (T.v.d[dk] or 0) then T.v.d[dk] = T.d[dk] end end
             end
             T.dirty = true
         end
@@ -19145,6 +19162,7 @@ function N.trl_report()
     local nb, ne, worst, levels = 0, 0, {}, {}
     for k, c in pairs(T.b) do nb = nb + 1; worst[#worst + 1] = {k = k, c = c} end
     for _ in pairs(T.e) do ne = ne + 1 end
+    for _ in pairs(T.d or {}) do ne = ne + 1 end   -- v10.19
     for k in pairs(T.g) do local h = k:match(',(%-?%d+)$'); levels[h] = true end
     local nl = 0
     for _ in pairs(levels) do nl = nl + 1 end

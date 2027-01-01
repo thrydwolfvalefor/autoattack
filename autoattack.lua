@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.18'
+_addon.version  = '10.19'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19375,6 +19375,12 @@ v10.18 - Trails when you run by hand (Mark, 01-01 16:26: "if I just run around w
         same thing regarding capturing the walkable points, right?"): it does (AA or you, every step), and now
         better: where you are is looked at every 0.5s (was 1.5s) -- running went 7-8y between looks, past the
         6y of a walked link, so the ground came in without the links the trail ways follow.
+v10.19 - One-way ground (Mark, 01-01 16:28: "does it understand 'one way' areas such as cliffs you can drop OFF, but
+        not go up? ... you can only go UP in the center stairs"): a walked link is now kept the way it was walked
+        ("d <from> <to> n" lines in the trails file) -- stairs walked up and down go both ways, a ledge you dropped
+        off only down; drops of up to 12y in a look count. The trail ways follow them one way. The old links
+        (both ways) still go both ways, except between cells 3y+ of height apart: only down. The release merge
+        adds up the "d" lines too.
 ]]
 
 

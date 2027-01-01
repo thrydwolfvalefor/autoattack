@@ -873,17 +873,29 @@ local function tr_near(T, p, R)
     end
     return best, bd and math.sqrt(bd)
 end
+-- v10.19 (Mark, 01-01 16:28, one-way ground: a dais you can drop off anywhere but only climb by its stairs):
+-- "d" links go one way, as walked; the old "e" links (v10.04-v10.18, both ways) still go both ways unless the
+-- two cells are 3y+ of height apart -- then only down (z grows going down: a drop, not stairs one could climb)
 local function tr_adj(T)
     local ne = 0
     for _ in pairs(T.e) do ne = ne + 1; if ne > 200000 then break end end
+    for _ in pairs(T.d or {}) do ne = ne + 1; if ne > 400000 then break end end
     if T.adj and T.adj_n == ne then return T.adj end
     local A = {}
+    local function add(a, b) A[a] = A[a] or {}; A[a][#A[a] + 1] = b end
     for k in pairs(T.e) do
         local a, b = k:match('^(.-)>(.+)$')
-        if a and T.g[a] and T.g[b] then
-            A[a] = A[a] or {}; A[a][#A[a] + 1] = b
-            A[b] = A[b] or {}; A[b][#A[b] + 1] = a
+        local ga, gb = a and T.g[a], b and T.g[b]
+        if ga and gb then
+            local dz = (gb.z or 0) - (ga.z or 0)
+            if dz >= 3 then add(a, b)
+            elseif dz <= -3 then add(b, a)
+            else add(a, b); add(b, a) end
         end
+    end
+    for k in pairs(T.d or {}) do
+        local a, b = k:match('^(.-)>(.+)$')
+        if a and T.g[a] and T.g[b] then add(a, b) end
     end
     T.adj, T.adj_n = A, ne
     return A
