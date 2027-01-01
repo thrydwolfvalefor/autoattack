@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.01'
+_addon.version  = '10.02'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19279,6 +19279,11 @@ v10.00 - No OneDrive any more (Mark, 01-01 12:52: "We need to stop the OneDrive 
 v10.01 - The Emporox's Ring for everyone: Scracheebrat's PC learned his menu (01-01 11:34), shipped with this.
         From her log too: the trip to him no longer sets out on foot across Reisenjima when the Ethereal
         Ingress at the entrance isn't loaded yet (it waits up to 30 s), and looks for another way when stuck.
+v10.02 - Abyssea: visitant status topped up on the way in (Mark, 01-01 14:25: "with AA farm xxx, in abyssea zones, get
+        visitant status and extended, before calling trusts"): 14:20 the stored 36 min was used alone (over
+        20 min) and a Surveyor trip would have come mid-farm. Coming into the zone with under nav.aby_vis_entry
+        (60 min) stored, the Surveyor now sets 120 min (2 traverser stones) right away -- the Trusts are called
+        after it (v9.93); 60 min or more stored: used alone. With the status already on: 20 min, as before.
 ]]
 
 

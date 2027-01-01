@@ -12812,6 +12812,11 @@ function N.aby_visitant_do(PF, top)
     -- while it is more than nav.aby_vis_min + 5 (20 min); stones go in only when the status is that low
     -- (the top-up before then: pf_vis_low at 15 min), where a stone is worth nearly all of its hour
     local low = ((tonumber(opt('aby_vis_min')) or 15) + 5) * 60
+    -- v10.02 (Mark, 01-01 14:25: "with AA farm xxx, in abyssea zones, get visitant status and extended, before calling
+    -- trusts"): 14:20 the stored 36 min was taken alone (over 20 min) -- so a Surveyor trip mid-farm later, with the
+    -- Trusts up. Coming into the zone (stored time, no status yet): under nav.aby_vis_entry (60 min) it is topped up
+    -- to 120 min now (2 stones), before the Trusts; 60 min or more: used alone. With the status on: 20 min, as before
+    if not real then low = math.max(low, (tonumber(opt('aby_vis_entry')) or 60) * 60) end
     local want = (cur <= 0 and 7200) or (cur <= low and (7200 - cur)) or 0
     if top then want = math.max(0, 7200 - cur) end   -- v8.29: topping up for another loop: as far as 120 min
     local stones = math.min(math.ceil(want / per), held)
