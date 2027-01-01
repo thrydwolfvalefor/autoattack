@@ -12177,7 +12177,7 @@ end
 -- (2952): one traded to it; you don't: said loudly (once per miasma in 5 min) -- the walk's own ways round go on
 N.MIASMA = N.MIASMA or {told = {}, traded = {}}
 function N.miasma_tick()
-    if zone_id() ~= 215 or opt('miasma') == false then return end
+    if zone_id() ~= 215 or opt('miasma') == false or N.MIASMA.crafting then return end   -- v9.94: not while crafting
     local me = windower.ffxi.get_mob_by_target('me')
     local p = windower.ffxi.get_player()
     if not (me and me.x and p and p.status == 0) then return end
@@ -12201,7 +12201,8 @@ function N.miasma_tick()
         N.pf_trade(best, {{count = 1, slot = slot}})
         windower.add_to_chat(207, string.format('[AA] %s: Dark Miasma in the way at (%d, %d) -- M. Counteragent traded to it.', my_name(), math.floor(best.x + 0.5), math.floor(best.y + 0.5)))
         dbg(string.format('miasma: traded an M. Counteragent to the Dark Miasma %d at (%.0f, %.0f).', best.id, best.x, best.y))
-    elseif now - (N.MIASMA.told[best.id] or -999) > 300 then
+    elseif opt('miasma_craft') ~= false and not N.MIASMA.crafting and now - (N.MIASMA.craft_t or -9999) > 600 and N.miasma_craft(best) then
+        -- v9.94: crafting more (N.miasma_craft)
         N.MIASMA.told[best.id] = now
         for _ = 1, 2 do
             windower.add_to_chat(167, string.format('[AA] !!! %s: a Dark Miasma blocks the way at (%d, %d) and you have no M. Counteragent -- it clears by itself now and then; AA keeps trying ways round (M. Counteragent: Auction House, Medicines -- trade one to it) !!!',
@@ -12211,6 +12212,60 @@ function N.miasma_tick()
     end
 end
 windower.register_event('time change', function() pcall(N.miasma_tick) end)
+-- v9.94 (Mark, 01-01 04:27: "with the current shadow farm, can you have it craft more miasma counteragents when I
+-- run out and need them for a miasma wall?"): out of M. Counteragent at a Dark Miasma -- with the Miasmal
+-- counteragent recipe (key item 2038) and the materials in your inventory (Water Crystal, Seashell, Salinator,
+-- 2 Distilled Water each), the farm stops, the craft addon makes up to 12 right there ("craft make
+-- "M. Counteragent" N"), one is traded to the miasma and the farm starts again. No recipe / no materials:
+-- said loudly (the missing ones). nav.miasma_craft = false: off; nav.miasma_craft_n: how many (12)
+function N.miasma_craft(best)
+    N.MIASMA.craft_t = os.clock()
+    local function cnt(id)
+        local c = 0
+        for _, it in ipairs(windower.ffxi.get_items('inventory') or {}) do
+            if type(it) == 'table' and it.id == id then c = c + (it.count or 0) end
+        end
+        return c
+    end
+    if not has_ki(2038) then
+        windower.add_to_chat(167, string.format('[AA] !!! %s: out of M. Counteragent and no Miasmal counteragent recipe (Harith, Hazy Prospects) to craft more !!!', my_name()))
+        return false
+    end
+    local have = {w = cnt(4101), s = cnt(888), a = cnt(1893), d = cnt(4509)}
+    local sets = math.min(have.w, have.s, have.a, math.floor(have.d / 2))
+    local n = math.min(sets, tonumber(opt('miasma_craft_n')) or 12)
+    if n < 1 then
+        local miss = {}
+        if have.w < 1 then miss[#miss + 1] = 'Water Crystal' end
+        if have.s < 1 then miss[#miss + 1] = 'Seashell' end
+        if have.a < 1 then miss[#miss + 1] = 'Salinator' end
+        if have.d < 2 then miss[#miss + 1] = 'Distilled Water (2)' end
+        windower.add_to_chat(167, string.format('[AA] !!! %s: out of M. Counteragent -- to craft more, your inventory lacks: %s !!!', my_name(), table.concat(miss, ', ')))
+        return false
+    end
+    N.MIASMA.crafting = true
+    local cmd = N.farm_resume_cmd and N.farm_resume_cmd() or nil
+    if N.PF and N.PF.on then pcall(N.pf_stop, 'crafting M. Counteragent') end
+    if N.RF and N.RF.on then pcall(N.rf_stop, 'crafting M. Counteragent') end
+    windower.ffxi.run(false)
+    windower.add_to_chat(207, string.format('[AA] %s: Dark Miasma at (%d, %d), no M. Counteragent -- crafting %d here (the farm starts again after).', my_name(),
+        math.floor(best.x + 0.5), math.floor(best.y + 0.5), n))
+    dbg(string.format('miasma: crafting %d M. Counteragent (crystals %d, seashells %d, salinators %d, distilled water %d); restart: %s', n, have.w, have.s, have.a, have.d, tostring(cmd)))
+    coroutine.schedule(function()
+        windower.send_command('craft make "M. Counteragent" ' .. n)
+        local t0, last, best_c = os.clock(), os.clock(), 0
+        while os.clock() - t0 < n * 40 + 60 do
+            coroutine.sleep(3)
+            local c = cnt(2952)
+            if c > best_c then best_c, last = c, os.clock() end
+            if c >= n or (c > 0 and os.clock() - last > 60) or (c == 0 and os.clock() - t0 > 90) then break end
+        end
+        N.MIASMA.crafting = nil
+        windower.add_to_chat(207, string.format('[AA] %s: %d M. Counteragent made%s.', my_name(), best_c, cmd and (' -- ' .. cmd) or ''))
+        if cmd then coroutine.sleep(3); windower.send_command(cmd) end
+    end, 2)
+    return true
+end
 function N.aby_loud(PF, msg)
     for _ = 1, 3 do windower.add_to_chat(167, '[AA] !!! ' .. msg .. ' !!!') end
     N.pf_say(PF, msg)

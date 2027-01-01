@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.93'
+_addon.version  = '9.94'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19230,6 +19230,12 @@ v9.93 - Abyssea: Trusts after the Visitant status (Mark, 01-01 04:18: "for abyss
         aa farm is in an Abyssea zone with no Visitant status, or the Conflux Surveyor trip (getting it,
         topping it up -- stored time alone while over 20 min, v9.87) is under way, no Trusts are called
         (10 min at most). nav.aby_trusts_after_visitant = false: the old way.
+v9.94 - Crafts more M. Counteragent at a miasma (Mark, 01-01 04:27: "can you have it craft more miasma
+        counteragents when I run out and need them for a miasma wall?"): out of them at a Dark Miasma in
+        Abyssea - Attohwa, with the Miasmal counteragent recipe and the materials in your inventory (Water
+        Crystal, Seashell, Salinator, 2 Distilled Water each): the farm stops, the craft addon makes up to
+        12 right there, one goes to the miasma, the farm starts again. No recipe or materials: said loudly
+        with what is missing. nav.miasma_craft = false: off; nav.miasma_craft_n = how many (12).
 ]]
 
 

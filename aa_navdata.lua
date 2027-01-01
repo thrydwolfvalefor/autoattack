@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.93 -- built by make_release.py
--- from: GitHub aa_navdata.lua (973 + 0), aa_navdata.lua (973 + 0), nav_learned.lua (737), other PCs (26), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.94 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1006 + 0), aa_navdata.lua (1006 + 0), nav_learned.lua (738), other PCs (26), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.93",
+version = "9.94",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -591,10 +591,10 @@ learned = {
     ["respn:17658064"] = 6,
     ["respn:17658065"] = 8,
     ["respn:17658070"] = 7,
-    ["respn:17658071"] = 3,
+    ["respn:17658071"] = 6,
     ["respn:17658072"] = 3,
     ["respn:17658073"] = 4,
-    ["respn:17658074"] = 3,
+    ["respn:17658074"] = 5,
     ["respn:17658075"] = 4,
     ["respn:17658202"] = 2,
     ["respn:17658203"] = 2,
@@ -708,10 +708,10 @@ learned = {
     ["resppos:17658064"] = "190,-215",
     ["resppos:17658065"] = "188,-198",
     ["resppos:17658070"] = "177,-278",
-    ["resppos:17658071"] = "198,-235",
+    ["resppos:17658071"] = "207,-243",
     ["resppos:17658072"] = "218,-239",
     ["resppos:17658073"] = "225,-248",
-    ["resppos:17658074"] = "188,-238",
+    ["resppos:17658074"] = "206,-232",
     ["resppos:17658075"] = "198,-235",
     ["resppos:17658202"] = "419,-239",
     ["resppos:17658203"] = "424,-240",
@@ -737,7 +737,7 @@ learned = {
     ["rpwk:Adze"] = "Energy Drain",
     ["rpwk:Alectryon"] = "Seraph Strike",
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
-    ["rpwk:Blazing Eruca"] = "Sunburst",
+    ["rpwk:Blazing Eruca"] = "Seraph Blade",
     ["rpwk:Cep-Kamuy"] = "Seraph Strike",
     ["rpwk:Granite Borer"] = "Red Lotus Blade",
     ["rpwk:Ironclad Sunderer"] = "Seraph Blade",
@@ -878,6 +878,7 @@ learned = {
     ["wl:215:0,150:520,-125"] = "-1",
     ["wl:215:210,-10:440,-195"] = "528",
     ["wl:215:230,-245:440,-195"] = "849",
+    ["wl:215:250,-130:440,-195"] = "350",
     ["wl:215:260,-20:-145,-175"] = "838",
     ["wl:215:260,-20:180,-265"] = "417",
     ["wl:215:260,-20:440,-195"] = "468",
