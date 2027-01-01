@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.07'
+_addon.version  = '10.08'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19323,6 +19323,14 @@ v10.07 - Everyone's trails (Mark, 01-01 15:15: "We want all the trail files from
         counts added, average points weighted, links and stalls added), shipped and fetched by aa update
         ("trails="). AA routes on the shipped trails with yours over them (the bigger count of each cell);
         your own file still holds only what you walked. aa nav trails shows both.
+v10.08 - Raises by themselves (Mark, 01-01 15:19: "auto raising is always preferred unless we're manually
+        playing"): KO'd while any aa farm runs, AA takes the raise and goes on with the farm; no "raise" word
+        needed any more (v9.85). No raise within 20 s (90 s with other players in the party): home point, as
+        before; never in aa farm di. "aa farm ... noraise": not for that farm. nav.farm_raise = false: never.
+      - KO'd while no farm runs (Sortie, playing by hand): AA does nothing -- no raise, and no home point
+        after 20 s any more.
+      - A raise that was taken is no longer followed by the home point; recorded-route and mob farms start
+        again after a KO too.
 ]]
 
 

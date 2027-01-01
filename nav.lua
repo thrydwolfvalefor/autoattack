@@ -17479,8 +17479,8 @@ function N.farm_resume_cmd()
     end
     return nil
 end
--- v9.85: the farm was started with "raise" -- kept on the command started again (reload / after a KO)
-function N.farm_raise_word() return AA_FARM_RAISE and ' raise' or '' end
+-- v10.08: the farm was started with "noraise" -- kept on the command started again (reload / after a KO)
+function N.farm_raise_word() return AA_FARM_RAISE == false and ' noraise' or '' end
 function N.farm_resume_file(nm) return windower.addon_path .. 'data/resume_farm_' .. tostring(nm) .. '.txt' end
 windower.register_event('unload', function()
     local nm = my_name()
@@ -20597,6 +20597,7 @@ end
 -- home point an hour later. Now, KO'd:
 --   * the farm stops (what it was is kept);
 --   * a raise offered (Reraise, a Trust / player Raise: the game's raise menu) is taken;
+--   * v10.08: all of this only while a farm of AA's is running. Playing by hand: AA does nothing.
 --   * else after nav.death_wait (20 s) "return to home point" is sent (packet 0x01A, action
 --     0x0B -- what the death menu sends), again every 15 s while you're still down;
 --   * up again (and the zone loaded): 10 s later the farm starts again (aa farm <the same>);
@@ -20618,6 +20619,15 @@ windower.register_event('incoming chunk', function(id, data)
     local cat = data:byte(0x0A + 1)
     if cat == 1 then N.DEATH.raise = os.clock() end   -- the raise menu is up
 end)
+-- other players (no Trusts) of your party in this zone
+function N.players_here()
+    local pt = windower.ffxi.get_party() or {}
+    for i = 1, 5 do
+        local m = pt['p' .. i]
+        if type(m) == 'table' and m.name and m.zone == zone_id() and not (m.mob and (m.mob.is_npc or m.mob.spawn_type == 14)) then return true end
+    end
+    return false
+end
 function N.death_tick()
     local now = os.clock()
     if now < (N.DEATH_T or 0) then return end
@@ -20632,38 +20642,51 @@ function N.death_tick()
             D = {t = now, zone = zone_id()}
             N.DEATH = D
             local PF = N.PF
-            -- v9.85 (Mark, 01-01 02:01): a raise is taken only when the farm running was started with "raise"
-            D.raise_ok = AA_FARM_RAISE == true and ((PF and PF.on) or (N.FB and N.FB.on) or (N.TB and N.TB.on) or (N.RF and N.RF.on)) and true or false
-            -- v10.06 (Mark, 01-01 15:13: "farm DI is actually different, period. Raise should always be accepted in farm
-            -- DIs because it's a free raise, and it's pretty common to die in DIs"): aa farm di / beads -- always taken
-            if N.FB and N.FB.on and opt('di_raise') ~= false then D.raise_ok = true end
+            -- v10.08 (Mark, 01-01 15:19: "auto raising is always preferred unless we're manually playing ... if we're
+            -- doing a sortie run ... we do not want auto raise ... if we're doing a farm ... we always want to accept
+            -- raise ... get back up and keep making progress"): a farm of AA's is running = always a raise (and
+            -- up again, on with it); none = you're playing: AA does nothing, no raise and no home point
+            -- (v9.24 sent one after 20 s, in Sortie too)
+            D.fb = N.FB and N.FB.on or nil
+            D.farm = ((PF and PF.on) or D.fb or (N.TB and N.TB.on) or (N.RF and N.RF.on) or (N.VW and N.VW.on)) and true or false
+            D.raise_ok = D.farm and AA_FARM_RAISE ~= false and opt('farm_raise') ~= false
             if PF and PF.on then
                 D.cmd = 'aa farm ' .. tostring(PF.q) .. (PF.want and (' ' .. tostring(PF.want)) or '') .. N.farm_raise_word()
                 D.label = PF.label
                 pcall(N.pf_stop, "you were KO'd")
             elseif N.RF and N.RF.on then
+                local ok, cmd = pcall(N.farm_resume_cmd)
+                if ok and not (N.TB and N.TB.on) and not D.fb then D.cmd = cmd end
                 pcall(N.rf_stop, "you were KO'd")
             end
-            local rz = D.raise_ok and 'a raise is taken if offered, else home point' or 'no raise taken (aa farm ... raise takes one), home point'
-            windower.add_to_chat(167, string.format("[AA] %s: KO'd -- %s.", my_name(),
-                opt('death_restart') == false and rz or (rz .. '; then ' .. (D.cmd or 'nothing to restart'))))
+            if not D.farm then
+                windower.add_to_chat(167, string.format("[AA] %s: KO'd -- no farm running, so the raise or the home point is up to you.", my_name()))
+            else
+                local rz = D.fb and D.raise_ok and 'the raise is taken when it comes' or D.raise_ok and 'a raise is taken if offered, else home point' or D.fb and 'no raise taken, it is up to you' or 'no raise taken, home point'
+                windower.add_to_chat(167, string.format("[AA] %s: KO'd -- %s.", my_name(),
+                    (opt('death_restart') == false or not D.cmd) and rz or (rz .. '; then ' .. D.cmd)))
+            end
             dbg('DEATH: KO\'d in ' .. tostring(zone_id()) .. (D.cmd and (' -- restart after: ' .. D.cmd) or ''))
             return
         end
-        if D.raise and D.raise_ok and now - D.raise >= 2 and not D.raised then
-            D.raised = now
+        if not D.farm then return end
+        if D.raise and D.raise_ok and now - D.raise >= 2 and (not D.raised or now - D.raised >= 25 and (D.raise_n or 0) < 3) then
+            D.raised, D.raise_n = now, (D.raise_n or 0) + 1
             if N.death_send(0x0D) then dbg('DEATH: raise taken.') end
             return
         end
+        -- getting up takes a while (01-01 01:59:32 taken, 01:59:45 the home point was sent all the same)
+        if D.raised and now - D.raised < 60 then return end
         local wait = tonumber(opt('death_wait')) or 20
+        -- v10.08: other players with you in the zone: somebody may cast one (nav.death_wait_party)
+        if D.raise_ok and N.players_here() then wait = math.max(wait, tonumber(opt('death_wait_party')) or 90) end
         -- v9.25: aa farm beads / di -- a dragon fight is full of players and Trusts that raise, and the
         -- beads farm carries on by itself from the Home Point (v6.67): 2 min for a raise first
         -- (nav.death_wait_di), and no aa farm sent after
-        if (N.FB and N.FB.on) or D.fb then
+        if D.fb then
             -- v9.26 (Mark, 12-30 09:43: "in DI farms, you get free raise by the system/game, so death
             -- should wait for that to happen"): never the Home Point there (nav.death_wait_di = N s:
             -- after N s after all) -- the raise is taken when the game offers it
-            D.fb = true
             wait = tonumber(opt('death_wait_di')) or 0
             if wait <= 0 then return end
         end

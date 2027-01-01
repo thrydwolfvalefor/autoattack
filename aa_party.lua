@@ -3072,16 +3072,16 @@ handle_command = function(ctx, text)
     elseif c == 'farm' then   -- v6.44: nav.lua (aa farm beads: Domain Invasion dragons)
         local words = {}
         for i = 2, #raw do words[#words + 1] = raw[i] end
-        -- v9.85 (Mark, 01-01 02:01: "don't auto-accept reraise/raise anymore unless raise command sent, such
-        -- as '//aa farm xxx raise'"): a last word "raise" turns taking a raise on for that farm; a farm
-        -- started without it (and aa farm stop) turns it off; looking things up (spot / status / list) leaves it
+        -- v10.08 (Mark, 01-01 15:19: "auto raising is always preferred unless we're manually playing ... I don't
+        -- have to specify in the command to use raise"): a farm always takes a raise. A last word "noraise"
+        -- turns that off for that farm; "raise" (v9.85) still works and changes nothing. AA_FARM_RAISE: false = off
         do
-            local w1 = (words[1] or ''):lower()
-            if #words > 0 and (words[#words] or ''):lower() == 'raise' then
+            local w1, last = (words[1] or ''):lower(), (words[#words] or ''):lower()
+            if last == 'raise' or last == 'noraise' then
                 table.remove(words, #words)
-                AA_FARM_RAISE = true
+                AA_FARM_RAISE = last == 'raise'
             elseif w1 ~= 'spot' and w1 ~= 'status' and w1 ~= 'list' and w1 ~= 'hist' and w1 ~= 'help' and w1 ~= '' then
-                AA_FARM_RAISE = false
+                AA_FARM_RAISE = true
             end
         end
         if aa_farm_command then
