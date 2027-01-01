@@ -18121,6 +18121,11 @@ function N.rf_loop(F)
                     end
                     -- v8.51: on the farm's route (not walking to it) -- no Sneak / Invisible (N.st_check)
                     F.in_area = (pts ~= nil) and not F.approach and zone_id() == (F.zone_here or zone_id())
+                    -- v9.88 (Mark, 01-01 03:11: "stop using sneak / invis when so close to camps, if you are still
+                    -- camping that area and running back and forth for the camp.. but once you have the item from
+                    -- that camp, then use POTS if needed"): this camp reached -- kept until the farm moves on to
+                    -- another camp (the item from this one got: the next step's camp) or aa farm stop
+                    if F.in_area and F.name then N.CAMPED = {name = F.name, z = zone_id()} end
                     -- v7.04: still getting to the route
                     -- v7.25 (Mark, 12-27: "once on the farming area and actively farming
                     -- mobs/NMS, only stealth if stealth command was sent"): aa farm <x>
@@ -18141,7 +18146,12 @@ function N.rf_loop(F)
                         if N.stealth_jit_now(F.stj2, F.ctx, true, N.st_ahead(pts, i, dir), F.st_skip) then end
                         m = windower.ffxi.get_mob_by_target('me') or m
                     end
-                    if F.approach and not last_busy then   -- v7.26: getting to the route: as mobs come up
+                    local camp_back = N.CAMPED and N.CAMPED.name == F.name and N.CAMPED.z == zone_id() and opt('camp_stealth') ~= true   -- v9.88
+                    if camp_back and not F.said_nost then
+                        F.said_nost = true
+                        dbg('farm: back to the camp of ' .. tostring(F.name) .. ' -- no Sneak / Invisible on the way (still camping here).')
+                    end
+                    if F.approach and not last_busy and not camp_back then   -- v7.26: getting to the route: as mobs come up
                         F.stj = F.stj or {}
                         local st0 = os.clock()
                         -- v9.04 (Mark, 12-29 15:00: "why did it just use a pot to hide from a cockatrice that it
@@ -20785,6 +20795,7 @@ function aa_farm_command(ctx, words, reply)
         return true
     end
     if a == 'stop' or a == 'off' then
+        N.CAMPED = nil   -- v9.88
         local pf = N.pf_stop and N.pf_stop('aa farm stop')   -- v7.43
         local rf = N.rf_stop('aa farm stop')   -- v6.91
         local vf = N.vw_stop and N.vw_stop('aa farm stop')   -- v7.83

@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v9.87 -- built by make_release.py
--- from: GitHub aa_navdata.lua (833 + 0), aa_navdata.lua (833 + 0), nav_learned.lua (615), other PCs (26), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v9.88 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (840 + 0), aa_navdata.lua (840 + 0), nav_learned.lua (622), other PCs (26), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "9.87",
+version = "9.88",
 learned = {
     ["absorb:Glavoid:Aeolian Void"] = true,
     ["absorb:Glavoid:Blood Weapon"] = true,
@@ -45,8 +45,10 @@ learned = {
     ["aggro:137:Tikbalang"] = "2026-12-28",
     ["aggro:190:Locus Dire Bat"] = "2026-12-31",
     ["aggro:190:Locus Hati"] = "2026-12-31",
+    ["aggro:215:Ephemeral Murex"] = "2027-01-01",
     ["aggro:215:Gullycampa"] = "2027-01-01",
     ["aggro:215:Hannequet"] = "2026-12-30",
+    ["aggro:215:Murrain Chigoe"] = "2027-01-01",
     ["aggro:216:Ancient Orobon"] = "2026-12-28",
     ["aggro:216:Athamas"] = "2026-12-30",
     ["aggro:216:Buzzfly"] = "2026-12-28",
@@ -91,6 +93,7 @@ learned = {
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
     ["elvo:289"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:0.000,-238.000,-43.600,12,191;9701,12,0,0"},
     ["elvo:291"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:640.000,-921.000,-372.000,12,95;9701,12,0,0"},
+    ["esc:215:420,-242"] = "414,-238",
     ["esc:45:-139,81"] = "-145,87",
     ["esc:45:-14,260"] = "-11,267",
     ["esc:45:-179,118"] = "-183,125",
@@ -249,12 +252,14 @@ learned = {
     ["mhwalkout:257"] = {menu = 0, opt = 0, unk = 0, x = -0.8, y = -5.9, px = -0.4, py = -4.1},
     ["mhwalkout:280"] = {menu = 0, opt = 0, unk = 0, x = -3.0, y = -2.9, px = -1.5, py = -1.2},
     ["nmkill:200:Hovering Hotpot"] = 1798481366,
+    ["nmkill:215:Tunga"] = 1798798174,
     ["nmkill:216:Heqet"] = 1798742708,
     ["nmkill:254:Assailer Chariot"] = 1798536335,
     ["nmkill:45:Adze"] = 1798697773,
     ["nmkill:45:Minhocao"] = 1798699674,
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
+    ["nmpos:215:Tunga"] = "518,-100,21",
     ["nmpos:216:Heqet"] = "252,362,-16;264,356,-16;253,415,-16;298,364,-16",
     ["nmpos:254:Assailer Chariot"] = "586,349,13",
     ["nmpos:45:Adze"] = "-132,401,24;-156,413,25;-113,390,24;-150,409,24;-89,418,23;-129,467,30;-158,418,27;-132,466,30",
@@ -635,6 +640,7 @@ learned = {
     ["rpwk:Long-Barreled Chariot"] = "Red Lotus Blade",
     ["rpwk:Minhocao"] = "Freezebite",
     ["rpwk:Muscaliet"] = "Freezebite",
+    ["rpwk:Tunga"] = "Earth Crusher",
     ["rtdet:45:-40,75"] = "-41,58",
     ["rtdet:45:-90,395"] = "-89,379;-90,375;-94,380;-98,382;-100,385",
     ["rtdet:45:175,260"] = "171,289;159,251;184,256;177,260",
@@ -653,6 +659,7 @@ learned = {
     ["unlocked:homepoints:Western Adoulin"] = "Scracheebrat",
     ["unlocked:survivalguides:Ro'Maeve"] = "Mythrandiir",
     ["unlocked:waypoints:Kamihr Drifts"] = "Shadowhammer",
+    ["wedge:215:420,-242"] = 1,
     ["wedge:216:-136,620"] = 3,
     ["wedge:216:-145,628"] = 1,
     ["wedge:45:-104,27"] = 1,

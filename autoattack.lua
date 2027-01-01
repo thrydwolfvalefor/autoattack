@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.87'
+_addon.version  = '9.88'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19190,6 +19190,13 @@ v9.87 - Visitant status: no stone on top of stored time (Mark, 01-01 03:03: "why
         it is over 20 min (nav.aby_vis_min + 5); stones go in when the status is down to that (the top-up at
         15 min left, 2 stones -> 120). The "visitant status: N min" line reads the status the game set
         (it said 111 min at 03:02 -- the game had set 72).
+v9.88 - No Sneak / Invisible running back to the camp (Mark, 01-01 03:11: "stop using sneak / invis when so
+        close to camps, if you are still camping that area and running back and forth for the camp.. but
+        once you have the item from that camp, then use POTS if needed"): once a farm has reached its camp
+        (the route / spawn spots it walks), the walks back to it after fights and chases in that zone use
+        no Sneak / Invisible (03:05 and 03:10 at Tunga: a jig each time). When the farm moves on to another
+        camp (the item from this one got) or zone, or aa farm stop, Sneak / Invisible / pots as before.
+        nav.camp_stealth = true: the old way.
 ]]
 
 
