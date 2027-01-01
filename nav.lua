@@ -9961,7 +9961,11 @@ function N.pops_read()
             P.nm[#P.nm + 1] = {name = f[2], zone = tonumber(f[3]), qm = ids(f[4]), pos = pos, items = ids(f[6]), kis = ids(f[7])}
             do   -- v9.80: a Unity "Wanted" NM: its Records of Eminence objective and its price in accolades
                 local roe, cost = tostring(f[8] or ''):match('^unity:(%d+):(%d+)')
-                if roe then P.nm[#P.nm].unity = {roe = tonumber(roe), cost = tonumber(cost)} end
+                if roe then
+                    P.nm[#P.nm].unity = {roe = tonumber(roe), cost = tonumber(cost)}
+                    N.UNITY_ZONE = N.UNITY_ZONE or {}   -- v9.81: objective -> its zone (56 entries)
+                    N.UNITY_ZONE[tonumber(roe)] = tonumber(f[3])
+                end
             end
         elseif f[1] == 'D' or f[1] == 'W' then   -- v7.47: W = tracked drops (item:rate%)
             local d = {name = f[2], zone = tonumber(f[3]), nm = f[4] == '1', items = {}, kis = ids(f[6]), atma = ids(f[7])}
@@ -11416,8 +11420,27 @@ function N.roe_set(q)
     return N.roe_has(q)
 end
 N.UNITY_FIRST, N.UNITY_LAST = 817, 924   -- the Unity Wanted objectives' ids
+-- v9.81: cancel objective q (C2S 0x10D); true once the game no longer lists it
+function N.roe_cancel(q)
+    if not N.roe_has(q) then return true end
+    local t_ask = os.clock()
+    local ok = pcall(function() packets.inject(packets.new('outgoing', 0x10D, {['RoE Quest'] = q})) end)
+    if not ok then windower.packets.inject_outgoing(0x10D, ('HHHH'):pack(0x10D + 0x400, 0, q, 0)) end
+    while os.clock() - t_ask < 8 do
+        coroutine.sleep(0.5)
+        if not N.roe_has(q) and (N.ROE.t or 0) >= t_ask then return true end
+    end
+    return not N.roe_has(q)
+end
 -- the objective set, the nearest Ethereal Junction (waits for it to come back), its menu answered
 function N.unity_pop(PF, pop, nm)
+    -- v9.81 (Mark, 12-31 20:11): another Wanted objective of this zone on -> it is cancelled, only ours stays on
+    for _, q in ipairs(N.ROE.on or {}) do
+        if q ~= pop.unity.roe and q >= N.UNITY_FIRST and q <= N.UNITY_LAST and (N.UNITY_ZONE or {})[q] == pop.zone then
+            N.roe_cancel(q)
+            N.pf_say(PF, string.format('Records of Eminence: the older Wanted objective %d of this zone cancelled -- only %s is on.', q, nm))
+        end
+    end
     if not N.roe_set(pop.unity.roe) then
         return false, string.format('could not set its Records of Eminence objective (it takes %d Unity Accolades, and 30 objectives at most can be set) -- stopped', pop.unity.cost)
     end
@@ -11445,11 +11468,12 @@ function N.unity_pop(PF, pop, nm)
     end, 4, 60)
     if N.mounted and N.mounted() then N.dismount_wait() end
     N.no_invis()
-    -- the slot of our objective among the Wanted ones that are on: the junction's menu lists them in that order
+    -- the slot of our objective among this zone's Wanted ones that are on (v9.81: the others of the zone were
+    -- cancelled above, so it is 0 -- the objective that is on decides the NM, Mark 12-31 20:06)
     local slot = 0
     for _, q in ipairs(N.ROE.on or {}) do
         if q == pop.unity.roe then break end
-        if q >= N.UNITY_FIRST and q <= N.UNITY_LAST then slot = slot + 1 end
+        if q >= N.UNITY_FIRST and q <= N.UNITY_LAST and (N.UNITY_ZONE or {})[q] == pop.zone then slot = slot + 1 end
     end
     local w = {npc = j.id, steps = {{menu = 0, opt = 0}}, t = os.clock()}
     N.RT.wait_menu = w

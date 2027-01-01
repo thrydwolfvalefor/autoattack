@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.80'
+_addon.version  = '9.81'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19140,6 +19140,11 @@ v9.80 - Unity "Wanted" farm (Mark, 12-31 19:33: "we want to add unity farming as
         * all 56 Wanted NMs (Hugemaw Harold ... Tumult Curator) in aa_pops.lua with their objective
           (read from the game's own Records of Eminence table), price and every junction of their zone;
         * stops with the reason when the objective can't be set (not enough accolades / 30 objectives).
+v9.81 - Unity farm: one Wanted objective per zone (Mark, 12-31 20:11: "if there is already another ROE set for
+        a different NM in the same zone, We need to turn off the older ROE and only have on the newer ROE"):
+        before setting the farmed NM's Records of Eminence objective, any other Wanted objective of that
+        zone is cancelled (C2S 0x10D, checked against 0x111) -- said in the chat. Wanted objectives of other
+        zones are left on.
 ]]
 
 
