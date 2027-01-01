@@ -4848,6 +4848,7 @@ function N.walk_goal(name, get, near, tmax, each)
                 dbg(string.format('walk to %s: stuck at (%.0f, %.0f), %.0fy to go (%d).', tostring(name), m.x, m.y, d, tries))
                 if tries > 4 then return done(false) end
                 windower.ffxi.run(false)
+                if N.WALK_STALL then pcall(N.WALK_STALL, m, q, g, tries) end   -- v10.11: the survey's "try another way"
                 if not (N.door_open_near and N.door_open_near(5)) and tries > 1 then aa_trail_back(3, 'walk to ' .. tostring(name)) end
                 ask, best, bt = true, math.huge, os.clock()
             else
@@ -19216,6 +19217,27 @@ function N.survey_run(ctx, reply, zq)
     reply(string.format('%s: survey of %s -- %d places to walk to (stall spots, NPCs / objects, the edges of the walked ground)%s; aa nav survey stop ends it.',
         my_name(), zname(z), math.min(#L, max), #L > max and (' of ' .. #L) or ''))
     local done = 0
+    -- v10.12 (Mark, 01-01 15:53: "use the nav points it's building to help it nav around ... It's running into the
+    -- same walls over and over ... trying different directions and trying different angles"):
+    -- 1) a stall blocks the wall just ahead of you for the survey (mesh block, 2.5y), so the next way is another one
+    --    (the walked trails carry it where the mesh has none); the blocks go when the survey ends
+    -- 2) the places on your floor first (nearest, the others count 40y farther), the other floors last, once the
+    --    stairs may be walked
+    -- 3) a place not reached takes the others behind it along: within 20y on that same other floor, or within 6y
+    S.blocks = {}
+    local MM = N.MESH_M
+    N.WALK_STALL = function(m, q, g, tries)
+        if not (MM and MM.block and q and q.x) then return end
+        local dx, dy = q.x - m.x, q.y - m.y
+        local d = math.sqrt(dx * dx + dy * dy)
+        if d < 0.5 then dx, dy, d = g.x - m.x, g.y - m.y, math.sqrt((g.x - m.x) ^ 2 + (g.y - m.y) ^ 2) end
+        if d < 0.5 then return end
+        local bx, by = m.x + dx / d * 2.5, m.y + dy / d * 2.5
+        MM.block(z, bx, by, m.z, 2.5, 1800)
+        S.blocks[#S.blocks + 1] = {x = bx, y = by}
+        dbg(string.format('survey: wall at (%.0f, %.0f) -- kept out of the way for this survey; another way next.', bx, by))
+    end
+    S.skip = {}
     while #L > 0 and done < max and not stopped() and zone_id() == z do
         local p = windower.ffxi.get_player()
         if p and p.status == 1 then   -- fighting: wait, then on
@@ -19226,7 +19248,8 @@ function N.survey_run(ctx, reply, zq)
         if not (me and me.x) then break end
         local bi, bd
         for i, q in ipairs(L) do
-            local d = (q.x - me.x) ^ 2 + (q.y - me.y) ^ 2
+            local d = math.sqrt((q.x - me.x) ^ 2 + (q.y - me.y) ^ 2)
+            if q.z and me.z and math.abs(q.z - me.z) >= 4 then d = d + 40 end   -- v10.12: your floor first
             if not bd or d < bd then bi, bd = i, d end
         end
         local q = table.remove(L, bi)
@@ -19241,14 +19264,26 @@ function N.survey_run(ctx, reply, zq)
         else
             q.left = d2
             if dz2 >= 4 then q.why = string.format('%s [another floor, %.0fy of height apart]', q.why, dz2) end
+            for i = #L, 1, -1 do   -- v10.12: the places behind the same wall / on the same unreached floor
+                local o = L[i]
+                local dd = math.sqrt((o.x - q.x) ^ 2 + (o.y - q.y) ^ 2)
+                local same = q.z and o.z and math.abs(o.z - q.z) < 3
+                if dd <= 6 or dz2 >= 4 and same and dd <= 20 then
+                    o.why = o.why .. ' [skipped: past ' .. q.why:gsub(' %[.*', '') .. ']'
+                    S.skip[#S.skip + 1] = table.remove(L, i)
+                end
+            end
             S.bad[#S.bad + 1] = q
             dbg(string.format('survey: not reached -- %s (%.0f, %.0f), %.0fy short.', q.why, q.x, q.y, d2))
         end
         if done % 10 == 0 then reply(string.format('%s: survey -- %d done (%d reached, %d not).', my_name(), done, #S.ok, #S.bad)) end
     end
     S.on = false
+    N.WALK_STALL = nil
+    if MM and MM.unblock then for _, b in ipairs(S.blocks) do MM.unblock(z, b.x, b.y) end end   -- v10.12
     pcall(N.trl_save, true)
-    local lines = {string.format('survey of %s %s: %d reached, %d not reached (%d min)', zname(z), os.date('%Y-%m-%d %H:%M'), #S.ok, #S.bad, math.floor((os.clock() - S.t0) / 60))}
+    local lines = {string.format('survey of %s %s: %d reached, %d not reached, %d skipped behind those, %d walls gone round (%d min)', zname(z), os.date('%Y-%m-%d %H:%M'), #S.ok, #S.bad, #S.skip, #S.blocks, math.floor((os.clock() - S.t0) / 60))}
+    for _, q in ipairs(S.skip) do lines[#lines + 1] = string.format('SKIPPED      %s  (%.1f, %.1f, %.1f)', q.why, q.x, q.y, q.z or 0) end
     for _, q in ipairs(S.bad) do lines[#lines + 1] = string.format('NOT REACHED  %s  (%.1f, %.1f, %.1f)  %.0fy short', q.why, q.x, q.y, q.z or 0, q.left or 0) end
     for _, q in ipairs(S.ok) do lines[#lines + 1] = string.format('reached      %s  (%.1f, %.1f, %.1f)', q.why, q.x, q.y, q.z or 0) end
     local fh = io.open(windower.addon_path .. 'data/survey_' .. z .. '_' .. os.date('%Y-%m-%d') .. '.txt', 'a')

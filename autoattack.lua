@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.11'
+_addon.version  = '10.12'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19340,6 +19340,12 @@ v10.11 - No jitter over a goal on another floor (Mark, 01-01 15:44, survey of Up
         the walkway (8y down); AA stood right over them, backed off and came again for 12s each. Right over / under
         a goal now: the way is asked once more, then given up. The survey counts such a place as not reached
         ("another floor"), so its report shows it.
+v10.12 - aa nav survey tries other ways (Mark, 01-01 15:53: "It's running into the same walls over and over ...
+        trying different directions and trying different angles"): a stall keeps the wall just ahead out of the
+        way for the rest of the survey (a mesh block, undone at the end), so the next way goes round it, on the
+        walked trails where the mesh has none; the places on your floor go first, other floors last; a place not
+        reached skips the ones right behind it (6y) or on the same unreached floor (20y). The report counts the
+        skipped places and the walls gone round.
 ]]
 
 
