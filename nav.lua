@@ -12201,15 +12201,29 @@ function N.miasma_tick()
         local c = 0
         for _, it in ipairs(windower.ffxi.get_items('inventory') or {}) do if type(it) == 'table' and it.id == 2952 then c = c + (it.count or 0) end end
         if not (m and m.valid_target) then
+            if N.MIASMA.tries then N.MIASMA.tries[pend.id] = nil end
             dbg(string.format('miasma: the Dark Miasma %d is gone after the counteragent (%d left).', pend.id, c))
             if MM and MM.unblock then MM.unblock(zone_id(), pend.x, pend.y) end
         else
-            N.MIASMA.refuse = N.MIASMA.refuse or {}
-            N.MIASMA.refuse[pend.id] = now
-            if MM and MM.block then MM.block(zone_id(), pend.x, pend.y, pend.z, 5, 1200) end
-            windower.add_to_chat(167, string.format('[AA] %s: the Dark Miasma at (%d, %d) is still there after the counteragent (%s) -- no more given to it; the way goes round it.',
-                my_name(), math.floor(pend.x + 0.5), math.floor(pend.y + 0.5), c < pend.c and 'used up' or 'not taken'))
-            dbg(string.format('miasma: %d still up after a trade (counteragents %d -> %d) -- refused 30 min, mesh block 5y.', pend.id, pend.c, c))
+            -- v9.96 (Mark, 01-01 11:25: "if the counter agent gained, try 3x, then try to find a way around if
+            -- that's possible"): taken (used up) and still there: up to 3 tries; not taken, or 3 used: the way round
+            N.MIASMA.tries = N.MIASMA.tries or {}
+            local used = c < pend.c
+            if used then N.MIASMA.tries[pend.id] = (N.MIASMA.tries[pend.id] or 0) + 1 end
+            local tries = N.MIASMA.tries[pend.id] or 0
+            if used and tries < 3 then
+                windower.add_to_chat(207, string.format('[AA] %s: the Dark Miasma at (%d, %d) took the counteragent and is still there -- trying again (%d of 3).',
+                    my_name(), math.floor(pend.x + 0.5), math.floor(pend.y + 0.5), tries + 1))
+                dbg(string.format('miasma: %d took one (%d -> %d) and is still up -- try %d of 3.', pend.id, pend.c, c, tries + 1))
+            else
+                N.MIASMA.refuse = N.MIASMA.refuse or {}
+                N.MIASMA.refuse[pend.id] = now
+                N.MIASMA.tries[pend.id] = nil
+                if MM and MM.block then MM.block(zone_id(), pend.x, pend.y, pend.z, 5, 1200) end
+                windower.add_to_chat(167, string.format('[AA] %s: the Dark Miasma at (%d, %d) is still there (%s) -- no more given to it; the way goes round it where the mesh has one.',
+                    my_name(), math.floor(pend.x + 0.5), math.floor(pend.y + 0.5), used and '3 counteragents used' or 'the counteragent was not taken'))
+                dbg(string.format('miasma: %d still up (counteragents %d -> %d, %s) -- refused 30 min, mesh block 5y.', pend.id, pend.c, c, used and '3 tries' or 'not taken'))
+            end
         end
     end
     -- a blocked miasma that is gone: the block goes

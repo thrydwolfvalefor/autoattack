@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.95'
+_addon.version  = '9.96'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19242,6 +19242,11 @@ v9.95 - A Dark Miasma that won't go: the way goes round it (Mark, 01-01 11:10 "H
         is checked 5 s later: gone = fine; still there = no more trades to it for 30 min, and the mesh way
         goes round it (5y) until it is seen gone (20 min at most). No counteragent and none to craft: the
         same way round (and the loud note, lost in v9.94, is back). (mesh/pnav.lua: blocked polygons -- M.BLOCK -- are not entered.)
+v9.96 - Dark Miasma: 3 tries when it takes them (Mark, 01-01 11:25: "if the counter agent gained, try 3x, then try to
+        find a way around if that's possible"): a counteragent used up and the miasma still there -- tried
+        again, up to 3; not taken, or 3 used: no more to it (30 min) and the mesh way goes round it (v9.95).
+        tools/learn_summary.py: what the other PCs' learning holds, and at each release what it added
+        (realeases/learned vX.txt).
 ]]
 
 
