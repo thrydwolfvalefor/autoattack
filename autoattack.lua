@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.08'
+_addon.version  = '10.09'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19331,6 +19331,8 @@ v10.08 - Raises by themselves (Mark, 01-01 15:19: "auto raising is always prefer
         after 20 s any more.
       - A raise that was taken is no longer followed by the home point; recorded-route and mob farms start
         again after a KO too.
+v10.09 - aa farm di: no raise within 5 minutes after a KO = the home point, and the farm carries on from there
+        (Mark, 01-01 15:27). nav.death_wait_di = seconds; 0 = never.
 ]]
 
 

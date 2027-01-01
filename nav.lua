@@ -20662,7 +20662,7 @@ function N.death_tick()
             if not D.farm then
                 windower.add_to_chat(167, string.format("[AA] %s: KO'd -- no farm running, so the raise or the home point is up to you.", my_name()))
             else
-                local rz = D.fb and D.raise_ok and 'the raise is taken when it comes' or D.raise_ok and 'a raise is taken if offered, else home point' or D.fb and 'no raise taken, it is up to you' or 'no raise taken, home point'
+                local rz = D.fb and D.raise_ok and 'the raise is taken when it comes, home point if none does' or D.raise_ok and 'a raise is taken if offered, else home point' or 'no raise taken, home point'
                 windower.add_to_chat(167, string.format("[AA] %s: KO'd -- %s.", my_name(),
                     (opt('death_restart') == false or not D.cmd) and rz or (rz .. '; then ' .. D.cmd)))
             end
@@ -20687,7 +20687,9 @@ function N.death_tick()
             -- v9.26 (Mark, 12-30 09:43: "in DI farms, you get free raise by the system/game, so death
             -- should wait for that to happen"): never the Home Point there (nav.death_wait_di = N s:
             -- after N s after all) -- the raise is taken when the game offers it
-            wait = tonumber(opt('death_wait_di')) or 0
+            -- v10.09 (Mark, 01-01 15:27: "if the free reraise doesn't come for some reason, need to have a
+            -- timeout to go home"; Scracheebrat lay there 14:40-15:13): 5 min, then the Home Point (0 = never)
+            wait = tonumber(opt('death_wait_di')) or 300
             if wait <= 0 then return end
         end
         if now - D.t >= wait and not (D.raise_ok and D.raise and now - D.raise < 15) and now - (D.hp_t or -99) >= 15 then
