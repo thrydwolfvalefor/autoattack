@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v9.82 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +116 new
+-- AutoAttack group skillchain knowledge (master) v9.83 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +26 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "9.82",
+version = "9.83",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 66, a = 2.580, t = 0},
@@ -55,7 +55,7 @@ ws = {
     ["Fell Cleave"] = {n = 115, a = 11.100, t = 1798274790},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 200, a = 0.951, t = 1798699646},
-    ["Full Break"] = {n = 619200, a = 5.561, t = 1798776118},
+    ["Full Break"] = {n = 619202, a = 5.633, t = 1798777239},
     ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
@@ -70,8 +70,8 @@ ws = {
     ["Shark Bite"] = {n = 300914, a = 6.890, t = 0},
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
     ["Sunburst"] = {n = 118, a = 0.689, t = 1798697981},
-    ["Ukko's Fury"] = {n = 1175295, a = 30.627, t = 1798776282},
-    ["Upheaval"] = {n = 1028382, a = 50.751, t = 1798776288},
+    ["Ukko's Fury"] = {n = 1175298, a = 31.013, t = 1798777418},
+    ["Upheaval"] = {n = 1028390, a = 51.132, t = 1798777441},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
     ["Vorpal Blade"] = {n = 6, a = 7.685, t = 1798577624},
     ["Wasp Sting"] = {n = 5, a = 3.141, t = 1796235645},
@@ -758,7 +758,7 @@ wsm = {
     ["Full Break@Plouton"] = {n = 5, a = 3.147, t = 1796075286},
     ["Full Break@Profane Circle"] = {n = 80, a = 4.740, t = 0},
     ["Full Break@Quetzalcoatl"] = {n = 6, a = 12.615, t = 1798774584},
-    ["Full Break@Quetzalcoatl's Sibilus"] = {n = 21, a = 6.630, t = 1798774505},
+    ["Full Break@Quetzalcoatl's Sibilus"] = {n = 23, a = 6.669, t = 1798777239},
     ["Full Break@Raja"] = {n = 1, a = 3.290, t = 1798537285},
     ["Full Break@Rancibus"] = {n = 334, a = 3.230, t = 0},
     ["Full Break@Saltopus"] = {n = 2, a = 5.479, t = 1795480087},
@@ -925,7 +925,7 @@ wsm = {
     ["Ukko's Fury@Plouton"] = {n = 10, a = 16.560, t = 1796075246},
     ["Ukko's Fury@Profane Circle"] = {n = 128, a = 14.260, t = 0},
     ["Ukko's Fury@Putraxia"] = {n = 6, a = 13.870, t = 1796076737},
-    ["Ukko's Fury@Quetzalcoatl"] = {n = 31, a = 27.361, t = 1798774604},
+    ["Ukko's Fury@Quetzalcoatl"] = {n = 34, a = 26.682, t = 1798777418},
     ["Ukko's Fury@Quetzalcoatl's Sibilus"] = {n = 2, a = 13.229, t = 1798757671},
     ["Ukko's Fury@Rancibus"] = {n = 1665, a = 16.390, t = 0},
     ["Ukko's Fury@Sextuple Razool Ja"] = {n = 50, a = 11.870, t = 0},
@@ -984,8 +984,8 @@ wsm = {
     ["Upheaval@Plouton"] = {n = 22, a = 15.337, t = 1796075296},
     ["Upheaval@Profane Circle"] = {n = 80, a = 17.910, t = 0},
     ["Upheaval@Putraxia"] = {n = 12, a = 14.369, t = 1796076747},
-    ["Upheaval@Quetzalcoatl"] = {n = 69, a = 44.191, t = 1798774593},
-    ["Upheaval@Quetzalcoatl's Sibilus"] = {n = 12, a = 21.602, t = 1798769028},
+    ["Upheaval@Quetzalcoatl"] = {n = 76, a = 42.519, t = 1798777441},
+    ["Upheaval@Quetzalcoatl's Sibilus"] = {n = 13, a = 21.890, t = 1798777193},
     ["Upheaval@Raja"] = {n = 4, a = 24.110, t = 1798537337},
     ["Upheaval@Rancibus"] = {n = 1341, a = 13.060, t = 0},
     ["Upheaval@Sextuple Razool Ja"] = {n = 25, a = 20.420, t = 0},
@@ -1807,7 +1807,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 68},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4790},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 4792},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
@@ -1822,8 +1822,8 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Shark Bite", 4246},
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
   {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 118},
-  {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7838},
-  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 7789},
+  {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7841},
+  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 7797},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Vorpal Blade", 6},
   {"Shadowhammer", "ws", "Shadowhammer", "Wasp Sting", 5},
@@ -2176,7 +2176,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Plateau Glider", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Plouton", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Quetzalcoatl", 6},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Quetzalcoatl's Sibilus", 21},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Quetzalcoatl's Sibilus", 23},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Raja", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Rancibus", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Saltopus", 2},
@@ -2338,7 +2338,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Perfidien", 10},
   {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Plouton", 10},
   {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Putraxia", 6},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Quetzalcoatl", 31},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Quetzalcoatl", 34},
   {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Quetzalcoatl's Sibilus", 2},
   {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Rancibus", 10},
   {"Shadowhammer", "wsm", "Shadowhammer", "Ukko's Fury@Sextuple Razool Ja", 2},
@@ -2395,8 +2395,8 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Perfidien", 16},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Plouton", 22},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Putraxia", 12},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Quetzalcoatl", 69},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Quetzalcoatl's Sibilus", 12},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Quetzalcoatl", 76},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Quetzalcoatl's Sibilus", 13},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Raja", 4},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Rancibus", 14},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Sextuple Razool Ja", 1},

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.82'
+_addon.version  = '9.83'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19152,6 +19152,11 @@ v9.82 - Drops crawl and Unity drops (Mark, 12-31 21:08: "Yes, lets build that"):
         * the 56 Unity Wanted NMs' drops (ffxidb has none): their coffer (one for every player each fight --
           BG-Wiki) and their material (rate unknown, also inside the coffer), so aa farm <coffer / material>
           <count> plans the Unity fights.
+v9.83 - DI farm: a different waiting spot each visit (Mark, 12-31 21:28: "lets randomize the landing position
+        in each DI zone by 5-8 yalms, so as to limit the perception of botting"): each time aa farm di walks
+        to a zone's dragon spot, it picks a point 5-8y from the recorded spot in a random direction, and the
+        walk back between fights goes there too. No mesh way to it -> the recorded spot. farm.spot_jitter =
+        false turns it off; {min, max} sets other yalms.
 ]]
 
 

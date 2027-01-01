@@ -15738,6 +15738,29 @@ function N.fb_travel(z)
     return zone_id() == z
 end
 -- to the dragon's spot by the recorded route (aa nav rec di_zitah ...)
+-- v9.83 (Mark, 12-31 21:28: "lets randomize the landing position in each DI zone by 5-8 yalms, so as to limit
+-- the perception of botting"): each visit to a DI zone a new waiting spot 5-8y from the recorded one, in a
+-- random direction (farm.spot_jitter = false: the recorded spot; farm.spot_jitter = {min, max}: other yalms).
+-- Kept for the visit (the walk back to the waiting spot between fights goes there too); a new one next visit
+function N.fb_jitter(z, p)
+    if not p then return p end
+    local cfg = N.fb_cfg('spot_jitter', true)
+    if cfg == false then return p end
+    local F = N.FB
+    local J = F.jit
+    if not (J and J.z == z and J.bx == p.x and J.by == p.y) then
+        if not N.JIT_SEEDED then N.JIT_SEEDED = true; math.randomseed(os.time() + math.floor((os.clock() % 1) * 100000)); math.random(); math.random() end
+        local lo, hi = 5, 8
+        if type(cfg) == 'table' then lo, hi = tonumber(cfg[1]) or lo, tonumber(cfg[2]) or hi end
+        if hi < lo then lo, hi = hi, lo end
+        local r = lo + math.random() * (hi - lo)
+        local a = math.random() * 2 * math.pi
+        J = {z = z, bx = p.x, by = p.y, x = p.x + r * math.cos(a), y = p.y + r * math.sin(a), r = r}
+        F.jit = J
+        dbg(string.format('farm: DI waiting spot this visit %.1fy off the recorded one (%.0f, %.0f).', r, J.x, J.y))
+    end
+    return {x = J.x, y = J.y}
+end
 function N.fb_to_spot(z)
     local rn = (N.fb_cfg('routes', {})[z]) or N.FB_ROUTE[z]
     local r = rn and N.rt_get(rn)
@@ -15777,11 +15800,20 @@ function N.fb_to_spot(z)
     -- when the mesh has no way); farm.route_walk = true: the whole recorded walk as before
     if fin and last.zone == z and N.fb_cfg('route_walk', false) ~= true then
         local tg = N.FB.target
-        N.fb_say(string.format('to the %s spot (%d, %d) on the mesh.', tostring(N.FB_BOSS[z] or 'dragon'), math.floor(fin.x + 0.5), math.floor(fin.y + 0.5)))
+        N.FB.jit = nil   -- v9.83: a new visit -- a new spot
+        local goal = N.fb_jitter(z, fin)
+        N.fb_say(string.format('to the %s spot (%d, %d) on the mesh.', tostring(N.FB_BOSS[z] or 'dragon'), math.floor(goal.x + 0.5), math.floor(goal.y + 0.5)))
         local ok = N.walk_goal('the ' .. tostring(N.FB_BOSS[z] or 'dragon') .. ' spot', function()
             if not N.FB.on or N.fb_moved(z) or AA_NAV_REC then return nil end
-            return {x = fin.x, y = fin.y}
-        end, 4, 300)
+            return {x = goal.x, y = goal.y}
+        end, 3, 300)
+        if not ok and N.FB.on and (goal.x ~= fin.x or goal.y ~= fin.y) then   -- v9.83: no way to the moved spot -- the recorded one
+            N.FB.jit = {z = z, bx = fin.x, by = fin.y, x = fin.x, y = fin.y, r = 0}
+            ok = N.walk_goal('the ' .. tostring(N.FB_BOSS[z] or 'dragon') .. ' spot', function()
+                if not N.FB.on or N.fb_moved(z) or AA_NAV_REC then return nil end
+                return {x = fin.x, y = fin.y}
+            end, 4, 300)
+        end
         if ok or not N.FB.on then return true end
         local m2 = N.rt_here()
         if m2 and math.sqrt((m2.x - fin.x) ^ 2 + (m2.y - fin.y) ^ 2) <= 15 then return true end
@@ -16015,7 +16047,7 @@ function N.fb_home_spot(z)
     for i = #((r and r.legs) or {}), 1, -1 do
         if r.legs[i].zone == z then
             local pts = N.rt_pts(r.legs[i].pts)
-            if #pts > 0 then return pts[#pts] end
+            if #pts > 0 then return N.fb_jitter(z, pts[#pts]) end   -- v9.83: this visit's spot
         end
     end
     local L = N.fb_elvo_known('elvo:' .. z) or N.fb_elvo_known('elvotp:' .. z)
