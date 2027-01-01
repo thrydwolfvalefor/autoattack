@@ -4250,6 +4250,19 @@ end)
 -- ctx = {src = 'local' | 'party' | 'tell', sender}; reply(text) answers the sender
 function aa_nav_command(ctx, words, reply)
     if opt('enabled') == false then return reply(my_name() .. ': nav is off (nav.enabled = false).') end
+    if tostring(words and words[1] or ''):lower() == 'survey' then   -- v10.05: aa nav survey [zone] / stop
+        local rest = {}
+        for i = 2, #words do rest[#rest + 1] = words[i] end
+        local q = table.concat(rest, ' ')
+        if q:lower() == 'stop' or q:lower() == 'off' then
+            local was = N.SURV and N.SURV.on
+            if N.SURV then N.SURV.on = false end
+            return reply(my_name() .. ': survey ' .. (was and 'stopped.' or 'was not running.'))
+        end
+        if N.SURV and N.SURV.on then return reply(my_name() .. ': a survey is running (aa nav survey stop).') end
+        coroutine.schedule(function() N.survey_run(ctx, reply, q) end, 0)
+        return
+    end
     if tostring(words and words[1] or ''):lower() == 'trails' then return reply(my_name() .. ': ' .. N.trl_report()) end   -- v10.03
     if tostring(words and words[1] or ''):lower() == 'unstick' then   -- v8.53: aa nav unstick
         N.menu_release_last('aa nav unstick')
@@ -6981,6 +6994,14 @@ function N.mesh()
         end
         N.MESH_M = f and f() or false
         if N.MESH_M then N.MESH_M.links = function(z) return N.mrec_links(z) end end   -- v7.64: recorded walks
+        if N.MESH_M and opt('trail_ways') ~= false then   -- v10.05: the walked trails of this zone (nav.trail_ways = false: not used)
+            N.MESH_M.trails = function(z)
+                local T = N.TRL
+                if T and T.z == z and T.g and next(T.g) then return T end
+                if z and z == zone_id() and N.trl_zone then T = N.trl_zone(); if T and T.g and next(T.g) then return T end end
+                return nil
+            end
+        end
         if N.MESH_M and opt('prefer_walks') == false then N.MESH_M.prefer_walks = false end   -- v9.43
     end
     return N.MESH_M or nil
@@ -18896,17 +18917,33 @@ end
 --   * aa nav trails: this zone's cells, bad cells, the 5 worst stall spots
 -- Phase 2 (next): the mesh way prefers good cells and keeps off bad ones. nav.trails = false: off
 -- ===========================================================================
-N.TRL = N.TRL or {z = nil, g = {}, b = {}, dirty = false, t = 0, n = 0}
+-- v10.04 (Mark, 01-01 14:56: "we need to make sure includes X y and z ... going down the stairs to the auction house at
+-- the second level down ... essentially we're creating a 3D map of walkable points"): the trails are 3D -- a cell is
+-- 3y x 3y across and 2y of height (cx, cy, cz), so the floors of Port Jeuno's stairs / the auction house levels are
+-- apart; each cell keeps the average spot walked in it (x, y, z -- the point a smooth way goes through) and each
+-- step from one cell to the next is kept too (e: the walked links -- stairs and slopes join the levels). File lines:
+--   g cx cy cz n ax ay az     good ground: times walked, the average spot
+--   b cx cy cz n              a stall there
+--   e cx,cy,cz cx,cy,cz n     walked from one cell to the next (both ways)
+-- v10.03 files (g / b with no height) are read as height unknown and dropped when the cell is walked again
+N.TRL = N.TRL or {z = nil, g = {}, b = {}, e = {}, dirty = false, t = 0, n = 0}
 function N.trl_file(z) return N.sync_dir() .. 'trails_' .. tostring(my_name()):gsub('[^%w]', '') .. '_' .. tostring(z) .. '.txt' end
 function N.trl_load(z)
-    local T = {z = z, g = {}, b = {}, dirty = false, t = os.clock(), n = 0, saved = os.clock()}
+    local T = {z = z, g = {}, b = {}, e = {}, dirty = false, t = os.clock(), n = 0, saved = os.clock()}
     local fh = io.open(N.trl_file(z), 'r')
     if fh then
         for l in fh:lines() do
-            local k, x, y, c = l:match('^([gb]) (%-?%d+) (%-?%d+) (%d+)$')
-            if k then
-                local key = x .. ',' .. y
-                if k == 'g' then T.g[key] = tonumber(c); T.n = T.n + 1 else T.b[key] = tonumber(c) end
+            local x, y, h, c, ax, ay, az = l:match('^g (%-?%d+) (%-?%d+) (%-?%d+) (%d+) (%-?[%d.]+) (%-?[%d.]+) (%-?[%d.]+)$')
+            if x then
+                T.g[x .. ',' .. y .. ',' .. h] = {n = tonumber(c), x = tonumber(ax), y = tonumber(ay), z = tonumber(az)}
+                T.n = T.n + 1
+            else
+                local bx, by, bh, bc = l:match('^b (%-?%d+) (%-?%d+) (%-?%d+) (%d+)$')
+                if bx then T.b[bx .. ',' .. by .. ',' .. bh] = tonumber(bc)
+                else
+                    local k1, k2, ec = l:match('^e (%S+) (%S+) (%d+)$')
+                    if k1 then T.e[k1 .. '>' .. k2] = tonumber(ec) end
+                end
             end
         end
         fh:close()
@@ -18919,13 +18956,23 @@ function N.trl_save(force)
     if not (T and T.z and T.dirty) then return end
     if not force and os.clock() - (T.saved or 0) < 120 then return end
     local out = {}
-    for k, c in pairs(T.g) do local x, y = k:match('^(%-?%d+),(%-?%d+)$'); out[#out + 1] = 'g ' .. x .. ' ' .. y .. ' ' .. c end
-    for k, c in pairs(T.b) do local x, y = k:match('^(%-?%d+),(%-?%d+)$'); out[#out + 1] = 'b ' .. x .. ' ' .. y .. ' ' .. c end
+    for k, c in pairs(T.g) do
+        local x, y, h = k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
+        out[#out + 1] = string.format('g %s %s %s %d %.1f %.1f %.1f', x, y, h, c.n, c.x, c.y, c.z)
+    end
+    for k, c in pairs(T.b) do
+        local x, y, h = k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
+        if x then out[#out + 1] = 'b ' .. x .. ' ' .. y .. ' ' .. h .. ' ' .. c end
+    end
+    for k, c in pairs(T.e) do
+        local k1, k2 = k:match('^(.-)>(.+)$')
+        out[#out + 1] = 'e ' .. k1 .. ' ' .. k2 .. ' ' .. c
+    end
     local fh = io.open(N.trl_file(T.z), 'w')
     if fh then fh:write(table.concat(out, '\n') .. '\n'); fh:close() end
     T.dirty, T.saved = false, os.clock()
 end
-function N.trl_key(x, y) return math.floor(x / 3) .. ',' .. math.floor(y / 3) end
+function N.trl_key(x, y, z) return math.floor(x / 3) .. ',' .. math.floor(y / 3) .. ',' .. math.floor((z or 0) / 2) end
 function N.trl_zone()
     local z = zone_id()
     if not z or z == 0 then return nil end
@@ -18936,11 +18983,12 @@ function N.trl_zone()
     end
     return T
 end
-function aa_trail_bad(x, y)
+function aa_trail_bad(x, y, z)
     if opt('trails') == false or not x then return end
     local T = N.trl_zone()
     if not T then return end
-    local k = N.trl_key(x, y)
+    if not z then local me = windower.ffxi.get_mob_by_target('me'); z = me and me.z end
+    local k = N.trl_key(x, y, z)
     T.b[k] = math.min(999, (T.b[k] or 0) + 1)
     T.dirty = true
 end
@@ -18950,17 +18998,25 @@ function N.trl_tick()
     if now - (N.TRL_TT or 0) < 1.5 then return end
     N.TRL_TT = now
     local me = windower.ffxi.get_mob_by_target('me')
-    if not (me and me.x) then return end
+    if not (me and me.x and me.z) then return end
     local T = N.trl_zone()
     if not T then return end
     local L = N.TRL_LAST
-    N.TRL_LAST = {x = me.x, y = me.y, z = T.z}
-    if L and L.z == T.z then
+    local k = N.trl_key(me.x, me.y, me.z)
+    N.TRL_LAST = {x = me.x, y = me.y, z = me.z, zone = T.z, k = k}
+    if L and L.zone == T.z then
         local d = math.sqrt((me.x - L.x) ^ 2 + (me.y - L.y) ^ 2)
-        if d >= 1 and d <= 14 then   -- walked / ran / mounted (no warp, no slide)
-            local k = N.trl_key(me.x, me.y)
-            if not T.g[k] then T.n = T.n + 1 end
-            T.g[k] = math.min(9999, (T.g[k] or 0) + 1)
+        if d >= 1 and d <= 14 and math.abs(me.z - L.z) <= 6 then   -- walked / ran / mounted (no warp, no slide, no fall)
+            local c = T.g[k]
+            if not c then c = {n = 0, x = me.x, y = me.y, z = me.z}; T.g[k] = c; T.n = T.n + 1 end
+            local w = math.min(c.n, 50)   -- the average keeps moving a little with new walks
+            c.x = (c.x * w + me.x) / (w + 1); c.y = (c.y * w + me.y) / (w + 1); c.z = (c.z * w + me.z) / (w + 1)
+            c.n = math.min(99999, c.n + 1)
+            if L.k ~= k and d <= 6 then   -- a step between two cells next to each other: a walked link (both ways)
+                local a, b = L.k, k
+                if a > b then a, b = b, a end
+                T.e[a .. '>' .. b] = math.min(99999, (T.e[a .. '>' .. b] or 0) + 1)
+            end
             T.dirty = true
         end
     end
@@ -18971,19 +19027,174 @@ windower.register_event('unload', function() pcall(N.trl_save, true) end)
 function N.trl_report()
     local T = N.trl_zone()
     if not T then return 'trails: no zone.' end
-    local nb, worst = 0, {}
+    local nb, ne, worst, levels = 0, 0, {}, {}
     for k, c in pairs(T.b) do nb = nb + 1; worst[#worst + 1] = {k = k, c = c} end
+    for _ in pairs(T.e) do ne = ne + 1 end
+    for k in pairs(T.g) do local h = k:match(',(%-?%d+)$'); levels[h] = true end
+    local nl = 0
+    for _ in pairs(levels) do nl = nl + 1 end
     table.sort(worst, function(a, b) return a.c > b.c end)
     local w = {}
     for i = 1, math.min(5, #worst) do
-        local x, y = worst[i].k:match('^(%-?%d+),(%-?%d+)$')
-        w[#w + 1] = string.format('(%d, %d) x%d', tonumber(x) * 3 + 1, tonumber(y) * 3 + 1, worst[i].c)
+        local x, y, h = worst[i].k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
+        if x then w[#w + 1] = string.format('(%d, %d, z %d) x%d', tonumber(x) * 3 + 1, tonumber(y) * 3 + 1, tonumber(h) * 2 + 1, worst[i].c) end
     end
-    return string.format('trails in %s: %d cells of good ground walked (3y each), %d cells with stalls%s. File: %s',
-        'zone ' .. tostring(T.z), T.n, nb, #w > 0 and (' -- worst: ' .. table.concat(w, ', ')) or '', N.trl_file(T.z))
+    return string.format('trails in zone %s: %d cells of good ground walked (3y x 3y x 2y high, %d heights), %d walked links between them, %d cells with stalls%s. File: %s',
+        tostring(T.z), T.n, nl, ne, nb, #w > 0 and (' -- worst: ' .. table.concat(w, ', ')) or '', N.trl_file(T.z))
+end
+-- ===========================================================================
+-- v10.05 (Mark, 01-01 15:00 / 15:04: "create a ... process or function to take shadow to trouble zones and just
+-- walk them around all the trouble zones through AA-nav ... and then automatically capture what works and what
+-- doesn't work. Essentially, it's just like Google driving the Google Maps car" / "make the idea ... the AA nav
+-- survey ... where I can target a specific zone like AA nav survey Abyssia Ottawa or AA nav survey Upper Juneau"):
+-- aa nav survey [zone] -- AA walks the zone by itself on its own ways (mesh + trails) to: the stall spots the
+-- trails know, every NPC / door / object AA has seen there (data/npcs), and the far corners of what has been walked.
+-- The trails keep what worked (good ground, links) and what didn't (stalls) as it goes. A zone name (spoken names
+-- are fine: "abyssia ottawa", "upper juno") takes it there first (aa nav to the zone). Fights: it waits until
+-- you're not fighting, then carries on. aa nav survey stop / aa stop ends it. The report: reached / not reached
+-- (where), in chat and in data/survey_<zone>_<date>.txt. nav.survey_max (40) targets a run, nav.survey_time
+-- (90 s) per target
+-- ===========================================================================
+function N.zone_guess(q)
+    local function clean(s) return tostring(s or ''):lower():gsub('[^%a%d]', '') end
+    local cq = clean(q)
+    if cq == '' then return nil end
+    local function lev(a, b)
+        local la, lb = #a, #b
+        if math.abs(la - lb) > 8 then return 99 end
+        local prev = {}
+        for j = 0, lb do prev[j] = j end
+        for i = 1, la do
+            local cur = {[0] = i}
+            local ai = a:sub(i, i)
+            for j = 1, lb do
+                cur[j] = math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ai == b:sub(j, j) and 0 or 1))
+            end
+            prev = cur
+        end
+        return prev[lb]
+    end
+    local scored = {}
+    for _, z in ipairs(ZLIST) do
+        local cz = clean(z.name)
+        local d
+        if cz == cq then d = 0
+        elseif cz:find(cq, 1, true) then d = 0.5 + (#cz - #cq) * 0.01
+        else d = lev(cq, cz) end
+        scored[#scored + 1] = {id = z.id, name = z.name, d = d}
+    end
+    table.sort(scored, function(a, b) return a.d < b.d end)
+    local top = scored[1]
+    if not top or top.d > math.max(3, #cq * 0.35) then return nil, scored end
+    return top, scored
+end
+N.SURV = N.SURV or {}
+function N.survey_targets(z, me)
+    local L, seen = {}, {}
+    local function add(x, y, h, why)
+        local k = math.floor(x / 6) .. ',' .. math.floor(y / 6)
+        if seen[k] then return end
+        seen[k] = true
+        L[#L + 1] = {x = x, y = y, z = h, why = why}
+    end
+    local T = N.TRL and N.TRL.z == z and N.TRL or nil
+    if T then
+        for k, c in pairs(T.b) do
+            local x, y, h = k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
+            if x then add(tonumber(x) * 3 + 1.5, tonumber(y) * 3 + 1.5, tonumber(h) * 2 + 1, string.format('stall spot (x%d)', c)) end
+        end
+    end
+    pcall(N.np_read, z, function(r)
+        if r.name and r.x and not (r.fl or ''):find('r') then add(r.x, r.y, r.h, r.name) end
+    end)
+    if T then   -- the far corners of the walked ground: the 8 walked cells farthest out in 8 directions
+        local best = {}
+        for _, c in pairs(T.g) do
+            local a = math.floor((math.atan2(c.y - me.y, c.x - me.x) + math.pi) / (math.pi / 4)) % 8
+            local d = (c.x - me.x) ^ 2 + (c.y - me.y) ^ 2
+            if not best[a] or d > best[a].d then best[a] = {c = c, d = d} end
+        end
+        for _, v in pairs(best) do add(v.c.x, v.c.y, v.c.z, 'edge of the walked ground') end
+    end
+    return L
+end
+function N.survey_run(ctx, reply, zq)
+    local S = {on = true, t0 = os.clock(), ok = {}, bad = {}}
+    N.SURV = S
+    local abort0 = os.clock()
+    local function stopped() return not S.on or (N.WALK_ABORT and N.WALK_ABORT > abort0) end
+    if zq and zq ~= '' then
+        local z, list = N.zone_guess(zq)
+        if not z then
+            local alt = {}
+            for i = 1, math.min(5, list and #list or 0) do alt[#alt + 1] = list[i].name end
+            S.on = false
+            return reply(string.format('%s: survey -- no zone like "%s" (closest: %s).', my_name(), zq, table.concat(alt, ', ')))
+        end
+        S.zone = z.id
+        if zone_id() ~= z.id then
+            reply(string.format('%s: survey of %s -- going there first.', my_name(), z.name))
+            local words = {}
+            for w in z.name:gmatch('%S+') do words[#words + 1] = w end
+            aa_nav_command(ctx, words, reply)
+            local t1 = os.clock()
+            while os.clock() - t1 < 1200 and zone_id() ~= z.id and not stopped() do coroutine.sleep(3) end
+            if zone_id() ~= z.id then S.on = false; return reply(string.format('%s: survey -- did not get to %s (stopped or no way there).', my_name(), z.name)) end
+            coroutine.sleep(6)
+        end
+    end
+    local z = zone_id()
+    S.zone = z
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not (me and me.x) then S.on = false; return end
+    N.trl_zone()
+    local L = N.survey_targets(z, me)
+    local max = tonumber(opt('survey_max')) or 40
+    reply(string.format('%s: survey of %s -- %d places to walk to (stall spots, NPCs / objects, the edges of the walked ground)%s; aa nav survey stop ends it.',
+        my_name(), zname(z), math.min(#L, max), #L > max and (' of ' .. #L) or ''))
+    local done = 0
+    while #L > 0 and done < max and not stopped() and zone_id() == z do
+        local p = windower.ffxi.get_player()
+        if p and p.status == 1 then   -- fighting: wait, then on
+            local tw = os.clock()
+            while p and p.status == 1 and os.clock() - tw < 300 and not stopped() do coroutine.sleep(2); p = windower.ffxi.get_player() end
+        end
+        me = windower.ffxi.get_mob_by_target('me')
+        if not (me and me.x) then break end
+        local bi, bd
+        for i, q in ipairs(L) do
+            local d = (q.x - me.x) ^ 2 + (q.y - me.y) ^ 2
+            if not bd or d < bd then bi, bd = i, d end
+        end
+        local q = table.remove(L, bi)
+        done = done + 1
+        local ok = N.walk_goal('survey: ' .. q.why, function() return {x = q.x, y = q.y, z = q.z} end, 4, tonumber(opt('survey_time')) or 90)
+        if stopped() then break end
+        local m2 = windower.ffxi.get_mob_by_target('me')
+        local d2 = m2 and m2.x and math.sqrt((q.x - m2.x) ^ 2 + (q.y - m2.y) ^ 2) or 999
+        if ok or d2 <= 6 then S.ok[#S.ok + 1] = q
+        else
+            q.left = d2
+            S.bad[#S.bad + 1] = q
+            dbg(string.format('survey: not reached -- %s (%.0f, %.0f), %.0fy short.', q.why, q.x, q.y, d2))
+        end
+        if done % 10 == 0 then reply(string.format('%s: survey -- %d done (%d reached, %d not).', my_name(), done, #S.ok, #S.bad)) end
+    end
+    S.on = false
+    pcall(N.trl_save, true)
+    local lines = {string.format('survey of %s %s: %d reached, %d not reached (%d min)', zname(z), os.date('%Y-%m-%d %H:%M'), #S.ok, #S.bad, math.floor((os.clock() - S.t0) / 60))}
+    for _, q in ipairs(S.bad) do lines[#lines + 1] = string.format('NOT REACHED  %s  (%.1f, %.1f, %.1f)  %.0fy short', q.why, q.x, q.y, q.z or 0, q.left or 0) end
+    for _, q in ipairs(S.ok) do lines[#lines + 1] = string.format('reached      %s  (%.1f, %.1f, %.1f)', q.why, q.x, q.y, q.z or 0) end
+    local fh = io.open(windower.addon_path .. 'data/survey_' .. z .. '_' .. os.date('%Y-%m-%d') .. '.txt', 'a')
+    if fh then fh:write(table.concat(lines, '\n') .. '\n\n'); fh:close() end
+    reply(string.format('%s: %s. %s', my_name(), lines[1], #S.bad > 0 and ('Not reached: ' .. table.concat((function()
+        local t = {}
+        for i = 1, math.min(6, #S.bad) do t[#t + 1] = string.format('%s (%.0f, %.0f)', S.bad[i].why, S.bad[i].x, S.bad[i].y) end
+        return t end)(), ', ') .. ' -- walk those by hand once and the trails have them.') or 'All reached.'))
+    reply(my_name() .. ': ' .. N.trl_report())
 end
 function N.wedge_note(x, y, why)
-    if aa_trail_bad then pcall(aa_trail_bad, x, y) end   -- v10.03: a stall spot
+    if aa_trail_bad then pcall(aa_trail_bad, x, y) end   -- v10.03: a stall spot (v10.04: at your height)
     if not N.learned then return end
     local now = os.clock()
     if N.WEDGE_LAST and (N.WEDGE_LAST.x - x) ^ 2 + (N.WEDGE_LAST.y - y) ^ 2 < 9 and now - N.WEDGE_LAST.t < 8 then return end

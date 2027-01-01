@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.03 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1215 + 0), aa_navdata.lua (1215 + 0), nav_learned.lua (896), other PCs (10), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.05 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1217 + 0), aa_navdata.lua (1222 + 0), nav_learned.lua (902), other PCs (10), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.03",
+version = "10.05",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -103,6 +103,7 @@ learned = {
     ["elvo:288"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:-2.000,59.500,0.000,12,63;9701,12,0,0"},
     ["elvo:289"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:0.000,-238.000,-43.600,12,191;9701,12,0,0"},
     ["elvo:291"] = {menu = 9701, opt = 12, unk = 0, seq = "9701,14,0,1;9701,8,0,1;9701,9,0,1;9701,9,0,1;9701,10,0,1;9701,11,0,1;c:640.000,-921.000,-372.000,12,95;9701,12,0,0"},
+    ["esc:215:163,-80"] = "158,-74",
     ["esc:215:176,-237"] = "177,-229",
     ["esc:215:191,-69"] = "191,-66",
     ["esc:215:193,-73"] = "191,-66",
@@ -771,7 +772,7 @@ learned = {
     ["resppos:17658062"] = "161,-221",
     ["resppos:17658063"] = "169,-199",
     ["resppos:17658064"] = "193,-209",
-    ["resppos:17658065"] = "162,-223",
+    ["resppos:17658065"] = "173,-227",
     ["resppos:17658066"] = "177,-279",
     ["resppos:17658067"] = "162,-249",
     ["resppos:17658068"] = "174,-258",
@@ -851,8 +852,10 @@ learned = {
     ["unlocked:homepoints:Western Adoulin"] = "Scracheebrat",
     ["unlocked:survivalguides:Ro'Maeve"] = "Mythrandiir",
     ["unlocked:waypoints:Kamihr Drifts"] = "Shadowhammer",
+    ["wedge:215:159,-87"] = 1,
     ["wedge:215:162,-113"] = 1,
     ["wedge:215:162,-117"] = 1,
+    ["wedge:215:163,-80"] = 1,
     ["wedge:215:164,-280"] = 1,
     ["wedge:215:166,-277"] = 1,
     ["wedge:215:169,-103"] = 3,
@@ -868,6 +871,7 @@ learned = {
     ["wedge:215:196,-68"] = 1,
     ["wedge:215:197,-76"] = 3,
     ["wedge:215:205,-110"] = 3,
+    ["wedge:215:206,-240"] = 1,
     ["wedge:215:213,-12"] = 3,
     ["wedge:215:214,-4"] = 3,
     ["wedge:215:214,1"] = 2,
@@ -877,6 +881,7 @@ learned = {
     ["wedge:215:221,8"] = 3,
     ["wedge:215:222,-64"] = 1,
     ["wedge:215:227,-14"] = 1,
+    ["wedge:215:256,178"] = 1,
     ["wedge:215:258,203"] = 3,
     ["wedge:215:308,-180"] = 1,
     ["wedge:215:369,-149"] = 3,
@@ -1027,6 +1032,7 @@ learned = {
     ["wl:215:0,150:440,-195"] = "-1",
     ["wl:215:0,150:520,-125"] = "-1",
     ["wl:215:145,50:180,-265"] = "395",
+    ["wl:215:150,0:180,-265"] = "342",
     ["wl:215:165,-135:520,-125"] = "888",
     ["wl:215:170,-100:180,-265"] = "227",
     ["wl:215:175,-250:520,-125"] = "1013",

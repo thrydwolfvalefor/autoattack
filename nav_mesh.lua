@@ -833,8 +833,158 @@ local function wlen(a, w)
     for _, p in ipairs(w) do l = l + math.sqrt((p.x - px) ^ 2 + (p.y - py) ^ 2); px, py = p.x, p.y end
     return l
 end
+-- v10.05 (Mark, 01-01 15:04: "please start on phase 2"): TRAIL WAYS -- the ground AA / you really walked (nav.lua
+-- trails: 3D cells 3y x 3y x 2y high, their average walked point, and the walked links between cells) is a map of
+-- its own next to the pnav mesh. A way a -> b: from the walked cell nearest you (within 9y, a clear line to it)
+-- along walked links to the walked cell nearest b (within 9y), then on to b. It is taken when the mesh has no way
+-- (Upper Jeuno's stairs down to the auction house), or when it is no more than 30% (+10y) longer than the mesh's
+-- -- it is ground that was walked, the mesh's is only ground that should be. Cells with stalls cost more (each
+-- stall x2, at most x8); legs are straightened only across walked cells. M.trails (nav.lua) gives this zone's
+-- trails; M.trail_pref = 1.3
+M.trail_pref = 1.3
+local function tr_cell(T, x, y, z)
+    local cx, cy, cz = math.floor(x / 3), math.floor(y / 3), math.floor((z or 0) / 2)
+    for _, dz in ipairs({0, -1, 1}) do
+        local k = cx .. ',' .. cy .. ',' .. (cz + dz)
+        if T.g[k] then return k end
+    end
+end
+local function tr_near(T, p, R)
+    local cx, cy, cz = math.floor(p.x / 3), math.floor(p.y / 3), math.floor((p.z or 0) / 2)
+    local best, bd
+    for dx = -R, R do
+        for dy = -R, R do
+            for dz = -1, 1 do
+                local k = (cx + dx) .. ',' .. (cy + dy) .. ',' .. (cz + dz)
+                local c = T.g[k]
+                if c and T.adj[k] then
+                    local d = (c.x - p.x) ^ 2 + (c.y - p.y) ^ 2 + ((c.z - (p.z or c.z)) * 2) ^ 2
+                    if not bd or d < bd then best, bd = k, d end
+                end
+            end
+        end
+    end
+    return best, bd and math.sqrt(bd)
+end
+local function tr_adj(T)
+    local ne = 0
+    for _ in pairs(T.e) do ne = ne + 1; if ne > 200000 then break end end
+    if T.adj and T.adj_n == ne then return T.adj end
+    local A = {}
+    for k in pairs(T.e) do
+        local a, b = k:match('^(.-)>(.+)$')
+        if a and T.g[a] and T.g[b] then
+            A[a] = A[a] or {}; A[a][#A[a] + 1] = b
+            A[b] = A[b] or {}; A[b][#A[b] + 1] = a
+        end
+    end
+    T.adj, T.adj_n = A, ne
+    return A
+end
+local function trail_way(nav, g, a, b)
+    local T = M.trails and M.trails(M.zone_now)
+    if not (T and T.g and T.e) then return nil end
+    tr_adj(T)
+    local s, ds = tr_near(T, a, 3)
+    local t, dt = tr_near(T, b, 3)
+    if not (s and t) or s == t then return nil end
+    local S0, G0 = T.g[s], T.g[t]
+    if not clear(nav, g, a, {x = S0.x, y = S0.y, z = S0.z}) then return nil end
+    -- A* over the walked links
+    local open, keys, cost, parent, closed = {}, {}, {[s] = 0}, {}, {}
+    local function push(id, key)
+        local j = #open + 1
+        while j > 1 do
+            local i = math.floor(j / 2)
+            if keys[i] <= key then break end
+            open[j], keys[j] = open[i], keys[i]
+            j = i
+        end
+        open[j], keys[j] = id, key
+    end
+    local function pop()
+        local n = #open
+        local id, last, key = open[1], open[n], keys[n]
+        open[n], keys[n] = nil, nil
+        if n == 1 then return id end
+        local i = 1
+        while 2 * i < n do
+            local j = i * 2
+            if j + 1 < n and keys[j + 1] < keys[j] then j = j + 1 end
+            if key <= keys[j] then break end
+            open[i], keys[i] = open[j], keys[j]
+            i = j
+        end
+        open[i], keys[i] = last, key
+        return id
+    end
+    local function h(k) local c = T.g[k]; return math.sqrt((c.x - G0.x) ^ 2 + (c.y - G0.y) ^ 2 + (c.z - G0.z) ^ 2) end
+    push(s, h(s))
+    local found, n = false, 0
+    while #open > 0 do
+        local k = pop()
+        if k == t then found = true; break end
+        if not closed[k] then
+            closed[k] = true
+            n = n + 1
+            if n % 200 == 0 then pause() end
+            if n > 30000 then break end
+            local c = T.g[k]
+            for _, j in ipairs(T.adj[k] or {}) do
+                if not closed[j] then
+                    local cj = T.g[j]
+                    local step = math.sqrt((cj.x - c.x) ^ 2 + (cj.y - c.y) ^ 2 + (cj.z - c.z) ^ 2)
+                    local bad = T.b[j] or 0
+                    local v = cost[k] + step * math.min(8, 2 ^ math.min(bad, 3))
+                    if not cost[j] or v < cost[j] then cost[j], parent[j] = v, k; push(j, v + h(j)) end
+                end
+            end
+        end
+    end
+    if not found then return nil end
+    local seq = {}
+    local k = t
+    while k do table.insert(seq, 1, k); k = parent[k] end
+    -- straighten: from each kept cell the farthest (up to 12 on) with every 1.5y of the line on walked cells
+    local BL = M.blocks_now and M.blocks_now(M.zone_now)
+    local function on_trail(P, Q)
+        if BL and seg_near(P, Q, BL) then return false end
+        local d = math.sqrt((Q.x - P.x) ^ 2 + (Q.y - P.y) ^ 2)
+        local m = math.max(1, math.ceil(d / 1.5))
+        for i = 1, m - 1 do
+            local f = i / m
+            local kk = tr_cell(T, P.x + (Q.x - P.x) * f, P.y + (Q.y - P.y) * f, P.z + (Q.z - P.z) * f)
+            if not kk or (T.b[kk] or 0) >= 2 then return false end
+        end
+        return true
+    end
+    local out, i = {}, 1
+    while i < #seq do
+        local j = math.min(#seq, i + 12)
+        while j > i + 1 and not on_trail(T.g[seq[i]], T.g[seq[j]]) do j = j - 1 end
+        local c = T.g[seq[j]]
+        out[#out + 1] = {x = c.x, y = c.y, z = c.z}
+        i = j
+    end
+    table.insert(out, 1, {x = S0.x, y = S0.y, z = S0.z})
+    if dt and dt > 1.5 then out[#out + 1] = {x = b.x, y = b.y, z = b.z or G0.z} end
+    return out
+end
+M.trail_way = trail_way
+
 local function path(nav, g, a, b)
     local w, e = path0(nav, g, a, b)
+    do   -- v10.05: the walked trails -- no mesh way, or the walked way not much longer: that one
+        local tw = M.trails and trail_way(nav, g, a, b)
+        if tw and #tw > 0 then
+            local lt = wlen(a, tw)
+            if not w or lt <= wlen(a, w) * (M.trail_pref or 1.3) + 10 then
+                M.trails_used = (M.trails_used or 0) + 1
+                M.last_trail = os.clock()
+                return tw
+            end
+        end
+    end
     if w and M.links and M.prefer_walks ~= false then
         local lm = wlen(a, w)
         if lm >= 15 then

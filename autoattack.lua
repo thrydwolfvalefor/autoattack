@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.03'
+_addon.version  = '10.05'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -4629,7 +4629,7 @@ local function mv_stuck(me, m, d, why)
         end
         mv.pts[#mv.pts + 1] = {x = me.x, y = me.y, side = mv.side, level = 1}
         if #mv.pts > 12 then table.remove(mv.pts, 1) end
-        if aa_trail_bad then pcall(aa_trail_bad, me.x, me.y) end   -- v10.03: a stall spot (trails)
+        if aa_trail_bad then pcall(aa_trail_bad, me.x, me.y, me.z) end   -- v10.03: a stall spot (trails; v10.04: 3D)
         if again then
             debug_msg(string.format('MOVE-STUCK (%s) %d/%d at (%.1f, %.1f, z %.1f), %.1fy from %s -- wedged: back along the way you came, then the way again.',
                 why, mv.stucks, MOVE_GIVEUP_STUCKS, me.x, me.y, me.z or 0, d, tostring(m.name)))
@@ -19292,6 +19292,26 @@ v10.03 - Trails: the ground you really walk (Mark, 01-01 14:29: "GOOD points you
         to #aa-learnings with the other learning; Bridge needs "trails_" in its list). aa nav trails: this
         zone's good / bad cells and the 5 worst stall spots. Phase 2: the mesh way uses them. nav.trails =
         false: off.
+v10.04 - Trails in 3D (Mark, 01-01 14:56: "we need to make sure includes X y and z ... going down the stairs to the
+        auction house at the second level down ... essentially we're creating a 3D map of walkable points"):
+        a trail cell is 3y x 3y x 2y high, so each floor and stair level is its own; each cell keeps the
+        average spot walked in it (x, y, z -- where a smooth way goes); each step from one cell to the next
+        is kept as a walked link (stairs and slopes join the levels). aa nav trails: cells, heights, links,
+        stall spots. It adds to PlayerNav's 3D mesh: the mesh stays the base, the walked trails are what
+        the next version prefers.
+v10.05 - Trail ways + aa nav survey (Mark, 01-01 15:04: "please start on phase 2, and also make ... the AA nav survey
+        ... where I can target a specific zone like AA nav survey Abyssia Ottawa or AA nav survey Upper Juneau"):
+        * ways on the walked trails: from the walked cell nearest you along walked links to the one nearest
+          where you're going -- taken when the pnav mesh has no way (Upper Jeuno's stairs down to the auction
+          house, once walked) or when it is at most 30% (+10y) longer than the mesh's. Cells where you stalled
+          cost more; legs are straightened only over walked ground; Dark Miasma blocks are kept to.
+          nav.trail_ways = false: the mesh only.
+        * aa nav survey [zone]: AA walks the zone on its own ways -- to the stall spots the trails know, every
+          NPC / door / object seen there, and the edges of the walked ground -- and the trails keep what worked
+          and what stalled. A zone name takes it there first; spoken names are fine ("abyssia ottawa",
+          "upper juno"). Waits out fights. aa nav survey stop / aa stop. Report in chat and in
+          data/survey_<zone>_<date>.txt (not reached: where -- walk those by hand once). nav.survey_max (40),
+          nav.survey_time (90 s a place).
 ]]
 
 
