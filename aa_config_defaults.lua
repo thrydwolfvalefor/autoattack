@@ -2350,7 +2350,7 @@ local farm = {
 
 -- v6.09: load GearSwap when AA starts / you log in (only for characters that
 -- have a GearSwap file). false = never.
-local gearswap_autoload = true
+local gearswap_autoload = false   -- v10.22: off ('always' = AA loads GearSwap after it loads / a login)
 
 -- ===========================================================================
 -- Hand everything above to autoattack.lua. Leave this block as it is.

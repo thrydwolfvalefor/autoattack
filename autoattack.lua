@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.21'
+_addon.version  = '10.22'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19392,6 +19392,9 @@ v10.21 - aa nav: Abyssea by Horst, doors on the way (Mark, 01-01 16:39: "any //a
         Port Jeuno first, then his teleport -- the Abyssea warp is the first way into an Abyssea zone
         (nav.aby_horst = false: as before). aa nav's walk now clicks a door it is stuck at (it runs every frame,
         and the door click only worked in a coroutine: it never clicked there).
+v10.22 - No more GearSwap loading (Mark, 01-01 16:42: "AA is still trying to load/reload gearswap. lets stop that."):
+        AA no longer sends "lua load gearswap" after it loads or after a login. gearswap_autoload = 'always' in
+        aa_config.lua brings it back (true -- in most aa_config.lua files from the old defaults -- does not).
 ]]
 
 
@@ -20300,7 +20303,10 @@ coroutine.schedule(function() pcall(aa_log_cleanup) end, 30)
 -- loaded" -- harmless. gearswap_autoload = false in aa_config.lua = off.
 AA_GS = {done_for = nil}
 function aa_gearswap_autoload()
-    if AA_CFG and AA_CFG.gearswap_autoload == false then return end
+    -- v10.22 (Mark, 01-01 16:42: "AA is still trying to load/reload gearswap. lets stop that."): off -- AA no longer
+    -- loads GearSwap. Only gearswap_autoload = 'always' in aa_config.lua turns it back on (a plain true, which
+    -- the old defaults wrote into everyone's aa_config.lua, no longer does)
+    if not (AA_CFG and AA_CFG.gearswap_autoload == 'always') then return end
     local p = windower.ffxi.get_player()
     if not p or not p.name or p.name == '' then return end
     if AA_GS.done_for == p.name then return end
