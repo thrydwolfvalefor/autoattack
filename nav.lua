@@ -2949,6 +2949,22 @@ local function start_seek(name, zone, x, y, ctx, guide)
     -- v7.08: any NPC, and the way into the next zone (guide) too
     if N.mw_nm_start then pcall(N.mw_nm_start, name, zone, x, y, ctx, guide) end
 end
+-- v10.01 (Scracheebrat's log, 01-01 11:15-11:27): 8 s after coming into Reisenjima the Ethereal Ingress next
+-- to her wasn't loaded yet (slow laptop), so AA set out on foot to Emporox, 700y, and got stuck. In the Escha
+-- zones a long walk waits up to 30 s for an Ingress to show up first. In a coroutine.
+N.INGRESS_Z = {[288] = true, [289] = true, [291] = true}
+function N.best_here(g)
+    local o
+    for i = 1, 11 do
+        o = best_for(g.code)
+        if (o and o.kind == 'device') or not N.INGRESS_Z[g.to] or i == 11 then break end
+        local m = windower.ffxi.get_mob_by_target('me')
+        if m and m.x and g.x and g.y and (m.x - g.x) ^ 2 + (m.y - g.y) ^ 2 < 22500 then break end
+        coroutine.sleep(3)
+        if N.goal ~= g or zone_id() ~= g.to then break end
+    end
+    return o
+end
 -- v5.16: walking on toward the goal: guide to the way into the next zone (every
 -- seek_every s) and keep the goal, so AA carries on after the zone change
 local function guide_walk(to, ctx)
@@ -4113,7 +4129,8 @@ windower.register_event('zone change', function(new_id, old_id)
                 coroutine.schedule(function()
                     if N.goal ~= g then return end
                     if zone_id() ~= g.to then N.goal = nil; return end
-                    local o = best_for(g.code)
+                    local o = N.best_here(g)
+                    if N.goal ~= g then return end
                     if o and o.kind == 'device' and not o.locked and o.to == g.to then
                         tell_ctx(g.ctx, my_name() .. ': ' .. g.label .. ' -- ' .. opt_how(o) .. ' first.')
                         run_option(o, g.ctx, g.label, g.code, true)
@@ -19398,9 +19415,24 @@ function N.empring(ctx, reply, stock)
         went = true
         run_option(o, ctx, label, q)
         local t0, idle = os.clock(), nil
+        local spot, again = nil, 0   -- v10.01: in his zone and not moving for 60 s: worked out anew, twice at most
         while os.clock() - t0 < 1500 and not N.emp_near() do
             coroutine.sleep(2)
             if off() then return done('stopped -- your ' .. name .. ' was not touched.') end
+            local me = zone_id() == E.z and windower.ffxi.get_mob_by_target('me')
+            if me and me.x then
+                if not spot or (me.x - spot.x) ^ 2 + (me.y - spot.y) ^ 2 > 64 then spot = {x = me.x, y = me.y, t = os.clock()}
+                elseif os.clock() - spot.t > 60 and again < 2 and not N.armed and not N.cur then
+                    spot, again = nil, again + 1
+                    local o2, label2 = best_for(q)
+                    if o2 and o2.kind ~= 'none' then
+                        reply(my_name() .. ': no way forward to Emporox from here -- looking for another.')
+                        N.seek, N.MW = nil, nil
+                        windower.ffxi.run(false)
+                        run_option(o2, ctx, label2, q)
+                    end
+                end
+            end
             if N.goal or N.armed or N.cur or N.pending or N.seek or N.MW or (N.RT and N.RT.run) then idle = nil
             else idle = idle or os.clock() end
             if idle and os.clock() - idle > 90 then break end
