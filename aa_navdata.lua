@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.22 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1231 + 0), aa_navdata.lua (1232 + 0), nav_learned.lua (908), other PCs (10), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.23 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1232 + 0), aa_navdata.lua (1232 + 0), nav_learned.lua (908), other PCs (10), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.22",
+version = "10.23",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -400,7 +400,7 @@ learned = {
     ["npc:89:Veridical Conflux:182"] = {menu = 29, opt = 99, unk = 0, x = -142, y = 585, tx = -700, ty = -441},
     ["npc:94:Emhi Tchaoryo:231"] = {menu = 310, opt = 0, unk = 0, x = 11, y = 33, tx = -179, ty = 71},
     ["npcseq:surveyor:reuse"] = "2001,2,0,0",
-    ["npcseq:surveyor:stones"] = "2001,2,2,0",
+    ["npcseq:surveyor:stones"] = "2001,3,1,0",
     ["open:133:Gate #A1"] = "-",
     ["open:133:Gate #B5"] = "-",
     ["open:133:Gate #D1"] = "-",

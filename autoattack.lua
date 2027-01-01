@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.22'
+_addon.version  = '10.23'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19395,6 +19395,11 @@ v10.21 - aa nav: Abyssea by Horst, doors on the way (Mark, 01-01 16:39: "any //a
 v10.22 - No more GearSwap loading (Mark, 01-01 16:42: "AA is still trying to load/reload gearswap. lets stop that."):
         AA no longer sends "lua load gearswap" after it loads or after a login. gearswap_autoload = 'always' in
         aa_config.lua brings it back (true -- in most aa_config.lua files from the old defaults -- does not).
+v10.23 - Falls either way (Mark, 01-01 16:46: "did a small cliff in Abyssea Tahrongi. Please check to see if that logged
+        correctly"): nothing was logged -- v10.20 took "down" to be z growing, which is not proven, and logged only
+        falls over 3y. A fall now counts whichever way z runs (1.5y-80y of height in half a second, 14y across at
+        most) and every one over 2.5y is logged with its z before and after ("trails: fell ..."); its link is one
+        way, as it happened. The old two-way links stay two-way (no guess about which way is down).
 ]]
 
 

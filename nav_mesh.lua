@@ -874,8 +874,7 @@ local function tr_near(T, p, R)
     return best, bd and math.sqrt(bd)
 end
 -- v10.19 (Mark, 01-01 16:28, one-way ground: a dais you can drop off anywhere but only climb by its stairs):
--- "d" links go one way, as walked; the old "e" links (v10.04-v10.18, both ways) still go both ways unless the
--- two cells are 3y+ of height apart -- then only down (z grows going down: a drop, not stairs one could climb)
+-- "d" links go one way, as walked; the old "e" links (v10.04-v10.18) go both ways
 local function tr_adj(T)
     local ne = 0
     for _ in pairs(T.e) do ne = ne + 1; if ne > 200000 then break end end
@@ -888,9 +887,7 @@ local function tr_adj(T)
         local ga, gb = a and T.g[a], b and T.g[b]
         if ga and gb then
             local dz = (gb.z or 0) - (ga.z or 0)
-            if dz >= 3 then add(a, b)
-            elseif dz <= -3 then add(b, a)
-            else add(a, b); add(b, a) end
+            add(a, b); add(b, a)   -- v10.23: both ways, as before v10.19 (which way z runs is not proven yet)
         end
     end
     for k in pairs(T.d or {}) do

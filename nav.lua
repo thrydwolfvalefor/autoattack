@@ -19198,10 +19198,14 @@ function N.trl_tick()
         -- any height counts (down, 1.5y+ of height: also while still standing still at the foot), up to 80y; a
         -- jump up of more than 6y in a look stays out (a lift or a warp, not walking)
         local dz = me.z - L.z
-        local drop = dz >= 1.5 and dz <= 80 and d <= 14
-        if drop and dz > 3 then
+        -- v10.23 (Mark, 01-01 16:46, a small cliff in Abyssea - Tahrongi: nothing in the log): which way z runs
+        -- (up or down) is not proven -- a fall now counts either way (1.5y-80y of height in one look, 14y across at
+        -- most; walking moves at most ~2.5y of height in half a second, so this is a fall or a lift); the link is
+        -- one way, as it happened. Every one over 2.5y is logged with z before -> after, so the test shows which way
+        local drop = math.abs(dz) >= 1.5 and math.abs(dz) <= 80 and d <= 14
+        if drop and math.abs(dz) > 2.5 then
             T.drops = (T.drops or 0) + 1
-            dbg(string.format('trails: dropped %.0fy at (%.0f, %.0f) -> (%.0f, %.0f) -- kept as one way (down).', dz, L.x, L.y, me.x, me.y))
+            dbg(string.format('trails: fell %.1fy in half a second at (%.0f, %.0f) z %.1f -> (%.0f, %.0f) z %.1f -- kept as one way, as walked.', math.abs(dz), L.x, L.y, L.z, me.x, me.y, me.z))
         end
         if (d >= 1 or drop) and d <= 14 and (math.abs(dz) <= 6 or drop) then   -- walked / ran / mounted / dropped (no warp)
             local c = T.g[k]
