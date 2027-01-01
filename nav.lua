@@ -1301,6 +1301,9 @@ function N.last_warp(o)
     return nil
 end
 function N.preferred(o)
+    -- v10.21 (Mark, 01-01 16:39: "any //aa nav xxx, where xxx is an abyssea zone, we want to prefer teleport via
+    -- Horst"): into an Abyssea zone, the Abyssea warp (Horst's teleport to its Maw) first (nav.aby_horst = false: off)
+    if o and o.to and N.ABYSSEA_ZONES and N.ABYSSEA_ZONES[o.to] and opt('aby_horst') ~= false and N.last_warp(o) == 'abyssea' then return true end
     local pw = opt('prefer_warp')
     if type(pw) ~= 'table' or not (o and o.to) then return false end
     local want = pw[zname(o.to)] or pw[o.to] or pw[tostring(o.to)]
@@ -3867,7 +3870,22 @@ windower.register_event('prerender', function()
                     -- it, walk around it, or try another path"): the mesh was asked once, then 6 angle
                     -- tries from the same spot (12:30:12-12:30:39). Now: mesh, 2 angle tries, mesh again
                     -- from where that left you (4 mesh ways at most), then the rest
-                    if now - a.best_t > 1.5 and MM and MM.has(zone_id())
+                    if a.door_busy then
+                        windower.ffxi.run(false)   -- v10.21: a door being opened
+                        a.running = false
+                    elseif now - a.best_t > 1.5 and N.door_find(5) then
+                        -- v10.21 (Mark, 01-01 16:39: "'//aa nav horst' ... couldn't open the door to leave the temple of
+                        -- the goddess"): this walk runs every frame, not in a coroutine -- N.door_open_near never
+                        -- clicked here (the stuck mesh ways and turns went on at the closed door, 16:38:39-16:39:25)
+                        a.door_busy = true
+                        windower.ffxi.run(false)
+                        a.running = false
+                        coroutine.schedule(function()
+                            N.door_open_near(5)
+                            a.door_busy = nil
+                            a.best, a.best_t = math.huge, os.clock()
+                        end, 0)
+                    elseif now - a.best_t > 1.5 and MM and MM.has(zone_id())
                        and (not a.mesh_re or ((a.tries or 0) >= 2 and (a.mesh_n or 1) < 4)) then
                         -- v7.09: stuck -- the way round on the mesh first (in the background)
                         if m and m.x then N.wedge_note(m.x, m.y, 'walk to the ' .. dev_name(a.o)) end   -- v8.95
@@ -4173,6 +4191,37 @@ windower.register_event('login', function() coroutine.schedule(load_char, 3) end
 -- ---------------------------------------------------------------------------
 -- commands (called by aa_party.lua for //aa nav ..., /tell and /p "aa nav ...")
 -- ---------------------------------------------------------------------------
+-- v10.21: aa nav to an Abyssea zone from outside Abyssea (not Port Jeuno, not at its own Maw): to Horst first,
+-- then his teleport (N.preferred puts it first there)
+function N.nav_run(o, ctx, label, code)
+    local tz = tonumber(tostring(code or ''):match('^#z(%d+)$'))
+    local here = zone_id()
+    if not (tz and N.ABYSSEA_ZONES and N.ABYSSEA_ZONES[tz]) or opt('aby_horst') == false or here == tz or here == 246
+       or N.ABYSSEA_ZONES[here] then
+        return run_option(o, ctx, label, code)
+    end
+    for _, ez in ipairs({102, 103, 104, 106, 107, 108, 112, 117, 118, 126}) do
+        if ez == here and enter_dest('abyssea', 'enter', ez) == tz then return run_option(o, ctx, label, code) end   -- its Maw is here
+    end
+    local hq = '#n246:-54:-10:Horst'
+    local ho, hl = best_for(hq)
+    if not ho then return run_option(o, ctx, label, code) end
+    tell_ctx(ctx, string.format('%s: %s -- by way of Horst in Port Jeuno (his teleport to the Maw).', my_name(), tostring(label)))
+    coroutine.schedule(function()
+        local t0 = os.clock()
+        run_option(ho, ctx, hl, hq)
+        while os.clock() - t0 < 900 and not (zone_id() == 246 and N.near_name('Horst', 10)) do
+            if N.WALK_ABORT and N.WALK_ABORT > t0 then return end
+            coroutine.sleep(2)
+        end
+        if not (zone_id() == 246 and N.near_name('Horst', 10)) then
+            return tell_ctx(ctx, my_name() .. ': did not get to Horst -- aa nav ' .. tostring(label) .. ' again for the other ways.')
+        end
+        coroutine.sleep(1)
+        local o2, l2 = best_for(code)
+        run_option(o2 or o, ctx, l2 or label, code)
+    end, 0)
+end
 function N.pick(row, party)
     gui_close()
     if row.trade then return row.trade(party) end   -- v5.49: aa trade list
@@ -4180,7 +4229,7 @@ function N.pick(row, party)
         if aa_party_run then aa_party_run('aa nav ' .. row.code) else say('party commands are not loaded.') end
         return
     end
-    run_option(row.opt, {reply = function(t) windower.add_to_chat(207, '[AA] ' .. t) end}, row.label, row.code)
+    N.nav_run(row.opt, {reply = function(t) windower.add_to_chat(207, '[AA] ' .. t) end}, row.label, row.code)   -- v10.21
 end
 
 local function show_unlocks()
@@ -4416,7 +4465,7 @@ function aa_nav_command(ctx, words, reply)
     end
     if q:match('^#[zl]%d+$') or q:match('^#n%d+:') or q:match('^#r.+$') then
         local o, label = best_for(q)
-        return run_option(o, ctx, label, q)
+        return N.nav_run(o, ctx, label, q)   -- v10.21
     end
     do   -- v7.85: a Voidwalker NM -- to the zone it is hunted in (aa farm <name> hunts it)
         local vt = N.VW_T and N.VW_T[low]
@@ -4441,7 +4490,7 @@ function aa_nav_command(ctx, words, reply)
         gui_close()
         N.gui_party = false
         reply(string.format('nav: one match -- %s.', tostring(rows[1].label)))
-        return run_option(rows[1].opt, ctx, rows[1].label, rows[1].code)
+        return N.nav_run(rows[1].opt, ctx, rows[1].label, rows[1].code)   -- v10.21
     end
     gui_show(q, rows)
     N.gui_party = false
@@ -7236,6 +7285,18 @@ function N.evdoor_keepoff(x)
     end
 end
 -- in a coroutine: a door / gate within r yalms -> clicked; true when one was
+-- v10.21: a door / gate within r to click (not a cutscene door, not clicked in the last 20s), or nil
+function N.door_find(r)
+    local me_m = windower.ffxi.get_mob_by_target('me')
+    if not (me_m and me_m.x) then return nil end
+    for _, x in pairs(windower.ffxi.get_mob_array() or {}) do
+        if x.x and x.name and x.spawn_type ~= 16 and x.spawn_type ~= 1 and x.spawn_type ~= 13 and x.spawn_type ~= 14 and N.door_like(x.name)
+           and (x.x - me_m.x) ^ 2 + (x.y - me_m.y) ^ 2 <= (r or 5) ^ 2 and not N.evdoor(x) and os.clock() - (N.DOOR_T[x.id] or -99) > 20 then
+            return x
+        end
+    end
+    return nil
+end
 function N.door_open_near(r)
     if not coroutine.running() then return false end
     local me_m = windower.ffxi.get_mob_by_target('me')
