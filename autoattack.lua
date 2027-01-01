@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.10'
+_addon.version  = '10.11'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19335,6 +19335,11 @@ v10.09 - aa farm di: no raise within 5 minutes after a KO = the home point, and 
         (Mark, 01-01 15:27). nav.death_wait_di = seconds; 0 = never.
 v10.10 - aa ko raise | aa ko home, while KO'd: take the raise (the next one when none is offered yet), or go back
         to the home point now. For the Accept raise / Go home buttons of the Discord card (Mark, 01-01 15:28).
+v10.11 - No jitter over a goal on another floor (Mark, 01-01 15:44, survey of Upper Jeuno: "started jittering back
+        and forth ... right in the middle of an open walkway"): the Chocobo Stables NPCs stand on the floor under
+        the walkway (8y down); AA stood right over them, backed off and came again for 12s each. Right over / under
+        a goal now: the way is asked once more, then given up. The survey counts such a place as not reached
+        ("another floor"), so its report shows it.
 ]]
 
 

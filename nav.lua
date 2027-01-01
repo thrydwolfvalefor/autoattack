@@ -4803,7 +4803,7 @@ end
 -- new way from there (4 times). In an AA coroutine, never inside pcall (the mesh pauses).
 --   get() -> {x, y, z} of the goal now (nil: gone); near = stop at; each() every step
 function N.walk_goal(name, get, near, tmax, each)
-    local t0, W, pi, tries = os.clock(), nil, 1, 0
+    local t0, W, pi, tries, floor = os.clock(), nil, 1, 0, 0
     local best, bt, ask = math.huge, os.clock(), nil
     local function done(ok) windower.ffxi.run(false); return ok end
     while os.clock() - t0 < (tmax or 60) do
@@ -4830,7 +4830,20 @@ function N.walk_goal(name, get, near, tmax, each)
             q = q or g
             local dq = math.sqrt((q.x - m.x) ^ 2 + (q.y - m.y) ^ 2)
             if dq < best - 0.4 then best, bt = dq, os.clock() end
-            if os.clock() - bt > 1.5 then   -- no headway
+            if os.clock() - bt > 1.5 and d <= near and dz >= 4 then
+                -- v10.11 (Mark, 01-01 15:44, survey of Upper Jeuno: "started jittering back and forth ... right in the
+                -- middle of an open walkway"): standing right over / under the goal -- it is on another floor (the
+                -- Chocobo Stables under the walkway). Backing off and coming again only jittered on the spot: ask the
+                -- way once more (it may know the stairs now); the same spot again -- given up
+                floor = floor + 1
+                windower.ffxi.run(false)
+                if floor >= 2 then
+                    dbg(string.format('walk to %s: right at it but %.0fy of height apart -- another floor the way does not reach; given up.', tostring(name), dz))
+                    N.WALK_FLOOR = {x = g.x, y = g.y, dz = dz}
+                    return done(false)
+                end
+                ask, best, bt = true, math.huge, os.clock()
+            elseif os.clock() - bt > 1.5 then   -- no headway
                 tries = tries + 1
                 dbg(string.format('walk to %s: stuck at (%.0f, %.0f), %.0fy to go (%d).', tostring(name), m.x, m.y, d, tries))
                 if tries > 4 then return done(false) end
@@ -19218,13 +19231,16 @@ function N.survey_run(ctx, reply, zq)
         end
         local q = table.remove(L, bi)
         done = done + 1
+        N.WALK_FLOOR = nil
         local ok = N.walk_goal('survey: ' .. q.why, function() return {x = q.x, y = q.y, z = q.z} end, 4, tonumber(opt('survey_time')) or 90)
         if stopped() then break end
         local m2 = windower.ffxi.get_mob_by_target('me')
         local d2 = m2 and m2.x and math.sqrt((q.x - m2.x) ^ 2 + (q.y - m2.y) ^ 2) or 999
-        if ok or d2 <= 6 then S.ok[#S.ok + 1] = q
+        local dz2 = q.z and m2 and m2.z and math.abs(q.z - m2.z) or 0   -- v10.11: right over it on another floor is not there
+        if ok or d2 <= 6 and dz2 < 4 then S.ok[#S.ok + 1] = q
         else
             q.left = d2
+            if dz2 >= 4 then q.why = string.format('%s [another floor, %.0fy of height apart]', q.why, dz2) end
             S.bad[#S.bad + 1] = q
             dbg(string.format('survey: not reached -- %s (%.0f, %.0f), %.0fy short.', q.why, q.x, q.y, d2))
         end
