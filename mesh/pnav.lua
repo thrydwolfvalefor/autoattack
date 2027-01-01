@@ -375,7 +375,7 @@ function M.plan(g,start,goal,target,pause,avoid)
             closed[i]=true
             for k=0,byte(g.data,g.offset[i])-1 do
                 local j=link(g,i,k)
-                if j~=65535 and not closed[j] and not (avoid and avoid[i] and avoid[i][j]) then
+                if j~=65535 and not closed[j] and not (avoid and avoid[i] and avoid[i][j]) and not (M.BLOCK and M.BLOCK[j] and j~=goal) then   -- AA v9.95: M.BLOCK
                     local a,b,c=portal(g,i,k)
                     local v=cost[i]+length(x[i]-a,y[i]-b,z[i]-c)+length(x[j]-a,y[j]-b,z[j]-c)
                     if not cost[j] or v<cost[j] then

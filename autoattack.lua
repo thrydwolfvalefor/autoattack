@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '9.94'
+_addon.version  = '9.95'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19236,6 +19236,12 @@ v9.94 - Crafts more M. Counteragent at a miasma (Mark, 01-01 04:27: "can you hav
         Crystal, Seashell, Salinator, 2 Distilled Water each): the farm stops, the craft addon makes up to
         12 right there, one goes to the miasma, the farm starts again. No recipe or materials: said loudly
         with what is missing. nav.miasma_craft = false: off; nav.miasma_craft_n = how many (12).
+v9.95 - A Dark Miasma that won't go: the way goes round it (Mark, 01-01 11:10 "How's the farm going?"): 10:36-11:10
+        the miasma at (218, 1) in Abyssea - Attohwa got 74 counteragents traded to it, one every 15 s, and
+        stayed -- the farm was stuck there 30 min (100 trades today, 16 counteragents used). Now each trade
+        is checked 5 s later: gone = fine; still there = no more trades to it for 30 min, and the mesh way
+        goes round it (5y) until it is seen gone (20 min at most). No counteragent and none to craft: the
+        same way round (and the loud note, lost in v9.94, is back). (mesh/pnav.lua: blocked polygons -- M.BLOCK -- are not entered.)
 ]]
 
 

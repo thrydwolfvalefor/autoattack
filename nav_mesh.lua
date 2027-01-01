@@ -259,7 +259,46 @@ function M.floor_ok(zone, x, y, z)
     if h.nearest and h.z and z and math.abs(h.z - z) < M.zdev then return true end
     return false
 end
+-- v9.95 (Mark, 01-01 11:10 -- 10:36-11:10 stuck at a Dark Miasma at (218, 1) in Abyssea - Attohwa that the
+-- counteragents didn't put out): spots the way must keep away from, per zone: {x, y, z, r, till (os.clock)}.
+-- M.block / M.unblock (nav.lua: the miasma watch). The mesh's way goes round them: the polygons within r
+-- are never entered (pnav M.BLOCK) and no straightened leg passes within r
+M.BLOCKS = M.BLOCKS or {}
+function M.block(zone, x, y, z, r, secs)
+    local L = M.BLOCKS[zone] or {}
+    for i = #L, 1, -1 do if (L[i].x - x) ^ 2 + (L[i].y - y) ^ 2 < 9 then table.remove(L, i) end end
+    L[#L + 1] = {x = x, y = y, z = z, r = r or 5, till = os.clock() + (secs or 1200)}
+    M.BLOCKS[zone] = L
+    M.BLOCKV = (M.BLOCKV or 0) + 1
+end
+function M.unblock(zone, x, y)
+    local L = M.BLOCKS[zone]
+    if not L then return end
+    local n0 = #L
+    for i = #L, 1, -1 do if (L[i].x - x) ^ 2 + (L[i].y - y) ^ 2 < 9 then table.remove(L, i) end end
+    if #L ~= n0 then M.BLOCKV = (M.BLOCKV or 0) + 1 end
+end
+function M.blocks_now(zone)
+    local L = zone and M.BLOCKS[zone]
+    if not L then return nil end
+    local now = os.clock()
+    for i = #L, 1, -1 do if L[i].till < now then table.remove(L, i); M.BLOCKV = (M.BLOCKV or 0) + 1 end end
+    return #L > 0 and L or nil
+end
+local function seg_near(a, b, L)
+    if not L then return false end
+    local dx, dy = b.x - a.x, b.y - a.y
+    local dd = dx * dx + dy * dy
+    for _, k in ipairs(L) do
+        local t = dd > 0 and math.max(0, math.min(1, ((k.x - a.x) * dx + (k.y - a.y) * dy) / dd)) or 0
+        local px, py = a.x + dx * t, a.y + dy * t
+        if (px - k.x) ^ 2 + (py - k.y) ^ 2 < k.r * k.r then return true end
+    end
+    return false
+end
+M.ACTIVE_BLOCKS = nil
 local function wide(nav, g, a, b)
+    if seg_near(a, b, M.ACTIVE_BLOCKS) then return false end   -- v9.95
     local ok, z = clear(nav, g, a, b)
     if not ok then return false end
     local w = M.clearance or 0
@@ -332,7 +371,32 @@ local function path1(nav, g, a, b)
         local x1, x2 = nav.pair(g, s, gh, pause)
         if x1 then ps, pg = x1, x2 end
     end
+    -- v9.95: the polygons under the blocked spots (C.zone) -- not entered by the way
+    local BL = C and M.blocks_now(C.zone)
+    local bset = nil
+    if BL then
+        local key = tostring(C.zone) .. ':' .. tostring(M.BLOCKV)
+        if M.BSET_KEY == key then bset = M.BSET
+        else
+            bset = {}
+            for _, k in ipairs(BL) do
+                for dx = -k.r, k.r, 1.5 do
+                    for dy = -k.r, k.r, 1.5 do
+                        if dx * dx + dy * dy <= k.r * k.r then
+                            local h = nav.probe(g, {x = k.x + dx, y = k.y + dy, z = k.z or a.z or 0}, pause)
+                            if h and h.id then bset[h.id] = true end
+                        end
+                    end
+                end
+            end
+            M.BSET, M.BSET_KEY = bset, key
+        end
+        if bset[ps] then bset = nil end   -- you stand in it: no block (the way out is through it)
+    end
+    M.ACTIVE_BLOCKS = bset and BL or nil
+    nav.BLOCK = bset
     local route = nav.plan(g, ps, pg, {x = b.x, y = b.y, z = gz}, pause)
+    nav.BLOCK = nil
     if not route then return nil, 'no way through' end
     local raw = {{x = a.x, y = a.y, z = a.z}}
     if s.entry then raw[#raw + 1] = {x = s.entry.x, y = s.entry.y, z = s.z} end
@@ -352,6 +416,8 @@ local function path1(nav, g, a, b)
     -- bump it -- each corner moves up to 1y away from the obstacle (out of the
     -- bend), only where the legs to and from it stay clear. Still straight legs.
     local prev = {x = a.x, y = a.y, z = a.z}
+    local AB = M.ACTIVE_BLOCKS
+    M.ACTIVE_BLOCKS = nil
     for k = 1, #out - 1 do
         local P, B = out[k], out[k + 1]
         local ux, uy = prev.x - P.x, prev.y - P.y
@@ -363,7 +429,7 @@ local function path1(nav, g, a, b)
             if lb > 0.05 then
                 for _, push in ipairs({1.0, 0.5}) do
                     local Q = {x = P.x - bx / lb * push, y = P.y - by / lb * push, z = P.z}
-                    if clear(nav, g, prev, Q) and clear(nav, g, Q, B) then out[k] = Q; P = Q; break end
+                    if clear(nav, g, prev, Q) and clear(nav, g, Q, B) and not seg_near(prev, Q, AB) and not seg_near(Q, B, AB) then out[k] = Q; P = Q; break end
                 end
             end
         end

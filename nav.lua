@@ -12188,22 +12188,71 @@ function N.miasma_tick()
             if d <= 6 and (not bd or d < bd) then best, bd = m, d end
         end
     end
-    if not best then return end
     local now = os.clock()
+    local MM = N.mesh and N.mesh()
+    -- v9.95 (Mark, 01-01 11:10): 10:36-11:10 the Dark Miasma at (218, 1) got 74 counteragents traded to it (one
+    -- every 15 s) and stood there: the trade did nothing, and the farm stayed stuck. Now each trade is checked 5 s
+    -- later: gone = fine; still there = it doesn't take them (the timed kind) -- no more trades to it for 30 min,
+    -- and the mesh way goes round it (5y) until it is gone. No counteragent to give: the same way round.
+    local pend = N.MIASMA.pend
+    if pend and now - pend.t >= 5 then
+        N.MIASMA.pend = nil
+        local m = windower.ffxi.get_mob_by_id(pend.id)
+        local c = 0
+        for _, it in ipairs(windower.ffxi.get_items('inventory') or {}) do if type(it) == 'table' and it.id == 2952 then c = c + (it.count or 0) end end
+        if not (m and m.valid_target) then
+            dbg(string.format('miasma: the Dark Miasma %d is gone after the counteragent (%d left).', pend.id, c))
+            if MM and MM.unblock then MM.unblock(zone_id(), pend.x, pend.y) end
+        else
+            N.MIASMA.refuse = N.MIASMA.refuse or {}
+            N.MIASMA.refuse[pend.id] = now
+            if MM and MM.block then MM.block(zone_id(), pend.x, pend.y, pend.z, 5, 1200) end
+            windower.add_to_chat(167, string.format('[AA] %s: the Dark Miasma at (%d, %d) is still there after the counteragent (%s) -- no more given to it; the way goes round it.',
+                my_name(), math.floor(pend.x + 0.5), math.floor(pend.y + 0.5), c < pend.c and 'used up' or 'not taken'))
+            dbg(string.format('miasma: %d still up after a trade (counteragents %d -> %d) -- refused 30 min, mesh block 5y.', pend.id, pend.c, c))
+        end
+    end
+    -- a blocked miasma that is gone: the block goes
+    if MM and MM.blocks_now then
+        local BL = MM.blocks_now(zone_id())
+        if BL then
+            for _, k in ipairs(BL) do
+                local up = false
+                for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+                    if m.name == 'Dark Miasma' and m.valid_target and m.x and (m.x - k.x) ^ 2 + (m.y - k.y) ^ 2 < 9 then up = true; break end
+                end
+                local seen = (me.x - k.x) ^ 2 + (me.y - k.y) ^ 2 < 50 * 50
+                if seen and not up then MM.unblock(zone_id(), k.x, k.y); dbg(string.format('miasma: (%.0f, %.0f) is clear now -- no more way round it.', k.x, k.y)) end
+            end
+        end
+    end
+    if not best then return end
     if now - (N.MIASMA.traded[best.id] or -99) < 15 then return end
+    local refused = N.MIASMA.refuse and N.MIASMA.refuse[best.id] and now - N.MIASMA.refuse[best.id] < 1800
     local slot
     for i, it in ipairs(windower.ffxi.get_items('inventory') or {}) do
         if type(it) == 'table' and it.id == 2952 and (it.count or 0) > 0 then slot = i; break end
     end
+    if refused then
+        if MM and MM.block then MM.block(zone_id(), best.x, best.y, best.z, 5, 1200) end
+        return
+    end
     if slot then
         N.MIASMA.traded[best.id] = now
+        do   -- v9.95: checked 5 s later
+            local c = 0
+            for _, it in ipairs(windower.ffxi.get_items('inventory') or {}) do if type(it) == 'table' and it.id == 2952 then c = c + (it.count or 0) end end
+            N.MIASMA.pend = {id = best.id, t = now, c = c, x = best.x, y = best.y, z = best.z}
+        end
         windower.ffxi.run(false)
         N.pf_trade(best, {{count = 1, slot = slot}})
         windower.add_to_chat(207, string.format('[AA] %s: Dark Miasma in the way at (%d, %d) -- M. Counteragent traded to it.', my_name(), math.floor(best.x + 0.5), math.floor(best.y + 0.5)))
         dbg(string.format('miasma: traded an M. Counteragent to the Dark Miasma %d at (%.0f, %.0f).', best.id, best.x, best.y))
     elseif opt('miasma_craft') ~= false and not N.MIASMA.crafting and now - (N.MIASMA.craft_t or -9999) > 600 and N.miasma_craft(best) then
         -- v9.94: crafting more (N.miasma_craft)
+    elseif now - (N.MIASMA.told[best.id] or -999) > 300 then   -- v9.95: this line was lost in v9.94 (the note came while crafting)
         N.MIASMA.told[best.id] = now
+        if MM and MM.block then MM.block(zone_id(), best.x, best.y, best.z, 5, 1200) end   -- v9.95: the way goes round it
         for _ = 1, 2 do
             windower.add_to_chat(167, string.format('[AA] !!! %s: a Dark Miasma blocks the way at (%d, %d) and you have no M. Counteragent -- it clears by itself now and then; AA keeps trying ways round (M. Counteragent: Auction House, Medicines -- trade one to it) !!!',
                 my_name(), math.floor(best.x + 0.5), math.floor(best.y + 0.5)))
