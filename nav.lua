@@ -19246,8 +19246,10 @@ function N.trl_report()
         local x, y, h = worst[i].k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
         if x then w[#w + 1] = string.format('(%d, %d, z %d) x%d', tonumber(x) * 3 + 1, tonumber(y) * 3 + 1, tonumber(h) * 2 + 1, worst[i].c) end
     end
-    return string.format('trails in zone %s: %d cells of good ground walked (3y x 3y x 2y high, %d heights), %d walked links between them, %d cells with stalls%s. With every PC\'s shipped trails: %d cells (%d shipped). File: %s',
-        tostring(T.z), T.n, nl, ne, nb, #w > 0 and (' -- worst: ' .. table.concat(w, ', ')) or '', T.vn or T.n, T.sn or 0, N.trl_file(T.z))
+    local no = 0   -- v10.24: the one-way spots (a drop walked, never climbed)
+    if N.MESH_M and N.MESH_M.tr_oneway then local ok, _, c = pcall(N.MESH_M.tr_oneway, T.v or T); no = ok and c or 0 end
+    return string.format('trails in zone %s: %d cells of good ground walked (3y x 3y x 2y high, %d heights), %d walked links between them, %d one-way spots (dropped down, never climbed), %d cells with stalls%s. With every PC\'s shipped trails: %d cells (%d shipped). File: %s',
+        tostring(T.z), T.n, nl, ne, no, nb, #w > 0 and (' -- worst: ' .. table.concat(w, ', ')) or '', T.vn or T.n, T.sn or 0, N.trl_file(T.z))
 end
 -- ===========================================================================
 -- v10.05 (Mark, 01-01 15:00 / 15:04: "create a ... process or function to take shadow to trouble zones and just

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.23'
+_addon.version  = '10.24'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19400,6 +19400,12 @@ v10.23 - Falls either way (Mark, 01-01 16:46: "did a small cliff in Abyssea Tahr
         falls over 3y. A fall now counts whichever way z runs (1.5y-80y of height in half a second, 14y across at
         most) and every one over 2.5y is logged with its z before and after ("trails: fell ..."); its link is one
         way, as it happened. The old two-way links stay two-way (no guess about which way is down).
+v10.24 - One-way spots on the way (Mark, 01-01 16:51-16:56, walking round a little cliff by the Abyssea - Tahrongi
+        camp: "it needs to identify places where we can travel one way but not the other way ... knowing where
+        all of the one way locations are will make a seamless nav up the hill"): a walked link that only ever went
+        one way, 1.2y+ down (z grows going down -- that cliff showed it), is a one-way spot (that cliff: 10 times down, never up -- the way up went
+        round its east end). A mesh way that climbs one the wrong way gives way to the walked trail way (up to 3x
+        as long + 30y). aa nav trails counts them.
 ]]
 
 

@@ -987,6 +987,66 @@ local function trail_way(nav, g, a, b)
     return out
 end
 M.trail_way = trail_way
+-- v10.24 (Mark, 01-01 16:51-16:56, a little cliff by the Abyssea - Tahrongi camp: "with the direction traveled ...
+-- it needs to identify places where we can travel one way but not the other way ... a lot of oneway cliffs are
+-- positioned down hills ... knowing where all of the one way locations are will make a seamless nav up the
+-- hill"): the one-way spots are the walked links that only ever went one way across 1.2y+ of height (10
+-- times down that cliff, never back up it -- the way up went round its east end). Going the other way there
+-- is a climb nobody made: a mesh way that does it gives way to the walked trail way (any length up to 3x + 30y)
+local function tr_oneway(T)
+    local nd = 0
+    for _ in pairs(T.d or {}) do nd = nd + 1; if nd > 400000 then break end end
+    if T.ow and T.ow_n == nd then return T.ow, T.ow_c end
+    local F, c = {}, 0
+    for k in pairs(T.d or {}) do
+        local a, b = k:match('^(.-)>(.+)$')
+        local ga, gb = a and T.g[a], b and T.g[b]
+        if ga and gb and not T.d[b .. '>' .. a] and not T.e[a .. '>' .. b] and not T.e[b .. '>' .. a]
+           and (gb.z or 0) - (ga.z or 0) >= 1.2 then   -- went down (z grows going down: the Upper Jeuno stables, and
+           -- this cliff -- dropped off 10 times, all to the bigger z); a slope only walked up is not one
+            local ax, ay = a:match('^(%-?%d+),(%-?%d+)')
+            local bx, by = b:match('^(%-?%d+),(%-?%d+)')
+            local fk = bx .. ',' .. by .. '>' .. ax .. ',' .. ay   -- the way never walked: b back to a
+            if not F[fk] then c = c + 1 end
+            F[fk] = {za = ga.z, zb = gb.z}
+        end
+    end
+    T.ow, T.ow_n, T.ow_c = F, nd, c
+    return F, c
+end
+M.tr_oneway = tr_oneway
+-- true when the way (from a) climbs a one-way spot the wrong way
+local function tr_climbs(a, w)
+    local T = M.trails and M.trails(M.zone_now)
+    if not (T and T.g and T.d and w and #w > 0) then return false end
+    local F, c = tr_oneway(T)
+    if c == 0 then return false end
+    local last = {}
+    local px, py, pz = a.x, a.y, a.z
+    for _, q in ipairs(w) do
+        local dx, dy = q.x - px, q.y - py
+        local n = math.max(1, math.ceil(math.sqrt(dx * dx + dy * dy)))
+        for s = 1, n do
+            local x, y = px + dx * s / n, py + dy * s / n
+            local z = (pz and q.z) and (pz + (q.z - pz) * s / n) or q.z or pz
+            local ck = math.floor(x / 3) .. ',' .. math.floor(y / 3)
+            if ck ~= last[1] then
+                for i = 1, #last do
+                    local f = F[last[i] .. '>' .. ck]
+                    if f and (not z or math.abs(z - f.zb) <= 3 or math.abs(z - f.za) <= 3) then
+                        M.oneway_hits = (M.oneway_hits or 0) + 1
+                        return true
+                    end
+                end
+                table.insert(last, 1, ck)
+                if #last > 3 then last[4] = nil end
+            end
+        end
+        px, py, pz = q.x, q.y, q.z or pz
+    end
+    return false
+end
+M.tr_climbs = tr_climbs
 
 local function path(nav, g, a, b)
     local w, e = path0(nav, g, a, b)
@@ -994,7 +1054,8 @@ local function path(nav, g, a, b)
         local tw = M.trails and trail_way(nav, g, a, b)
         if tw and #tw > 0 then
             local lt = wlen(a, tw)
-            if not w or lt <= wlen(a, w) * (M.trail_pref or 1.3) + 10 then
+            local climbs = w and tr_climbs(a, w)   -- v10.24: the mesh way goes up a one-way spot
+            if not w or lt <= wlen(a, w) * (M.trail_pref or 1.3) + 10 or climbs and lt <= wlen(a, w) * 3 + 30 then
                 M.trails_used = (M.trails_used or 0) + 1
                 M.last_trail = os.clock()
                 return tw
