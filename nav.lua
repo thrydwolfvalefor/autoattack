@@ -11404,6 +11404,32 @@ function N.pf_say(PF, msg)
     PF.phase = msg
     if PF.reply then PF.reply(my_name() .. ': ' .. msg) else windower.add_to_chat(207, '[AA] ' .. msg) end
 end
+-- v10.32 (Mark, 01-02 09:05: "When we set up a farm to go for a number of cycles or farm an item up to 50 or 75, when
+-- it completes that farm and gets the goal, then let's go Stock Up, and then go to mog garden"): a pop farm that
+-- reached its goal (the count asked, the fights asked, the key item) fights off what is still on you, stocks up,
+-- then goes to Mog Garden (nav.farm_done_then: 'garden' (default), 'stock' = stock up only, false = stay)
+function N.pf_after_done(PF)
+    local how = opt('farm_done_then')
+    if how == false or how == 'stop' or how == 'off' then return end
+    coroutine.schedule(function()
+        local t0 = os.clock()
+        local p0 = windower.ffxi.get_player()
+        if p0 and p0.status == 1 then windower.send_command('aa assist') end   -- still fighting: finish it
+        while os.clock() - t0 < 120 do   -- what is still on you first
+            local p = windower.ffxi.get_player()
+            if not (p and p.status == 1) then break end
+            coroutine.sleep(2)
+        end
+        if N.PF ~= PF or N.PF.on then return end   -- a new farm was started meanwhile
+        local say = function(s) N.pf_say(PF, (tostring(s):gsub('^' .. my_name() .. ': ', ''))) end
+        say(string.format('%s done -- stocking up%s.', tostring(PF.label), how == 'stock' and '' or ', then to Mog Garden'))
+        local short = N.stock_short()
+        if #short > 0 then N.stock_up(PF.ctx, say, short, 'stocking up') else say('nothing to stock up.') end
+        if how == 'stock' or N.PF ~= PF or N.PF.on then return end
+        coroutine.sleep(2)
+        windower.send_command('aa nav mog garden')
+    end, 3)
+end
 function N.pf_stop(why)
     local PF = N.PF
     if not PF.on then return false end
@@ -11418,7 +11444,7 @@ function N.pf_stop(why)
     -- a Vermes Carnium and an Ephemeral Limule beat on you for 10 min (07:07-07:17) until you died.
     -- Stopped by itself (not by you), AA goes on fighting whatever attacks you (assist)
     local w = tostring(why or '')
-    if not (w:find('aa stop', 1, true) or w:find('aa farm stop', 1, true) or w == 'zone change') then
+    if not (w:find('aa stop', 1, true) or w:find('aa farm stop', 1, true) or w == 'zone change' or w:sub(1, 5) == 'done:') then   -- v10.32: not when done
         coroutine.schedule(function()
             if N.PF == PF and not PF.on and not (N.RF and N.RF.on) then
                 windower.send_command('aa assist')
@@ -13649,8 +13675,8 @@ function N.pf_loop(PF)
         PF.have = have
         if not PF.have0 then PF.have0, PF.cyc_t = have, os.clock() end   -- v8.83: for aa farm status
         if PF.last_have and have > PF.last_have then N.pf_cycle_done(PF) end
-        if PF.want and have >= PF.want then N.pf_stop(string.format('done: you have %d %s', have, PF.label)); break end
-        if PF.kind == 'ki' and have > 0 then N.pf_stop('done: you have the key item ' .. PF.label); break end
+        if PF.want and have >= PF.want then N.pf_stop(string.format('done: you have %d %s', have, PF.label)); N.pf_after_done(PF); break end
+        if PF.kind == 'ki' and have > 0 then N.pf_stop('done: you have the key item ' .. PF.label); N.pf_after_done(PF); break end
         if PF.last_have and have > PF.last_have then
             N.pf_say(PF, string.format('%s: %d%s now.', PF.label, have, PF.want and (' of ' .. PF.want) or ''))
         end
