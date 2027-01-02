@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.26'
+_addon.version  = '10.27'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19423,6 +19423,15 @@ v10.26 - A miasma is only what is up now (Mark, 01-01 18:01: "some miasmas might
         before, within 7y of the 18 spots a miasma has stood on in Attohwa (and any new one seen -- miasma:215:x,y,
         kept only for this), are taken out when you are in Attohwa; the way round a miasma lasts 10 min (was 20),
         made again while it is seen up, gone as soon as it is seen down.
+v10.27 - From the evening's logs (Mark, 01-01 23:22: "review all the log / data from all the clients ... Shadow got stuck
+        a long while"):
+        * a pop farm whose task stopped (an error -- it can't be caught, the loop sleeps) while the farm stayed on
+          is started again with the same command (at most 3 times an hour), said loudly -- Shadow sat 47 min at
+          Tunga's spot fighting Murrain Chigoes after "waiting to try the ??? for Blazing Eruca again (about 20:33)"
+        * DI: the Trusts really wait for the fight spot now -- v10.25 took out the farm's own call at the Elvorseal
+          NPC, but the DI settings started AA's own Trust check at once (still 0/5 after the teleport, cooldowns)
+        * trails: saved every 5 min (was 2), built a few hundred lines a frame -- saving the 204 KB Attohwa file
+          froze the game 0.4-0.65 s 50 times today (and up to 150 MB of garbage at once)
 ]]
 
 

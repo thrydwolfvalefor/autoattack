@@ -12970,6 +12970,14 @@ end
 -- off to the right level, without wasting stones"): no Trusts while a farm is in an Abyssea zone without the
 -- Visitant status, or while the Conflux Surveyor trip (getting it / topping it up) is under way -- 10 min at most
 function aa_vis_hold()
+    -- v10.27 (Scracheebrat 01-01 evening, v10.26: still "walking to Dremi" -> "Checking group 'dragons' (0/5)" ->
+    -- 5 called, gone after the Elvorseal, Koru-Moru on cooldown at the spot -- aa_di_set set AA's own Trust check
+    -- off at once; v10.25 only took out the farm's own call): the DI farm's walk to the Elvorseal NPC holds the
+    -- Trusts (5 min at most) till the fight spot
+    if N.FB_TRUST_HOLD then
+        if N.FB and N.FB.on and os.clock() - N.FB_TRUST_HOLD < 300 then return true end
+        N.FB_TRUST_HOLD = nil
+    end
     local PF = N.PF
     if not (PF and PF.on and N.ABYSSEA_ZONES and N.ABYSSEA_ZONES[zone_id()]) or opt('aby_trusts_after_visitant') == false then
         N.VIS_HOLD_T = nil
@@ -13940,9 +13948,36 @@ function N.pf_start(ctx, words, reply)
         want and string.format('until you have %d (every bag; %d now)', want, N.pf_have(PF)) or (kind == 'ki' and 'until you have the key item' or 'no count: keeps going')))
     -- v7.52: not inside pcall -- the loop sleeps, and Windower's Lua can't yield across pcall
     -- ("attempt to yield across metamethod/C-call boundary", Mark 12-27 20:18)
-    coroutine.schedule(function() N.pf_loop(PF) end, 0)
+    PF.words = words   -- v10.27: to start it again
+    coroutine.schedule(function() PF.co = coroutine.running(); N.pf_loop(PF); PF.loop_done = true end, 0)
     return true
 end
+-- v10.27 (Mark, 01-01 23:22: "Shadow got stuck a long while"): 20:31:36 "waiting to try the ??? for Blazing
+-- Eruca again (about 20:33)" -- then not one word from the farm for 47 min, fighting the Murrain Chigoes at
+-- Tunga's spot in aa assist, till Mark stopped it at 21:22: the farm's task had stopped (an error; it can't be
+-- caught -- the loop sleeps) while the farm stayed "on". A farm whose task is gone while it is on is started
+-- again, the same command (at most 3 times an hour), and said loudly
+function N.pf_watchdog()
+    local PF = N.PF
+    if not (PF and PF.on and PF.co and not PF.loop_done) then return end
+    if coroutine.status(PF.co) ~= 'dead' then return end
+    PF.loop_done = true
+    local now = os.clock()
+    N.PF_RESTARTS = N.PF_RESTARTS or {}
+    local n = 0
+    for _, t in ipairs(N.PF_RESTARTS) do if now - t < 3600 then n = n + 1 end end
+    local say = function(s) for _ = 1, 2 do windower.add_to_chat(167, '[AA] !!! ' .. s .. ' !!!') end; dbg(s) end
+    if n >= 3 then
+        N.pf_stop('the farm\'s task stopped by itself 3 times this hour -- aa farm again by hand')
+        return say(my_name() .. ': the farm stopped by itself again -- not restarted (3 this hour).')
+    end
+    N.PF_RESTARTS[#N.PF_RESTARTS + 1] = now
+    say(my_name() .. ': the farm stopped by itself (an error in its task) -- starting it again: aa farm ' .. table.concat(PF.words or {}, ' '))
+    local words, ctx, reply = PF.words, PF.ctx, PF.reply
+    N.pf_stop('restarting (its task had stopped)')
+    coroutine.schedule(function() if words then N.pf_start(ctx, words, reply) end end, 3)
+end
+windower.register_event('time change', function() pcall(N.pf_watchdog) end)
 -- ===========================================================================
 -- v7.47 (Mark, 12-27: "please crawl the interwebs to find and populate the
 -- nm/mob DBs to populate drops" / "What happened with '//aa farm xxxx' item
@@ -15962,7 +15997,8 @@ function N.fb_walk_npc(z)
     -- "0/5 trusts" at the fight spot after the Elvorseal's teleport -- all called again, Apururu / Qultada /
     -- Lilisette on cooldown, Kupipi in their place, 35-45 s of casting at the spot): no Trusts at the NPC --
     -- they're called once, all of them, standing still at the spot (nav.di_trusts_at_npc = true: as before)
-    if opt('di_trusts_at_npc') == true and N.trust_gate then pcall(N.trust_gate, N.FB.ctx) end
+    if opt('di_trusts_at_npc') == true and N.trust_gate then pcall(N.trust_gate, N.FB.ctx)
+    else N.FB_TRUST_HOLD = os.clock() end   -- v10.27: the DI set (aa_di_set) starts AA's own Trust check at once -- held
     -- v9.75 (Mark, 12-31 14:02: "review stability and low memory usage ... some people ... have older
     -- laptops"): the walk to Affi / Dremi / Shiftrix froze the game 0.3-0.5 s once per dragon on Mark's PC
     -- ("FREEZE 0.42s in a task (nav.lua:16261 -> nav.lua:15250)", 16 times on 12-31): best_for() and
@@ -17000,6 +17036,7 @@ function N.fb_loop(F)
                 if here then F.start_xy = {x = here.x, y = here.y} end   -- v6.62
                 N.fb_prep()
                 F.prepped = true
+                N.FB_TRUST_HOLD = nil   -- v10.27: the Trusts now
                 N.fb_say(string.format('at the %s spot -- gear on, Domain Invasion Trusts, fighting.', tostring(tg.boss)))
             else
                 F.seal_n = nil
@@ -19215,10 +19252,56 @@ function N.trl_vput(T, k, c)
     if not s then V.g[k] = {n = c.n, x = c.x, y = c.y, z = c.z}; T.vn = (T.vn or 0) + 1
     elseif c.n >= s.n then s.n, s.x, s.y, s.z = c.n, c.x, c.y, c.z end
 end
+-- v10.27 (Shadowhammer 01-01: 50 freezes of 0.40-0.65 s "in prerender handler (nav.lua:19257)" -- the trails
+-- save every 2 min of a 204 KB Abyssea - Attohwa file, up to 150 MB of garbage in one frame): the 2-minute
+-- save is now every 5 min and built a few hundred lines a frame in a task (a zone change / unload still saves
+-- at once)
+function N.trl_lines(T, yield)
+    local out, n = {}, 0
+    local function tick() n = n + 1; if yield and n % 300 == 0 then yield() end end
+    for k, c in pairs(T.g) do
+        local x, y, h = k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
+        out[#out + 1] = string.format('g %s %s %s %d %.1f %.1f %.1f', x, y, h, c.n, c.x, c.y, c.z)
+        tick()
+    end
+    for k, c in pairs(T.b) do
+        local x, y, h = k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
+        if x then out[#out + 1] = 'b ' .. x .. ' ' .. y .. ' ' .. h .. ' ' .. c end
+        tick()
+    end
+    for k, c in pairs(T.e) do
+        local k1, k2 = k:match('^(.-)>(.+)$')
+        if k1 then out[#out + 1] = 'e ' .. k1 .. ' ' .. k2 .. ' ' .. c end
+        tick()
+    end
+    for k, c in pairs(T.d or {}) do
+        local k1, k2 = k:match('^(.-)>(.+)$')
+        if k1 then out[#out + 1] = 'd ' .. k1 .. ' ' .. k2 .. ' ' .. c end
+        tick()
+    end
+    return out
+end
 function N.trl_save(force)
     local T = N.TRL
     if not (T and T.z and T.dirty) then return end
-    if not force and os.clock() - (T.saved or 0) < 120 then return end
+    if not force then
+        if T.saving or os.clock() - (T.saved or 0) < 300 then return end
+        T.saving = true
+        T.gen = (T.gen or 0) + 1
+        local gen = T.gen
+        T.dirty = false   -- steps taken while it is built make it dirty again
+        coroutine.schedule(function()
+            local out = N.trl_lines(T, function() coroutine.sleep(0.05) end)   -- no pcall: it sleeps
+            T.saving = nil
+            if N.TRL ~= T or T.gen ~= gen then return end   -- a zone change / forced save took over
+            local fh = io.open(N.trl_file(T.z), 'w')
+            if fh then fh:write(table.concat(out, '\n') .. '\n'); fh:close() end
+            T.saved = os.clock()
+        end, 0)
+        return
+    end
+    T.gen = (T.gen or 0) + 1
+    T.saving = nil
     local out = {}
     for k, c in pairs(T.g) do
         local x, y, h = k:match('^(%-?%d+),(%-?%d+),(%-?%d+)$')
