@@ -611,6 +611,10 @@ local job_config = {
             -- {name='Tomahawk', max_dist=10},   -- merit JA, needs Throwing Tomahawk in ammo (range not verified)
         },
         abilities = {enabled = true, -- set to true to enable using of abilities
+			-- v10.30 (Ghatjot, 01-02 00:15: the whole party fell within 4 s once both healer Trusts were down -- Shadow
+			-- never healed himself): /DNC self-heal first when HP is under 45%
+			{name='Curing Waltz III', target='<me>', tp=500, hpp_below=45, min_time=15},
+			{name='Curing Waltz II', target='<me>', tp=350, hpp_below=45, min_time=10},
 			-- {name='Provoke', target='<t>', min_time=30, uses_per_mob=99}, 			-- 30s recast
 			{name='Berserk', target='<me>', tp=0, min_time=250, buff_id=56}, 			-- 4:10 (250s) recast. v4.70: buff_id=56 (was buff_any={56,58,64}: Aggressor stacks with Berserk)
 			{name='Warcry', target='<me>', tp=0, min_time=300, buff_id=68}, 			-- 5 minute recast		

@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.29'
+_addon.version  = '10.30'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19517,6 +19517,10 @@ v10.29 - GSC remembers teammates across reloads (Mark, 01-01 23:53: "It seems th
         learned -- but all GSC learns about teammates (self-continue timing, WS lag, how often they come, TP gain)
         was lost at every reload (about 20 today). Kept now in data/gsc_timing_<name>.lua (unload, zone change,
         every 10 min) and read back on load.
+v10.30 - WAR/DNC heals itself (Mark, 01-02 00:17, Ghatjot in Sortie: "see if there's any learnings ... our tactics, our
+        gear, our trusts"): Apururu fell at 00:14:39, Monberaux at 00:15:07, and Scracheebrat / Shadowhammer /
+        Mythrandiir within 4 s at 00:15:21-25 to 130-330 damage hits -- Shadow never used a Curing Waltz. The WAR
+        job_config (the shipped defaults) has Curing Waltz III / II on yourself under 45% HP, first in the list.
 ]]
 
 

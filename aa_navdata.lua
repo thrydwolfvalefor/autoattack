@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.29 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1286 + 0), aa_navdata.lua (1286 + 0), nav_learned.lua (955), other PCs (26), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.30 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1291 + 0), aa_navdata.lua (1291 + 0), nav_learned.lua (960), other PCs (13), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.29",
+version = "10.30",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -45,6 +45,9 @@ learned = {
     ["aggro:137:Gigas's Tiger"] = "2026-12-28",
     ["aggro:137:Greater Amphiptere"] = "2026-12-28",
     ["aggro:137:Tikbalang"] = "2026-12-28",
+    ["aggro:189:Abject Leech"] = "2027-01-02",
+    ["aggro:189:Abject Obdella"] = "2027-01-02",
+    ["aggro:189:Ghatjot"] = "2027-01-02",
     ["aggro:190:Locus Dire Bat"] = "2026-12-31",
     ["aggro:190:Locus Hati"] = "2026-12-31",
     ["aggro:215:Amuckatrice"] = "2027-01-01",
@@ -269,7 +272,10 @@ learned = {
     ["link:133:Diaphanous Device:-842,-20"] = "817|-841.8,-19.9,-178.0|-576.0,-20.0,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0",
     ["link:133:Diaphanous Device:-844,-20"] = "817|-844.3,-20.0,-178.0|-576.0,-20.0,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0",
     ["link:133:Diaphanous Device:-845,-20"] = "817|-844.6,-19.6,-178.0|-576.0,-20.0,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0",
+    ["link:189:Diaphanous Device:-841,-21"] = "817|-840.8,-20.8,-178.0|-576.0,-20.0,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0",
+    ["link:189:Diaphanous Device:-845,-20"] = "817|-844.6,-20.2,-178.0|-576.0,-20.0,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0",
     ["link:189:Diaphanous Device:-846,-20"] = "817|-845.5,-20.4,-178.0|-577.1,-15.8,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0;1000,101,0,1;1000,101,0,0",
+    ["link:189:Diaphanous Gadget #A:-901,419"] = "822|-900.6,418.6,-200.2|624.8,-618.7,99.8|1005,100,0,1;c:624.000,-620.000,100.000,1,0;1005,101,0,1;1005,101,0,0",
     ["link:190:???:-81,-97"] = "548|-80.9,-96.9,-1.0|-81.5,-127.9,7.3|10,100,0,1;c:-81.500,-127.920,7.297,100,71;10,100,0,0",
     ["link:216:Veridical Conflux #01:641,280"] = "724|640.5,279.8,-16.0|-40.9,439.3,-24.1|2132,1,5,1;c:-40.898,439.290,-24.068,327682,193",
     ["link:216:Veridical Conflux #01:642,281"] = "724|641.9,280.7,-16.1|-40.9,439.3,-24.1|2132,1,5,1;c:-40.898,439.290,-24.068,327682,193",
@@ -277,6 +283,7 @@ learned = {
     ["link:216:Veridical Conflux #05:-42,443"] = "728|-42.3,443.2,-24.1|634.0,286.0,-16.5|2136,1,1,1;c:634.000,286.000,-16.500,65538,159",
     ["link:247:Home Point #1:-29,-78"] = "27|-29.3,-77.6,0.0|-21.0,111.0,8.1|8700,8,0,1;8700,2,105,1;c:-21.000,111.000,8.130,6881283,63;8700,3,0,0",
     ["link:291:Ethereal Ingress #7:642,-911"] = "833|641.9,-911.1,-374.3|-368.7,212.4,-113.4|9100,1,30,1;c:-368.720,212.450,-113.300,1966084,63;9100,4,0,0",
+    ["link:298:Translocator #1:156,159"] = "562|156.1,159.1,60.0|-420.0,-218.0,19.5|c:-420.000,-218.000,19.500,3,191;c:-420.000,-218.000,19.500,3,191",
     ["link:298:Translocator #1:159,159"] = "562|159.3,159.0,60.0|-420.0,-218.0,20.0|c:-420.000,-218.000,19.500,3,191;1020,3,0,0",
     ["link:298:Veridical Conflux #11:-521,699"] = "575|-521.1,699.2,18.0|-314.0,580.0,0.0|c:-314.000,580.000,0.000,11,0;1010,11,0,0",
     ["link:298:Veridical Conflux #11:-523,699"] = "575|-523.4,698.7,18.0|-314.0,580.0,0.0|c:-314.000,580.000,0.000,11,0",
@@ -428,6 +435,7 @@ learned = {
     ["open:133:Gate #D2"] = "-",
     ["open:133:Locked Gate #B"] = "-",
     ["open:133:Locked Gate #D"] = "-",
+    ["open:189:Gate #A1"] = "-",
     ["open:189:Locked Gate #D"] = "-",
     ["open:216:Dilapidated Gate"] = "257,0,0,1",
     ["open:238:Door:Culinarians' Guild"] = "-",
