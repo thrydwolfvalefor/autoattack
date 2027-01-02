@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.27'
+_addon.version  = '10.28'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19432,6 +19432,10 @@ v10.27 - From the evening's logs (Mark, 01-01 23:22: "review all the log / data 
           NPC, but the DI settings started AA's own Trust check at once (still 0/5 after the teleport, cooldowns)
         * trails: saved every 5 min (was 2), built a few hundred lines a frame -- saving the 204 KB Attohwa file
           froze the game 0.4-0.65 s 50 times today (and up to 150 MB of garbage at once)
+v10.28 - The ??? wait ends on time (Shadowhammer 01-01: "waiting to try the ??? for Blazing Eruca again (about 20:33)"
+        went on till Mark's farm stop at 21:22, and "(about 21:24)" till 22:03 -- the visitant ran out meanwhile and
+        Abyssea sent him to Buburimu): the wait is for a clock time fixed when it starts (10 min at most), ends on a
+        zone change, and a line a minute in the log says how long is left.
 ]]
 
 

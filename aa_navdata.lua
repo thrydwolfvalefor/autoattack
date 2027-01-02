@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.27 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1249 + 0), aa_navdata.lua (1249 + 0), nav_learned.lua (948), other PCs (16), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.28 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1249 + 0), aa_navdata.lua (1286 + 0), nav_learned.lua (950), other PCs (10), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.27",
+version = "10.28",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -302,7 +302,7 @@ learned = {
     ["mapseq:homepoints:Home Point #1:Western Adoulin"] = "8700,8,0,1;8700,2,44,1;8700,2,44,0",
     ["mapseq:homepoints:Home Point #2:Port Jeuno"] = "8701,8,0,1;8701,2,38,1;8701,2,38,0",
     ["mapseq:homepoints:Home Point #2:Port Windurst"] = "8701,8,0,1;8701,2,24,1;8701,2,24,0",
-    ["mapseq:homepoints:Home Point #2:Rabao"] = "8701,8,0,1;8701,0,16384,0",
+    ["mapseq:homepoints:Home Point #2:Rabao"] = "8701,8,0,1;8701,2,105,1;8701,2,105,0",
     ["mapseq:homepoints:Home Point #2:Ru'Lude Gardens"] = "8701,8,0,1;8701,2,30,1;8701,2,30,0",
     ["mapseq:homepoints:Home Point #3:Aht Urhgan Whitegate"] = "8702,2,65,1;8702,2,65,0",
     ["mapseq:homepoints:Home Point #3:Port Jeuno"] = "8702,8,0,1;8702,2,38,1;8702,2,38,0",
@@ -316,7 +316,7 @@ learned = {
     ["mhwalkin:246"] = {menu = 0, opt = 0, unk = 0, x = -195.3, y = -0.1, px = -193.0, py = 0.0},
     ["mhwalkin:257"] = {menu = 0, opt = 0, unk = 0, x = -53.8, y = -138.3, px = -53.5, py = -135.7},
     ["mhwalkout:232"] = {menu = 0, opt = 0, unk = 0, x = 0, y = -7},
-    ["mhwalkout:246"] = {menu = 0, opt = 0, unk = 0, x = 0.0, y = 0.0, px = 0.2, py = -6.7},
+    ["mhwalkout:246"] = {menu = 0, opt = 0, unk = 0, x = -0.1, y = -6.5, px = -0.3, py = -4.2},
     ["mhwalkout:257"] = {menu = 0, opt = 0, unk = 0, x = -0.8, y = -5.9, px = -0.4, py = -4.1},
     ["mhwalkout:280"] = {menu = 0, opt = 0, unk = 0, x = -3.0, y = -2.9, px = -1.5, py = -1.2},
     ["nmkill:200:Hovering Hotpot"] = 1798481366,
@@ -871,7 +871,7 @@ learned = {
     ["unlocked:homepoints:Eastern Adoulin"] = "Shadowhammer",
     ["unlocked:homepoints:Port Jeuno"] = "Mythrandiir",
     ["unlocked:homepoints:Port Windurst"] = "Mythrandiir",
-    ["unlocked:homepoints:Rabao"] = "Mythrandiir",
+    ["unlocked:homepoints:Rabao"] = "Mythrandiir,Shadowhammer",
     ["unlocked:homepoints:Ru'Lude Gardens"] = "Mythrandiir",
     ["unlocked:homepoints:Western Adoulin"] = "Scracheebrat",
     ["unlocked:survivalguides:Ro'Maeve"] = "Mythrandiir",

@@ -13722,7 +13722,22 @@ function N.pf_loop(PF)
             if st.nm and (PF.due and PF.due[st.nm] or 0) > os.clock() then   -- v8.78: nothing else to do -- wait for it
                 N.pf_say(PF, string.format('waiting to try the ??? for %s again (about %s).', N.pops_pretty(st.nm), os.date('%H:%M', os.time() + (PF.due[st.nm] - os.clock()))))
                 windower.send_command('aa assist')   -- fighting what attacks you meanwhile
-                while PF.on and N.PF == PF and os.clock() < PF.due[st.nm] do coroutine.sleep(1) end
+                -- v10.27 (Shadowhammer 01-01: "waiting ... (about 20:33)" -> on at 21:22 when Mark stopped it; "(about
+                -- 21:24)" -> on at 22:03, after the visitant ran out and Abyssea sent him to Buburimu; each in the
+                -- Murrain Chigoes at Tunga's spot): the wait is for a clock time fixed when it starts (never longer
+                -- than that, at most 10 min), ends on a zone change, and says every minute how long is left
+                local wz, w0 = zone_id(), os.time()
+                local wend = w0 + math.min(600, math.max(0, (PF.due[st.nm] or os.clock()) - os.clock()))
+                local wsaid = os.time()
+                while PF.on and N.PF == PF and os.time() < wend and zone_id() == wz do
+                    coroutine.sleep(1)
+                    if os.time() - wsaid >= 60 then
+                        wsaid = os.time()
+                        dbg(string.format('farm: waiting for the ??? of %s -- %d s left (due in %s s by the farm clock).', N.pops_pretty(st.nm),
+                            wend - os.time(), PF.due and PF.due[st.nm] and string.format('%.0f', PF.due[st.nm] - os.clock()) or '-'))
+                    end
+                end
+                if PF.due and PF.due[st.nm] and PF.due[st.nm] > os.clock() and os.time() >= wend then PF.due[st.nm] = os.clock() end
             end
             ok, why = N.pf_pop(PF, st)
             if th and not th_all then windower.send_command('gs c th off') end
