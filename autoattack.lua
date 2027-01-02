@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.25'
+_addon.version  = '10.26'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19417,6 +19417,12 @@ v10.25 - From the three farms' logs (Mark, 01-01 17:15: "review the farm that sh
           after the teleport (every dragon), then called again with three on cooldown (nav.di_trusts_at_npc = true:
           as before)
         * stock-up: an item the vendor would not sell (Instant Warp, 15 times today) is left out for a day
+v10.26 - A miasma is only what is up now (Mark, 01-01 18:01: "some miasmas might be up and some are down ... just because
+        you find one previous iteration doesn't mean it's going to be on at this time"): a stall next to a Dark
+        Miasma that is up is not learned as ground (no "turn wider" spot, no trails stall spot); those learned so
+        before, within 7y of the 18 spots a miasma has stood on in Attohwa (and any new one seen -- miasma:215:x,y,
+        kept only for this), are taken out when you are in Attohwa; the way round a miasma lasts 10 min (was 20),
+        made again while it is seen up, gone as soon as it is seen down.
 ]]
 
 

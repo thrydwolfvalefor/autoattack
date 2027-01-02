@@ -12351,14 +12351,73 @@ end
 -- to put it out): in Abyssea - Attohwa, a Dark Miasma within 6y while you walk -- you hold M. Counteragent
 -- (2952): one traded to it; you don't: said loudly (once per miasma in 5 min) -- the walk's own ways round go on
 N.MIASMA = N.MIASMA or {told = {}, traded = {}}
+-- v10.26 (Mark, 01-01 18:01: "some miasmas might be up and some are down, and when one goes down, another one might
+-- be up and vice versa ... just because you find one previous iteration doesn't mean it's going to be on at this
+-- time"): a miasma is only ever what is seen now. A stall next to one that is up is not learned as ground (no
+-- "turn wider" wedge, no trails stall spot, for everyone, for good), and what was learned so by earlier
+-- versions round the spots a miasma has stood on is taken out again. Those spots are kept (miasma:<zone>:x,y in
+-- nav_learned, shared) only to know the stalls there are the miasma's -- never to go round one that isn't up
+N.MIASMA_SEED = {{218, 1}, {371, -147}, {309, -173}, {418, -9}, {488, 89}, {405, -102}, {385, -5}, {358, 102}, {345, -110},
+    {300, -130}, {289, 65}, {259, 83}, {256, 31}, {255, -89}, {255, -45}, {250, -211}, {451, -7}, {311, 109}}   -- Attohwa, 12-31 / 01-01 logs
+function N.miasma_up_near(x, y, r)
+    if zone_id() ~= 215 or not x then return nil end
+    for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
+        if m.name == 'Dark Miasma' and m.valid_target and m.x and (m.x - x) ^ 2 + (m.y - y) ^ 2 <= (r or 8) ^ 2 then return m end
+    end
+    return nil
+end
+function N.miasma_spots()
+    local L = {}
+    for _, s in ipairs(N.MIASMA_SEED) do L[#L + 1] = {x = s[1], y = s[2]} end
+    for k in pairs(N.learned or {}) do
+        local x, y
+        if type(k) == 'string' then x, y = k:match('^miasma:215:(%-?%d+),(%-?%d+)$') end
+        if x and y then L[#L + 1] = {x = tonumber(x), y = tonumber(y)} end
+    end
+    return L
+end
+function N.miasma_seen(m)   -- a spot a miasma stood on (kept once)
+    if not (N.learned and m and m.x) then return end
+    local k = string.format('miasma:215:%d,%d', math.floor(m.x + 0.5), math.floor(m.y + 0.5))
+    for _, s in ipairs(N.miasma_spots()) do if (s.x - m.x) ^ 2 + (s.y - m.y) ^ 2 < 9 then return end end
+    N.learned[k] = 1
+    pcall(save_learned)
+end
+-- the "turn wider" wedges and trails stall spots within 7y of a miasma spot: out (once per load, in Attohwa)
+function N.miasma_clean()
+    if N.MIASMA.cleaned or zone_id() ~= 215 then return end
+    N.MIASMA.cleaned = true
+    local S = N.miasma_spots()
+    local near = function(x, y) for _, s in ipairs(S) do if (s.x - x) ^ 2 + (s.y - y) ^ 2 <= 49 then return true end end return false end
+    local nw, nb = 0, 0
+    for k in pairs(N.learned or {}) do
+        local x, y
+        if type(k) == 'string' then x, y = k:match('^wedge:215:(%-?%d+),(%-?%d+)$') end
+        if x and near(tonumber(x), tonumber(y)) then N.learned[k] = nil; nw = nw + 1 end
+    end
+    if nw > 0 then pcall(save_learned); N.WEDGE_V = (N.WEDGE_V or 0) + 1 end
+    local T = N.trl_zone and N.trl_zone()
+    if T and T.z == 215 then
+        for _, B in ipairs({T.b, T.v and T.v.b}) do
+            for k in pairs(B or {}) do
+                local cx, cy = k:match('^(%-?%d+),(%-?%d+)')
+                if cx and near(tonumber(cx) * 3 + 1.5, tonumber(cy) * 3 + 1.5) then B[k] = nil; if B == T.b then nb = nb + 1 end end
+            end
+        end
+        if nb > 0 then T.dirty = true end
+    end
+    if nw + nb > 0 then dbg(string.format('miasma: %d "turn wider" spots and %d trails stall spots next to miasma spots taken out -- a miasma is only what is up now.', nw, nb)) end
+end
 function N.miasma_tick()
     if zone_id() ~= 215 or opt('miasma') == false or N.MIASMA.crafting then return end   -- v9.94: not while crafting
+    pcall(N.miasma_clean)   -- v10.26
     local me = windower.ffxi.get_mob_by_target('me')
     local p = windower.ffxi.get_player()
     if not (me and me.x and p and p.status == 0) then return end
     local best, bd
     for _, m in pairs(windower.ffxi.get_mob_array() or {}) do
         if m.name == 'Dark Miasma' and m.x and m.valid_target then
+            pcall(N.miasma_seen, m)   -- v10.26
             local d = math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2)
             if d <= 6 and (not bd or d < bd) then best, bd = m, d end
         end
@@ -12394,7 +12453,7 @@ function N.miasma_tick()
                 N.MIASMA.refuse = N.MIASMA.refuse or {}
                 N.MIASMA.refuse[pend.id] = now
                 N.MIASMA.tries[pend.id] = nil
-                if MM and MM.block then MM.block(zone_id(), pend.x, pend.y, pend.z, 5, 1200) end
+                if MM and MM.block then MM.block(zone_id(), pend.x, pend.y, pend.z, 5, 600) end   -- v10.26: 10 min (re-made while it's seen up)
                 windower.add_to_chat(167, string.format('[AA] %s: the Dark Miasma at (%d, %d) is still there (%s) -- no more given to it; the way goes round it where the mesh has one.',
                     my_name(), math.floor(pend.x + 0.5), math.floor(pend.y + 0.5), used and '3 counteragents used' or 'the counteragent was not taken'))
                 dbg(string.format('miasma: %d still up (counteragents %d -> %d, %s) -- refused 30 min, mesh block 5y.', pend.id, pend.c, c, used and '3 tries' or 'not taken'))
@@ -12423,7 +12482,7 @@ function N.miasma_tick()
         if type(it) == 'table' and it.id == 2952 and (it.count or 0) > 0 then slot = i; break end
     end
     if refused then
-        if MM and MM.block then MM.block(zone_id(), best.x, best.y, best.z, 5, 1200) end
+        if MM and MM.block then MM.block(zone_id(), best.x, best.y, best.z, 5, 600) end
         return
     end
     if slot then
@@ -12441,7 +12500,7 @@ function N.miasma_tick()
         -- v9.94: crafting more (N.miasma_craft)
     elseif now - (N.MIASMA.told[best.id] or -999) > 300 then   -- v9.95: this line was lost in v9.94 (the note came while crafting)
         N.MIASMA.told[best.id] = now
-        if MM and MM.block then MM.block(zone_id(), best.x, best.y, best.z, 5, 1200) end   -- v9.95: the way goes round it
+        if MM and MM.block then MM.block(zone_id(), best.x, best.y, best.z, 5, 600) end   -- v9.95: the way goes round it (v10.26: 10 min)
         for _ = 1, 2 do
             windower.add_to_chat(167, string.format('[AA] !!! %s: a Dark Miasma blocks the way at (%d, %d) and you have no M. Counteragent -- it clears by itself now and then; AA keeps trying ways round (M. Counteragent: Auction House, Medicines -- trade one to it) !!!',
                 my_name(), math.floor(best.x + 0.5), math.floor(best.y + 0.5)))
@@ -19197,6 +19256,7 @@ function aa_trail_bad(x, y, z)
     local T = N.trl_zone()
     if not T then return end
     if not z then local me = windower.ffxi.get_mob_by_target('me'); z = me and me.z end
+    if N.miasma_up_near and N.miasma_up_near(x, y, 8) then return end   -- v10.26
     local k = N.trl_key(x, y, z)
     T.b[k] = math.min(999, (T.b[k] or 0) + 1)
     if T.v and T.b[k] > (T.v.b[k] or 0) then T.v.b[k] = T.b[k] end   -- v10.07
@@ -19561,6 +19621,10 @@ function N.survey_run(ctx, reply, zq)
     reply(my_name() .. ': ' .. N.trl_report())
 end
 function N.wedge_note(x, y, why)
+    if N.miasma_up_near and N.miasma_up_near(x, y, 8) then   -- v10.26: the miasma's doing, not the ground's
+        dbg(string.format('stall at (%.0f, %.0f) by a Dark Miasma that is up -- not learned as ground.', x, y))
+        return
+    end
     if aa_trail_bad then pcall(aa_trail_bad, x, y) end   -- v10.03: a stall spot (v10.04: at your height)
     if not N.learned then return end
     local now = os.clock()
