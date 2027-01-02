@@ -5112,7 +5112,10 @@ local function buy_run(ctx, npc, id, qty, reply)
     if bought > 0 then
         reply(string.format('%s: bought %d %s for %d gil.', my_name(), bought, item_name(id), bought * (fresh.price or 0)))
     else
-        reply(string.format('%s: %s did not sell %s (gil, inventory, or not unlocked on this character?).', my_name(), npc, item_name(id)))
+        reply(string.format('%s: %s did not sell %s (gil, inventory, or not unlocked on this character?) -- not tried again for a day.', my_name(), npc, item_name(id)))
+        N.used = N.used or {}
+        N.used['@buyfail:' .. tostring(id)] = os.time()   -- v10.25
+        pcall(save_char)
     end
 end
 
@@ -5240,7 +5243,10 @@ function N.stock_short()
     for _, s in ipairs(N.STOCK) do
         local want = N.keep_n(s.id, tonumber(opt(s.key)) or s.def)
         local have = EV.inv_count(s.id)
-        if want > 0 and have < want and not N.pot_skip(s.id) then out[#out + 1] = {id = s.id, want = want} end   -- v9.62
+        -- v10.25 (Shadowhammer 01-01: "Curio Vendor Moogle did not sell Instant Warp" 15 times, each stock-up): an
+        -- item the vendor would not sell is left out of the stock-up for a day
+        local bf = N.used and tonumber(N.used['@buyfail:' .. tostring(s.id)])
+        if want > 0 and have < want and not N.pot_skip(s.id) and not (bf and os.time() - bf < 86400) then out[#out + 1] = {id = s.id, want = want} end   -- v9.62
     end
     return out
 end
@@ -10017,6 +10023,10 @@ function aa_target_hold(t)
         for _, q in ipairs(w) do len = len + math.sqrt((q.x - px) ^ 2 + (q.y - py) ^ 2); px, py = q.x, q.y end
         len = len + math.sqrt((t.x - px) ^ 2 + (t.y - py) ^ 2)
     end
+    -- v10.25 (Shadowhammer 01-01 17:09:41-17:10:28, Tunga roaming 15-29y off in the open: held as "behind walls"
+    -- for 2-3-leg mesh ways, cursor put on and taken off ("/targetoff") every 1.5 s for 47 s -- 4835 /targetoff
+    -- today): behind walls only when the way on foot is a real detour (over 1.3x the straight line + 5y)
+    if hold and len <= d * 1.3 + 5 then hold = false end
     N.TH[t.id] = {t = os.clock(), x = t.x, y = t.y, hold = hold, len = len, d = d}
     if hold and not (c and c.hold) then
         N.rs_note(F, string.format('%s (%.0fy) is behind walls -- walking the mesh way to it first (%d legs), then AA targets and pulls.',
@@ -13482,6 +13492,18 @@ function N.aby_prep(PF, st)
         end
     end
     local vmin = (tonumber(opt('aby_vis_min')) or 15) * 60   -- v8.88: was 10 min
+    -- v10.25 (Mythrandiir 01-01 17:09: restarted after an update with 37 min of visitant and 0 stones, "a loop
+    -- takes about 45 -- out for more": warped out, stocked, Joachim, back in -- while Kur, the NM it camps, was
+    -- due at 17:12): the NM of this step is in this zone and back within 10 min, with time for it (that + the
+    -- 15 min floor): it is fought first, the visitant time looked at again after it
+    if left and boundary and left < need and left >= vmin and st.zone == zone_id() then
+        local kl = N.pf_kill_left and N.pf_kill_left(st)
+        if kl and kl <= 600 and left >= vmin + kl + 300 then
+            N.pf_say(PF, string.format('visitant status: %d min left -- %s is back in about %d min: staying for it, the time looked at again after.',
+                math.floor(left / 60), N.pops_pretty and N.pops_pretty(st.mob) or tostring(st.mob), math.max(1, math.floor(kl / 60 + 0.5))))
+            boundary = false
+        end
+    end
     if left and ((boundary and left < need) or left < vmin) then
         N.pf_say(PF, string.format('visitant status: %d min left, a loop takes about %d -- %s.', math.floor(left / 60), math.floor(need / 60),
             N.trav_held() > 0 and 'topping it up' or 'no traverser stones: out for more, then back in'))
@@ -15877,7 +15899,11 @@ function N.fb_walk_npc(z)
     -- get elvorseal, and then warped to DI location, and then called the rest of the trusts.. pretty
     -- weird"): the Domain Invasion Trusts are called first, all of them, standing still; then the NPC
     if aa_di_set then pcall(aa_di_set, true) end
-    if N.trust_gate then pcall(N.trust_gate, N.FB.ctx) end
+    -- v10.25 (Scracheebrat's DI farm 01-01, every dragon: 5 Trusts called at Affi / Dremi / Shiftrix, then
+    -- "0/5 trusts" at the fight spot after the Elvorseal's teleport -- all called again, Apururu / Qultada /
+    -- Lilisette on cooldown, Kupipi in their place, 35-45 s of casting at the spot): no Trusts at the NPC --
+    -- they're called once, all of them, standing still at the spot (nav.di_trusts_at_npc = true: as before)
+    if opt('di_trusts_at_npc') == true and N.trust_gate then pcall(N.trust_gate, N.FB.ctx) end
     -- v9.75 (Mark, 12-31 14:02: "review stability and low memory usage ... some people ... have older
     -- laptops"): the walk to Affi / Dremi / Shiftrix froze the game 0.3-0.5 s once per dragon on Mark's PC
     -- ("FREEZE 0.42s in a task (nav.lua:16261 -> nav.lua:15250)", 16 times on 12-31): best_for() and

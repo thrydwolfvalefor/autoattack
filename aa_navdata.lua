@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.24 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1232 + 0), aa_navdata.lua (1232 + 0), nav_learned.lua (908), other PCs (10), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.25 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1232 + 0), aa_navdata.lua (1232 + 0), nav_learned.lua (909), other PCs (11), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.24",
+version = "10.25",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -303,7 +303,7 @@ learned = {
     ["mhwalkout:257"] = {menu = 0, opt = 0, unk = 0, x = -0.8, y = -5.9, px = -0.4, py = -4.1},
     ["mhwalkout:280"] = {menu = 0, opt = 0, unk = 0, x = -3.0, y = -2.9, px = -1.5, py = -1.2},
     ["nmkill:200:Hovering Hotpot"] = 1798481366,
-    ["nmkill:215:Tunga"] = 1798842581,
+    ["nmkill:215:Tunga"] = 1798848672,
     ["nmkill:216:Heqet"] = 1798742708,
     ["nmkill:253:Kur"] = 1798822866,
     ["nmkill:254:Assailer Chariot"] = 1798536335,
@@ -311,7 +311,7 @@ learned = {
     ["nmkill:45:Minhocao"] = 1798699674,
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
-    ["nmpos:215:Tunga"] = "518,-103,21;524,-167,20;519,-103,21;519,-145,21;518,-144,21;516,-70,20;519,-148,20;516,-100,20",
+    ["nmpos:215:Tunga"] = "524,-167,20;519,-103,21;519,-145,21;518,-144,21;516,-70,20;519,-148,20;516,-100,20;518,-94,20",
     ["nmpos:216:Heqet"] = "252,362,-16;264,356,-16;253,415,-16;298,364,-16",
     ["nmpos:253:Kur"] = "259,466,-101;260,469,-100;216,499,-106;212,488,-107;225,425,-107;227,438,-103;261,516,-104;231,472,-102",
     ["nmpos:254:Assailer Chariot"] = "586,349,13",
@@ -822,7 +822,7 @@ learned = {
     ["rpwk:Assailer Chariot"] = "Earth Crusher",
     ["rpwk:Blazing Eruca"] = "Seraph Strike",
     ["rpwk:Cep-Kamuy"] = "Seraph Strike",
-    ["rpwk:Granite Borer"] = "Earth Crusher",
+    ["rpwk:Granite Borer"] = "Seraph Strike",
     ["rpwk:Heqet"] = "Seraph Blade",
     ["rpwk:Ironclad Sunderer"] = "Seraph Blade",
     ["rpwk:Kur"] = "Red Lotus Blade",
@@ -930,6 +930,7 @@ learned = {
     ["wedge:216:293,369"] = 1,
     ["wedge:244:-34,23"] = 3,
     ["wedge:253:205,487"] = 1,
+    ["wedge:253:211,448"] = 1,
     ["wedge:253:211,473"] = 1,
     ["wedge:253:226,482"] = 1,
     ["wedge:253:238,442"] = 1,
@@ -1032,6 +1033,7 @@ learned = {
     ["wl:215:-145,-180:520,-125"] = "1489",
     ["wl:215:-245,285:-145,-175"] = "-1",
     ["wl:215:-280,0:-145,-175"] = "1335",
+    ["wl:215:-280,0:440,-195"] = "2512",
     ["wl:215:-485,-5:-145,-175"] = "1106",
     ["wl:215:0,150:-145,-175"] = "-1",
     ["wl:215:0,150:180,-265"] = "-1",

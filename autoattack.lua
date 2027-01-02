@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.24'
+_addon.version  = '10.25'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19406,6 +19406,17 @@ v10.24 - One-way spots on the way (Mark, 01-01 16:51-16:56, walking round a litt
         one way, 1.2y+ down (z grows going down -- that cliff showed it), is a one-way spot (that cliff: 10 times down, never up -- the way up went
         round its east end). A mesh way that climbs one the wrong way gives way to the walked trail way (up to 3x
         as long + 30y). aa nav trails counts them.
+v10.25 - From the three farms' logs (Mark, 01-01 17:15: "review the farm that shadow is going and the DI the scrache is
+        doing, and the farm that myth is doing, and see if there are any learnings"):
+        * aa farm: a mob is "behind walls" (not targeted till the mesh way is walked) only when the way on foot is a
+          real detour (1.3x the straight line + 5y) -- Tunga roaming in the open was put on the cursor and taken
+          off every 1.5 s for 47 s (4835 /targetoff today)
+        * Abyssea: the NM of this step back within 10 min, in this zone: no trip out for stones / pots first
+          (Myth left Abyssea - Uleguerand 3 min before Kur was due, after a restart with 37 min left)
+        * DI: the Trusts are called at the fight spot, after the Elvorseal -- called at the NPC they were all gone
+          after the teleport (every dragon), then called again with three on cooldown (nav.di_trusts_at_npc = true:
+          as before)
+        * stock-up: an item the vendor would not sell (Instant Warp, 15 times today) is left out for a day
 ]]
 
 
