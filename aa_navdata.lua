@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.28 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1249 + 0), aa_navdata.lua (1286 + 0), nav_learned.lua (950), other PCs (10), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.29 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1286 + 0), aa_navdata.lua (1286 + 0), nav_learned.lua (955), other PCs (26), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.28",
+version = "10.29",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -83,6 +83,7 @@ learned = {
     ["aggro:289:Eschan Yovra"] = "2026-12-31",
     ["aggro:289:Naga Raja"] = "2026-12-31",
     ["aggro:291:Quetzalcoatl"] = "2026-12-31",
+    ["aggro:298:Agon Archer"] = "2027-01-01",
     ["aggro:298:Agon Chirurgeon"] = "2027-01-01",
     ["aggro:298:Agon Halo"] = "2027-01-01",
     ["aggro:298:Nostos Sabotender"] = "2027-01-01",
@@ -268,6 +269,7 @@ learned = {
     ["link:133:Diaphanous Device:-842,-20"] = "817|-841.8,-19.9,-178.0|-576.0,-20.0,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0",
     ["link:133:Diaphanous Device:-844,-20"] = "817|-844.3,-20.0,-178.0|-576.0,-20.0,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0",
     ["link:133:Diaphanous Device:-845,-20"] = "817|-844.6,-19.6,-178.0|-576.0,-20.0,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0",
+    ["link:189:Diaphanous Device:-846,-20"] = "817|-845.5,-20.4,-178.0|-577.1,-15.8,-150.0|1000,100,0,1;c:-576.000,-20.000,-150.000,5,0;1000,101,0,1;1000,101,0,0",
     ["link:190:???:-81,-97"] = "548|-80.9,-96.9,-1.0|-81.5,-127.9,7.3|10,100,0,1;c:-81.500,-127.920,7.297,100,71;10,100,0,0",
     ["link:216:Veridical Conflux #01:641,280"] = "724|640.5,279.8,-16.0|-40.9,439.3,-24.1|2132,1,5,1;c:-40.898,439.290,-24.068,327682,193",
     ["link:216:Veridical Conflux #01:642,281"] = "724|641.9,280.7,-16.1|-40.9,439.3,-24.1|2132,1,5,1;c:-40.898,439.290,-24.068,327682,193",
@@ -275,6 +277,7 @@ learned = {
     ["link:216:Veridical Conflux #05:-42,443"] = "728|-42.3,443.2,-24.1|634.0,286.0,-16.5|2136,1,1,1;c:634.000,286.000,-16.500,65538,159",
     ["link:247:Home Point #1:-29,-78"] = "27|-29.3,-77.6,0.0|-21.0,111.0,8.1|8700,8,0,1;8700,2,105,1;c:-21.000,111.000,8.130,6881283,63;8700,3,0,0",
     ["link:291:Ethereal Ingress #7:642,-911"] = "833|641.9,-911.1,-374.3|-368.7,212.4,-113.4|9100,1,30,1;c:-368.720,212.450,-113.300,1966084,63;9100,4,0,0",
+    ["link:298:Translocator #1:159,159"] = "562|159.3,159.0,60.0|-420.0,-218.0,20.0|c:-420.000,-218.000,19.500,3,191;1020,3,0,0",
     ["link:298:Veridical Conflux #11:-521,699"] = "575|-521.1,699.2,18.0|-314.0,580.0,0.0|c:-314.000,580.000,0.000,11,0;1010,11,0,0",
     ["link:298:Veridical Conflux #11:-523,699"] = "575|-523.4,698.7,18.0|-314.0,580.0,0.0|c:-314.000,580.000,0.000,11,0",
     ["link:298:Veridical Conflux #11:-523,700"] = "575|-522.8,699.7,18.0|-314.0,580.0,0.0|c:-314.000,580.000,0.000,11,0",
@@ -385,12 +388,13 @@ learned = {
     ["npc:246:Joachim:104"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 244, ty = 8},
     ["npc:246:Joachim:106"] = {menu = 328, opt = 0, unk = 0, x = -53, y = -10, tx = -73, ty = 600},
     ["npc:246:Joachim:107"] = {menu = 328, opt = 6, unk = 0, x = -53, y = -10, tx = 340, ty = -675},
-    ["npc:247:Veridical Conflux:298"] = {menu = 175, opt = 0, unk = 16384, x = 1, y = 120, tx = 140, ty = 138},
+    ["npc:247:Veridical Conflux:298"] = {menu = 172, opt = 1, unk = 0, x = 1, y = 120, tx = 153, ty = 146, seq = "172,1,0,1;172,1,0,0"},
     ["npc:252:Zurim:230"] = {menu = 9512, opt = 0, unk = 0, x = 20, y = 23, tx = 141, ty = 123, seq = "9512,1813,0,1;9512,0,0,0"},
     ["npc:256:Dangueubert:280"] = {menu = 546, opt = 1, unk = 0},
     ["npc:257:Cunegonde:280"] = {menu = 575, opt = 1, unk = 0, x = -56, y = -130, tx = -3, ty = -5},
     ["npc:257:Glowing Hearth:283"] = {menu = 584, opt = 1, unk = 0, x = -46, y = 54, tx = -43, ty = 38},
     ["npc:267:Diaphanous Transposer:133"] = {menu = 68, opt = 1, unk = 0, x = -250, y = 360, tx = -937, ty = -20, seq = "68,1,0,1;68,1,0,0"},
+    ["npc:267:Diaphanous Transposer:189"] = {menu = 71, opt = 0, unk = 16384, x = -250, y = 360, tx = -937, ty = -20},
     ["npc:274:Deathborne Gate:275"] = {menu = 5516, opt = 8, unk = 0, x = -112, y = -61, tx = 258, ty = -660, seq = "5516,862,0,1;5516,4958,0,1;5516,4958,0,1;5516,4958,0,1;5516,4958,0,1;5516,8,0,0"},
     ["npc:276:Vertical Transit Device:277"] = {menu = 82, opt = 4, unk = 0, x = 747, y = 20, tx = 73, ty = 20, seq = "82,1,0,1;82,1,0,1;82,4,0,0"},
     ["npc:280:Green Thumb Moogle:257"] = {menu = 1016, opt = 255, unk = 4092, x = 0, y = 0, tx = -56, ty = -136, mh = true},
@@ -424,6 +428,7 @@ learned = {
     ["open:133:Gate #D2"] = "-",
     ["open:133:Locked Gate #B"] = "-",
     ["open:133:Locked Gate #D"] = "-",
+    ["open:189:Locked Gate #D"] = "-",
     ["open:216:Dilapidated Gate"] = "257,0,0,1",
     ["open:238:Door:Culinarians' Guild"] = "-",
     ["open:238:Door:Ensasa's Catalysts"] = "-",

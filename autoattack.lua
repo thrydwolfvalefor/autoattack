@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.28'
+_addon.version  = '10.29'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -5282,6 +5282,9 @@ function gsc_tp_track()
     local party = windower.ffxi.get_party()
     if not party then return end
     local now = os.clock()
+    if not GSC.timing_loaded and gsc_timing_load then pcall(gsc_timing_load) end   -- v10.29
+    if GSC.timing_loaded and now - (GSC.timing_saved or now) > 600 then pcall(gsc_timing_save) end
+    if GSC.timing_loaded and not GSC.timing_saved then GSC.timing_saved = now end
     for k = 0, 5 do
         local m = party['p' .. k]
         if type(m) == 'table' and m.name and (tonumber(m.tp) or 0) >= 1000 then GSC_TPS[m.name] = {tp = m.tp, t = now} end
@@ -6801,6 +6804,78 @@ end
 -- when they continue their own chain (land to land), and trusts that over
 -- the TP projection.
 GSC_SELFINT_N, GSC_SELFINT_MIN = 30, 6
+-- v10.29 (Mark, 01-01 23:53: "It seems that I saw shadow break the GSC that myth was doing"): 23:53:36-39 "Mythrandiir
+-- may be continuing their own Fragmentation -- holding 2.4s (self-continue guard #2)" -> Shadow's Upheaval -> "GSC-
+-- STOMP: Shadowhammer Upheaval landed 0.4s after Distortion (step 3)" -- Myth's own Tachi: Fudo, 7.3 s after his
+-- Tachi: Shoha. The guard holds to the end of the window (v6.04) only with his self-continue timing learned
+-- (6 samples), and what GSC learns about each teammate (self-continue timing, how late their WS lands, how often
+-- they come, their TP gain) lived only till the next reload -- Shadow reloaded about 20 times today, and the
+-- guard fell back to its short hold each time. Now it is kept per character (data/gsc_timing_<name>.lua: on
+-- unload, on a zone change, every 10 min) and read back on load
+function gsc_timing_file()
+    local p = windower.ffxi.get_player()
+    return p and p.name and (windower.addon_path .. 'data/gsc_timing_' .. p.name .. '.lua') or nil
+end
+function gsc_timing_load()
+    if GSC.timing_loaded then return end
+    local f = gsc_timing_file()
+    if not f then return end
+    GSC.timing_loaded = true
+    local ch = loadfile(f)
+    if not ch then return end
+    local ok, t = pcall(ch)
+    if not (ok and type(t) == 'table') then return end
+    local function nums(v) if type(v) ~= 'table' then return nil end local o = {} for _, x in ipairs(v) do if type(x) == 'number' then o[#o + 1] = x end end return o end
+    for k, v in pairs(t.lag or {}) do if type(k) == 'string' and not GSC.lag[k] then GSC.lag[k] = nums(v) end end
+    GSC.selfint = GSC.selfint or {}
+    for k, v in pairs(t.selfint or {}) do if type(k) == 'string' and not GSC.selfint[k] then GSC.selfint[k] = nums(v) end end
+    for k, v in pairs(t.rel or {}) do
+        if type(k) == 'string' and type(v) == 'table' and not GSC.rel[k] then GSC.rel[k] = {a = tonumber(v.a) or 0, c = tonumber(v.c) or 0, n = tonumber(v.n) or 0} end
+    end
+    for k, v in pairs(t.tpr or {}) do
+        if type(k) == 'string' and type(v) == 'table' and not GSC_TPR[k] and (tonumber(v.rate) or tonumber(v.eff)) then
+            GSC_TPR[k] = {tp = 0, t = os.clock(), rate = tonumber(v.rate), eff = tonumber(v.eff)}
+        end
+    end
+    debug_msg('GSC: teammates\' timing read back (self-continue, lag, TP gain) from ' .. f)
+end
+function gsc_timing_save()
+    if not GSC.timing_loaded then return end
+    local f = gsc_timing_file()
+    if not f then return end
+    local out = {'-- AutoAttack: what GSC learned about each teammate\'s timing (v10.29) -- data only', 'return {'}
+    local function list(name, T)
+        out[#out + 1] = '  ' .. name .. ' = {'
+        for k, l in pairs(T or {}) do
+            if type(k) == 'string' and type(l) == 'table' and #l > 0 then
+                local v = {}
+                for i = 1, #l do v[i] = string.format('%.2f', tonumber(l[i]) or 0) end
+                out[#out + 1] = string.format('    [%q] = {%s},', k, table.concat(v, ','))
+            end
+        end
+        out[#out + 1] = '  },'
+    end
+    list('lag', GSC.lag)
+    list('selfint', GSC.selfint)
+    out[#out + 1] = '  rel = {'
+    for k, r in pairs(GSC.rel or {}) do
+        if type(k) == 'string' and type(r) == 'table' then out[#out + 1] = string.format('    [%q] = {a = %.3f, c = %.3f, n = %d},', k, r.a or 0, r.c or 0, r.n or 0) end
+    end
+    out[#out + 1] = '  },'
+    out[#out + 1] = '  tpr = {'
+    for k, r in pairs(GSC_TPR or {}) do
+        if type(k) == 'string' and type(r) == 'table' and (r.rate or r.eff) then
+            out[#out + 1] = string.format('    [%q] = {rate = %s, eff = %s},', k, r.rate and string.format('%.2f', r.rate) or 'nil', r.eff and string.format('%.2f', r.eff) or 'nil')
+        end
+    end
+    out[#out + 1] = '  },'
+    out[#out + 1] = '}'
+    local fh = io.open(f, 'w')
+    if fh then fh:write(table.concat(out, '\n') .. '\n'); fh:close() end
+    GSC.timing_saved = os.clock()
+end
+windower.register_event('unload', function() pcall(gsc_timing_save) end)
+windower.register_event('zone change', function() pcall(gsc_timing_save) end)
 function gsc_selfint_note(name, since)
     if not name or not since or since < 2 or since > 12 then return end
     GSC.selfint = GSC.selfint or {}
@@ -19436,6 +19511,12 @@ v10.28 - The ??? wait ends on time (Shadowhammer 01-01: "waiting to try the ??? 
         went on till Mark's farm stop at 21:22, and "(about 21:24)" till 22:03 -- the visitant ran out meanwhile and
         Abyssea sent him to Buburimu): the wait is for a clock time fixed when it starts (10 min at most), ends on a
         zone change, and a line a minute in the log says how long is left.
+v10.29 - GSC remembers teammates across reloads (Mark, 01-01 23:53: "It seems that I saw shadow break the GSC that myth
+        was doing"): 23:53:39 Shadow's Upheaval landed 0.4s after Myth's own Tachi: Fudo (Distortion, step 3) after
+        a 2.4s self-continue hold. The hold runs to the end of the window once Myth's self-continue timing is
+        learned -- but all GSC learns about teammates (self-continue timing, WS lag, how often they come, TP gain)
+        was lost at every reload (about 20 today). Kept now in data/gsc_timing_<name>.lua (unload, zone change,
+        every 10 min) and read back on load.
 ]]
 
 
