@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.30'
+_addon.version  = '10.31'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -19521,6 +19521,8 @@ v10.30 - WAR/DNC heals itself (Mark, 01-02 00:17, Ghatjot in Sortie: "see if the
         gear, our trusts"): Apururu fell at 00:14:39, Monberaux at 00:15:07, and Scracheebrat / Shadowhammer /
         Mythrandiir within 4 s at 00:15:21-25 to 130-330 damage hits -- Shadow never used a Curing Waltz. The WAR
         job_config (the shipped defaults) has Curing Waltz III / II on yourself under 45% HP, first in the list.
+v10.31 - Stock-up counts what you carry (Mark, 01-02 00:32: "its trying to buy instant warp even though its in my case"):
+        the satchel, sack and case count; the stock-up moves such items into the inventory instead of buying them.
 ]]
 
 

@@ -5242,7 +5242,10 @@ function N.stock_short()
     local out = {}
     for _, s in ipairs(N.STOCK) do
         local want = N.keep_n(s.id, tonumber(opt(s.key)) or s.def)
+        -- v10.31 (Mark, 01-02 00:32: "its trying to buy instant warp even though its in my case"): what you carry
+        -- counts -- satchel, sack, case too (the stock-up moves it into the inventory instead of buying)
         local have = EV.inv_count(s.id)
+        if have < want and N.pf_where then local ok, w = pcall(N.pf_where, s.id); if ok and w and (w.carried or 0) > have then have = w.carried end end
         -- v10.25 (Shadowhammer 01-01: "Curio Vendor Moogle did not sell Instant Warp" 15 times, each stock-up): an
         -- item the vendor would not sell is left out of the stock-up for a day
         local bf = N.used and tonumber(N.used['@buyfail:' .. tostring(s.id)])
@@ -5291,6 +5294,27 @@ function N.go_to_npc(ctx, npc)
     return false
 end
 function N.stock_up(ctx, reply, short, what)
+    -- v10.31: what is in the satchel / sack / case goes into the inventory first (no buying what you carry)
+    do
+        local moved = {}
+        for _, s in ipairs(N.STOCK or {}) do
+            local want = N.keep_n(s.id, tonumber(opt(s.key)) or s.def)
+            local inv = EV.inv_count(s.id)
+            if want > 0 and inv < want and not N.pot_skip(s.id) then
+                local w = N.pf_where(s.id)
+                if (w.carried or 0) > inv then
+                    N.pf_fetch(s.id, math.min(want, w.carried))
+                    if EV.inv_count(s.id) > inv then moved[#moved + 1] = string.format('%d %s', EV.inv_count(s.id) - inv, item_name(s.id)) end
+                end
+            end
+        end
+        if #moved > 0 then reply(string.format('%s: out of your satchel / sack / case into the inventory: %s.', my_name(), table.concat(moved, ', '))) end
+        if short then   -- worked out again with them in the inventory
+            local s2 = {}
+            for _, x in ipairs(N.stock_short()) do if EV.inv_count(x.id) < x.want then s2[#s2 + 1] = x end end
+            short = s2
+        end
+    end
     short = short or N.stock_short()
     local t_go = os.clock()   -- v9.32: aa stop ends it
     local function off() return N.WALK_ABORT ~= nil and N.WALK_ABORT >= t_go end
