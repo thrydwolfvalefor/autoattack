@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.33'
+_addon.version  = '10.34'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -11758,7 +11758,23 @@ function main_logic_loop(my_gen)
 					if target and target.id and is_mob_name_blacklisted(target.name, target.id) then
 						debug_msg('Cursor on blacklisted mob ' .. (target.name or '?') .. ' (ID ' .. target.id .. '). /targetoff.')
 					end
-					if target then cmd('input /targetoff') end   -- v6.96: nothing on the cursor = nothing to clear (was every 1.5 s)
+					-- v10.34 (Mark, 01-02 10:09, "any new findings"): Shadow sent /targetoff 600-1000 times an hour today,
+					-- every 1.5 s while walking, with not one line in the log -- the cursor kept landing on something
+					-- that is not a mob to pull. The same thing is cleared once per 10 s now, and said (once a minute)
+					if target then
+						local _tn = os.clock()
+						AA_TOFF = AA_TOFF or {id = 0, t = -99, said = -99}
+						if target.id ~= AA_TOFF.id or _tn - AA_TOFF.t >= 10 then
+							AA_TOFF.id, AA_TOFF.t = target.id, _tn
+							if _tn - AA_TOFF.said >= 60 then
+								AA_TOFF.said = _tn
+								debug_msg(string.format('TARGETOFF: cursor on %s (id %s, type %s, %s%%, %.1fy) -- not a mob to pull here, cleared (once per 10 s).',
+									tostring(target.name), tostring(target.id), tostring(target.spawn_type), tostring(target.hpp),
+									math.sqrt(tonumber(target.distance) or 0)))
+							end
+							cmd('input /targetoff')
+						end
+					end
 				end	
 				
 				-- target = windower.ffxi.get_mob_by_target('t')
@@ -19543,6 +19559,13 @@ v10.33 - Lighter on old laptops (Mark, 01-02 09:18: "see if that could cause any
         shared (one flush was still every 0.5 s); the GSC learning file (about 180 KB) is written every 10 min (was 2)
         and never mid-fight; nav_learned.lua (50 KB) is written at most once a minute (it was written on every learned
         stall / door / warp spot).
+v10.34 - From today's logs (Mark, 01-02 10:09: "going through all the log files and the learnings and the trails ... Are
+        there any new findings that we need to build into AA?"):
+        * the bag scan (every bag, 1000+ entries) that the pop farm did every 2 s to see whether the item had come
+          (and at every step) is kept 10 s and made again as soon as an item comes or goes -- on Myth's laptop it
+          was 150-180 ms a time: 854 of his 1765 frame stalls (v10.28, 02:00-09:26)
+        * a cursor on something that is not a mob to pull is cleared once per 10 s, and said once a minute --
+          Shadow sent /targetoff 600-1000 times an hour, every 1.5 s while walking, with nothing in the log
 ]]
 
 

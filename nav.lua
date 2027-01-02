@@ -10280,9 +10280,20 @@ function N.pops_pretty(key)
 end
 function N.pops_norm(s) return (tostring(s or ''):lower():gsub('[^%w]', '')) end
 -- what you have: item id -> {total, where = 'inventory 1, safe 2'}; key items set
+-- v10.34: every bag at once (windower.ffxi.get_items(): 1000+ item tables) -- kept 10 s, made again when an item
+-- comes or goes (add / remove item) or is moved (N.items_dirty())
+N.ITEMS_C = N.ITEMS_C or {t = -99}
+function N.items_dirty() N.ITEMS_C.v = nil end
+function N.items_all()
+    local C, now = N.ITEMS_C, os.clock()
+    if not C.v or now - C.t > 10 then C.v, C.t = windower.ffxi.get_items() or {}, now end
+    return C.v
+end
+windower.register_event('add item', function() N.items_dirty() end)
+windower.register_event('remove item', function() N.items_dirty() end)
 function N.pops_have()
     local items, kis = {}, {}
-    for bag, b in pairs(windower.ffxi.get_items() or {}) do
+    for bag, b in pairs(N.items_all()) do
         if type(b) == 'table' and bag ~= 'temporary' and bag ~= 'treasure' then
             for i = 1, (tonumber(b.max) or 80) do
                 local x = b[i]
@@ -11341,7 +11352,7 @@ N.PF_MH = {safe = true, storage = true, locker = true, safe2 = true}
 -- where an item is: {total, carried (not Mog House bags), mh = {bag = n}, stacks = {{bag, bid, slot, count}}}
 function N.pf_where(id)
     local r = {n = 0, carried = 0, mh = {}, stacks = {}}
-    for bag, b in pairs(windower.ffxi.get_items() or {}) do
+    for bag, b in pairs(N.items_all()) do   -- v10.34
         if type(b) == 'table' and N.PF_BAG[bag] then
             for i = 1, (tonumber(b.max) or 80) do
                 local x = b[i]
@@ -11377,6 +11388,7 @@ function N.pf_fetch(id, n)
             windower.ffxi.get_item(s.bid, s.slot, take)
             inv = inv + take
             coroutine.sleep(1.2)
+            N.items_dirty()   -- v10.34
         end
     end
     w = N.pf_where(id)
