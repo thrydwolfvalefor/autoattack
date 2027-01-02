@@ -1,5 +1,5 @@
--- AutoAttack group skillchain knowledge (master) v10.32 -- built by make_release.py
--- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +805 new
+-- AutoAttack group skillchain knowledge (master) v10.33 -- built by make_release.py
+-- from: aa_knowledge.lua, aa_learned_Mythrandiir.lua +0 new, aa_learned_Shadowhammer.lua +36 new
 -- [kind][player][weapon skill] = {n = samples, a = average (thousands), t = last update}
 -- ws = WS damage; sc = skillchain damage when this WS closes it, as Light-equivalent
 -- (Light 1.0, level 2 0.55, level 1 0.25, Light on Light 1.4); mb = magic bursts
@@ -9,7 +9,7 @@
 -- Shipped by every release; aa update replaces it. Your own learning is in
 -- data/aa_learned_<Character>.lua and is never replaced.
 return {
-version = "10.32",
+version = "10.33",
 ws = {
   ["Mythrandiir"] = {
     ["Double Thrust"] = {n = 74, a = 2.580, t = 0},
@@ -59,7 +59,7 @@ ws = {
     ["Fell Cleave"] = {n = 150, a = 10.070, t = 0},
     ["Flat Blade"] = {n = 3, a = 1.747, t = 1796255383},
     ["Freezebite"] = {n = 277, a = 1.045, t = 1798902801},
-    ["Full Break"] = {n = 639160, a = 5.205, t = 1798906016},
+    ["Full Break"] = {n = 639177, a = 5.186, t = 1798906743},
     ["Full Swing"] = {n = 2, a = 4.929, t = 1798541253},
     ["Gust Slash"] = {n = 3, a = 1.623, t = 1796093428},
     ["King's Justice"] = {n = 1, a = 5.491, t = 1797408586},
@@ -75,7 +75,7 @@ ws = {
     ["Steel Cyclone"] = {n = 7, a = 15.561, t = 1797407060},
     ["Sunburst"] = {n = 227, a = 0.869, t = 1798905577},
     ["Ukko's Fury"] = {n = 1216117, a = 13.077, t = 1798874090},
-    ["Upheaval"] = {n = 1065786, a = 19.138, t = 1798904595},
+    ["Upheaval"] = {n = 1065787, a = 19.171, t = 1798906488},
     ["Viper Bite"] = {n = 8, a = 4.811, t = 1796238832},
     ["Vorpal Blade"] = {n = 6, a = 7.685, t = 1798577624},
     ["Wasp Sting"] = {n = 5, a = 3.141, t = 1796235645},
@@ -885,7 +885,7 @@ wsm = {
     ["Full Break@Locus Dire Bat"] = {n = 580730, a = 3.110, t = 0},
     ["Full Break@Locus Hati"] = {n = 1, a = 4.569, t = 1798715266},
     ["Full Break@Minhocao"] = {n = 44, a = 7.609, t = 1798699669},
-    ["Full Break@Murrain Chigoe"] = {n = 196, a = 5.129, t = 1798904241},
+    ["Full Break@Murrain Chigoe"] = {n = 212, a = 5.125, t = 1798906646},
     ["Full Break@Muscaliet"] = {n = 11, a = 7.406, t = 1798698398},
     ["Full Break@Naga Raja"] = {n = 12, a = 7.921, t = 1798779202},
     ["Full Break@Naga Raja's Lamia"] = {n = 37, a = 7.216, t = 1798784713},
@@ -915,7 +915,7 @@ wsm = {
     ["Full Break@Spurned Hexer"] = {n = 255, a = 2.730, t = 0},
     ["Full Break@Teekesselchen"] = {n = 1, a = 4.285, t = 1798536796},
     ["Full Break@Tefenet"] = {n = 37, a = 7.172, t = 1798698098},
-    ["Full Break@Tunga"] = {n = 14, a = 7.635, t = 1798899334},
+    ["Full Break@Tunga"] = {n = 15, a = 7.599, t = 1798906629},
     ["Full Break@Vermes Carnium"] = {n = 18, a = 6.657, t = 1798692556},
     ["Full Break@Yaanei"] = {n = 1, a = 4.576, t = 1798535593},
     ["Full Swing@Hieracosphinx"] = {n = 1, a = 2.347, t = 1798541253},
@@ -1144,7 +1144,7 @@ wsm = {
     ["Upheaval@Locus Dire Bat"] = {n = 972902, a = 18.400, t = 0},
     ["Upheaval@Locus Hati"] = {n = 3, a = 14.868, t = 1798715313},
     ["Upheaval@Minhocao"] = {n = 13, a = 22.270, t = 1798669403},
-    ["Upheaval@Murrain Chigoe"] = {n = 24, a = 19.333, t = 1798893437},
+    ["Upheaval@Murrain Chigoe"] = {n = 25, a = 19.364, t = 1798906488},
     ["Upheaval@Muscaliet"] = {n = 5, a = 17.225, t = 1798667739},
     ["Upheaval@Naga Raja"] = {n = 131, a = 40.766, t = 1798784913},
     ["Upheaval@Naga Raja's Lamia"] = {n = 13, a = 26.375, t = 1798784755},
@@ -2040,7 +2040,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Fell Cleave", 28},
   {"Shadowhammer", "ws", "Shadowhammer", "Flat Blade", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "Freezebite", 101},
-  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 5380},
+  {"Shadowhammer", "ws", "Shadowhammer", "Full Break", 5397},
   {"Shadowhammer", "ws", "Shadowhammer", "Full Swing", 2},
   {"Shadowhammer", "ws", "Shadowhammer", "Gust Slash", 3},
   {"Shadowhammer", "ws", "Shadowhammer", "King's Justice", 1},
@@ -2056,7 +2056,7 @@ used = {
   {"Shadowhammer", "ws", "Shadowhammer", "Steel Cyclone", 7},
   {"Shadowhammer", "ws", "Shadowhammer", "Sunburst", 219},
   {"Shadowhammer", "ws", "Shadowhammer", "Ukko's Fury", 7897},
-  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 8025},
+  {"Shadowhammer", "ws", "Shadowhammer", "Upheaval", 8026},
   {"Shadowhammer", "ws", "Shadowhammer", "Viper Bite", 8},
   {"Shadowhammer", "ws", "Shadowhammer", "Vorpal Blade", 6},
   {"Shadowhammer", "ws", "Shadowhammer", "Wasp Sting", 5},
@@ -2430,7 +2430,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Locus Dire Bat", 3786},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Locus Hati", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Minhocao", 44},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Murrain Chigoe", 196},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Murrain Chigoe", 212},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Muscaliet", 11},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Naga Raja", 8},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Naga Raja's Lamia", 28},
@@ -2459,7 +2459,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Spurned Hexer", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Teekesselchen", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tefenet", 37},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tunga", 14},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Tunga", 15},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Vermes Carnium", 18},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Break@Yaanei", 1},
   {"Shadowhammer", "wsm", "Shadowhammer", "Full Swing@Hieracosphinx", 1},
@@ -2682,7 +2682,7 @@ used = {
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Locus Dire Bat", 6762},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Locus Hati", 3},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Minhocao", 13},
-  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Murrain Chigoe", 24},
+  {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Murrain Chigoe", 25},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Muscaliet", 5},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Naga Raja", 108},
   {"Shadowhammer", "wsm", "Shadowhammer", "Upheaval@Naga Raja's Lamia", 12},

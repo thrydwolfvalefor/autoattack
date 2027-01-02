@@ -152,7 +152,7 @@ function AA_MAIN()   -- v4.65: the whole addon (closed at the bottom of this fil
 
 _addon.name     = 'AutoAttack'
 _addon.author   = 'Mark Williams'
-_addon.version  = '10.32'
+_addon.version  = '10.33'
 _addon.commands = {'autoattack', 'aa'}
 
 -- v9.36 (Mark, 12-30 18:17: "sometimes it takes like 20 seconds for it to come up with a plan and
@@ -968,6 +968,13 @@ do
     -- kept for good (log_keep_days 0) -- Bridge sends the new part with the hourly #aa-learnings zip.
     -- dev.share_log = false: the old way (what debug_level / debug_log_file say)
     AA_SHARE_LOG = dv.share_log ~= false
+    -- v10.33 (Mark, 01-02 09:18: "see if that could cause any repeated hitching for older laptops with older hard
+    -- drives ... Vayne doesn't have Bridge on his laptop"): the shared log is only for Bridge to send -- with no
+    -- Bridge on the PC it is off (debug level, log file and chat as aa_config.lua says); dev.share_log = true keeps it on
+    if AA_SHARE_LOG and dv.share_log == nil then
+        local bf = io.open(windower.addon_path .. '../Bridge/Bridge.lua', 'r')
+        if bf then bf:close() else AA_SHARE_LOG = false end
+    end
     if AA_SHARE_LOG then
         if (tonumber(debug_level) or 1) < 2 then debug_level = 2 end
         DEBUG_LOG_FILE = true
@@ -8717,7 +8724,10 @@ function gsc_k_add(kind, who, key, x)
     gsc_k_view(kind, who, key)
     if kind == 'wsm' or kind == 'scm' then GSC_RMOB = {} end
     GSC_KS.dirty = true
-    if os.clock() - GSC_KS.saved > gsc_num('learn_save_secs') then gsc_k_save() end
+    -- v10.33: the GSC learning file (180 KB on Shadow) was written every 2 min, mid-fight: every 10 min at least, and
+    -- not while you fight (it is written after; unload / zoning write it too)
+    local _p = windower.ffxi.get_player()
+    if os.clock() - GSC_KS.saved > math.max(600, gsc_num('learn_save_secs') or 0) and not (_p and _p.status == 1) then gsc_k_save() end
 end
 -- learned value: this player's (learn_min+ samples), else every player's together, else nil
 function gsc_k_value(kind, who, key)
@@ -19527,6 +19537,12 @@ v10.32 - Farm goal reached -> stock up -> Mog Garden (Mark, 01-02 09:05: "when i
         then let's go Stock Up, and then go to mog garden"): a pop farm that reached its goal (the count, the fights,
         the key item) fights off what is still on you, stocks up, then aa nav mog garden (nav.farm_done_then =
         'stock': stock up only; false: stay as before). No "stopped by itself -- assist" when it is done.
+v10.33 - Lighter on old laptops (Mark, 01-02 09:18: "see if that could cause any repeated hitching for older laptops with
+        older hard drives ... Vayne doesn't have Bridge"): the shared log (level 2 to a file, v9.98) is off on a PC
+        without Bridge -- nothing sends it there (dev.share_log = true keeps it); the log is flushed every 3 s when
+        shared (one flush was still every 0.5 s); the GSC learning file (about 180 KB) is written every 10 min (was 2)
+        and never mid-fight; nav_learned.lua (50 KB) is written at most once a minute (it was written on every learned
+        stall / door / warp spot).
 ]]
 
 
@@ -20469,7 +20485,7 @@ end
 windower.register_event('prerender', function()
     aa_frame_n = aa_frame_n + 1   -- v9.38
     local now = os.clock()
-    if aa_dbg_unflushed and aa_dbg_file and now - aa_dbg_flush_at >= 0.5 then   -- v5.65
+    if aa_dbg_unflushed and aa_dbg_file and now - aa_dbg_flush_at >= (AA_SHARE_LOG and 3 or 0.5) then   -- v5.65 (v10.33: 3 s when shared -- this one flushed every 0.5 s all along)
         aa_dbg_unflushed, aa_dbg_flush_at = false, now
         pcall(aa_dbg_file.flush, aa_dbg_file)
     end

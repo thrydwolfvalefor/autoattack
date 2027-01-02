@@ -707,7 +707,7 @@ local function save_char()
     f:write('    },\n}\n')
     f:close()
 end
-local function save_learned()
+local function save_learned_now()
     local f = io.open(data_file('nav_learned.lua'), 'w')
     if not f then return end
     f:write('-- AutoAttack aa nav: where Escha / Abyssea entrances and exits lead ([map:kind:from zone] = to zone),\n')
@@ -739,7 +739,7 @@ local function save_learned()
     f:close()
     if N.sync_files then pcall(N.sync_files) end   -- v9.33
 end
-N.save_learned = save_learned   -- v7.82: for code above this line (N.door_learn)
+N.save_learned = function() return save_learned() end   -- v7.82 (v10.33: the once-a-minute wrapper, defined further down)
 -- v6.36 (Mark, 12-19: "I want the full functionality shipping with AA ...
 -- All of it ships so the other clients don't need to relearn"): what the AA
 -- PCs learned -- NPC menu choices, doors, paths, Escha / Abyssea, the aa buy
@@ -1300,6 +1300,25 @@ function N.last_warp(o)
     if o.kind == 'device' and o.entry and o.to and o.entry.zone_id == o.to then return o.map end
     return nil
 end
+-- v10.33: nav_learned.lua (about 50 KB) was written whole on every learned stall / door / warp spot -- at most
+-- once a minute now; what waits is written a minute later, on a zone change and on unload
+function save_learned()
+    N.LEARN_DIRTY = true
+    if os.clock() - (N.LEARN_SAVED or -999) >= 60 then
+        N.LEARN_SAVED, N.LEARN_DIRTY = os.clock(), false
+        save_learned_now()
+    end
+end
+function N.learned_flush(force)
+    if N.LEARN_DIRTY and (force or os.clock() - (N.LEARN_SAVED or -999) >= 60) then
+        N.LEARN_SAVED, N.LEARN_DIRTY = os.clock(), false
+        pcall(save_learned_now)
+    end
+end
+windower.register_event('time change', function() N.learned_flush(false) end)
+windower.register_event('zone change', function() N.learned_flush(true) end)
+windower.register_event('unload', function() N.learned_flush(true) end)
+windower.register_event('logout', function() N.learned_flush(true) end)
 function N.preferred(o)
     -- v10.21 (Mark, 01-01 16:39: "any //aa nav xxx, where xxx is an abyssea zone, we want to prefer teleport via
     -- Horst"): into an Abyssea zone, the Abyssea warp (Horst's teleport to its Maw) first (nav.aby_horst = false: off)

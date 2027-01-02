@@ -1,10 +1,10 @@
--- AutoAttack: learned nav / trade data shipped with v10.32 -- built by make_release.py
--- from: GitHub aa_navdata.lua (1299 + 0), aa_navdata.lua (1299 + 0), nav_learned.lua (1023), other PCs (43), trade_Shadowhammer.lua (0)
+-- AutoAttack: learned nav / trade data shipped with v10.33 -- built by make_release.py
+-- from: GitHub aa_navdata.lua (1379 + 0), aa_navdata.lua (1379 + 0), nav_learned.lua (1023), other PCs (26), trade_Shadowhammer.lua (0)
 -- learned = what aa nav / aa buy learned (NPC menu choices, doors, paths, Escha / Abyssea),
 -- trade = the Shemo exchanges aa trade learned. aa update replaces it; what you learn
 -- yourself (data/nav_learned.lua, data/trade_<name>.lua) wins over it.
 return {
-version = "10.32",
+version = "10.33",
 learned = {
     ["absorb:Blazing Eruca:Incinerate"] = true,
     ["absorb:Glavoid:Aeolian Void"] = true,
@@ -364,7 +364,7 @@ learned = {
     ["mhwalkout:257"] = {menu = 0, opt = 0, unk = 0, x = -0.8, y = -5.9, px = -0.4, py = -4.1},
     ["mhwalkout:280"] = {menu = 0, opt = 0, unk = 0, x = -3.0, y = -2.9, px = -1.5, py = -1.2},
     ["nmkill:200:Hovering Hotpot"] = 1798481366,
-    ["nmkill:215:Tunga"] = 1798905841,
+    ["nmkill:215:Tunga"] = 1798906639,
     ["nmkill:216:Heqet"] = 1798742708,
     ["nmkill:253:Kur"] = 1798822866,
     ["nmkill:254:Assailer Chariot"] = 1798536335,
@@ -372,7 +372,7 @@ learned = {
     ["nmkill:45:Minhocao"] = 1798699674,
     ["nmkill:84:La Velue"] = 1798469899,
     ["nmpos:200:Hovering Hotpot"] = "179,34,0;177,29,0;179,32,0;179,27,0",
-    ["nmpos:215:Tunga"] = "522,-211,20;522,-211,20;522,-211,20;522,-211,20;522,-211,20;522,-211,20;512,-76,20;523,-211,20",
+    ["nmpos:215:Tunga"] = "522,-211,20;522,-211,20;522,-211,20;522,-211,20;522,-211,20;512,-76,20;523,-211,20;525,-136,20",
     ["nmpos:216:Heqet"] = "252,362,-16;264,356,-16;253,415,-16;298,364,-16",
     ["nmpos:253:Kur"] = "259,466,-101;260,469,-100;216,499,-106;212,488,-107;225,425,-107;227,438,-103;261,516,-104;231,472,-102",
     ["nmpos:254:Assailer Chariot"] = "586,349,13",
